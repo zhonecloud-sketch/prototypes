@@ -14,9 +14,8 @@ from pathlib import Path
 import numpy as np
 from numpy.typing import NDArray
 
+from dataset_limits import MAX_INPUTS, MAX_ROWS
 
-MAX_ROWS = 20_000
-MAX_INPUTS = 12
 FloatArray = NDArray[np.float64]
 
 

@@ -7,13 +7,12 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from tkinter import messagebox, ttk
 
+from dataset_limits import MAX_INPUTS, MAX_ROWS
 from scrape_dmc import DEFAULT_OUTPUT as SOURCE_PATH, PRIZES_PER_GROUP, read_csv
 
 
 OUTPUT_DIR = SOURCE_PATH.parent
 DEFAULT_ROWS = 30
-MAX_INPUTS = 12  # Equation Explorer's CSV importer limit.
-MAX_ROWS = 20_000
 PREVIEW_ROWS = 6
 FIELDS = (
     ("date", "Date"),
