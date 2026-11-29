@@ -99,3 +99,7 @@ AGENTS.md
 
 # Keep RTK2's user-authored project instructions in version control.
 !/rtk2/AGENTS.md
+
+# Python cache directories
+__pycache__/
+pycache/
