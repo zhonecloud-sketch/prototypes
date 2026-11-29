@@ -121,13 +121,14 @@
     color: var(--ink); border: 1px solid #bfcfdd; background: #fcfdfe;
   }
   .row-toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; min-height: 36px; }
-  .field .row-toggle input { inline-size: 1.1rem; block-size: 1.1rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--brand); }
+  .row-toggle input { inline-size: 1.1rem; block-size: 1.1rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--brand); }
   textarea { font-family: Consolas,"SFMono-Regular",monospace; min-height: 68px; resize: vertical; }
   fieldset { margin: 0; padding: 0; min-inline-size: 0; border: 0; }
   .range-list { display: grid; gap: 6px; margin-top: 5px; }
   .range-list:has(.range-row:nth-child(7)) { max-height: min(45vh, 24rem); overflow: auto; padding: 6px; }
-  .range-row { display: grid; grid-template-columns: minmax(48px,.6fr) minmax(0,1fr) minmax(0,1fr); gap: 6px 8px; align-items: end; }
+  .range-row { display: grid; grid-template-columns: minmax(48px,.6fr) repeat(2,minmax(0,1fr)) auto; gap: 6px 8px; align-items: end; }
   .range-name { min-height: 44px; display: flex; align-items: center; font-family: Consolas, monospace; overflow-wrap: anywhere; }
+  .range-float { min-height: 44px; gap: 5px; font-weight: 650; font-size: .9rem; }
   .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px 11px; }
   .helper { color: var(--sub); font-size: .8125rem; }
   .sampling { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 5px; }
@@ -185,7 +186,7 @@
     .preview-table th, .preview-table td { min-width: 68px; padding-inline: 5px; font-size: .8125rem; }
     .preview-short { display: inline; }
     .preview-long { display: none; }
-    .range-row { grid-template-columns: minmax(35px,.45fr) minmax(0,1fr) minmax(0,1fr); }
+    .range-row { grid-template-columns: minmax(35px,.45fr) repeat(2,minmax(0,1fr)) auto; }
   }
 </style>
 </head>
@@ -280,7 +281,10 @@
           <p id="function-list"></p><p>Angles use radians. sinc(x) is sin(x)/x with sinc(0) = 1. lgamma(x) is log(|gamma(x)|). Use [−1, 1] for asin and acos, and an interval inside (−1, 1) for atanh.</p>
         </details>
       </div>
-      <fieldset><legend>Input ranges</legend><div class="range-list" id="ranges"></div></fieldset>
+      <fieldset><legend>Input ranges</legend>
+        <p class="helper" id="float-help">Check Float to give that input a fractional value in every row. Unchecked inputs use automatic sampling.</p>
+        <div class="range-list" id="ranges"></div>
+      </fieldset>
       <div class="field-grid">
         <div class="field"><label for="row-count">Rows</label><input id="row-count" type="number" inputmode="numeric" min="2" value="30" aria-describedby="row-advice"></div>
         <div class="field"><label for="seed">Seed (optional)</label><input id="seed" type="number" inputmode="numeric" min="0"></div>
@@ -297,7 +301,7 @@
           <label><input type="radio" name="sampling" value="random"> Random</label>
           <label><input type="radio" name="sampling" value="sequential"> Sequential</label>
         </div>
-        <p class="helper">Coverage includes in-range boundary points with finite results and spreads the remaining samples across each input range. Random draws independently. Sequential spaces each input evenly.</p>
+        <p class="helper">Coverage samples at or near boundaries with finite results and spreads the remaining samples across each input range. Random draws independently. Sequential spaces each input evenly.</p>
       </fieldset>
       <p class="error" role="alert" id="generator-error" hidden></p>
       <button class="button primary" type="submit">Generate dataset</button>
@@ -468,10 +472,22 @@
     if (b) return row=>call(a(row),b(row));
     return row=>call(a(row));
   }
-  const constants = {pi:Math.PI, e:Math.E, tau:2*Math.PI, phi:(1+Math.sqrt(5))/2};
-  const reserved = new Set("False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield".split(" "));
+  const constants = {
+    pi: Math.PI, "π": Math.PI,
+    e: Math.E,
+    tau: 2 * Math.PI, "τ": 2 * Math.PI,
+    phi: (1 + Math.sqrt(5)) / 2, "φ": (1 + Math.sqrt(5)) / 2,
+    sqrt2: Math.SQRT2, sqrt1_2: Math.SQRT1_2,
+    ln2: Math.LN2, ln10: Math.LN10,
+    log2e: Math.LOG2E, log10e: Math.LOG10E,
+  };
   const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
-  const identifier = name => /^[A-Za-z_][A-Za-z_0-9]*$/.test(name) && !reserved.has(name) && !has(constants, name);
+  const lookupConstant = name => {
+    const key = name.toLowerCase();
+    return has(constants, key) ? constants[key] : undefined;
+  };
+  const reserved = new Set("False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield".split(" "));
+  const identifier = name => /^[A-Za-z_][A-Za-z_0-9]*$/.test(name) && !reserved.has(name) && lookupConstant(name) === undefined;
   const short = value => {
     const rounded = Number(value.toPrecision(12));
     return String(Number.isFinite(rounded) ? rounded : value);
@@ -514,7 +530,7 @@
     if (assignment) source = source.slice(assignment[0].length);
     if (!source || source.length > limit) throw new Error("Enter an equation of up to 16,384 characters.");
     const tokens = [];
-    const scan = /\s+|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[A-Za-z_][A-Za-z_0-9]*|[()+\-*/%,^]/y;
+    const scan = /\s+|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[A-Za-z_πτφ][A-Za-z_0-9πτφ]*|[()+\-*/%,^]/y;
     let offset = 0;
     while (offset < source.length) {
       scan.lastIndex = offset;
@@ -543,7 +559,8 @@
         if (!Number.isFinite(value)) throw new Error("Use a finite numeric constant in the equation.");
         return leaf("num",value);
       }
-      if (has(constants, token)) return leaf("num",constants[token]);
+      const constantValue = lookupConstant(token);
+      if (constantValue !== undefined) return leaf("num", constantValue);
       if (!identifier(token)) return syntax();
       if (take("(")) {
         if (!has(fn, token)) throw new Error(token + " is not a supported math function.");
@@ -610,10 +627,42 @@
     return {inputs:labels.slice(0,-1), result:labels.at(-1), rows, name};
   }
 
+  // Ranges accept an optional third entry to require fractional samples.
+  function samplingBounds(name, [low, high, floatOnly]) {
+    if (!floatOnly) return [Number(low), Number(high)];
+    // Beyond this magnitude every representable JavaScript number is a whole number.
+    const limit = Number.MAX_SAFE_INTEGER / 2;
+    const lo = Math.max(low, -limit), hi = Math.min(high, limit);
+    if (lo > hi) throw new Error("Choose a range for " + name + " that contains a fractional value, or clear Float.");
+    return [lo,hi];
+  }
+
+  function fractionalSample(value, low, high, offset) {
+    value = Math.max(low, Math.min(high, value));
+    if (!Number.isInteger(value)) return value;
+    const direction = high-value >= value-low ? 1 : -1;
+    let shifted = value + direction*offset;
+    // A half-unit is representable even when a small offset rounds back to the integer.
+    if (shifted === value) shifted = value + direction*0.5;
+    return Math.max(low, Math.min(high, shifted));
+  }
+
+  function fractionalSequence(low, high, count) {
+    const span = high-low;
+    const values = Array.from({length:count}, (_,i) => low + span*((i+0.5)/count));
+    if (!values.some(Number.isInteger)) return values;
+    // Shift the whole grid within its bins to preserve equal spacing.
+    let shift = span/(4*count);
+    for (const value of values) {
+      shift = Math.min(shift, (Math.floor(value)+1-value)/2);
+    }
+    return values.map(value=>value+shift);
+  }
+
   // This is a sampling recommendation for an entered formula. Search receives only numeric rows.
   function samplingPlan(equation, ranges, noise=0) {
     const names=equation.inputs, d=names.length;
-    const bounds=names.map(name=>(ranges.get(name) ?? [1,10]).map(Number));
+    const bounds=names.map(name=>samplingBounds(name,ranges.get(name) ?? [1,10]));
     const mid=bounds.map(([lo,hi])=>lo*0.5+hi*0.5);
     const events=[], seen=new Set();
     const probesPerAxis=new Array(d).fill(0);
@@ -744,12 +793,13 @@
     return {rows, estimatedRows, parameters, basis, cycles, widths, crossings, probes:events, capped:rows<estimatedRows};
   }
 
-  function coverageRows(equation, ranges, count, random) {
+  function coverageRows(equation, ranges, count, random, applyFractions) {
     const {probes}=samplingPlan(equation,ranges);
     const values=Object.create(null);
     const anchors=[];
     for (const row of probes) {
       if (anchors.length>=Math.floor(count/2)) break;
+      applyFractions(row);
       equation.inputs.forEach((name,i)=>{values[name]=row[i];});
       if (Number.isFinite(equation.compute(values))) anchors.push(row);
     }
@@ -763,7 +813,7 @@
       }
       return column;
     });
-    return anchors.concat(Array.from({length:n},(_,i)=>columns.map(column=>column[i])));
+    return anchors.concat(Array.from({length:n},(_,i)=>applyFractions(columns.map(column=>column[i]))));
   }
 
   function generate(equation, ranges, count, mode, seed, noise, name = "Generated data") {
@@ -775,16 +825,27 @@
     const random = randomSource(seed);
     const sequence = randomSource(0);
     if (!["coverage","random","sequential"].includes(mode)) throw new Error("Choose a sampling mode.");
-    for (const input of equation.inputs) {
-      const [low,high]=ranges.get(input) ?? [];
+    const bounds = new Map(), fractionalAxes = [];
+    for (const [index,input] of equation.inputs.entries()) {
+      const range = ranges.get(input) ?? [];
+      const [low,high,floatOnly] = range;
       if (!Number.isFinite(low) || !Number.isFinite(high) || low>=high || !Number.isFinite(high-low))
         throw new Error("Enter a finite minimum and maximum for " + input + ", with minimum smaller than maximum.");
+      const [lo,hi] = samplingBounds(input,range);
+      bounds.set(input,[lo,hi,floatOnly]);
+      if (floatOnly) fractionalAxes.push({index,lo,hi,offset:Math.min(0.5,(hi-lo)/(4*count))});
     }
-    const covered=mode==="coverage" ? coverageRows(equation,ranges,count,random) : null;
+    function applyFractions(row) {
+      for (const {index,lo,hi,offset} of fractionalAxes) {
+        row[index] = fractionalSample(row[index],lo,hi,offset);
+      }
+      return row;
+    }
+    const covered=mode==="coverage" ? coverageRows(equation,bounds,count,random,applyFractions) : null;
     const columns = covered ? null : equation.inputs.map((input, i) => {
-      const [low,high]=ranges.get(input);
+      const [low,high,floatOnly]=bounds.get(input);
       if (mode === "random") return Array.from({length:count}, () => low + (high - low) * random());
-      const values = linspace(low, high, count);
+      const values = floatOnly ? fractionalSequence(low,high,count) : linspace(low,high,count);
       if (i) {
         for (let j=values.length-1; j>0; j--) {
           const k = Math.floor(sequence() * (j+1));
@@ -795,7 +856,7 @@
     });
     const variables = Object.create(null);
     const rows = Array.from({length:count}, (_, i) => {
-      const values = covered ? covered[i] : columns.map(column=>column[i]);
+      const values = covered ? covered[i] : applyFractions(columns.map(column=>column[i]));
       equation.inputs.forEach((name,j)=>{variables[name]=values[j];});
       let result = equation.compute(variables);
       if (noise) result += noise * Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
@@ -1101,7 +1162,7 @@
     const rng=randomSource(73519);
     const choose=list=>list[Math.floor(rng()*list.length)];
     const d=names.length;
-    const sample=sampleTraining(training,Math.max(80,TRAINING_ROWS_PER_PARAMETER*(d+1)),rng);
+    const sample=sampleTraining(training,Math.min(training.length,Math.max(400,TRAINING_ROWS_PER_PARAMETER*(d+1))),rng);
     const n=sample.length;
     const outputs=sample.map(r=>r[d]);
     const targetScale=peakOf(outputs)||1;
@@ -1113,7 +1174,7 @@
     const binary=["+","-","*","/","^","%","min","max","atan2","hypot"];
     const commutative=new Set(["+","*","min","max","hypot"]);
     // A binary expression using every input needs d leaves and d-1 operators.
-    const maxSize=Math.max(23,2*d-1), maxDepth=7;
+    const maxSize=Math.max(44,2*d-1), maxDepth=9;
     const chooseOp=k=>k===3 ? "clamp" : choose(k===2 ? binary : unary);
     const ordered=(metric)=>(a,b)=>a[metric]-b[metric] || a.size-b.size || a.text.localeCompare(b.text);
 
@@ -1159,8 +1220,14 @@
       if (!old || old.rank>node.rank) front.set(node.size,node);
       return node;
     }
+    const namedConstants = new Map([
+      [Math.PI, "pi"],
+      [Math.E, "e"],
+      [2 * Math.PI, "tau"],
+      [(1 + Math.sqrt(5)) / 2, "phi"],
+    ]);
     function terminal(op,value,learned=false) {
-      const text=op==="var" ? names[value] : value<0 ? "("+value+")" : String(value);
+      const text=op==="var" ? names[value] : namedConstants.get(value) ?? (value<0 ? "("+value+")" : String(value));
       if (cache.has(text)) return cache.get(text);
       const values=op==="var" ? Float64Array.from(sample,row=>row[value]) : new Float64Array(n).fill(value);
       const node=measure({op,value,args:[],text,size:1,depth:1,learned:+learned,values});
@@ -1196,7 +1263,7 @@
       return node;
     }
     const vars=names.map((_,i)=>terminal("var",i));
-    const nums=[0,1,-1,2,-2,0.5,-0.5,3,Math.PI].map(x=>terminal("num",x));
+    const nums=[0,1,-1,2,-2,0.5,-0.5,3,Math.PI,Math.E,2*Math.PI,(1+Math.sqrt(5))/2].map(x=>terminal("num",x));
     const extremes=extrema(training.map(row=>row[d]));
     const clipped=extremes.map(value=>terminal("num",value,true));
     const structural=[];
@@ -1256,7 +1323,7 @@
     }
     yield shortlist("Nested expressions","Composed operators on input interactions and combined promising subexpressions.");
 
-    const pool=[...cache.values()].filter(v=>v && Number.isFinite(v.shapeLoss) && v.size<=8);
+    const pool=[...cache.values()].filter(v=>v && Number.isFinite(v.shapeLoss) && v.size<=14);
     const sumSquares=y.reduce((sum,v)=>sum+(v-meanY)**2,0);
     const columns=new Map();
     function centered(node) {
@@ -1297,10 +1364,42 @@
         if (pairs.length>5) pairKeys.delete(pairs.pop().key);
       }
     }
+    const triples=[],tripleKeys=new Set();
+    for (const {a,b} of pairs.slice(0,3)) {
+      const u=centered(a), v=centered(b);
+      let overlap=0;
+      for (let i=0;i<n;i++) overlap+=u.col[i]*v.col[i];
+      const normV=Math.sqrt(Math.max(1e-12,1-overlap*overlap));
+      const dot2=(v.dot-u.dot*overlap)/normV;
+      for (let k=0;k<pool.length;k++) {
+        if (cooperative && k%128===0) yield* checkpoint();
+        const c=pool[k];
+        if (c===a || c===b) continue;
+        const w=centered(c);
+        let p1=0, pv=0;
+        for (let i=0;i<n;i++) {p1+=w.col[i]*u.col[i];pv+=w.col[i]*v.col[i];}
+        const p2=(pv-p1*overlap)/normV;
+        const rem2=1-p1*p1-p2*p2;
+        if (rem2<1e-9) continue;
+        const dot3=(w.dot-p1*u.dot-p2*dot2)/Math.sqrt(rem2);
+        const gain3=dot3*dot3;
+        const loss=Math.sqrt(Math.max(0,sumSquares-u.dot*u.dot-dot2*dot2-gain3)/n)/spread+2e-5*(a.size+b.size+c.size);
+        if (triples.length>=4 && loss>=triples.at(-1).loss) continue;
+        const key=JSON.stringify([a.text,b.text,c.text].sort());
+        if (tripleKeys.has(key)) continue;
+        tripleKeys.add(key);
+        triples.push({a,b,c,loss,key});triples.sort((x,y)=>x.loss-y.loss);
+        if (triples.length>4) tripleKeys.delete(triples.pop().key);
+      }
+    }
     columns.clear();
     yield {stage:"Sums of expressions",description:"Selected independently varying symbolic terms on the training sample.",
-      specs:pairs.map(({a,b})=>({terms:[a.text,b.text],expr:a.text+" + "+b.text,
-        nodes:a.size+b.size+1,learned:a.learned+b.learned,affine:true}))};
+      specs:[
+        ...pairs.map(({a,b})=>({terms:[a.text,b.text],expr:a.text+" + "+b.text,
+          nodes:a.size+b.size+1,learned:a.learned+b.learned,affine:true})),
+        ...triples.map(({a,b,c})=>({terms:[a.text,b.text,c.text],expr:a.text+" + "+b.text+" + "+c.text,
+          nodes:a.size+b.size+c.size+2,learned:a.learned+b.learned+c.learned,affine:true})),
+      ]};
 
     // Seeded, steady-state regularized evolution. Each island uses tournament selection,
     // replaces its oldest member, and exchanges its best member with the adjacent island.
@@ -1340,7 +1439,7 @@
       return make("clamp",node,fresh(),fresh());
     }
 
-    // Refine a constant at its actual position in the expression while fitting outer scale and offset.
+    // Refine constants at their actual positions in the expression while fitting outer scale and offset.
     function refine(root) {
       const paths=[];
       function visit(node,path) {
@@ -1354,7 +1453,7 @@
         args[i]=rebuild(args[i],path.slice(1),value);
         return make(node.op,...args);
       };
-      for (const path of paths.slice(0,3)) {
+      for (const path of paths.slice(0,6)) {
         let current=root;
         for (const i of path) current=current?.args[i];
         if (current?.op!=="num") continue;
@@ -1371,7 +1470,7 @@
       }
       return root;
     }
-    for (let generation=0;generation<16;generation++) {
+    for (let generation=0;generation<24;generation++) {
       for (let j=0;j<islands.length;j++) {
         const pop=islands[j];
         for (let i=0;i<40;i++) {
@@ -2003,6 +2102,7 @@
     const nonnegative = domain(axis.low>=0,"This family requires non-negative inputs.");
     const tanSafe = domain(data.rows.every(row=>Number.isFinite(safeTan(row[0]))),"This family has an asymptote at an observed input.");
     const hypSafe = domain(Math.max(Math.abs(axis.low),Math.abs(axis.high))<=200,"Input magnitude exceeds hyperbolic range.");
+    const gammaSafe = domain(data.rows.every(row=>Number.isFinite(logAbsGamma(row[0]))),"This family has a pole at an observed non-positive integer.");
     const fixed = (label,expression,call,options,exactLabel) =>
       family(label,()=>[term(expression,row=>call(raw(row)),exactLabel)],options);
     const names = ["Constant","Straight line","Quadratic","Cubic","Degree 4 polynomial","Degree 5 polynomial","Degree 6 polynomial"];
@@ -2019,6 +2119,8 @@
     const transforms = [
       reciprocal, square, invCube, log,
       fixed("Log-linear",name+" * log("+name+")",x=>x*Math.log(x),{issue:positive}),
+      fixed("Log-gamma","lgamma("+name+")",logAbsGamma,{issue:gammaSafe,pole:true}),
+      fixed("Gamma","gamma("+name+")",x=>x<=170 ? gamma(x) : NaN,{issue:gammaSafe,pole:true}),
       fixed("Square root","sqrt("+name+")",Math.sqrt,{issue:nonnegative}),
       fixed("Cube root","cbrt("+name+")",Math.cbrt),
       fixed("Absolute value","abs("+name+")",Math.abs),
@@ -2057,6 +2159,14 @@
       const c = axis.low - axis.span * Math.exp(logOffset);
       return [term("log("+shiftInner(name,c)+")", row=>safeLog(raw(row)-c))];
     },{shape:[scan("log offset",-10,6,65)]});
+    const shiftedLgamma = family("Shifted log-gamma",([logOffset])=>{
+      const c = axis.low - axis.span * Math.exp(logOffset);
+      return [term("lgamma("+shiftInner(name,c)+")", row=>logAbsGamma(raw(row)-c))];
+    },{shape:[scan("log offset",-10,6,65)]});
+    const absShiftedLgamma = family("Symmetric log-gamma",([logOffset])=>{
+      const c = Math.exp(logOffset);
+      return [term("lgamma(abs("+name+") + "+c+")", row=>logAbsGamma(Math.abs(raw(row))+c))];
+    },{shape:[scan("log shift",-6,4,65)]});
     const shiftedSqrt = family("Shifted square root",([logOffset])=>{
       const c = axis.low - axis.span * Math.exp(logOffset);
       return [term("sqrt("+shiftInner(name,c)+")", row=>safeSqrt(raw(row)-c))];
@@ -2227,7 +2337,7 @@
 
     for (const candidate of [
       power, exponential, hyperbolic, surge,
-      shiftedReciprocal, shiftedInvSquare, shiftedLog, shiftedSqrt, shiftedAbs, stepFamily,
+      shiftedReciprocal, shiftedInvSquare, shiftedLog, shiftedLgamma, absShiftedLgamma, shiftedSqrt, shiftedAbs, stepFamily,
       harmonic, ...(fastHarmonic ? [fastHarmonic] : []), tangent, harmonicExp, dampedSinusoid, doubleExp,
       gaussian, lorentzian, logistic, arctanCurve, erfCurve, hill,
     ]) {
@@ -2235,7 +2345,7 @@
     }
     const variable = useRawCoord ? name : axis.label;
     const x = useRawCoord ? raw : t;
-    for (const candidate of [reciprocal,square,log,shiftedReciprocal,shiftedAbs,exponential,hyperbolic,harmonic,tangent]) {
+    for (const candidate of [reciprocal,square,log,shiftedReciprocal,shiftedLgamma,absShiftedLgamma,shiftedAbs,exponential,hyperbolic,harmonic,tangent]) {
       yield ["Mixed terms",{...candidate,name:candidate.name+" + line",terms:shape=>[...candidate.terms(shape),term(variable,x)]}];
     }
     const xs=[...new Set(training.map(raw))].sort((a,b)=>a-b);
@@ -2799,10 +2909,13 @@
   let equation, previewLabels=[];
   $("input-limit").textContent=E.MAX_INPUTS;
   $("row-count").max=E.MAX_ROWS;
-  $("function-list").textContent=E.functions.join(", ")+". Constants: pi, e, tau, phi.";
+  $("function-list").textContent=E.functions.join(", ")+". Constants: pi (π), e, tau (τ), phi (φ), sqrt2, sqrt1_2, ln2, ln10, log2e, log10e (case-insensitive).";
   function currentRanges(inputs) {
-    return new Map(inputs.map(name=>[name,(rangeSettings.get(name) ?? ["1","10"])
-      .map(value=>value.trim()==="" ? NaN : Number(value))]));
+    return new Map(inputs.map(name=>{
+      const {limits=["1","10"], floatOnly=false} = rangeSettings.get(name) ?? {};
+      const bounds = limits.map(value=>value.trim()==="" ? NaN : Number(value));
+      return [name,[...bounds,floatOnly]];
+    }));
   }
   function updateAdvice() {
     if (!equation) { $("row-advice").textContent=""; return; }
@@ -2810,7 +2923,9 @@
     if ([...ranges.values()].some(([lo,hi])=>!Number.isFinite(hi-lo) || lo>=hi)) {
       $("row-advice").textContent="Enter valid ranges to see the row recommendation.";return;
     }
-    const plan=E.samplingPlan(equation,ranges,Number($("noise").value));
+    let plan;
+    try { plan=E.samplingPlan(equation,ranges,Number($("noise").value)); }
+    catch (error) { $("row-advice").textContent=error.message; return; }
     if ($("auto-rows").checked) $("row-count").value=plan.rows;
     const details=[count(plan.parameters)+" "+plan.basis];
     if (plan.cycles>=1) details.push("about "+Math.ceil(plan.cycles)+" cycles across the range");
@@ -2824,7 +2939,7 @@
   $("row-count").addEventListener("input",()=>{$("auto-rows").checked=false;updateAdvice();});
   $("auto-rows").addEventListener("change",()=>{updateAdvice();invalidatePreview();});
   $("noise").addEventListener("input",updateAdvice);
-  function rangeEditor(input,index,values) {
+  function rangeEditor(input,index,settings) {
     const row=document.createElement("div");
     row.className="range-row";
     const name=document.createElement("span");
@@ -2841,11 +2956,25 @@
       const control=document.createElement("input");
       control.type="number";control.step="any";control.inputMode="decimal";control.id=id;
       control.setAttribute("aria-label",label+" "+input);
-      control.value=values[column];
-      control.addEventListener("input",()=>{values[column]=control.value;updateAdvice();invalidatePreview();});
+      control.value=settings.limits[column];
+      control.addEventListener("input",()=>{settings.limits[column]=control.value;updateAdvice();invalidatePreview();});
       field.append(caption,control);
       row.append(field);
     }
+    const label=document.createElement("label");
+    label.className="row-toggle range-float";
+    const toggle=document.createElement("input");
+    toggle.type="checkbox";
+    toggle.checked=settings.floatOnly;
+    toggle.setAttribute("aria-label","Float for "+input);
+    toggle.setAttribute("aria-describedby","float-help");
+    toggle.addEventListener("change",()=>{
+      settings.floatOnly=toggle.checked;
+      updateAdvice();
+      invalidatePreview();
+    });
+    label.append(toggle,"Float");
+    row.append(label);
     return row;
   }
 
@@ -2858,7 +2987,7 @@
       $("input-summary").textContent=(simple.length<=42 ? "Inputs "+simple : inputs.length+" inputs")+" · Result "+result;
       if (inputs.join(",")!==previous) {
         $("ranges").replaceChildren(...inputs.map((input,index)=>{
-          if (!rangeSettings.has(input)) rangeSettings.set(input,["1","10"]);
+          if (!rangeSettings.has(input)) rangeSettings.set(input,{limits:["1","10"],floatOnly:false});
           return rangeEditor(input,index,rangeSettings.get(input));
         }));
       }
@@ -2904,10 +3033,11 @@
       return;
     }
     setPreviewHeaders([...generated.inputs,generated.result]);
+    const floatColumns=generated.inputs.map(name=>rangeSettings.get(name)?.floatOnly);
     for (const [index,values] of generated.rows.slice(0,200).entries()) {
       const row=$("preview-rows").insertRow();
       tableCell(row,index+1);
-      for (const value of values) {
+      for (const [column,value] of values.entries()) {
         const cell=row.insertCell();
         cell.title=String(value);
         const full=document.createElement("span");
@@ -2918,6 +3048,11 @@
         const magnitude=Math.abs(value);
         compact.textContent=magnitude>=1e6 || (magnitude>0 && magnitude<1e-4)
           ? value.toExponential(3) : fmt(value,6);
+        if (floatColumns[column]) {
+          for (const label of [full,compact]) {
+            if (Number.isInteger(Number(label.textContent))) label.textContent=cell.title;
+          }
+        }
         cell.append(full,compact);
       }
     }
