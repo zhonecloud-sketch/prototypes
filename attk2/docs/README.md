@@ -1,0 +1,240 @@
+# Crown & Cartography
+
+Open [index.html](../index.html) with the rest of the project folder beside it.
+The direct-file launch uses the bundled default data and works offline. The
+browser reads the live YAML files on each load when the folder is served over
+HTTP. From the project directory:
+
+```sh
+python3 -m http.server 8080
+```
+
+Open `http://localhost:8080/` in a browser. To refresh the direct-file launch
+after editing a source module, the Earth map, or any YAML file:
+
+```sh
+node assets/build-offline.mjs
+```
+
+## Play
+
+1. In **New campaign**, choose a map, 1–100 founding realms, a start year,
+   a starting layout, and a victory rule. The seed determines generated
+   geography, names, and simulation draws. The same choices at the same
+   simulation times reproduce a campaign.
+2. Open **New campaign** and select **Found the realms**. Role selection
+   opens immediately with the default presentation settings.
+3. Choose **Spectator** or a founding realm. You may enter a custom name for
+   your own realm. After play begins, the map chronicle shows recent events
+   in the lower-right corner. Select **Details** to slide to the scrollable
+   chronicle and **Back to map** to return.
+4. Pause, step one month, or choose a speed. At 1× the simulation advances one
+   month about every 260 ms in the foreground. Higher speeds advance several
+   months per update. Use **Realm details** or select a realm in the
+   leaderboard or on the map. A land click also shows its province resources.
+5. While ruling, use **Claimable province** in Realm details or select a
+   neutral province on the map and choose **Claim province**. You can also
+   set a research focus and foreign policy, declare war, or offer peace.
+   The camera follows the capital's landmass. In spectator mode, drag to
+   pan and zoom in to inspect small territories.
+
+| Starting layout | Initial ownership |
+| --- | --- |
+| Isolated starts (default) | One founding province per realm. Other land is unclaimed. |
+| Divide all land | Every province is assigned. Connected regions grow with priority given to the realm with the least land. |
+
+AI realms claim adjoining neutral provinces automatically, including across
+sea routes. The player chooses where to expand. Isolated Earth campaigns
+with enough starting realms reserve some founders for large landmasses
+outside the historical starting roster, such as mainland Australia.
+Short crossings follow the shoreline, including the Torres Strait.
+
+| Victory rule | Winning condition |
+| --- | --- |
+| Time limit | Most land at the deadline. Population breaks ties. |
+| Total conquest | One realm holds every playable province. |
+| Land dominance | A realm meets the configured share of playable land. |
+
+Ranking and victory use the area of each province. Earth uses fixed
+administrative polygons in Equal Earth projection. Generated worlds
+build a coastline from an elevation field, then group land into irregular
+provinces using weighted sites. The owner layer, shoreline and click
+detection use the same geometry. Antarctica is outside the playable
+Earth map. Sea routes connect otherwise separated land.
+Country names fit a horizontal line or shallow arch across the largest
+connected part of each realm. The names are recalculated as borders move.
+Armies converge on a marked battlefield. On transferred land the previous
+owner's solid color fades into the new owner's color. Smaller labels
+appear as you zoom.
+
+Earth terrain uses NASA Blue Marble elevation projected to Equal Earth.
+High ridges and valleys cast directional shadows while plains get a
+lighter treatment. Terrain and shaded relief use separate layers so
+relief stays visible through ownership changes. Lowland, desert, rock,
+and snow colors are stylized. Generated worlds use procedural relief.
+
+## Edit the YAML
+
+All data files are in [attributes](../attributes/). Dated records use
+quoted, inclusive periods such as `'0985-1014'`. Coordinates use decimal
+degrees. The Earth defaults contain sample historical records. Founding
+borders are simulated and can diverge from historical borders immediately.
+
+- Country `id`, `name`, `capital`, `period`, `lon`, and `lat`. A matching row
+  can change the realm's name and capital when its period ends.
+  [countries.yaml](../attributes/countries.yaml)
+- `country` ID, ruler `name`, lifespan `period`, optional `reign`, `charm`,
+  `intelligence`, `lifespan` in years, `warmongering`, and `people`
+  orientation. System orientation is `100 - people`.
+  [leaders.yaml](../attributes/leaders.yaml)
+- Province `id`, `name`, `period`, and `resource1` through `resource4`.
+  An alternate `resources` list is supported. The catalog and weights
+  govern procedural resources.
+  [provinces.yaml](../attributes/provinces.yaml)
+- Era `period`, baseline population per province, starting tech levels,
+  workforce shares, and technology cost, rates, gains and duration.
+  [eras.yaml](../attributes/eras.yaml)
+- Global monthly draw chance, weighted random events, and dated events
+  with either a country ID or a location and radius.
+  [events.yaml](../attributes/events.yaml)
+- Per-event cards, pauses and their durations.
+  [presentation.yaml](../attributes/presentation.yaml)
+
+Historical country records are eligible near their capital coordinates
+during their configured period. Founding locations are spread across the
+map and prioritize eligible records. A dated ruler can enter when their
+realm spawns or at succession. Missing records use procedural identities
+and resources. Generated maps also use the shared era rules.
+
+Open a province panel to see its ID. Earth IDs such as `E-MY-5780` match
+the bundled boundary snapshot. IDs such as `P-30jc8tep-3-36` are stable for
+the same generated seed. Multiple dated rows can share an ID. Legacy
+coordinate-based Earth rows are still supported, and explicit ID rows
+take priority. Different seeds let different generated YAML rows apply.
+
+```yaml
+provinces:
+  - id: E-MY-5780
+    name: Malacca Strait
+    period: '1400-9999'
+    resources: [Spices, Fish, Salt]
+```
+
+Starting workforce shares are 10% soldiers, 80% farmers, 5% craftsmen, and
+5% businessmen in the medieval default era. Later eras have different
+starting shares. Military and farming advances reduce the corresponding
+share over time. The remainder goes to craftsmen and businessmen.
+Each funded economic or military advance compounds the corresponding
+financing or damage multiplier by 1.01–1.02. Intelligence reduces base
+research duration to 50–90%. Higher levels and a human-oriented government
+increase research time. Human orientation improves happiness.
+
+Charm influences stability and peace offers. For realms with enough
+territory to split, the monthly revolt probability at a stability of
+`s` is `(1 - s / 100)^6`. Revolts usually have a cooldown. Stability 0
+waives it and stability 100 gives zero revolt chance. Intelligence improves
+combat odds and cushions ordinary succession. Sudden deaths impose a fixed
+succession penalty. Warmongering affects war initiation and research
+priorities. Battles transfer provinces along the frontier. A series of
+defeats may cause capitulation and transfer even disconnected outposts.
+
+### Events
+
+Random scopes are `country`, `severalCountries`, `leader`, and
+`severalLeaders`. A multi-target event can specify `count`. Supported
+effects are `death`, `maimed`, `charm`, `epidemic`, `revolt`,
+`technology`, `tide`, `happiness`, `stability`, and `treasury`.
+Technology effects take a `field` of `economy`, `military`, or
+`farming`. Use `factor` for epidemic survival, `amount` for additive
+effects, and `months` for the duration of an advantage.
+
+Historical events require `year` and a `month` from 1 through 12. A
+`country` filters by historical ID. For coordinates, `radius` is
+measured in projected map units and selects realms holding land in that
+area. Wounds and tide events select belligerents. Random uprisings
+require low stability and enough land to secede.
+
+### Event display and pauses
+
+Each category in `presentation.yaml` has independent `display` and
+`pause` switches. A `spawn` card displays the new nation's ruler,
+population, military, technology, and workforce. Both switches default
+to false for every category. Victory still stops the simulation and the
+map chronicle still records campaign events.
+
+`durationSeconds` supplies the default duration. Set `seconds` on a category
+to give it its own duration. Use `eventOverrides` with an ID from
+`events.yaml` to change a specific scripted or random event. Pauses queue
+in order. During fast play, display-only notices keep the latest pending
+card so the chronicle remains the place to read intermediate entries.
+
+```yaml
+durationSeconds: 5
+presentation:
+  spawn: {display: true, pause: false}
+  battle: {display: false, pause: true, seconds: 2}
+eventOverrides:
+  plague: {display: true, pause: true, seconds: 3}
+```
+
+The detailed chronicle lists the most recent 1,200 entries available in the
+current campaign. The map preview displays the latest few.
+
+## Verify
+
+Run the tests from this directory with Node.js:
+
+```sh
+node --test tests/*.test.mjs
+```
+
+The engine suite covers projection, both starting layouts, 100 founders,
+seed determinism, province IDs, date ranges, traits, resources, research,
+succession, events, battles, diplomacy, spawns and victory thresholds.
+It simulates full conquests on both map types. The offline bootstrap
+suite tests immediate role selection, card and pause overrides, battle
+overlays, chronicle navigation, and updated YAML loading.
+
+For a live browser check, use 320 × 568, 390 × 844, 844 × 390,
+and a desktop viewport. Check that the map fills the first screen and
+the chronicle is in its lower-right corner. Found one or two realms and
+verify that role selection opens immediately. Start a campaign and check
+zoom, province selection, player centering, battles, and solid-color
+handover fades. Use **Details** and **Back to map**. Enable a timed card and
+confirm the date holds only when its `pause` switch is on.
+Open over HTTP after editing a YAML value and confirm the data updates.
+
+## Provenance
+
+The bundled Earth map contains 4,554 playable subdivisions from the QGIS
+World Map GeoPackage, based on Natural Earth Admin 1 v4.1.0. This is a
+fixed modern administrative snapshot. The importer accepts the GeoPackage
+from QGIS and projects its polygons to Equal Earth. [Boundary source][qgis].
+
+```sh
+python3 tools/import-earth.py world_map.gpkg assets/earth-provinces.json
+node assets/build-offline.mjs
+```
+
+The projection example comes from the [Equal Earth documentation][equal-earth].
+The reference video informed the political map, hillshade treatment,
+ranked kingdoms and changing frontiers. The Earth raster comes from
+Reto Stockli, NASA Earth Observatory. The app uses its 3,840-pixel
+grayscale derivative and bundles the rendered WebP layers.
+[Topography source][topography]
+
+To regenerate the terrain, supply the downloaded NASA image and a Python
+environment with NumPy, Pillow and SciPy.
+
+```sh
+python3 tools/art-earth.py 3840px-Srtm_ramp2.world.21600x10800.jpg assets
+```
+
+The YAML parser is js-yaml 4.1.1. [MIT license](../assets/js-yaml.LICENSE)
+
+[equal-earth]: https://proj.org/en/stable/operations/projections/eqearth.html
+[qgis]: https://github.com/qgis/QGIS/blob/master/resources/data/README_world_map.md
+[topography]: https://commons.wikimedia.org/wiki/File:Srtm_ramp2.world.21600x10800.jpg
+[reference]: https://www.youtube.com/watch?v=Td7jEswQkdc
+
+[I Gave 100 Kingdoms 1,000 Years to Conquer the World][reference]

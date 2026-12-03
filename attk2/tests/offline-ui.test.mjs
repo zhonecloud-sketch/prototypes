@@ -1,0 +1,294 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import yaml from '../assets/js-yaml.js';
+
+const read = path => readFileSync(new URL(path,import.meta.url),'utf8');
+
+// This is a startup and control-flow harness. Layout, pointer input, and browser
+// security behavior are covered by the browser checklist in the documentation.
+class Element {
+  constructor(tag = '', id = '') {
+    this.tag = tag;
+    this.id = id;
+    this.children = [];
+    this.attributes = new Map();
+    this.styles = new Set();
+    this.dataset = {};
+    this.style = {setProperty: (name,value) => { this.style[name] = value; }};
+    this.events = {};
+    this.value = '';
+    this.classList = {
+      add: name => this.styles.add(name),
+      remove: name => this.styles.delete(name),
+      toggle: (name, enabled) => enabled ? this.styles.add(name) : this.styles.delete(name),
+    };
+  }
+  get lastElementChild() { return this.children.at(-1); }
+  setAttribute(key,value) {
+    this.attributes.set(key,value);
+    if (key.startsWith('data-')) this.dataset[key.slice(5)] = value;
+  }
+  hasAttribute(key) { return this.attributes.has(key); }
+  removeAttribute(key) { this.attributes.delete(key); }
+  toggleAttribute(key,enabled) {
+    if (enabled) this.setAttribute(key,'');
+    else this.attributes.delete(key);
+  }
+  append(...items) {
+    for (const child of items.flatMap(item => item.tag === 'fragment' ? item.children : [item])) {
+      if (child.parent) child.parent.children = child.parent.children.filter(other => other !== child);
+      child.parent = this;
+      this.children.push(child);
+    }
+  }
+  replaceChildren(...items) { this.children = []; this.append(...items); }
+  remove() {
+    if (this.parent) this.parent.children = this.parent.children.filter(child => child !== this);
+  }
+  addEventListener(name,listener) { this.events[name] = listener; }
+  send(name,target = this) { this.events[name]?.({target,preventDefault() { this.prevented = true; }}); }
+  contains() { return false; }
+  checkValidity() { return true; }
+  getBoundingClientRect() { return this.viewport ?? {width:320,height:390}; }
+  show() { this.open = true; }
+  showModal() { this.open = true; }
+  close() { this.open = false; }
+  getContext() { return null; }
+  scrollIntoView(options) { this.scrollOptions = options; }
+  focus() { this.focused = true; }
+}
+
+function launch(fields,{edits, viewport} = {}) {
+  const elements = new Map();
+  const get = (id) => {
+    if (!elements.has(id)) elements.set(id,new Element('',id));
+    return elements.get(id);
+  };
+  const document = {
+    activeElement:null, getElementById:get, createElement:tag => new Element(tag),
+    createElementNS:(_,tag) => new Element(tag),
+    createDocumentFragment:() => new Element('fragment'),
+  };
+  let timerId = 0;
+  const timeouts = new Map(), intervals = [];
+  const context = {
+    document, window:{jsyaml:yaml}, location:{protocol:'file:'},
+    ResizeObserver:class { observe() {} },
+    FormData:class { get(key) { return fields[key] ?? null; } },
+    matchMedia:() => ({matches:false}),
+    setTimeout: (callback,delay) => { timeouts.set(++timerId,{callback,delay}); return timerId; },
+    clearTimeout: id => timeouts.delete(id),
+    setInterval: callback => intervals.push(callback),
+  };
+  const html = read('../index.html');
+  const allIds = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+  assert.equal(new Set(allIds).size,allIds.length,'HTML IDs are unique');
+  const map = get('map');
+  map.viewport = viewport;
+  get('presentation').hidden = true;
+  get('campaign-panel').open = false;
+  get('event-filter').value = 'all';
+  map.querySelector = selector => selector === 'defs' ? get('map-defs') : get(selector.slice(1));
+  get('phase').append(new Element('span'));
+  document.head = new Element('head');
+  document.head.append = script => {
+    assert.equal(script.src,'./assets/offline.js');
+    runInNewContext(read('../assets/offline.js'),context,{filename:'offline.js'});
+  };
+  get('speed').value = '120';
+  const requested = [];
+  let ready;
+  if (edits) {
+    context.fetch = async url => {
+      requested.push(url);
+      return {
+        ok:true, json:async () => JSON.parse(read(`../${url.slice(2)}`)),
+        text:async () => {
+          const text = read(`../${url.slice(2)}`);
+          const rewrite = edits[url.split('/').at(-1)];
+          return rewrite ? rewrite(text) : text;
+        },
+      };
+    };
+    const source = read('../assets/offline.js').replace(/^load\(.*\);$/m,'return load();')
+      .replace(/;\n$/, '\n');
+    ready = runInNewContext(source,context,{filename:'app-live.mjs'});
+  } else runInNewContext(read('../assets/boot.js'),context,{filename:'boot.js'});
+  return {get, timeouts, intervals, ready, requested};
+}
+
+const conquest = {map:'earth',settlement:'divided',count:'1',year:'1000',seed:'first-age',condition:'conquest'};
+const timed = {map:'generated',count:'2',year:'1500',seed:'ember',condition:'years',years:'1'};
+
+function withPresentation(presentation, eventOverrides = {}) {
+  return () => yaml.dump({durationSeconds:5, presentation,eventOverrides});
+}
+
+test('direct-file mode opens role selection immediately and keeps victory in the map chronicle', () => {
+  const {get,timeouts} = launch(conquest,{viewport:{width:1000,height:505}});
+  assert.equal(get('found').disabled,false);
+  assert.equal(get('world-count').textContent,1);
+  assert.equal(get('terrain').attributes.get('href'),'./assets/earth-terrain.webp');
+  assert.equal(get('relief').attributes.get('href'),'./assets/earth-hillshade.webp');
+  assert.ok(get('territories').children[0].attributes.get('d').startsWith('M'));
+  assert.equal(get('labels').children[0].children[0].tag,'textPath');
+  assert.ok(Number(get('map').attributes.get('viewBox').split(' ')[2]) < 1210);
+
+  get('campaign-button').send('click');
+  assert.equal(get('campaign-panel').open,true);
+  get('settings').send('submit');
+  assert.equal(get('presentation').hidden,true);
+  assert.equal(timeouts.size,0);
+  assert.match(get('court').innerHTML,/Choose your role/);
+  get('take-realm').value = '1';
+  get('court').send('change',get('take-realm'));
+  assert.equal(get('rename').disabled,false);
+  get('rename').value = 'House of Amber';
+  get('court').send('submit',get('choose-role'));
+  assert.equal(get('campaign-panel').open,false);
+  assert.equal(get('presentation').hidden,true);
+  assert.equal(get('progress-label').textContent,'Victory · House of Amber');
+  assert.match(get('chronicle-preview-entries').innerHTML,/House of Amber wins/);
+  assert.equal(get('play').disabled,true);
+
+  get('chronicle-down').send('click');
+  assert.deepEqual({...get('chronicle-page').scrollOptions},{block:'start',behavior:'smooth'});
+  assert.match(get('chronicle-entries').innerHTML,/House of Amber wins/);
+  get('event-filter').value = 'research';
+  get('event-filter').send('change');
+  assert.match(get('chronicle-entries').innerHTML,/No matching entries yet/);
+  get('chronicle-up').send('click');
+  assert.equal(get('world-page').scrollOptions.behavior,'smooth');
+});
+
+test('spectator mode starts without introductions and ends at the time limit', () => {
+  const {get,timeouts,intervals} = launch(timed);
+  get('settings').send('submit');
+  assert.equal(timeouts.size,0);
+  assert.equal(get('presentation').hidden,true);
+  get('court').send('submit',get('choose-role'));
+  intervals[0]();
+  assert.equal(get('date').textContent,'Jan 1501');
+  assert.match(get('progress-label').textContent,/Victory/);
+  get('campaign-button').send('click');
+  assert.match(get('court-title').innerHTML,/REALM DETAILS/);
+});
+
+test('the HTTP loader reads all six YAML files and uses edited eras and presentation settings', async () => {
+  const {get,ready,requested,timeouts} = launch(conquest,{edits:{
+    'eras.yaml':text => text.replace('population: 16400','population: 400'),
+    'presentation.yaml':withPresentation({spawn:{display:true,pause:true,seconds:2.5}}),
+  }});
+  await ready;
+  assert.equal(get('found').disabled,false);
+  assert.deepEqual(requested,[
+    './assets/earth-provinces.json','./attributes/countries.yaml','./attributes/leaders.yaml',
+    './attributes/provinces.yaml','./attributes/eras.yaml','./attributes/events.yaml',
+    './attributes/presentation.yaml',
+  ]);
+  get('settings').send('submit');
+  assert.equal(get('presentation').hidden,false);
+  assert.match(get('presentation-content').innerHTML,/Simulation paused/);
+  const population = get('presentation-content').innerHTML.match(/Population<\/dt><dd>([^<]+)/)[1];
+  assert.ok(Number(population.replace(/\D/g,'')) < 2200000);
+  assert.equal(get('campaign-panel').open,false);
+  const timer = [...timeouts.values()].at(-1);
+  assert.equal(timer.delay,2500);
+  timer.callback();
+  assert.match(get('court').innerHTML,/Choose your role/);
+});
+
+test('display-only founding cards leave gameplay running and pause-only cards stay hidden', async () => {
+  const showing = launch(timed,{edits:{
+    'presentation.yaml':withPresentation({spawn:{display:true,pause:false}}),
+  }});
+  await showing.ready;
+  showing.get('settings').send('submit');
+  assert.equal(showing.get('presentation').hidden,false);
+  assert.doesNotMatch(showing.get('presentation-content').innerHTML,/Simulation paused/);
+  showing.get('court').send('submit',showing.get('choose-role'));
+  showing.intervals[0]();
+  assert.equal(showing.get('date').textContent,'Jan 1501');
+
+  const pausing = launch(timed,{edits:{
+    'presentation.yaml':withPresentation({spawn:{display:false,pause:true,seconds:1}}),
+  }});
+  await pausing.ready;
+  pausing.get('settings').send('submit');
+  assert.equal(pausing.get('presentation').hidden,true);
+  assert.equal(pausing.get('campaign-panel').open,false);
+  [...pausing.timeouts.values()].at(-1).callback();
+  assert.equal(pausing.get('campaign-panel').open,false);
+  [...pausing.timeouts.values()].at(-1).callback();
+  assert.equal(pausing.get('campaign-panel').open,true);
+});
+
+test('a live battle adds moving armies, a clash, and ownership fade layers without opening a card', () => {
+  const {get,intervals} = launch({...timed,year:'1000',years:'1000'});
+  get('settings').send('submit');
+  get('court').send('submit',get('choose-role'));
+  const coast = get('coast').attributes.get('d');
+  assert.ok(coast.startsWith('M'));
+  for (let i = 0; i < 20 && !get('battle-effects').children.length; i++) intervals[0]();
+  assert.equal(get('presentation').hidden,true);
+  const [effect] = get('battle-effects').children.at(-1).children;
+  assert.equal(effect.children.filter(node => node.attributes.get('class') === 'battle-army').length,2);
+  assert.ok(effect.children.some(node => node.attributes.get('class') === 'battle-clash'));
+  const transitions = get('territory-fades').children.filter(node => node.styles.has('transfer-life'));
+  assert.ok(transitions.length);
+  for (const transition of transitions) {
+    assert.equal(transition.children.length,1);
+    assert.doesNotMatch(transition.children[0].attributes.get('fill'),/url\(/);
+  }
+  assert.equal(get('coast').attributes.get('d'),coast);
+  effect.send('animationend');
+  assert.ok(get('battle-effects').children.every(node => !node.children.includes(effect)));
+});
+
+test('an event-ID override pauses on the event month even at accelerated speed', async () => {
+  const {get,ready,intervals,timeouts} = launch({...conquest,condition:'years',count:'12',years:'2'},{edits:{
+    'events.yaml':() => yaml.dump({
+      monthlyChance:0, random:[],
+      historical:[{id:'buried-archive',title:'A buried archive',country:'byzantium',year:1000,month:2,
+        effect:'technology',field:'economy',amount:1}],
+    }),
+    'presentation.yaml':withPresentation({}, {'buried-archive':{display:true,pause:true,seconds:1.5}}),
+  }});
+  await ready;
+  get('settings').send('submit');
+  get('court').send('submit',get('choose-role'));
+  intervals[0]();
+  assert.equal(get('date').textContent,'Feb 1000');
+  assert.match(get('presentation-content').innerHTML,/A buried archive/);
+  assert.equal(get('play').disabled,true);
+  intervals[0]();
+  assert.equal(get('date').textContent,'Feb 1000');
+  const timer = [...timeouts.values()].at(-1);
+  assert.equal(timer.delay,1500);
+  timer.callback();
+  assert.equal(get('presentation').hidden,true);
+  assert.equal(get('play').disabled,false);
+  intervals[0]();
+  assert.equal(get('date').textContent,'Jan 1002');
+});
+
+test('isolated players can inspect and claim a frontier province by ID from the court', () => {
+  const {get} = launch({...timed,years:'1000'});
+  get('settings').send('submit');
+  const unclaimed = Number(get('free-provinces').textContent.replace(/\D/g,''));
+  assert.ok(unclaimed > 100);
+  get('take-realm').value = '1';
+  get('court').send('submit',get('choose-role'));
+  get('campaign-button').send('click');
+  const choice = get('claim-target').innerHTML.match(/<option value="(\d+)">([^<]+) · (P-[^<]+)<\/option>/);
+  assert.ok(choice);
+  get('claim-target').value = choice[1];
+  get('court').send('change',get('claim-target'));
+  assert.equal(get('claim-from-list').disabled,false);
+  const button = {id:'claim-from-list',closest:() => button};
+  get('court').send('click',button);
+  assert.equal(Number(get('free-provinces').textContent.replace(/\D/g,'')),unclaimed-1);
+  assert.match(get('court-profile').innerHTML,new RegExp(choice[3]));
+});

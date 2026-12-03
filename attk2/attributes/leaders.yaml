@@ -1,0 +1,21 @@
+# Period is the leader’s lifespan. reign optionally narrows eligibility.
+# Traits are simulation values, with 100 meaning highest.
+leaders:
+  - {country: byzantium, name: Basil II, period: '0958-1025', reign: '0976-1025', charm: 62, intelligence: 83, lifespan: 67, warmongering: 83, people: 39}
+  - {country: byzantium, name: Constantine VIII, period: '0960-1028', reign: '1025-1028', charm: 47, intelligence: 52, lifespan: 68, warmongering: 28, people: 56}
+  - {country: song, name: Emperor Zhenzong, period: '0968-1022', reign: '0997-1022', charm: 68, intelligence: 76, lifespan: 54, warmongering: 27, people: 55}
+  - {country: song, name: Emperor Renzong, period: '1010-1063', reign: '1022-1063', charm: 83, intelligence: 72, lifespan: 53, warmongering: 23, people: 77}
+  - {country: chola, name: Rajaraja I, period: '0947-1014', reign: '0985-1014', charm: 76, intelligence: 84, lifespan: 67, warmongering: 86, people: 48}
+  - {country: chola, name: Rajendra I, period: '0971-1044', reign: '1014-1044', charm: 66, intelligence: 85, lifespan: 73, warmongering: 89, people: 42}
+  - {country: heian, name: Emperor Ichijō, period: '0980-1011', reign: '0986-1011', charm: 69, intelligence: 68, lifespan: 31, warmongering: 20, people: 78}
+  - {country: france, name: Robert II, period: '0972-1031', reign: '0996-1031', charm: 69, intelligence: 61, lifespan: 59, warmongering: 44, people: 68}
+  - {country: england, name: Æthelred II, period: '0966-1016', reign: '0978-1016', charm: 43, intelligence: 51, lifespan: 50, warmongering: 54, people: 55}
+  - {country: england, name: William I, period: '1028-1087', reign: '1066-1087', charm: 60, intelligence: 83, lifespan: 59, warmongering: 94, people: 33}
+  - {country: rus, name: Vladimir the Great, period: '0958-1015', reign: '0980-1015', charm: 75, intelligence: 73, lifespan: 57, warmongering: 67, people: 66}
+  - {country: greenland, name: Erik the Red, period: '0950-1003', reign: '0985-1003', charm: 76, intelligence: 68, lifespan: 53, warmongering: 70, people: 51}
+  - {country: fatimid, name: Al-Hakim, period: '0985-1021', reign: '0996-1021', charm: 43, intelligence: 71, lifespan: 36, warmongering: 55, people: 44}
+  - {country: khmer, name: Jayavarman V, period: '0958-1001', reign: '0968-1001', charm: 72, intelligence: 74, lifespan: 43, warmongering: 29, people: 73}
+  - {country: mongol, name: Genghis Khan, period: '1162-1227', reign: '1206-1227', charm: 85, intelligence: 93, lifespan: 65, warmongering: 99, people: 31}
+  - {country: mali, name: Mansa Musa, period: '1280-1337', reign: '1312-1337', charm: 88, intelligence: 82, lifespan: 57, warmongering: 44, people: 67}
+  - {country: ottoman, name: Mehmed II, period: '1432-1481', reign: '1451-1481', charm: 72, intelligence: 91, lifespan: 49, warmongering: 93, people: 45}
+  - {country: mughal, name: Akbar, period: '1542-1605', reign: '1556-1605', charm: 91, intelligence: 85, lifespan: 63, warmongering: 72, people: 72}

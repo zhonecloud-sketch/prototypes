@@ -1,0 +1,813 @@
+import {cellAt, equalEarth, nearestCell, seededRandom} from './geography.mjs';
+
+export const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+export const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+const palette = ['#e54b3d','#52b8e7','#e9b526','#8856d1','#78b848','#fa862d',
+  '#329a8c','#dd578e','#405fc0','#acc742','#b45630','#3ebfa9','#e88a97','#793ca2',
+  '#f2cb57','#387faf','#b2d16b','#a55dce','#d95369','#27a9ba'];
+const roots = ['Ael','Arg','Aven','Bel','Caer','Dor','Eld','Est','Fael','Gal','Had','Iri',
+  'Kal','Kor','Lyr','Mar','Mor','Nor','Or','Sar','Sel','Tal','Tor','Val','Var','Yar','Zan'];
+const ends = ['ara','ath','avia','dane','dem','dora','essa','gard','ham','haven','ia','ion',
+  'isar','mere','mor','nor','ora','os','ovia','ryn','saar','stan','thal','unas','vale','wyn'];
+const personStarts = ['Al','An','Ar','Bel','Cas','Ead','El','Em','Is','Ka','Li','Ma','Na','Os','Ra','Se','Si','Ta','Ve','Ya'];
+const personEnds = ['ara','eth','frid','gwin','ian','imir','ira','mund','ona','orin','os','ric','ta','uel','win','yra'];
+const researchFields = ['economy','military','farming'];
+const jobs = ['army','farmers','craftsmen','businessmen'];
+
+export function periodContains(period, year) {
+  const [first, end] = String(period).split('-').map(Number);
+  return year >= first && year <= end;
+}
+
+const randomItem = (values, random) => values[Math.floor(random() * values.length)];
+const name = (random) => randomItem(roots, random) + randomItem(ends, random);
+
+export function normal(random, mean, spread, min, max) {
+  const n = Math.sqrt(-2 * Math.log(Math.max(Number.MIN_VALUE, random()))) * Math.cos(2 * Math.PI * random());
+  return Math.round(clamp(mean + n * spread, min, max));
+}
+
+export function resourceCount(weights, roll) {
+  let sum = 0;
+  for (let i = 0; i < weights.length; i++) {
+    sum += weights[i];
+    if (roll < sum) return i + 1;
+  }
+  return weights.length;
+}
+
+export function validateConfig(data) {
+  const requireRows = (name) => {
+    if (!Array.isArray(data[name])) throw new Error(`${name} must be a YAML list.`);
+  };
+  for (const name of ['countries','leaders','provinces','eras','historical','random','resources']) requireRows(name);
+  const validPeriod = (period) => /^\d{4}-\d{4}$/.test(period) &&
+    Number(period.slice(0,4)) <= Number(period.slice(5));
+  for (const name of ['countries','leaders','provinces','eras']) {
+    for (const row of data[name]) {
+      if (!row || !validPeriod(row.period)) throw new Error(`Invalid period in ${name}. Use 'yyyy-yyyy'.`);
+    }
+  }
+  if (!data.eras.length || !data.resources.length || !data.technology) throw new Error('Missing eras, resources, or technology rules.');
+  if (data.resourceWeights?.length !== 4 || data.resourceWeights.some(n => !(n >= 0)) ||
+      Math.abs(data.resourceWeights.reduce((a,b) => a+b, 0) - 1) > 1e-6) {
+    throw new Error('The four resource weights must add up to 1.');
+  }
+  if (new Set(data.resources).size < 4) throw new Error('Provide at least four different resource types.');
+  const positive = n => Number.isFinite(n) && n > 0;
+  for (const era of data.eras) {
+    if (!positive(era.population) || researchFields.some(key => !Number.isInteger(era[key]) || era[key] < 0) ||
+        jobs.some(key => !Number.isFinite(era[key]) || era[key] < 0) ||
+        Math.abs(jobs.reduce((sum,key) => sum + era[key], 0) - 100) > .001) {
+      throw new Error(`Invalid population, technology levels, or workforce shares in ${era.period}.`);
+    }
+  }
+  const tech = data.technology;
+  if (!['months','costPerPerson','baseFinancing','baseDamage'].every(key => positive(tech[key])) ||
+      !['gains','intelligenceDuration'].every(key => tech[key]?.length === 2 &&
+        tech[key].every(positive) && tech[key][0] <= tech[key][1])) throw new Error('Invalid technology rules.');
+  const coordinates = row => Number.isFinite(row.lon) && Number.isFinite(row.lat) &&
+    Math.abs(row.lon) <= 180 && Math.abs(row.lat) <= 90;
+  for (const row of data.countries) {
+    if (!row.id || !row.name || !row.capital || !coordinates(row)) throw new Error('Invalid country record.');
+  }
+  for (const row of data.provinces) {
+    if (!row.name || !(typeof row.id === 'string' && row.id.trim() || coordinates(row))) {
+      throw new Error('A province record needs an ID or legacy Earth coordinates.');
+    }
+  }
+  for (const row of data.leaders) {
+    if (!row.name || !row.country || !positive(row.lifespan) || (row.reign && !validPeriod(row.reign)) ||
+        ['charm','intelligence','warmongering','people'].some(key => !(row[key] >= 0 && row[key] <= 100))) {
+      throw new Error('Invalid leader record.');
+    }
+  }
+  if (!(data.monthlyChance >= 0 && data.monthlyChance <= 1)) throw new Error('Invalid monthly event chance.');
+  const effects = ['death','maimed','charm','technology','epidemic','revolt','tide','happiness','treasury','stability'];
+  for (const row of [...data.random, ...data.historical]) {
+    if (!row?.id || !row.title || !effects.includes(row.effect) ||
+        (row.effect === 'technology' && !researchFields.includes(row.field))) {
+      throw new Error('Invalid event record.');
+    }
+  }
+  for (const row of data.random) {
+    if (!(row.weight >= 0) || !['country','severalCountries','leader','severalLeaders'].includes(row.scope)) {
+      throw new Error('Invalid random event weight or scope.');
+    }
+  }
+  for (const row of data.historical) {
+    if (!Number.isInteger(row.year) || !Number.isInteger(row.month) || row.month < 1 || row.month > 12 ||
+        (!row.country && !coordinates(row))) throw new Error('Invalid historical event date or location.');
+  }
+  return data;
+}
+
+function eraAt(eras, year) {
+  return eras.find(row => periodContains(row.period, year)) ??
+    eras.reduce((a,b) => Math.abs(Number(a.period.slice(0,4)) - year) <= Math.abs(Number(b.period.slice(0,4)) - year) ? a : b);
+}
+
+export function workforce(country) {
+  const era = country.era;
+  const army = Math.max(Math.min(1,era.army), era.army / (1 + .029 * Math.max(0,country.tech.military - era.military)));
+  const farmers = Math.max(Math.min(8,era.farmers), era.farmers / (1 + .021 * Math.max(0,country.tech.farming - era.farming)));
+  const remainder = 100 - army - farmers;
+  const tradeShare = era.businessmen + era.craftsmen > 0 ? era.businessmen / (era.businessmen + era.craftsmen) : .5;
+  return {army, farmers, craftsmen: remainder * (1 - tradeShare), businessmen: remainder * tradeShare};
+}
+
+export const revoltChance = stability => (1 - clamp(stability,0,100) / 100) ** 6;
+
+export function researchMonths(technology, leader, level) {
+  const [fast, slow] = technology.intelligenceDuration;
+  const intelligence = slow - (slow - fast) * leader.intelligence / 100;
+  return Math.max(1, Math.ceil(technology.months * intelligence *
+    (1 + leader.people * .006) * (1 + level * .045)));
+}
+
+function foundingSites(world, historical) {
+  const cells = world.cells;
+  const candidates = historical.map(record => ({
+    record, point: equalEarth(record.lon, record.lat),
+  })).map(site => ({...site, cell:cellAt(cells,...site.point) ?? nearestCell(cells,...site.point)}));
+  const possible = cells.filter(c => c.near.length >= 2);
+  const sites = [], distances = new Float64Array(cells.length).fill(Infinity);
+  const used = new Set(), nearby = new Set();
+  const add = site => {
+    sites.push(site);
+    used.add(site.cell.id);
+    for (const neighbor of site.cell.links) nearby.add(neighbor);
+    for (const c of cells) {
+      const ds = (c.x - site.cell.x) ** 2 + (c.y - site.cell.y) ** 2;
+      distances[c.id] = Math.min(distances[c.id], ds);
+    }
+  };
+  const choose = (pool,allowNeighbors = false) => {
+    let best, score = -Infinity;
+    for (const candidate of pool) {
+      const c = candidate.cell;
+      if (used.has(c.id) || !allowNeighbors && nearby.has(c.id)) continue;
+      const value = sites.length ? distances[c.id] * (.87 + world.random() * .26) : world.random();
+      if (value > score) {
+        score = value;
+        best = candidate;
+      }
+    }
+    return best;
+  };
+  if (world.map.kind === 'earth' && world.options.settlement === 'isolated') {
+    const recorded = new Set(candidates.map(({cell}) => cell.landmass));
+    const landmasses = new Map();
+    for (const cell of cells) {
+      if (recorded.has(cell.landmass)) continue;
+      const mass = landmasses.get(cell.landmass) ?? {area:0, sites:[]};
+      mass.area += cell.area;
+      mass.sites.push({cell});
+      landmasses.set(cell.landmass,mass);
+    }
+    const separated = [...landmasses.values()].filter(mass => mass.area >= world.map.landArea*.035)
+      .sort((a,b) => b.area-a.area);
+    for (const mass of separated.slice(0,Math.floor(world.options.count/4))) {
+      const coast = mass.sites.filter(({cell}) => cell.near.length >= 2);
+      const site = choose(coast) ?? choose(mass.sites);
+      if (site) add(site);
+    }
+  }
+  while (sites.length < world.options.count) {
+    const preferred = candidates.filter(({cell}) => distances[cell.id] > 33 ** 2);
+    const next = choose(preferred) ??
+      choose(possible.map(cell => ({cell}))) ?? choose(cells.map(cell => ({cell}))) ??
+      choose(cells.map(cell => ({cell})),true);
+    if (!next) break;
+    add(next);
+  }
+  return sites;
+}
+
+function assignHomeProvinces(cells, countries, divided) {
+  for (const country of countries) cells[country.capitalCell].owner = country.id;
+  if (!divided) return;
+  const frontiers = countries.map(country => {
+    const capital = cells[country.capitalCell];
+    return {id:country.id,area:capital.area, pending:new Set(capital.links)};
+  });
+  // Grow contiguous starting realms, giving the smallest current land area first claim.
+  while (frontiers.length) {
+    frontiers.sort((a,b) => a.area-b.area || a.id-b.id);
+    const frontier = frontiers[0];
+    let next;
+    for (const id of frontier.pending) {
+      frontier.pending.delete(id);
+      if (!cells[id].owner) { next = cells[id]; break; }
+    }
+    if (!next) {
+      frontiers.shift();
+      continue;
+    }
+    next.owner = frontier.id;
+    frontier.area += next.area;
+    for (const id of next.links) if (!cells[id].owner) frontier.pending.add(id);
+  }
+}
+
+export class Simulation {
+  constructor(map, config, options) {
+    this.map = map;
+    this.cells = map.cells;
+    this.options = {settlement:'isolated',...options, count: clamp(Math.trunc(options.count), 1, this.cells.length)};
+    this.config = config;
+    this.random = seededRandom(`simulation:${options.seed}`);
+    this.year = options.year;
+    this.startYear = options.year;
+    this.elapsed = 0;
+    this.month = 0;
+    this.countries = new Map();
+    this.playerId = null;
+    this.usedLeaders = new Set();
+    this.history = [];
+    this.lastEventId = 0;
+    this.wars = [];
+    this.warsFought = 0;
+    this.truces = new Map();
+    this.spawns = [];
+    this.revision = 0;
+    this.winner = null;
+    this.provinceRecords = new Map();
+
+    const byProvinceId = new Map(this.cells.map(cell => [cell.key,cell]));
+    for (const row of config.provinces) {
+      let cell = byProvinceId.get(row.id);
+      if (!row.id && map.kind === 'earth') {
+        const [x,y] = equalEarth(row.lon,row.lat);
+        cell = cellAt(this.cells,x,y) ?? nearestCell(this.cells,x,y);
+      }
+      if (!cell) continue;
+      if (!this.provinceRecords.has(cell.id)) this.provinceRecords.set(cell.id,[]);
+      const rows = this.provinceRecords.get(cell.id);
+      if (row.id) rows.unshift(row);
+      else rows.push(row);
+    }
+
+    for (const cell of this.cells) this.createProvince(cell);
+    const seeds = foundingSites(this, this.historicalCountries());
+    const founders = seeds.map(({record,cell}) => this.createCountry(cell, record));
+    assignHomeProvinces(this.cells, founders, this.options.settlement === 'divided');
+    this.refreshTerritory();
+    for (const country of founders) this.financeFounding(country);
+    this.spawns.push(...founders.map(country => country.id));
+  }
+
+  get ranking() {
+    return [...this.countries.values()].filter(c => c.cells.length)
+      .sort((a,b) => b.landArea - a.landArea || b.population - a.population || a.id - b.id);
+  }
+
+  historicalCountries() {
+    return this.map.kind === 'earth'
+      ? this.config.countries.filter(row => periodContains(row.period, this.year)) : [];
+  }
+
+  createProvince(cell) {
+    const random = seededRandom(`province:${this.options.seed}:${cell.key}`);
+    const {resources, resourceWeights} = this.config;
+    const pool = [...resources], chosen = [];
+    const count = resourceCount(resourceWeights, random());
+    for (let i = 0; i < count; i++) chosen.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
+    cell.randomName = name(random);
+    cell.randomResources = chosen;
+    this.dateProvince(cell);
+    const era = eraAt(this.config.eras, this.year);
+    const size = clamp((cell.area / (this.map.landArea/this.cells.length))**.42,.3,8);
+    cell.population = Math.round(era.population * size * (.58 + random() * .86) * (1 + .07 * (cell.resources.length - 1)));
+    cell.owner = 0;
+  }
+
+  dateProvince(cell) {
+    const matching = this.provinceRecords.get(cell.id)?.find(row => periodContains(row.period, this.year));
+    cell.name = matching?.name ?? cell.randomName;
+    cell.period = matching?.period ?? null;
+    const listed = matching && (matching.resources ?? [matching.resource1,matching.resource2,matching.resource3,matching.resource4]);
+    cell.resources = listed?.filter(Boolean).slice(0,4);
+    if (!cell.resources?.length) cell.resources = cell.randomResources;
+  }
+
+  uniqueName() {
+    const names = new Set([...this.countries.values()].map(country => country.name));
+    let candidate = name(this.random);
+    while (names.has(candidate)) candidate = `${name(this.random)} ${this.countries.size + 1}`;
+    return candidate;
+  }
+
+  createCountry(capital, record, parent) {
+    const id = this.countries.size + 1;
+    const era = eraAt(this.config.eras, this.year);
+    const country = {
+      id, born: this.year, key: record?.id, period: record?.period,
+      name: record?.name ?? this.uniqueName(), renamed: false,
+      capital: record?.capital ?? capital.name, capitalCell: capital.id,
+      color: palette[id - 1] ?? `hsl(${Math.round(id * 137.508) % 360} ${57 + id % 19}% ${46 + id % 16}%)`,
+      era, cells: [], landArea:0, settlementAfter:0, population: 0, army: 0, treasury: 0, stability: 72, happiness: 65,
+      tech: Object.fromEntries(researchFields.map(key => [key, era[key]])),
+      factor: {economy: 1, military: 1}, focus: 'auto', posture: 'balanced',
+      research: null, tide: 0, tideUntil: 0, truceUntil: 0, lastRevolt: -100,
+    };
+    if (parent) {
+      country.tech = {...parent.tech};
+      country.factor = {...parent.factor};
+    } else {
+      const [low, high] = this.config.technology.gains;
+      for (const key of ['economy','military']) country.factor[key] = ((low + high) / 2) ** country.tech[key];
+    }
+    country.leader = this.newLeader(country);
+    country.stability = clamp(52 + country.leader.charm * .43, 0,100);
+    country.happiness = clamp(42 + country.leader.people * .52, 0,100);
+    this.countries.set(id, country);
+    return country;
+  }
+
+  financeFounding(country) {
+    country.army = Math.round(country.population * workforce(country).army / 100);
+    country.treasury = country.population * .26;
+  }
+
+  newLeader(country) {
+    const random = this.random;
+    const historical = this.map.kind === 'earth' && country.key &&
+      this.config.leaders.find(row => row.country === country.key &&
+        periodContains(row.period,this.year) && periodContains(row.reign ?? row.period,this.year) &&
+        !this.usedLeaders.has(row.name));
+    if (historical) {
+      this.usedLeaders.add(historical.name);
+      const [born, death] = historical.period.split('-').map(Number);
+      const deathYear = Math.max(this.year, Math.min(death, born + historical.lifespan));
+      return {...historical, born, deathYear, deathAt: (deathYear - this.startYear) * 12 + 11};
+    }
+    const lifespan = normal(random, 64, 12, 25, 100);
+    const age = normal(random, 30, 8, 16, lifespan - 2);
+    const born = this.year - age, deathYear = born + lifespan;
+    return {
+      name: `${randomItem(personStarts,random)}${randomItem(personEnds,random)} of ${name(random)}`,
+      born, deathYear, deathAt: this.elapsed + (lifespan - age) * 12,
+      charm: normal(random, 63, 17, 0, 100),
+      intelligence: normal(random, 59, 18, 0, 100),
+      lifespan, warmongering: Math.floor(random() * 101), people: normal(random, 52, 18, 0, 100),
+    };
+  }
+
+  refreshTerritory() {
+    for (const country of this.countries.values()) {
+      country.cells = [];
+      country.landArea = 0;
+      country.population = 0;
+    }
+    this.unclaimed = 0;
+    for (const cell of this.cells) {
+      if (!cell.owner) { this.unclaimed++; continue; }
+      const country = this.countries.get(cell.owner);
+      country.cells.push(cell);
+      country.landArea += cell.area;
+    }
+    for (const country of this.countries.values()) {
+      if (!country.cells.length) {
+        country.army = 0;
+        if (this.playerId === country.id) this.playerId = null;
+        continue;
+      }
+      if (this.cells[country.capitalCell].owner !== country.id) {
+        const capital = country.cells.reduce((a,b) => a.population >= b.population ? a : b);
+        country.capitalCell = capital.id;
+        country.capital = capital.name;
+        this.log('realm', `${country.name} moves its court to ${country.capital}.`);
+      }
+      this.refreshPopulation(country);
+    }
+    this.revision++;
+  }
+
+  refreshPopulation(country) {
+    country.population = country.cells.reduce((sum,cell) => sum + cell.population, 0);
+    country.army = Math.round(clamp(country.army,0,country.population * workforce(country).army / 100));
+  }
+
+  takeControl(id, customName) {
+    this.playerId = this.countries.get(id)?.cells.length ? id : null;
+    if (this.playerId && customName?.trim()) {
+      const country = this.countries.get(id);
+      country.name = customName.trim().slice(0,40);
+      country.renamed = true;
+      this.revision++;
+    }
+  }
+
+  log(type, text, details) {
+    this.history.unshift({id:++this.lastEventId, type, text, details, year:this.year, month:this.month});
+    if (this.history.length > 1200) this.history.pop();
+  }
+
+  succession(country, sudden) {
+    const previous = country.leader;
+    country.leader = this.newLeader(country);
+    const stabilityLoss = sudden ? 23 : 16 - previous.intelligence * .14;
+    country.stability = clamp(country.stability - stabilityLoss, 0,100);
+    this.log('court', `${previous.name} ${sudden ? 'dies suddenly' : 'dies'}. ${country.leader.name} inherits ${country.name}.`);
+  }
+
+  advance(country, field, amount = 1) {
+    const levels = Math.max(1, Math.round(amount));
+    country.tech[field] += levels;
+    if (field === 'farming') return;
+    const [low,high] = this.config.technology.gains;
+    for (let i = 0; i < levels; i++) country.factor[field] *= low + this.random() * (high - low);
+  }
+
+  research(country) {
+    const {technology} = this.config;
+    const research = country.research;
+    if (research) {
+      research.remaining--;
+      if (research.remaining <= 0) {
+        this.advance(country, research.field);
+        country.research = null;
+        if (country.id === this.playerId || country.tech[research.field] % 10 === 0) {
+          this.log('research', `${country.name} reaches ${research.field} level ${country.tech[research.field]}.`);
+        }
+      }
+      return;
+    }
+    const leader = country.leader;
+    let field = country.focus;
+    if (field === 'auto') {
+      const system = (100 - leader.people) / 100;
+      const military = .13 + leader.warmongering * .006 * (.45 + system * .55);
+      const farming = .21 + leader.people * .0018;
+      const roll = this.random();
+      field = roll < military ? 'military' : roll < military + farming ? 'farming' : 'economy';
+    }
+    const level = country.tech[field];
+    const price = Math.max(85, country.population * technology.costPerPerson * (1 + level * .04));
+    if (country.treasury < price) return;
+    country.treasury -= price;
+    country.research = {field, remaining: researchMonths(technology,leader,level), price};
+  }
+
+  updateEconomy(country) {
+    const leader = country.leader;
+    const atWar = this.activeWar(country.id);
+    const targetHappiness = clamp(46 + leader.people * .49 - (atWar ? 13 : 0), 0,100);
+    country.happiness += (targetHappiness - country.happiness) * .075;
+    const targetStability = clamp(42 + leader.charm * .61 + (country.happiness - 60) * .2 - (atWar ? 14 : 0),0,100);
+    country.stability += (targetStability - country.stability) * .07;
+    const growth = .00055 + (country.happiness - 50) * .000016 + Math.min(80,country.tech.farming) * .000035;
+    for (const cell of country.cells) cell.population = Math.max(20,Math.min(12e6, cell.population * (1 + growth)));
+    this.refreshPopulation(country);
+    const resourceBonus = country.cells.reduce((sum,cell) => sum + cell.resources.length - 1,0) / country.cells.length;
+    const funding = country.population * this.config.technology.baseFinancing * country.factor.economy *
+      (.77 + country.happiness * .004 + resourceBonus * .08);
+    const armyTarget = country.population * workforce(country).army / 100;
+    country.army = Math.round(country.army + (armyTarget - country.army) * (atWar ? .11 : .23));
+    country.treasury = clamp(country.treasury + funding - country.army * (atWar ? .082 : .033), 0, country.population * 14);
+    this.research(country);
+  }
+
+  activeWar(id) {
+    return this.wars.find(war => war.attacker === id || war.defender === id);
+  }
+
+  neighbors(country) {
+    const found = new Map();
+    for (const cell of country.cells) {
+      for (const id of cell.links) {
+        const other = this.cells[id];
+        if (other.owner && other.owner !== country.id) {
+          if (!found.has(other.owner)) found.set(other.owner, new Set());
+          found.get(other.owner).add(id);
+        }
+      }
+    }
+    return found;
+  }
+
+  settlementFrontier(country) {
+    const candidates = new Set();
+    for (const cell of country.cells) {
+      for (const id of cell.links) if (!this.cells[id].owner) candidates.add(id);
+    }
+    return [...candidates];
+  }
+
+  canSettle(country,cell) {
+    return Boolean(this.started && !this.winner && country?.cells.length && cell && !cell.owner &&
+      !this.activeWar(country.id) && this.elapsed >= country.settlementAfter &&
+      cell.links.some(id => this.cells[id].owner === country.id));
+  }
+
+  settle(country,cell,refresh = true) {
+    if (!this.canSettle(country,cell)) return false;
+    cell.owner = country.id;
+    country.settlementAfter = this.elapsed + (country.posture === 'expand' ? 1 : 3);
+    this.log('settle',`${country.name} claims ${cell.name}.`);
+    if (refresh) {
+      this.refreshTerritory();
+      this.assessWinner();
+    }
+    return true;
+  }
+
+  truceKey(a,b) {
+    return a < b ? `${a}:${b}` : `${b}:${a}`;
+  }
+
+  canDeclare(attacker, defender) {
+    return Boolean(!this.winner && attacker?.cells.length && defender?.cells.length && attacker !== defender &&
+      !this.activeWar(attacker.id) && !this.activeWar(defender.id) &&
+      (this.truces.get(this.truceKey(attacker.id,defender.id)) ?? 0) <= this.elapsed &&
+      attacker.truceUntil <= this.elapsed && defender.truceUntil <= this.elapsed &&
+      this.neighbors(attacker).has(defender.id));
+  }
+
+  declare(attacker, defender) {
+    if (!this.canDeclare(attacker,defender)) return false;
+    this.wars.push({attacker:attacker.id, defender:defender.id, started:this.elapsed, next:this.elapsed + 2, balance:0, battles:0});
+    this.warsFought++;
+    this.log('war', `${attacker.name} declares war on ${defender.name}.`);
+    return true;
+  }
+
+  negotiate(country) {
+    const war = country && this.activeWar(country.id);
+    if (!war || war.lastOffer !== undefined && this.elapsed - war.lastOffer < 4) return false;
+    war.lastOffer = this.elapsed;
+    const rival = this.countries.get(war.attacker === country.id ? war.defender : war.attacker);
+    const leverage = country.id === war.attacker ? war.balance : -war.balance;
+    const chance = clamp(.10 + country.leader.charm * .005 - rival.leader.warmongering * .0027 + leverage * .065, .06, .88);
+    if (this.random() < chance) this.endWar(war, 'reach a negotiated peace');
+    else this.log('court', `${rival.name} rejects the peace offer from ${country.name}.`);
+    return true;
+  }
+
+  endWar(war, conclusion) {
+    this.wars.splice(this.wars.indexOf(war),1);
+    const a = this.countries.get(war.attacker), b = this.countries.get(war.defender);
+    this.truces.set(this.truceKey(a.id,b.id),this.elapsed + 13);
+    a.truceUntil = b.truceUntil = this.elapsed + 3;
+    if (a.cells.length && b.cells.length) this.log('truce', `${a.name} and ${b.name} ${conclusion}.`);
+    else this.log('war', `${a.cells.length ? b.name : a.name} falls to ${a.cells.length ? a.name : b.name}.`);
+  }
+
+  combatPower(country) {
+    const effectiveArmy = Math.max(1,country.army);
+    const skill = .68 + country.leader.intelligence * .008;
+    const readiness = .81 + country.stability * .003 + (this.elapsed < country.tideUntil ? country.tide * .024 : 0);
+    return Math.max(.01, effectiveArmy ** .64 * this.config.technology.baseDamage *
+      country.factor.military * skill * readiness);
+  }
+
+  battle(war) {
+    const a = this.countries.get(war.attacker), b = this.countries.get(war.defender);
+    if (!a.cells.length || !b.cells.length || !this.neighbors(a).has(b.id)) {
+      this.endWar(war,'withdraw from the frontier');
+      return;
+    }
+    const attack = this.combatPower(a), defense = this.combatPower(b) * 1.05;
+    const chance = clamp(attack / (attack + defense), .09, .91);
+    const win = this.random() < chance;
+    const victor = win ? a : b, loser = win ? b : a;
+    const frontier = Array.from(this.neighbors(victor).get(loser.id) ?? [], id => this.cells[id]);
+    war.battles++;
+    war.balance += win ? 1 : -1;
+    war.next = this.elapsed + 2 + Math.floor(this.random() * 3);
+    victor.army *= .968;
+    loser.army *= .90;
+    const edge = randomItem(frontier,this.random);
+    const origin = edge.links.map(id => this.cells[id]).filter(cell => cell.owner === victor.id)
+      .reduce((nearest,cell) => !nearest ||
+        Math.hypot(cell.x-edge.x,cell.y-edge.y) < Math.hypot(nearest.x-edge.x,nearest.y-edge.y)
+        ? cell : nearest, null);
+    const limit = Math.min(loser.cells.length, Math.max(1, Math.ceil(loser.cells.length * (.065 + .026 * Math.abs(war.balance)))));
+    const taken = [edge];
+    const seen = new Set([edge.id]);
+    for (let i = 0; i < taken.length && taken.length < limit; i++) {
+      for (const id of taken[i].near) {
+        const cell = this.cells[id];
+        if (cell.owner !== loser.id || seen.has(id)) continue;
+        seen.add(id);
+        taken.push(cell);
+        if (taken.length >= limit) break;
+      }
+    }
+    for (const cell of taken) {
+      cell.owner = victor.id;
+      cell.population *= .984;
+    }
+    // Repeated defeats can bring down the court even if its outposts remain.
+    const capitulates = Math.abs(war.balance) >= 5 && taken.length < loser.cells.length &&
+      (this.cells[loser.capitalCell].owner === victor.id || loser.stability < 56) &&
+      this.combatPower(victor) > this.combatPower(loser) * 1.25;
+    if (capitulates) {
+      for (const cell of loser.cells) cell.owner = victor.id;
+    }
+    loser.stability = clamp(loser.stability - 1.8,0,100);
+    const lostRealm = loser.cells.every(cell => cell.owner !== loser.id);
+    this.log('battle', `${victor.name} defeats ${loser.name} at ${edge.name} and takes ${taken.length} ${taken.length === 1 ? 'province' : 'provinces'}.`, {
+      origin:origin.id, destination:edge.id, winner:victor.id, loser:loser.id,
+      eliminated:lostRealm ? loser.capitalCell : null,
+    });
+    if (capitulates) this.log('war', `${loser.name} capitulates after a series of defeats.`);
+    this.refreshTerritory();
+    if (!loser.cells.length || war.battles >= 9 || Math.abs(war.balance) >= 5) this.endWar(war,'sign a truce');
+  }
+
+  revolt(country) {
+    if (country.cells.length < 4 || (country.stability > 0 && this.elapsed - country.lastRevolt < 12)) return false;
+    country.lastRevolt = this.elapsed;
+    const edge = country.cells.filter(cell => cell.id !== country.capitalCell &&
+      (cell.edges.some(edge => edge.neighbor < 0) || cell.near.some(id => this.cells[id].owner !== country.id)));
+    const origin = randomItem(edge,this.random) ?? country.cells.find(cell => cell.id !== country.capitalCell);
+    const split = [origin], seen = new Set([origin.id]);
+    const limit = Math.min(15,Math.max(1,Math.floor(country.cells.length * .12)));
+    for (let i = 0; i < split.length && split.length < limit; i++) {
+      for (const id of split[i].near) {
+        const cell = this.cells[id];
+        if (cell.owner !== country.id || id === country.capitalCell || seen.has(id)) continue;
+        seen.add(id);
+        split.push(cell);
+        if (split.length >= limit) break;
+      }
+    }
+    const historical = this.historicalCountries().find(row => {
+      if (this.ranking.some(c => c.key === row.id)) return false;
+      const [x,y] = equalEarth(row.lon,row.lat);
+      return split.some(cell => Math.hypot(cell.x - x, cell.y - y) < 12);
+    });
+    const rebel = this.createCountry(origin,historical,country);
+    for (const cell of split) cell.owner = rebel.id;
+    country.stability = clamp(country.stability - 8, 0,100);
+    this.refreshTerritory();
+    this.financeFounding(rebel);
+    this.truces.set(this.truceKey(country.id,rebel.id),this.elapsed + 7);
+    this.spawns.push(rebel.id);
+    this.log('revolt', `${rebel.name} breaks away from ${country.name} at ${origin.name}.`);
+    return true;
+  }
+
+  eventTargets(event, historical) {
+    let eligible = this.ranking;
+    if (event.effect === 'maimed' || event.effect === 'tide') eligible = eligible.filter(c => this.activeWar(c.id));
+    if (event.effect === 'revolt') eligible = eligible.filter(c =>
+      c.cells.length >= 4 && c.stability < 67 && this.elapsed - c.lastRevolt >= 12);
+    if (historical && event.country) return eligible.filter(c => c.key === event.country);
+    if (historical) {
+      const [x,y] = equalEarth(event.lon,event.lat);
+      return eligible.filter(c => c.cells.some(cell => Math.hypot(cell.x - x,cell.y - y) <= (event.radius ?? 20)));
+    }
+    const multiple = event.scope === 'severalCountries' || event.scope === 'severalLeaders';
+    const picks = [];
+    const count = multiple ? Math.max(2,event.count ?? 2) : 1;
+    while (picks.length < count && eligible.length) {
+      picks.push(eligible.splice(Math.floor(this.random() * eligible.length),1)[0]);
+    }
+    return picks;
+  }
+
+  applyEvent(event, historical = false) {
+    const countries = this.eventTargets(event,historical);
+    if (!countries.length) return false;
+    const leaderEvent = ['death','maimed','charm'].includes(event.effect);
+    const names = countries.map(c => leaderEvent ? c.leader.name : c.name);
+    for (const country of countries) {
+      const amount = event.amount ?? 10;
+      switch (event.effect) {
+        case 'death': this.succession(country,true); break;
+        case 'maimed': country.leader.intelligence = clamp(country.leader.intelligence - amount,0,100); break;
+        case 'charm': country.leader.charm = clamp(country.leader.charm + amount,0,100); break;
+        case 'technology': this.advance(country,event.field,amount); break;
+        case 'epidemic':
+          for (const cell of country.cells) cell.population = Math.max(20, cell.population * clamp(event.factor ?? .9,.01,1));
+          this.refreshPopulation(country);
+          break;
+        case 'tide':
+          country.tide = amount;
+          country.tideUntil = this.elapsed + (event.months ?? 8);
+          break;
+        case 'revolt': this.revolt(country); break;
+        case 'happiness': country.happiness = clamp(country.happiness + amount,0,100); break;
+        case 'stability': country.stability = clamp(country.stability + amount,0,100); break;
+        case 'treasury': country.treasury = Math.max(0,country.treasury + country.population * amount); break;
+      }
+    }
+    this.log(historical ? 'history' : 'event', `${event.title} · ${names.join(', ')}`, {eventId:event.id});
+    return true;
+  }
+
+  runEvents() {
+    if (this.map.kind === 'earth') {
+      for (const event of this.config.historical) {
+        if (event.year === this.year && event.month === this.month + 1) this.applyEvent(event,true);
+      }
+    }
+    if (this.spawns.length || this.random() >= this.config.monthlyChance) return;
+    const events = this.config.random.filter(event => event.weight > 0 &&
+      (event.effect !== 'tide' && event.effect !== 'maimed' || this.wars.length));
+    let draw = this.random() * events.reduce((sum,event) => sum + event.weight,0);
+    for (const event of events) {
+      draw -= event.weight;
+      if (draw < 0) {
+        this.applyEvent(event);
+        return;
+      }
+    }
+  }
+
+  updateHistoricalCountry(country) {
+    if (!country.key || periodContains(country.period,this.year)) return;
+    const replacement = this.historicalCountries().find(row => row.id === country.key);
+    country.key = replacement?.id;
+    country.period = replacement?.period;
+    if (!country.renamed) country.name = replacement?.name ?? this.uniqueName();
+    if (replacement) {
+      const nearCapital = nearestCell(this.cells,...equalEarth(replacement.lon,replacement.lat));
+      if (nearCapital.owner === country.id) {
+        country.capital = replacement.capital;
+        country.capitalCell = nearCapital.id;
+      }
+    }
+    this.revision++;
+  }
+
+  assessWinner() {
+    const first = this.ranking[0];
+    if (!first) return null;
+    const {condition,years,dominance} = this.options;
+    const share = first.cells.length === this.cells.length ? 100 : first.landArea / this.map.landArea * 100;
+    if ((condition === 'years' && this.elapsed >= years * 12) ||
+        (condition === 'conquest' && first.cells.length === this.cells.length) ||
+        (condition === 'dominance' && share + 1e-10 >= dominance)) {
+      this.winner = {id:first.id, name:first.name, share, condition, year:this.year, month:this.month};
+      this.log('victory', `${first.name} wins the campaign with ${share.toFixed(2)}% of all land.`);
+    }
+    return this.winner;
+  }
+
+  start() {
+    if (this.spawns.length || this.started) return;
+    this.started = true;
+    this.log('realm', `${this.ranking.length} realms begin the campaign.`);
+    if (this.assessWinner()) return;
+    this.runEvents();
+    this.assessWinner();
+  }
+
+  tick() {
+    if (!this.started || this.winner || this.spawns.length) return false;
+    this.elapsed++;
+    this.year = this.startYear + Math.floor(this.elapsed / 12);
+    this.month = this.elapsed % 12;
+    if (!this.month) {
+      for (const cell of this.cells) if (this.provinceRecords.has(cell.id)) this.dateProvince(cell);
+    }
+    const ranked = this.ranking;
+    for (const country of ranked) {
+      if (!this.month) this.updateHistoricalCountry(country);
+      if (this.elapsed >= country.leader.deathAt) this.succession(country,false);
+      if (country.cells.length > 3 && country.stability < 100 &&
+          this.random() < revoltChance(country.stability)) this.revolt(country);
+      this.updateEconomy(country);
+    }
+    for (const war of [...this.wars]) {
+      if (war.next <= this.elapsed) {
+        this.battle(war);
+        if (this.options.condition !== 'years' && this.assessWinner()) return true;
+      }
+    }
+    this.runEvents();
+    if (this.unclaimed) {
+      let changed = false;
+      for (const country of this.ranking) {
+        if (country.id === this.playerId || this.activeWar(country.id) || this.elapsed < country.settlementAfter) continue;
+        const target = randomItem(this.settlementFrontier(country),this.random);
+        if (this.settle(country,this.cells[target],false)) changed = true;
+      }
+      if (changed) {
+        this.refreshTerritory();
+        if (this.options.condition !== 'years' && this.assessWinner()) return true;
+      }
+    }
+    if (!this.spawns.length) {
+      for (const attacker of ranked) {
+        if (!attacker.cells.length || this.activeWar(attacker.id) || attacker.posture === 'defend') continue;
+        const aggression = attacker.posture === 'expand' ? 1.9 : 1;
+        const odds = aggression * (.0015 + .049 * (attacker.leader.warmongering / 100) ** 2);
+        if (this.random() >= odds) continue;
+        const adjacent = [...this.neighbors(attacker).keys()].map(id => this.countries.get(id));
+        const targets = adjacent.filter(country => this.canDeclare(attacker,country));
+        if (!targets.length) continue;
+        const weaker = targets.filter(country => this.combatPower(country) < this.combatPower(attacker) * 1.8);
+        this.declare(attacker,randomItem(weaker.length ? weaker : targets,this.random));
+      }
+    }
+    for (const [key,until] of this.truces) if (until <= this.elapsed) this.truces.delete(key);
+    this.assessWinner();
+    return true;
+  }
+}

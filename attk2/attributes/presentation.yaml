@@ -1,0 +1,20 @@
+# Event cards and simulation pauses are independent. The map and chronicle
+# still show campaign activity. A paused event resumes after its set duration.
+durationSeconds: 5
+presentation:
+  spawn:    {display: false, pause: false}
+  realm:    {display: false, pause: false}
+  war:      {display: false, pause: false}
+  battle:   {display: false, pause: false}
+  truce:    {display: false, pause: false}
+  settle:   {display: false, pause: false}
+  revolt:   {display: false, pause: false}
+  court:    {display: false, pause: false}
+  research: {display: false, pause: false}
+  history:  {display: false, pause: false}
+  event:    {display: false, pause: false}
+  victory:  {display: false, pause: false}
+
+# Event IDs from events.yaml can override their category, including duration.
+# Example: plague: {display: true, pause: true, seconds: 3}
+eventOverrides: {}

@@ -1,0 +1,18 @@
+# Chance of drawing one random event per world month. Eligible effects are weighted.
+monthlyChance: 0.065
+random:
+  - {id: plague, title: Epidemic, weight: 16, scope: severalCountries, count: 3, effect: epidemic, factor: 0.92}
+  - {id: heir, title: Sudden death, weight: 13, scope: leader, effect: death}
+  - {id: maimed, title: Wounded in battle, weight: 10, scope: leader, effect: maimed, amount: 27}
+  - {id: court, title: Court scandal, weight: 9, scope: severalLeaders, count: 2, effect: charm, amount: -14}
+  - {id: uprising, title: Provincial uprising, weight: 4, scope: country, effect: revolt}
+  - {id: ideas, title: Economic breakthrough, weight: 12, scope: country, effect: technology, field: economy, amount: 3}
+  - {id: drill, title: Military breakthrough, weight: 10, scope: country, effect: technology, field: military, amount: 2}
+  - {id: grain, title: Agricultural breakthrough, weight: 8, scope: country, effect: technology, field: farming, amount: 2}
+  - {id: fortune, title: Turn of the tide, weight: 12, scope: country, effect: tide, amount: 16, months: 9}
+  - {id: festival, title: Good harvest, weight: 13, scope: severalCountries, count: 3, effect: happiness, amount: 12}
+  - {id: guilds, title: Guild charter, weight: 9, scope: country, effect: treasury, amount: 0.35}
+historical:
+  - {id: scholarship, year: 1088, month: 9, country: song, title: A new age of scholarship, effect: technology, field: economy, amount: 2}
+  - {id: black-death, year: 1347, month: 10, lon: 15.55, lat: 38.19, radius: 145, title: The Black Death, effect: epidemic, factor: 0.77}
+  - {id: printing, year: 1450, month: 10, lon: 8.27, lat: 50, radius: 110, title: Movable-type printing spreads, effect: technology, field: economy, amount: 3}

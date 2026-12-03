@@ -1,0 +1,414 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import yaml from '../assets/js-yaml.js';
+import {cellAt, equalEarth, makeMap, nearestCell, outline, seededRandom, territorialLabel} from '../assets/geography.mjs';
+import {eventSettings, validatePresentation} from '../assets/event-display.mjs';
+import {Simulation, validateConfig, workforce, researchMonths,
+  resourceCount, periodContains, normal, revoltChance} from '../assets/simulation.mjs';
+
+const read = path => readFileSync(new URL(path,import.meta.url),'utf8');
+const earth = JSON.parse(read('../assets/earth-provinces.json'));
+const config = validateConfig(Object.assign({},...['countries','leaders','provinces','eras','events'].map(file =>
+  yaml.load(read(`../attributes/${file}.yaml`)))));
+const settings = {settlement:'divided',seed:'first-age', year:1000, count:12, condition:'years', years:1000, dominance:65};
+const fresh = (map = 'earth', options = {}, rules = config) => {
+  const selected = {...settings,...options};
+  return new Simulation(makeMap(map,selected.seed,earth),rules,selected);
+};
+const start = sim => {
+  sim.spawns.length = 0;
+  sim.start();
+  return sim;
+};
+const quietRules = {...config,monthlyChance:0,historical:[]};
+
+test('Equal Earth matches the PROJ example and preserves symmetry', () => {
+  const [x,y] = equalEarth(122,47);
+  assert.equal(((x - 600) / 195).toFixed(2),'1.55');
+  assert.equal(((315 - y) / 195).toFixed(2),'0.89');
+  const [left,south] = equalEarth(-122,-47);
+  assert.ok(Math.abs(x + left - 1200) < 1e-9);
+  assert.ok(Math.abs(y + south - 630) < 1e-9);
+});
+
+test('every playable province is connected by land or sea and owned at 100 founders', () => {
+  for (const kind of ['earth','generated']) {
+    const sim = fresh(kind,{count:100});
+    assert.equal(sim.ranking.length,100);
+    assert.equal(sim.spawns.length,100);
+    assert.equal(new Set(sim.ranking.map(c => c.capitalCell)).size,100);
+    assert.equal(sim.ranking.reduce((s,c) => s + c.cells.length,0),sim.cells.length);
+    const seen = new Set([0]), queue = [0];
+    for (let i = 0; i < queue.length; i++) {
+      for (const id of sim.cells[queue[i]].links) {
+        if (!seen.has(id)) { seen.add(id); queue.push(id); }
+      }
+    }
+    assert.equal(seen.size,sim.cells.length);
+    assert.ok(sim.cells.every(c => c.owner > 0 && c.population > 0));
+  }
+});
+
+test('the same seed reproduces continents and founders, and another seed changes them', () => {
+  const a = fresh('generated'), b = fresh('generated'), c = fresh('generated',{seed:'ember'});
+  assert.equal(a.map.coast,b.map.coast);
+  assert.notEqual(a.map.coast,c.map.coast);
+  const roster = sim => sim.ranking.map(({id, name, capitalCell, leader}) => [id,name,capitalCell,leader]);
+  assert.deepEqual(roster(a),roster(b));
+  const chain = sim => {
+    start(sim);
+    for (let i = 0; i < 360; i++) {
+      sim.spawns.length = 0;
+      sim.tick();
+    }
+    return sim.cells.map(cell => [cell.owner,cell.population]);
+  };
+  assert.deepEqual(chain(a),chain(b));
+});
+
+test('territory geometry and label path update after a border moves', () => {
+  const sim = fresh();
+  const country = sim.ranking[0];
+  const initial = outline(country.cells,id => sim.cells[id].owner === country.id);
+  const fit = territorialLabel(country.cells,sim.cells,country.name.length);
+  assert.ok(initial.startsWith('M') && initial.endsWith('Z'));
+  assert.ok(fit.size > 4);
+  for (const realm of sim.ranking) {
+    const label = territorialLabel(realm.cells,sim.cells,realm.name.length);
+    const points = label.path.match(/-?[\d.]+,-?[\d.]+/g).map(pair => pair.split(',').map(Number));
+    assert.equal(points[0][1],points.at(-1)[1],'label endpoints must share a baseline');
+    assert.ok(points[0][0] < points.at(-1)[0],'label reads from left to right');
+  }
+  const border = country.cells.filter(cell => cell.near.some(id => sim.cells[id].owner !== country.id));
+  const edge = border.sort((a,b) => Math.abs(a.y-fit.center[1])-Math.abs(b.y-fit.center[1])).slice(0,12);
+  for (const cell of edge) cell.owner = sim.cells[cell.near.find(id => sim.cells[id].owner !== country.id)].owner;
+  sim.refreshTerritory();
+  assert.notEqual(outline(country.cells,id => sim.cells[id].owner === country.id),initial);
+  assert.notDeepEqual(territorialLabel(country.cells,sim.cells,country.name.length),fit);
+});
+
+test('the drawn coastline follows every playable coastal edge and clicks stay on land', () => {
+  for (const kind of ['earth','generated']) {
+    const sim = fresh(kind,{seed:'shore-check'});
+    const addEdge = (edges,from,to) => {
+      const direction = from < to ? 1 : -1;
+      const key = direction === 1 ? `${from}/${to}` : `${to}/${from}`;
+      const balance = (edges.get(key) ?? 0) + direction;
+      if (balance) edges.set(key,balance);
+      else edges.delete(key);
+    };
+    const drawnEdges = new Map();
+    for (const [,ring] of sim.map.coast.matchAll(/M([^Z]+)Z/g)) {
+      const vertices = ring.split('L');
+      for (const [i,from] of vertices.entries()) {
+        addEdge(drawnEdges,from,vertices[(i + 1) % vertices.length]);
+      }
+    }
+    const cellEdges = new Map();
+    for (const cell of sim.cells) {
+      assert.ok(cell.owner > 0);
+      if (cell.id % 13 === 0) assert.equal(cellAt(sim.cells,cell.x,cell.y),cell);
+      for (const [index,{from,to,neighbor}] of cell.edges.entries()) {
+        if (neighbor !== -1) continue;
+        addEdge(cellEdges,from,to);
+        const [ax,ay] = from.split(',').map(Number), [bx,by] = to.split(',').map(Number);
+        const x = (ax + bx) / 2, y = (ay + by) / 2;
+        const length = Math.hypot(bx - ax,by - ay);
+        if (kind === 'earth' || cell.id % 17 || index % 3 || length < 1.5) continue;
+        const dx = (ay - by) / length * .05, dy = (bx - ax) / length * .05;
+        assert.equal(cellAt(sim.cells,x + dx,y + dy),cell);
+        assert.equal(cellAt(sim.cells,x - dx,y - dy),undefined);
+      }
+    }
+    assert.ok(cellEdges.size > 0);
+    assert.equal(drawnEdges.size,cellEdges.size);
+    for (const [edge,direction] of cellEdges) assert.equal(drawnEdges.get(edge),direction,edge);
+  }
+});
+
+test('Earth uses dated country, province, and leader rows with procedural fallback', () => {
+  const sim = fresh();
+  const byzantium = sim.ranking.find(c => c.key === 'byzantium');
+  assert.equal(byzantium.name,'Byzantine Empire');
+  assert.equal(byzantium.capital,'Constantinople');
+  assert.equal(byzantium.leader.name,'Basil II');
+  assert.equal(byzantium.leader.deathYear,1025);
+  const wessex = cellAt(sim.cells,...equalEarth(-1.32,51.06));
+  assert.equal(wessex.name,'Wessex');
+  assert.deepEqual(wessex.resources,['Wool','Clay']);
+  sim.year = 1067;
+  sim.dateProvince(wessex);
+  assert.equal(wessex.name,'Hampshire');
+  sim.year = 100;
+  sim.dateProvince(wessex);
+  assert.equal(wessex.name,wessex.randomName);
+  assert.deepEqual(wessex.resources,wessex.randomResources);
+  assert.ok(periodContains('1000-1005',1005));
+  assert.ok(!periodContains('1000-1005',1006));
+  const generated = fresh('generated');
+  assert.ok(generated.ranking.every(country => !country.key && country.leader.name !== 'Basil II'));
+  assert.equal(generated.cells.find(cell => cell.key === 'P-30jc8tep-3-36').name,'Stormwatch');
+});
+
+test('era YAML controls starting tech, population and normal workforce shares', () => {
+  const medieval = fresh('generated'), modern = fresh('generated',{year:2000});
+  const early = medieval.ranking[0], late = modern.ranking[0];
+  assert.deepEqual(early.tech,{economy:2,military:2,farming:2});
+  assert.equal(late.tech.economy,27);
+  assert.equal(workforce(early).army,10);
+  assert.equal(workforce(early).farmers,80);
+  assert.deepEqual([workforce(early).craftsmen,workforce(early).businessmen],[5,5]);
+  assert.equal(early.army,Math.round(early.population*.10));
+  assert.equal(late.army,Math.round(late.population*.05));
+  assert.ok(late.population > early.population * 10);
+  early.tech.military += 10;
+  early.tech.farming += 10;
+  const shares = workforce(early);
+  assert.ok(shares.army < 10 && shares.farmers < 80);
+  assert.ok(Math.abs(Object.values(shares).reduce((a,b) => a+b) - 100) < 1e-9);
+});
+
+test('random traits and resource bounds match the configured distributions', () => {
+  const random = seededRandom('statistics');
+  const n = Array.from({length:10000},() => normal(random,60,17,0,100));
+  const mean = n.reduce((sum,v) => sum+v,0) / n.length;
+  assert.ok(mean > 59 && mean < 61);
+  assert.ok(n.filter(v => v >= 43 && v <= 77).length > 6500);
+  const counts = [0,0,0,0];
+  for (let i = 0; i < 10000; i++) counts[resourceCount(config.resourceWeights,random()) - 1]++;
+  assert.ok(counts[0] + counts[1] > 9300);
+  assert.ok(counts[3] > 0 && counts[3] < 25);
+  const sim = fresh('generated',{count:100});
+  const warmongers = sim.ranking.map(c => c.leader.warmongering);
+  assert.ok(Math.min(...warmongers) < 12 && Math.max(...warmongers) > 88);
+});
+
+test('intelligence speeds research and people orientation reduces development speed', () => {
+  assert.equal(researchMonths(config.technology,{intelligence:100,people:0},0),24);
+  assert.equal(researchMonths(config.technology,{intelligence:0,people:0},0),44);
+  assert.ok(researchMonths(config.technology,{intelligence:100,people:100},0) > 24);
+  const sim = fresh(), country = sim.ranking[0];
+  country.focus = 'economy';
+  country.treasury = 0;
+  sim.research(country);
+  assert.equal(country.research,null);
+  country.treasury = country.population;
+  sim.research(country);
+  assert.ok(country.research.price > 0 && country.treasury < country.population);
+  const previous = country.factor.economy, oldLevel = country.tech.economy;
+  for (let i = country.research.remaining; i > 0; i--) sim.research(country);
+  assert.equal(country.tech.economy,oldLevel+1);
+  assert.ok(country.factor.economy / previous >= 1.01 && country.factor.economy / previous <= 1.02);
+  const baseDamage = sim.combatPower(country), previousMilitary = country.factor.military;
+  sim.advance(country,'military');
+  assert.ok(country.factor.military > previousMilitary);
+  assert.ok(sim.combatPower(country) > baseDamage);
+});
+
+test('ordinary succession uses the old ruler’s intelligence while sudden death ignores it', () => {
+  const sim = fresh('generated'), [a,b] = sim.ranking;
+  a.leader.intelligence = 100;
+  b.leader.intelligence = 0;
+  a.stability = b.stability = 90;
+  sim.succession(a,false);
+  sim.succession(b,false);
+  assert.ok(a.stability > b.stability);
+  a.leader.intelligence = 100;
+  b.leader.intelligence = 0;
+  a.stability = b.stability = 90;
+  sim.succession(a,true);
+  sim.succession(b,true);
+  assert.equal(a.stability,67);
+  assert.equal(b.stability,67);
+  assert.equal(revoltChance(0),1);
+  assert.equal(revoltChance(100),0);
+  assert.ok(revoltChance(20) > revoltChance(80));
+});
+
+test('revolt creates a realm and queues its spawn for the caller', () => {
+  const sim = start(fresh('earth',{},quietRules));
+  const parent = sim.ranking[0], owned = parent.cells.length, before = sim.elapsed;
+  assert.ok(sim.revolt(parent));
+  const rebel = sim.countries.get(sim.spawns[0]);
+  assert.equal(parent.cells.length + rebel.cells.length,owned);
+  assert.equal(rebel.army,Math.round(rebel.population*workforce(rebel).army/100));
+  assert.equal(sim.tick(),false);
+  assert.equal(sim.elapsed,before);
+  sim.spawns.shift();
+  assert.equal(sim.tick(),true);
+  assert.equal(sim.elapsed,before+1);
+});
+
+test('event targeting supports multiple countries, multiple leaders and local dated events', () => {
+  const sim = fresh('earth',{},quietRules);
+  const leaders = sim.ranking.map(country => country.leader);
+  const charms = leaders.map(leader => leader.charm);
+  assert.ok(sim.applyEvent({title:'Scandal',scope:'severalLeaders',count:3,effect:'charm',amount:-1}));
+  assert.equal(leaders.filter((leader,i) => leader.charm !== charms[i]).length,3);
+  const totals = sim.ranking.map(country => [country,country.population]);
+  assert.ok(sim.applyEvent({title:'Epidemic',scope:'severalCountries',count:4,effect:'epidemic',factor:.92}));
+  assert.equal(totals.filter(([country,before]) => country.population < before).length,4);
+  const historical = {id:'test',title:'Local scholars',country:'byzantium',year:1000,month:1,effect:'technology',field:'economy',amount:3};
+  const rules = {...quietRules,historical:[historical]};
+  const real = start(fresh('earth',{},rules));
+  assert.equal(real.ranking.find(country => country.key === 'byzantium').tech.economy,5);
+  const generated = start(fresh('generated',{},rules));
+  assert.ok(generated.ranking.every(c => c.tech.economy === 2));
+});
+
+test('combat changes ownership and intelligence improves outcomes under equal conditions', () => {
+  const sim = start(fresh('generated',{},quietRules));
+  const a = sim.ranking[0], b = sim.countries.get(sim.neighbors(a).keys().next().value);
+  const third = sim.ranking.find(c => c.id !== a.id && !sim.neighbors(a).has(c.id));
+  assert.ok(third);
+  assert.equal(sim.declare(a,third),false);
+  assert.equal(sim.declare(a,b),true);
+  assert.equal(sim.declare(a,b),false);
+  const prior = a.leader.intelligence;
+  a.leader.intelligence = 0;
+  const low = sim.combatPower(a);
+  a.leader.intelligence = 100;
+  assert.ok(sim.combatPower(a) > low);
+  a.leader.intelligence = prior;
+  const before = a.cells.length;
+  sim.random = () => .01;
+  sim.battle(sim.activeWar(a.id));
+  assert.ok(a.cells.length > before);
+  const battle = sim.history.find(row => row.type === 'battle');
+  const {origin,destination,winner,loser} = battle.details;
+  assert.ok(sim.cells[origin].links.includes(destination));
+  assert.equal(winner,a.id);
+  assert.equal(loser,b.id);
+  assert.equal(sim.cells[destination].owner,a.id);
+  assert.ok(sim.negotiate(a));
+  assert.equal(sim.activeWar(a.id),undefined);
+  assert.equal(sim.canDeclare(a,b),false);
+});
+
+test('role selection renames only the selected country and supports spectators', () => {
+  const sim = fresh();
+  const [a,b] = sim.ranking, original = b.name;
+  sim.takeControl(a.id,'  House of Amber  ');
+  assert.equal(sim.playerId,a.id);
+  assert.equal(a.name,'House of Amber');
+  assert.equal(b.name,original);
+  sim.takeControl(0,'Ignored');
+  assert.equal(sim.playerId,null);
+  assert.equal(a.name,'House of Amber');
+});
+
+test('time, conquest, and dominance check exact thresholds and guard the final state', () => {
+  const timed = start(fresh('earth',{years:1},quietRules));
+  for (let i = 0; i < 11; i++) {
+    timed.spawns.length = 0;
+    timed.tick();
+  }
+  assert.equal(timed.winner,null);
+  timed.spawns.length = 0;
+  timed.tick();
+  assert.equal(timed.winner.condition,'years');
+  assert.equal(timed.winner.id,timed.ranking[0].id);
+  assert.equal(timed.year,1001);
+  assert.equal(timed.tick(),false);
+  const instant = start(fresh('earth',{count:1,condition:'conquest'},quietRules));
+  assert.equal(instant.winner.share,100);
+  const dominant = fresh('earth',{condition:'dominance',dominance:100});
+  const top = dominant.ranking[0], actual = top.landArea / dominant.map.landArea * 100;
+  dominant.options.dominance = actual + .0001;
+  assert.equal(dominant.assessWinner(),null);
+  dominant.options.dominance = actual;
+  assert.equal(dominant.assessWinner().share,actual);
+});
+
+test('campaigns on Earth and generated geography can reach conquest through actual wars', () => {
+  for (const map of ['earth','generated']) {
+    const sim = start(fresh(map,{seed:'ember',condition:'conquest'}));
+    for (let i = 0; i < 12000 && !sim.winner; i++) {
+      sim.spawns.length = 0;
+      sim.tick();
+    }
+    assert.equal(sim.winner?.share,100,map);
+    assert.ok(sim.warsFought > 10,map);
+    assert.equal(sim.ranking.length,1);
+  }
+});
+
+test('invalid YAML periods fail early and direct-file assets match the source', () => {
+  assert.throws(() => validateConfig({...config,leaders:[{period:'1000–1025'}]}),/period/i);
+  assert.throws(() => validateConfig({...config,resourceWeights:[1,1,1,1]}),/add up/);
+  const script = new URL('../assets/build-offline.mjs',import.meta.url);
+  execFileSync(process.execPath,[script.pathname,'--check']);
+});
+
+test('presentation categories default to off and event IDs can override display and pause independently', () => {
+  const settings = yaml.load(read('../attributes/presentation.yaml'));
+  validatePresentation(settings);
+  for (const type of Object.keys(settings.presentation)) {
+    assert.deepEqual(eventSettings(settings,type),{display:false,pause:false,seconds:5});
+  }
+  settings.eventOverrides.plague = {pause:true,seconds:3};
+  assert.deepEqual(eventSettings(settings,'event','plague'),{display:false,pause:true,seconds:3});
+  assert.deepEqual(eventSettings(settings,'event','guilds'),{display:false,pause:false,seconds:5});
+  assert.throws(() => validatePresentation({...settings,durationSeconds:0}),/duration/);
+});
+
+test('isolated starts leave neutral land, then advance via adjacent claims', () => {
+  const options = {...settings,condition:'conquest'};
+  delete options.settlement;
+  const sim = start(new Simulation(makeMap('generated',options.seed,earth),quietRules,options));
+  assert.equal(sim.options.settlement,'isolated');
+  assert.ok(sim.ranking.every(country => country.cells.length === 1));
+  assert.ok(sim.ranking.every(country => !sim.neighbors(country).size));
+  assert.equal(sim.unclaimed,sim.cells.length-sim.ranking.length);
+  assert.equal(sim.winner,null);
+
+  const player = sim.ranking[0];
+  const frontier = new Set(sim.settlementFrontier(player));
+  const remote = sim.cells.find(cell => !cell.owner && !frontier.has(cell.id));
+  const nearby = sim.cells[[...frontier][0]];
+  sim.takeControl(player.id);
+  assert.equal(sim.settle(player,remote),false);
+  assert.ok(sim.settle(player,nearby));
+  assert.equal(nearby.owner,player.id);
+  assert.equal(player.cells.length,2);
+  const unclaimed = sim.unclaimed;
+  sim.tick();
+  assert.ok(sim.unclaimed < unclaimed);
+  assert.equal(player.cells.length,2);
+});
+
+test('isolated Earth seeds mainland Australia and admits short crossings from its neighbors', () => {
+  const sim = fresh('earth',{settlement:'isolated'});
+  const queensland = sim.cells.find(cell => cell.geographicName === 'Queensland');
+  const mainland = sim.cells.filter(cell => cell.landmass === queensland.landmass);
+  const mainlandAtStart = mainland.filter(cell => cell.owner);
+  assert.equal(mainlandAtStart.length,1);
+  assert.ok(sim.ranking.every(country => country.cells.length === 1));
+  assert.ok(sim.unclaimed > 0);
+  assert.ok(queensland.sea.some(id => sim.cells[id].key.startsWith('E-PG-')));
+  const northern = mainland.find(cell => cell.geographicName === 'Northern Territory');
+  assert.ok(northern.sea.some(id => /^E-(ID|TL)-/.test(sim.cells[id].key)));
+  start(sim);
+  for (let i=0;i<120;i++) {
+    sim.spawns.length = 0;
+    sim.tick();
+  }
+  assert.ok(mainland.filter(cell => cell.owner).length >= 6);
+});
+
+test('administrative footprints stay fixed and generated province IDs join dated YAML records', () => {
+  const a = fresh('earth'), b = fresh('earth',{seed:'saffron',year:2000});
+  assert.equal(a.map.coast,b.map.coast);
+  assert.deepEqual(a.cells.map(cell => cell.key),b.cells.map(cell => cell.key));
+  assert.ok(a.cells.length > 4500);
+  assert.equal(cellAt(a.cells,...equalEarth(101.50,3.2)).geographicName,'Selangor');
+  const generated = fresh('generated');
+  const same = fresh('generated',{year:1400,count:3,settlement:'isolated'});
+  assert.deepEqual(generated.cells.map(cell => [cell.key,cell.area]),same.cells.map(cell => [cell.key,cell.area]));
+  assert.ok(generated.cells.some(cell => cell.rings[0].length > 6));
+  const sample = same.cells.find(cell => cell.key === 'P-30jc8tep-3-36');
+  assert.equal(sample.name,'Stormwatch');
+  assert.deepEqual(sample.resources,['Timber','Fish']);
+});

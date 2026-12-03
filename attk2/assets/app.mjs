@@ -1,0 +1,631 @@
+import {makeMap} from './geography.mjs';
+import {MapView} from './map-view.mjs';
+import {clamp, monthNames, Simulation, validateConfig, workforce} from './simulation.mjs';
+import {eventSettings, eventTitles, validatePresentation} from './event-display.mjs';
+
+const $ = id => document.getElementById(id);
+const form = $('settings'), presentation = $('presentation'), court = $('court'), panel = $('campaign-panel');
+const esc = text => String(text ?? '').replace(/[&<>"']/g, char =>
+  ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
+const icon = name => `<svg class="icon" aria-hidden="true"><use href="#icon-${name}"/></svg>`;
+const integer = new Intl.NumberFormat(undefined,{maximumFractionDigits:0});
+const compact = new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:1});
+const percentage = (value, digits = 1) => `${Number(value.toFixed(digits))}%`;
+const shareOf = (country,world) => country.cells.length === world.cells.length ? 100 : country.landArea/world.map.landArea*100;
+const yearLabel = year => year > 0 ? String(year) : `${1 - year} BCE`;
+const yearsOf = leader => `${yearLabel(leader.born)}–${yearLabel(leader.deathYear)}`;
+const titleCase = text => text[0].toUpperCase() + text.slice(1);
+const freshSeed = () => Math.random().toString(36).slice(2,11);
+
+let geo, config, world;
+let stage = 'setup';
+let running = false;
+let inspected = null;
+let province = null;
+let currentPresentation = null;
+let foundingTotal = 0;
+let previewTimer, presentationTimer;
+let observedEvent = 0;
+let detailsVisible = false;
+const pendingPauses = [];
+let nextCard = null;
+let courtKey = '';
+let victoryDisplayed = false;
+let notice = '';
+const map = new MapView($('map'),inspect);
+
+async function fetchRequired(path) {
+  const response = await fetch(path,{cache:'no-cache'});
+  if (!response.ok) throw new Error(`Unable to load ${path} (HTTP ${response.status}).`);
+  return response;
+}
+
+function settings() {
+  const values = new FormData(form);
+  return {
+    map:values.get('map'), settlement:values.get('settlement') || 'isolated', count:Number(values.get('count')), year:Number(values.get('year')),
+    seed:values.get('seed').trim() || 'first-age', condition:values.get('condition'),
+    years:Number(values.get('years')) || Number($('years').value) || 1000,
+    dominance:Number(values.get('dominance')) || Number($('dominance').value) || 65,
+  };
+}
+
+function createWorld() {
+  const options = settings();
+  return new Simulation(makeMap(options.map,options.seed,geo),config,options);
+}
+
+function updatePreview() {
+  if (stage !== 'setup' || !config || !form.checkValidity()) return;
+  world = createWorld();
+  observedEvent = 0;
+  inspected = province = null;
+  map.setWorld(world);
+  update();
+}
+
+export async function load(bundled) {
+  try {
+    if (!window.jsyaml) throw new Error('The bundled YAML parser failed to load.');
+    const files = ['countries','leaders','provinces','eras','events','presentation'];
+    const source = bundled ? [bundled.earth, ...files.map(name => window.jsyaml.load(
+      bundled.attributes[name], {filename:`${name}.yaml`}))] : await Promise.all([
+      fetchRequired('./assets/earth-provinces.json').then(file => file.json()),
+      ...files.map(name => fetchRequired(`./attributes/${name}.yaml`)
+        .then(file => file.text())
+        .then(text => window.jsyaml.load(text,{filename:`${name}.yaml`}))),
+    ]);
+    const [earth,...data] = source;
+    geo = earth;
+    config = validateConfig(Object.assign({},...data));
+    validatePresentation(config);
+    $('found').disabled = false;
+    const founder = eventSettings(config,'spawn');
+    $('setup-note').textContent = founder.pause
+      ? `Each new realm pauses for ${founder.seconds} seconds.` : '';
+    $('setup-note').hidden = !founder.pause;
+    updatePreview();
+  } catch (error) {
+    $('setup-note').textContent = `Atlas could not load. ${error.message} Serve this folder over HTTP.`;
+    $('setup-note').hidden = false;
+    $('setup-note').classList.add('error');
+    setPhase('Atlas unavailable');
+  }
+}
+
+function setPhase(text,live = false) {
+  $('phase').classList.toggle('live',live);
+  $('phase').lastElementChild.textContent = text;
+}
+
+function inspect(id,cellId) {
+  inspected = id;
+  province = typeof cellId === 'number' ? cellId : null;
+  map.highlight(id,province);
+  if (id && stage === 'choose' && $('take-realm')) {
+    $('take-realm').value = String(id);
+    $('rename-field').hidden = false;
+    $('rename').disabled = false;
+  }
+  if (stage === 'running') {
+    notice = '';
+    openPanel();
+  }
+  update();
+}
+
+function openPanel() {
+  if (!panel.open) {
+    panel.show();
+    $('campaign-button').setAttribute('aria-expanded','true');
+  }
+}
+
+function closePanel() {
+  if (panel.open) panel.close();
+  $('campaign-button').setAttribute('aria-expanded','false');
+}
+
+function jumpTo(id) {
+  const destination = $(id);
+  destination.scrollIntoView({block:'start',
+    behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  destination.focus({preventScroll:true});
+}
+
+function updateRankings(ranking) {
+  const list = $('rankings');
+  const worldCount = $('world-count');
+  worldCount.textContent = ranking.length;
+  $('free-provinces').textContent = world.unclaimed ? `${integer.format(world.unclaimed)} unclaimed` : '';
+  const top = ranking.slice(0,6);
+  const key = JSON.stringify(top.map(c => [c.id,c.name,c.landArea,c.id === inspected]));
+  if (list.dataset.key === key) return;
+  const focusId = list.contains(document.activeElement) && document.activeElement.dataset.realm;
+  list.dataset.key = key;
+  list.innerHTML = top.map((country,i) => `<li><button type="button" data-realm="${country.id}"
+    aria-pressed="${country.id === inspected}" title="${esc(country.name)}">
+    <span class="rank-index">${i+1}</span><i class="swatch" style="--swatch:${country.color}"></i>
+    <span class="rank-name">${esc(country.name)}</span><span class="rank-share">${percentage(shareOf(country,world))}</span>
+    </button></li>`).join('');
+  if (focusId) list.querySelector(`[data-realm="${focusId}"]`)?.focus({preventScroll:true});
+}
+
+function updateChronicle() {
+  const formatEntry = row =>
+    `<li><time>${monthNames[row.month]} ${row.year}</time><span>${esc(row.text)}</span></li>`;
+  const preview = $('chronicle-preview-entries');
+  const last = world.history[0];
+  if (preview.lastEntry !== last) {
+    preview.lastEntry = last;
+    preview.innerHTML = last ? world.history.slice(0,3).map(formatEntry).join('')
+      : '<li>Awaiting the first events.</li>';
+  }
+  if (!detailsVisible) return;
+  const filter = $('event-filter').value;
+  const list = $('chronicle-entries');
+  if (list.lastEntry === last && list.lastFilter === filter) return;
+  const keepScroll = Number(list.scrollTop) > 24 && list.lastFilter === filter && last;
+  const oldHeight = list.scrollHeight;
+  const oldTop = list.scrollTop;
+  list.lastEntry = last;
+  list.lastFilter = filter;
+  const entries = world.history.filter(row => {
+    if (filter === 'all') return true;
+    if (filter === 'war') return ['war','battle','truce'].includes(row.type);
+    if (filter === 'court') return ['court','event','history','realm','revolt','settle'].includes(row.type);
+    return row.type === filter;
+  });
+  list.innerHTML = entries.length ? entries.map(formatEntry).join('')
+    : `<li class="empty">${filter === 'all' ? 'Campaign events will appear here.' : 'No matching entries yet.'}</li>`;
+  if (keepScroll) list.scrollTop = oldTop + list.scrollHeight - oldHeight;
+}
+
+function presentationBlocks() {
+  return Boolean(currentPresentation?.pause || pendingPauses.length);
+}
+
+function timeline(ranking) {
+  $('date').textContent = `${monthNames[world.month]} ${world.year}`;
+  const blocked = presentationBlocks();
+  const enabled = stage === 'running' && !world.winner && !blocked;
+  for (const id of ['play','step','speed']) $(id).disabled = !enabled || id === 'step' && running;
+  $('play').textContent = running && enabled ? 'Ⅱ' : '▶';
+  $('play').setAttribute('aria-label',running && enabled ? 'Pause simulation' : 'Play simulation');
+  let progress = 0, text = 'Found the realms to begin';
+  if (stage === 'founding') {
+    progress = 100 * (foundingTotal - pendingPauses.length) / foundingTotal;
+    text = `Founding ${foundingTotal - pendingPauses.length} of ${foundingTotal}`;
+  } else if (stage === 'choose') {
+    text = 'Choose a realm or spectate';
+  } else if (stage === 'running') {
+    const {condition,years,dominance} = world.options;
+    const leading = ranking[0] ? shareOf(ranking[0],world) : 0;
+    if (condition === 'years') {
+      const elapsed = Math.floor(world.elapsed / 12);
+      text = `${integer.format(elapsed)} / ${integer.format(years)} years`;
+      progress = 100 * world.elapsed / (years * 12);
+    } else {
+      const goal = condition === 'conquest' ? 100 : dominance;
+      text = `${percentage(leading,2)} / ${percentage(goal)} of land`;
+      progress = leading / goal * 100;
+    }
+  }
+  if (blocked && stage === 'running') text = 'Paused for event';
+  if (world.winner) text = `Victory · ${world.winner.name}`;
+  $('progress-label').textContent = text;
+  $('progress-label').title = text;
+  $('progress-bar').style.width = `${clamp(progress,0,100)}%`;
+  const phase = blocked ? 'Event pause' :
+    world.winner ? 'Campaign complete' :
+    stage === 'running' ? running ? 'Simulation live' : 'Simulation paused' :
+    stage === 'choose' ? 'Choose allegiance' : 'Campaign setup';
+  setPhase(phase,stage === 'running' && running && !blocked && !world.winner);
+  $('campaign-button').textContent = {
+    setup:'New campaign', founding:'Founding', choose:'Choose role', running:'Realm details',
+  }[stage];
+  $('campaign-button').disabled = stage === 'founding';
+}
+
+function profileHeader(country, headingId = '') {
+  return `<div class="profile-head">
+    <div class="banner" style="--swatch:${country.color}">${icon('crown')}</div>
+    <div><h2${headingId ? ` id="${headingId}"` : ''}>${esc(country.name)}</h2><p>Capital · ${esc(country.capital)}</p></div></div>`;
+}
+
+function provinceDetails(cell) {
+  return `<section class="subsection"><h3>${esc(cell.name)}</h3>
+    <p>Province ID <code>${esc(cell.key)}</code></p>
+    ${cell.geographicName && cell.geographicName !== cell.name ?
+      `<p>Earth boundary · ${esc(cell.geographicName)}</p>` : ''}
+    <p>${integer.format(cell.population)} residents · ${esc(cell.resources.join(', '))}</p></section>`;
+}
+
+function renderProfile(country, detailed = false) {
+  const {leader,tech} = country, shares = workforce(country);
+  const metrics = [
+    ['Population',integer.format(country.population)],
+    ['Army',integer.format(country.army)],
+    ['Land',`${country.cells.length} provinces`],
+    ['Treasury',compact.format(country.treasury)],
+  ];
+  const traits = [
+    ['Charm',leader.charm], ['Intelligence',leader.intelligence], ['Lifespan',`${leader.lifespan} y`],
+    ['Warmongering',leader.warmongering], ['People focus',leader.people], ['System focus',100-leader.people],
+  ];
+  const selected = world.cells[province];
+  const project = country.research;
+  return `<dl class="metrics">${metrics.map(([label,value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
+    <section class="subsection"><h3>${esc(leader.name)}</h3><p>Ruler lifespan · ${yearsOf(leader)}</p>
+    <dl class="traits">${traits.map(([label,value]) => `<div class="trait"><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl></section>
+    <section class="subsection"><h3>Technology</h3><p>Economy <b>${tech.economy}</b> · Military <b>${tech.military}</b> · Farming <b>${tech.farming}</b></p>
+    ${detailed ? `<p>${project ? `${titleCase(project.field)} research · ${project.remaining} months left` : 'No active research'}</p>` : ''}</section>
+    <section class="subsection"><h3>Workforce</h3><p>Army ${percentage(shares.army)} · Farmers ${percentage(shares.farmers)} · Craftsmen ${percentage(shares.craftsmen)} · Trade ${percentage(shares.businessmen)}</p>
+    ${detailed ? `<p>Stability ${percentage(country.stability,0)} · Happiness ${percentage(country.happiness,0)}</p>` : ''}</section>
+    ${detailed && selected?.owner === country.id ? provinceDetails(selected) : ''}`;
+}
+
+function choicePanel() {
+  const options = [...world.countries.values()].map(country =>
+    `<option value="${country.id}">${esc(country.name)}</option>`).join('');
+  court.innerHTML = `<div class="section-icon">${icon('crown')}</div>
+    <h2>Choose your role</h2><p class="intro">Watch the world evolve, or guide one of its founding realms.</p>
+    <form id="choose-role" class="court-form">
+      <label>Allegiance<select id="take-realm"><option value="">Spectator</option>${options}</select></label>
+      <label id="rename-field" hidden>Rename your realm <input id="rename" type="text" maxlength="40" disabled placeholder="Keep the founding name"></label>
+      <button class="primary" type="submit">Begin simulation <span aria-hidden="true">→</span></button>
+    </form>
+    <p id="choice-preview" class="note court-alert"></p>`;
+  if (inspected) {
+    $('take-realm').value = String(inspected);
+    $('rename-field').hidden = false;
+    $('rename').disabled = false;
+  }
+}
+
+function rulingPanel(country, player) {
+  const war = player && world.activeWar(player.id);
+  const rival = war && world.countries.get(war.attacker === player.id ? war.defender : war.attacker);
+  return `<div id="court-title"></div><div id="court-profile"></div>${player ? `
+    <div class="court-form">
+      <div class="field-pair">
+        <label>Research focus<select id="research-focus">
+          <option value="auto">Automatic</option><option value="economy">Economy</option>
+          <option value="military">Military</option><option value="farming">Farming</option></select></label>
+        <label>Foreign policy<select id="posture">
+          <option value="balanced">Balanced</option><option value="expand">Expansion</option><option value="defend">Defensive</option>
+        </select></label>
+      </div>
+      ${war ? `<p class="note">At war with ${esc(rival.name)}</p><button id="peace" class="quiet" type="button">Offer peace</button>` :
+        `<label>Neighbor<select id="target"><option value="">Choose a neighbor</option></select></label>
+          <button id="declare" class="quiet" type="button" disabled>Declare war</button>`}
+      ${!war && world.unclaimed ? `<label>Claimable province<select id="claim-target"></select></label>
+        <button id="claim-from-list" class="quiet" type="button" disabled>Claim province</button>` : ''}
+      ${country.id !== player.id ? '<button id="own-court" class="quiet" type="button">View your realm</button>' : ''}
+    </div>` : ''}
+    <p id="court-notice" class="court-alert" role="status"></p>
+    <div class="court-form"><button id="new-campaign" class="quiet" type="button">New campaign</button></div>`;
+}
+
+function updateCourt(ranking) {
+  if (stage === 'setup' || stage === 'founding') return;
+  if (stage === 'choose') {
+    if (courtKey !== 'choose') {
+      choicePanel();
+      courtKey = 'choose';
+    }
+    const country = world.countries.get(Number($('take-realm').value));
+    $('choice-preview').textContent = country ? `${country.capital} · ${country.leader.name}` : 'World view follows the map as a whole.';
+    return;
+  }
+  if (!panel.open) return;
+  const player = world.countries.get(world.playerId);
+  const selected = world.cells[province];
+  if (selected?.owner === 0) {
+    const key = `unclaimed:${selected.id}`;
+    if (courtKey !== key) {
+      courtKey = key;
+      court.innerHTML = `<h2>Unclaimed province</h2>${provinceDetails(selected)}
+        ${player ? '<div class="court-form"><button id="claim" class="primary" type="button">Claim province</button><button id="own-court" class="quiet" type="button">View your realm</button></div>' : ''}
+        <p id="court-notice" class="court-alert" role="status"></p>
+        <div class="court-form"><button id="new-campaign" class="quiet" type="button">New campaign</button></div>`;
+    }
+    if (player) $('claim').disabled = presentationBlocks() || !world.canSettle(player,selected);
+    $('court-notice').textContent = notice;
+    return;
+  }
+  const inspectedCountry = world.countries.get(inspected);
+  const country = inspectedCountry?.cells.length ? inspectedCountry : player ?? ranking[0];
+  if (!country) return;
+  const war = player && world.activeWar(player.id);
+  const key = `${country.id}:${player?.id}:${war?.attacker}:${war?.defender}:${Boolean(world.winner)}:${Boolean(world.unclaimed)}`;
+  if (courtKey !== key) {
+    court.innerHTML = rulingPanel(country,player);
+    courtKey = key;
+  }
+  $('court-title').innerHTML = `<p class="eyebrow">${country.id === player?.id ? 'YOUR REALM' : 'REALM DETAILS'}</p>${profileHeader(country)}`;
+  $('court-profile').innerHTML = renderProfile(country,true);
+  $('court-notice').textContent = notice;
+  if (!player) return;
+  const unavailable = Boolean(world.winner) || presentationBlocks();
+  $('research-focus').value = player.focus;
+  $('posture').value = player.posture;
+  $('research-focus').disabled = unavailable;
+  $('posture').disabled = unavailable;
+  if (war) {
+    $('peace').disabled = unavailable || war.lastOffer !== undefined && world.elapsed - war.lastOffer < 4;
+  } else {
+    const target = $('target');
+    const list = [...world.neighbors(player).keys()]
+      .map(id => world.countries.get(id)).sort((a,b) => a.name.localeCompare(b.name));
+    const canDeclare = new Set(list.filter(other => world.canDeclare(player,other)).map(other => other.id));
+    const signature = JSON.stringify(list.map(other => [other.id,other.name,canDeclare.has(other.id)]));
+    if (target.dataset.key !== signature) {
+      const prior = target.value;
+      target.dataset.key = signature;
+      target.innerHTML = '<option value="">Choose a neighbor</option>' + list.map(other =>
+        `<option value="${other.id}"${canDeclare.has(other.id) ? '' : ' disabled'}>${esc(other.name)}${canDeclare.has(other.id) ? '' : ' · unavailable'}</option>`).join('');
+      target.value = canDeclare.has(Number(prior)) ? prior : '';
+    }
+    target.disabled = unavailable || !canDeclare.size;
+    $('declare').disabled = unavailable || !canDeclare.has(Number(target.value));
+    if (world.unclaimed) {
+      const claimTarget = $('claim-target');
+      const claims = world.settlementFrontier(player).map(id => world.cells[id])
+        .sort((a,b) => a.name.localeCompare(b.name));
+      const signature = JSON.stringify(claims.map(cell => [cell.id,cell.name]));
+      if (claimTarget.dataset.key !== signature) {
+        const previous = claimTarget.value;
+        claimTarget.dataset.key = signature;
+        claimTarget.innerHTML = '<option value="">Choose an adjacent province</option>' +
+          claims.map(cell => `<option value="${cell.id}">${esc(cell.name)} · ${esc(cell.key)}</option>`).join('');
+        claimTarget.value = claims.some(cell => String(cell.id) === previous) ? previous : '';
+      }
+      claimTarget.disabled = unavailable || !claims.length;
+      $('claim-from-list').disabled = claimTarget.disabled || !claimTarget.value ||
+        !world.canSettle(player,world.cells[Number(claimTarget.value)]);
+    }
+  }
+}
+
+function update() {
+  if (!world) return;
+  const ranking = world.ranking;
+  const earth = world.map.kind === 'earth';
+  $('map-subtitle').textContent = earth ? 'Earth · Equal Earth projection' : 'Generated world · Procedural continents';
+  map.update();
+  updateRankings(ranking);
+  timeline(ranking);
+  updateCourt(ranking);
+  updateChronicle();
+}
+
+function enqueuePresentation(type, text, details, makeProfile) {
+  const options = eventSettings(config,type,details?.eventId);
+  if (!options.display && !options.pause) return;
+  const item = {...options,type,text,profile:options.display ? makeProfile?.() : null};
+  if (options.pause) pendingPauses.push(item);
+  else nextCard = item;
+}
+
+function consumeEvents() {
+  const rows = [];
+  for (const row of world.history) {
+    if (row.id <= observedEvent) break;
+    rows.push(row);
+  }
+  for (const row of rows.reverse()) enqueuePresentation(row.type,row.text,row.details);
+  observedEvent = world.lastEventId;
+  for (const id of world.spawns.splice(0)) {
+    const country = world.countries.get(id);
+    enqueuePresentation('spawn',country.name,null,() => profileHeader(country,'presentation-title') + renderProfile(country));
+  }
+  if ((!currentPresentation?.pause && pendingPauses.length) || (!currentPresentation && nextCard)) {
+    showNextPresentation();
+  }
+}
+
+function enterChoice() {
+  stage = 'choose';
+  update();
+  openPanel();
+  $('take-realm').focus({preventScroll:true});
+}
+
+function showNextPresentation() {
+  clearTimeout(presentationTimer);
+  currentPresentation = pendingPauses.shift() ?? nextCard;
+  if (currentPresentation === nextCard) nextCard = null;
+  if (!currentPresentation) {
+    presentation.hidden = true;
+    if (stage === 'founding') enterChoice();
+    return;
+  }
+  const {type,text,profile,display,pause,seconds} = currentPresentation;
+  presentation.hidden = !display;
+  if (display) {
+    const title = eventTitles[type];
+    $('presentation-content').innerHTML = `<p class="eyebrow">${title.toUpperCase()}</p>
+      ${profile ?? `<h2 id="presentation-title">${title}</h2><p class="intro">${esc(text)}</p>`}
+      <div class="timer" aria-hidden="true"><i style="--card-duration:${seconds}s"></i></div>
+      ${pause ? '<p class="time-note">Simulation paused</p>' : ''}`;
+  }
+  presentationTimer = setTimeout(() => {
+    showNextPresentation();
+    update();
+  },seconds*1000);
+}
+
+function finishIfNeeded() {
+  if (!world.winner || victoryDisplayed) return;
+  running = false;
+  victoryDisplayed = true;
+  if (!world.playerId) {
+    inspected = world.winner.id;
+    province = null;
+    map.highlight(inspected);
+  }
+}
+
+function advance(months) {
+  if (stage !== 'running' || presentationBlocks() || world.winner) return;
+  const player = world.playerId;
+  for (let i = 0; i < months; i++) {
+    if (!world.tick()) break;
+    consumeEvents();
+    if (presentationBlocks() || world.winner) break;
+  }
+  if (player && !world.playerId) {
+    map.reset();
+    notice = 'Your realm has fallen. The campaign continues in spectator mode.';
+  }
+  if (province !== null && world.cells[province].owner !== inspected) {
+    inspected = world.cells[province].owner;
+    map.highlight(inspected,province);
+  }
+  finishIfNeeded();
+  update();
+}
+
+function reset() {
+  clearTimeout(presentationTimer);
+  currentPresentation = nextCard = null;
+  pendingPauses.length = 0;
+  presentation.hidden = true;
+  stage = 'setup';
+  running = false;
+  inspected = province = null;
+  foundingTotal = 0;
+  victoryDisplayed = false;
+  notice = courtKey = '';
+  court.hidden = true;
+  $('setup').hidden = false;
+  updatePreview();
+  openPanel();
+  $('realm-count').focus({preventScroll:true});
+}
+
+form.addEventListener('change',event => {
+  if (event.target.id === 'condition') {
+    const value = $('condition').value;
+    $('years-field').hidden = $('years').disabled = value !== 'years';
+    $('dominance-field').hidden = $('dominance').disabled = value !== 'dominance';
+  }
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(updatePreview,80);
+});
+$('shuffle').addEventListener('click',() => {
+  $('seed').value = freshSeed();
+  updatePreview();
+});
+form.addEventListener('submit',event => {
+  event.preventDefault();
+  if (!config || stage !== 'setup') return;
+  world = createWorld();
+  map.setWorld(world);
+  stage = 'founding';
+  running = false;
+  inspected = province = null;
+  foundingTotal = world.spawns.length;
+  $('setup').hidden = true;
+  court.hidden = false;
+  closePanel();
+  consumeEvents();
+  if (!presentationBlocks() && stage === 'founding') enterChoice();
+  else update();
+});
+court.addEventListener('submit',event => {
+  if (event.target.id !== 'choose-role') return;
+  event.preventDefault();
+  const id = Number($('take-realm').value);
+  world.takeControl(id,$('rename').value);
+  inspected = world.playerId;
+  province = null;
+  stage = 'running';
+  running = true;
+  closePanel();
+  map.reset();
+  map.highlight(inspected);
+  world.start();
+  consumeEvents();
+  finishIfNeeded();
+  update();
+});
+court.addEventListener('change',event => {
+  const player = world?.countries.get(world.playerId);
+  if (event.target.id === 'take-realm') {
+    const id = Number(event.target.value);
+    $('rename-field').hidden = $('rename').disabled = !id;
+    inspected = id || null;
+    province = null;
+    map.highlight(inspected);
+  }
+  if (event.target.id === 'research-focus' && player) player.focus = event.target.value;
+  if (event.target.id === 'posture' && player) player.posture = event.target.value;
+  update();
+});
+court.addEventListener('click',event => {
+  const id = event.target.closest('button')?.id;
+  const player = world?.countries.get(world.playerId);
+  if (id === 'new-campaign') reset();
+  if (id === 'own-court' && player) inspect(player.id);
+  if ((id === 'claim' || id === 'claim-from-list') && player && !presentationBlocks()) {
+    const selected = id === 'claim' ? province : $('claim-target').value;
+    const cell = selected !== '' && world.cells[selected];
+    if (world.settle(player,cell)) {
+      inspect(player.id,cell.id);
+      notice = `${cell.name} has joined your realm.`;
+      consumeEvents();
+      finishIfNeeded();
+      update();
+    }
+  }
+  if (id === 'declare' && player) {
+    const rival = world.countries.get(Number($('target').value));
+    notice = world.declare(player,rival) ? `War declared on ${rival.name}.` : 'War cannot be declared on that realm now.';
+    consumeEvents();
+    update();
+  }
+  if (id === 'peace' && player) {
+    if (world.negotiate(player)) notice = world.activeWar(player.id) ? 'The peace offer was rejected.' : 'The peace offer was accepted.';
+    consumeEvents();
+    update();
+  }
+});
+$('rankings').addEventListener('click',event => {
+  const button = event.target.closest('[data-realm]');
+  if (button) inspect(Number(button.dataset.realm));
+});
+$('play').addEventListener('click',() => { running = !running; update(); });
+$('step').addEventListener('click',() => advance(1));
+$('zoom-in').addEventListener('click',() => map.resizeBy(1.32));
+$('zoom-out').addEventListener('click',() => map.resizeBy(1/1.32));
+$('home-view').addEventListener('click',() => map.reset());
+$('event-filter').addEventListener('change',() => { if (world) updateChronicle(); });
+$('campaign-button').addEventListener('click',() => {
+  if (panel.open) closePanel();
+  else {
+    openPanel();
+    update();
+  }
+});
+$('campaign-close').addEventListener('click',() => {
+  closePanel();
+  $('campaign-button').focus({preventScroll:true});
+});
+panel.addEventListener('close',() => $('campaign-button').setAttribute('aria-expanded',String(panel.open)));
+$('rules-button').addEventListener('click',() => $('rules').showModal());
+$('chronicle-down').addEventListener('click',() => {
+  closePanel();
+  detailsVisible = true;
+  if (world) updateChronicle();
+  jumpTo('chronicle-page');
+});
+$('chronicle-up').addEventListener('click',() => jumpTo('world-page'));
+if (typeof IntersectionObserver !== 'undefined') {
+  new IntersectionObserver(([entry]) => {
+    detailsVisible = entry.isIntersecting;
+    if (detailsVisible && world) updateChronicle();
+  },{threshold:.15}).observe($('chronicle-page'));
+}
+setInterval(() => { if (running) advance(Number($('speed').value)); },260);

@@ -1,0 +1,18 @@
+# Starting distributions. Population is per playable map province.
+# Tech choices and the economy below apply to both map types.
+eras:
+  - {period: '0001-0499', population: 7800, economy: 0, military: 0, farming: 0, army: 10, farmers: 80, craftsmen: 5, businessmen: 5}
+  - {period: '0500-0999', population: 11200, economy: 1, military: 1, farming: 1, army: 10, farmers: 80, craftsmen: 5, businessmen: 5}
+  - {period: '1000-1249', population: 16400, economy: 2, military: 2, farming: 2, army: 10, farmers: 80, craftsmen: 5, businessmen: 5}
+  - {period: '1250-1499', population: 23100, economy: 4, military: 4, farming: 4, army: 9, farmers: 76, craftsmen: 8, businessmen: 7}
+  - {period: '1500-1749', population: 32000, economy: 7, military: 7, farming: 7, army: 8, farmers: 71, craftsmen: 11, businessmen: 10}
+  - {period: '1750-1899', population: 57000, economy: 12, military: 12, farming: 12, army: 7, farmers: 59, craftsmen: 19, businessmen: 15}
+  - {period: '1900-1999', population: 140000, economy: 21, military: 20, farming: 21, army: 6, farmers: 40, craftsmen: 31, businessmen: 23}
+  - {period: '2000-9999', population: 265000, economy: 27, military: 27, farming: 27, army: 5, farmers: 30, craftsmen: 35, businessmen: 30}
+technology:
+  months: 48
+  costPerPerson: 0.085
+  baseFinancing: 0.012
+  baseDamage: 1
+  gains: [1.01, 1.02]
+  intelligenceDuration: [0.50, 0.90]

@@ -1,0 +1,27 @@
+# Province IDs bind dated names and resources to fixed borders or a generated seed.
+resources: [Grain, Timber, Iron, Salt, Fish, Wool, Clay, Copper, Horses, Silver, Spices, Jade, Gold, Stone]
+# Exactly 4 resources in 1 in 1000 generated provinces on average.
+resourceWeights: [0.68, 0.275, 0.044, 0.001]
+provinces:
+  - {id: E-TR-4725, name: Thrace, period: '0001-1453', resource1: Grain, resource2: Iron}
+  - {id: E-BG-1126, name: Eastern Rumelia, period: '1878-1885', resource1: Grain, resource2: Wool}
+  - {id: E-FR-7083, name: Île-de-France, period: '0987-9999', resource1: Grain, resource2: Stone}
+  - {id: E-GB-5879, name: Wessex, period: '0519-1066', resource1: Wool, resource2: Clay}
+  - {id: E-GB-5879, name: Hampshire, period: '1067-9999', resource1: Grain, resource2: Wool}
+  - {id: E-UA-8126, name: Dnieper Basin, period: '0001-9999', resource1: Grain, resource2: Timber}
+  - {id: E-CN-8052, name: Bianjing Prefecture, period: '0960-1127', resource1: Grain, resource2: Iron}
+  - {id: E-IN-5826, name: Kaveri Delta, period: '0001-9999', resource1: Grain, resource2: Fish}
+  - {id: E-ID-7416, name: Musi Estuary, period: '0683-9999', resource1: Fish, resource2: Spices}
+  - {id: E-JP-548, name: Yamashiro, period: '0794-1869', resource1: Grain, resource2: Timber}
+  - {id: E-KH-317, name: Angkor Plain, period: '0802-1431', resource1: Grain, resource2: Stone}
+  - {id: E-EG-982, name: Nile Delta, period: '0001-9999', resource1: Grain, resource2: Clay}
+  - {id: E-ML-5206, name: Taghaza, period: '1000-1590', resource1: Salt}
+  - {id: E-ET-5176, name: Ethiopian Highlands, period: '0001-9999', resource1: Grain, resource2: Horses}
+  - {id: E-BO-4408, name: Altiplano, period: '0001-9999', resource1: Wool, resource2: Copper}
+  - {id: E-MX-6908, name: Basin of Mexico, period: '0001-9999', resource1: Grain, resource2: Clay}
+  - {id: E-US-8121, name: American Bottom, period: '0950-1350', resource1: Grain, resource2: Clay}
+  - {id: E-GB-5888, name: Cornwall, period: '0001-9999', resource1: Copper, resource2: Fish}
+  - {id: E-MY-5780, name: Malacca Strait, period: '1400-9999', resource1: Spices, resource2: Fish, resource3: Salt}
+  - {id: E-DE-4463, name: Erzgebirge, period: '1168-9999', resource1: Silver, resource2: Iron, resource3: Timber, resource4: Copper}
+  # Example for the first-age generated world. IDs are visible in the province panel.
+  - {id: P-30jc8tep-3-36, name: Stormwatch, period: '0001-9999', resource1: Timber, resource2: Fish}

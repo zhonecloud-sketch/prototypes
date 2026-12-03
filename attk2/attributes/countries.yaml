@@ -1,0 +1,35 @@
+# Catalog of alternate-history seed locations. Years are inclusive.
+countries:
+  - {id: byzantium, name: Byzantine Empire, capital: Constantinople, period: '0330-1453', lon: 28.98, lat: 41.01}
+  - {id: song, name: Song Dynasty, capital: Bianjing, period: '0960-1127', lon: 114.31, lat: 34.80}
+  - {id: song, name: Southern Song, capital: Lin'an, period: '1128-1279', lon: 120.15, lat: 30.27}
+  - {id: chola, name: Chola Empire, capital: Thanjavur, period: '0848-1070', lon: 79.14, lat: 10.79}
+  - {id: chola, name: Chola Empire, capital: Gangaikonda Cholapuram, period: '1071-1279', lon: 79.45, lat: 11.20}
+  - {id: srivijaya, name: Srivijaya, capital: Palembang, period: '0683-1288', lon: 104.75, lat: -2.98}
+  - {id: heian, name: Heian Japan, capital: Heian-kyō, period: '0794-1185', lon: 135.77, lat: 35.01}
+  - {id: france, name: Kingdom of France, capital: Paris, period: '0987-1792', lon: 2.35, lat: 48.86}
+  - {id: england, name: Kingdom of England, capital: Winchester, period: '0927-1066', lon: -1.32, lat: 51.06}
+  - {id: england, name: Kingdom of England, capital: London, period: '1067-1707', lon: -0.13, lat: 51.51}
+  - {id: rus, name: Kyivan Rus, capital: Kyiv, period: '0882-1240', lon: 30.52, lat: 50.45}
+  - {id: ghana, name: Ghana Empire, capital: Koumbi Saleh, period: '0700-1240', lon: -7.98, lat: 15.8}
+  - {id: axi, name: Kingdom of Aksum, capital: Aksum, period: '0100-0960', lon: 38.72, lat: 14.13}
+  - {id: zagwe, name: Zagwe Kingdom, capital: Roha, period: '0900-1270', lon: 39.04, lat: 12.03}
+  - {id: mapungubwe, name: Mapungubwe, capital: Mapungubwe Hill, period: '1075-1300', lon: 29.39, lat: -22.21}
+  - {id: kwanza, name: Kongo Kingdom, capital: Mbanza Kongo, period: '1390-1888', lon: 14.25, lat: -6.27}
+  - {id: tia, name: Tiwanaku, capital: Tiwanaku, period: '0500-1050', lon: -68.67, lat: -16.55}
+  - {id: inca, name: Inca Empire, capital: Cusco, period: '1438-1533', lon: -71.97, lat: -13.53}
+  - {id: chimor, name: Chimor, capital: Chan Chan, period: '0900-1470', lon: -79.07, lat: -8.11}
+  - {id: tarascan, name: Purépecha State, capital: Tzintzuntzan, period: '1300-1530', lon: -101.58, lat: 19.62}
+  - {id: tula, name: Toltec Realm, capital: Tollan, period: '0900-1150', lon: -99.34, lat: 20.06}
+  - {id: cahokia, name: Cahokia, capital: Cahokia Mounds, period: '0950-1350', lon: -90.06, lat: 38.66}
+  - {id: greenland, name: Norse Greenland, capital: Brattahlíð, period: '0985-1450', lon: -45.52, lat: 61.15}
+  - {id: hawaii, name: Kingdom of Hawaiʻi, capital: Honolulu, period: '1795-1893', lon: -157.85, lat: 21.31}
+  - {id: khmer, name: Khmer Empire, capital: Angkor, period: '0802-1431', lon: 103.87, lat: 13.43}
+  - {id: liao, name: Liao Dynasty, capital: Shangjing, period: '0916-1125', lon: 119.38, lat: 43.98}
+  - {id: mongol, name: Mongol Empire, capital: Karakorum, period: '1206-1368', lon: 102.84, lat: 47.20}
+  - {id: fatimid, name: Fatimid Caliphate, capital: Cairo, period: '0973-1171', lon: 31.24, lat: 30.04}
+  - {id: mali, name: Mali Empire, capital: Niani, period: '1235-1670', lon: -8.36, lat: 11.39}
+  - {id: ottoman, name: Ottoman Empire, capital: Constantinople, period: '1454-1922', lon: 28.98, lat: 41.01}
+  - {id: malacca, name: Malacca Sultanate, capital: Malacca, period: '1400-1511', lon: 102.25, lat: 2.19}
+  - {id: ming, name: Ming Dynasty, capital: Beijing, period: '1421-1644', lon: 116.41, lat: 39.90}
+  - {id: mughal, name: Mughal Empire, capital: Agra, period: '1526-1658', lon: 78.01, lat: 27.18}
