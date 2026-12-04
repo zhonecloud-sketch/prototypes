@@ -26,25 +26,23 @@ node assets/build-offline.mjs
    panel to return to the current campaign. Role selection opens immediately
    with the default presentation settings.
 3. Choose **Spectator** or a founding realm. You may enter a custom name for
-   your own realm. After play begins, the map chronicle shows recent events
-   below the map on phones and in the lower-right corner on desktop. Select
-   **Details** to slide to the scrollable chronicle and **Back to map** to
-   return.
-4. Pause, step one month, or choose a speed. At 1× the simulation advances one
+   your own realm. Open **Menu** to see the latest event. Select **World
+   chronicle** for the full list and **Back to map** to return.
+4. Use the header to play or pause. Open **Menu** to step one month, choose
+   a speed, or inspect **Leading realms**. At 1× the simulation advances one
    month about every 260 ms in the foreground. Higher speeds advance several
-   months per update. Select a realm in **Leading realms** below the controls
-   or on the map to view its details. A land click also shows its province
-   resources.
+   months per update. Select a realm on the map or in the rankings to view
+   its details. A land click also shows its province resources.
 5. While ruling, use **Claimable province** in Realm details or select a
    neutral province on the map and choose **Claim province**. You can also
    set a research focus and foreign policy, declare war, or choose which
    belligerent receives a peace offer.
    Drag to pan and zoom in to inspect small territories. In **Menu**, check
-   **Focus country** to fit every province held by the selected realm and its
-   immediate neighbors, including sea-route connections. On Earth, inset
-   maps show distant provinces and pieces split across the map edges while
-   the main map stays centered on the capital's region. The camera refits
-   after border changes. Uncheck it to pan or zoom manually. On mobile,
+   **Focus country** to frame the selected realm and its immediate neighbors,
+   including sea-route connections. On Earth, focus stays on the capital
+   region when land is separated by wide gaps or the map edge. The camera
+   refits after border changes. Uncheck **Focus country**
+   to pan or zoom to remote provinces. On mobile,
    the Earth overview shows at most 90% of playable land at launch and reset.
    Reset keeps the selected realm in frame while focus is active.
    Uniform red circles mark capitals, sized below the smallest province.
@@ -208,8 +206,9 @@ the contested province. Decisive wars can end with frontier concessions.
 Capitulation can transfer all remaining territory, including disconnected
 outposts.
 
-The map shows deployed formations and reserves. The **Army** button in **Menu**
-toggles the layer. A marks attack, D defense, G garrison, and R reserve. Arrows
+The **Army** button in **Menu** toggles deployed formations and reserves.
+The layer is hidden by default at widths of 600 px and below. A marks attack,
+D defense, G garrison, and R reserve. Arrows
 show the current leg of a march. Select a marker or realm to see troop
 counts, objectives, and garrison relief times. The map reduces overlapping
 markers at low zoom, while realm details list all deployment orders.
@@ -280,12 +279,12 @@ suite tests immediate role selection, card and pause overrides, battle
 overlays, chronicle navigation, and updated YAML loading.
 
 For a live browser check, use 320 × 568, 390 × 844, 844 × 390,
-and a desktop viewport. Check that the map and its controls fit on the first
-screen with **Leading realms** below the playback controls. Open **Menu**
-to check the map legend, then close it and check the chronicle. Found one
+and a desktop viewport. With **Menu** closed, check that the map covers more
+than 80% of the viewport. Open **Menu** to check the map legend and expand
+**Leading realms**. Found one
 or two realms and verify that role selection opens immediately. Start a
 campaign and check zoom, province selection, player centering, battles, and
-solid-color handover fades. Use **Details** and **Back to map**. Enable a timed card and
+solid-color handover fades. Use **World chronicle** and **Back to map**. Enable a timed card and
 confirm the date holds only when its `pause` switch is on.
 Open over HTTP after editing a YAML value and confirm the data updates.
 

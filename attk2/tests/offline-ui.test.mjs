@@ -304,7 +304,7 @@ test('focus follows selection, all territory and immediate neighbors as ownershi
   assert.equal(get('zoom-in').disabled,false);
 });
 
-test('Song focus stays regional as its land frontier expands north to Sakha and across the map seam', () => {
+test('Song focus stays on a single regional map as its frontier grows north and across the map seam', () => {
   const width = 1600, height = 680;
   const {get,frames,resizeMap,currentWorld} = launch({...conquest,count:'24',year:'1023',settlement:'isolated'}, {viewport:{width,height}});
   get('settings').send('submit');
@@ -330,37 +330,25 @@ test('Song focus stays regional as its land frontier expands north to Sakha and 
   panel.tagName = 'DIALOG';
   panel.viewport = {left:1280,top:0,right:width,bottom:height};
   const focus = get('follow-country');
-  const insets = get('focus-insets');
+  assert.doesNotMatch(read('../index.html'), /id="focus-insets"/);
   focus.checked = true;
   selectRealm(get,song.id);
 
   const verifyFocus = () => {
     while (frames.length) frames.shift()();
-    assert.equal(insets.hidden,false);
     const [left,top,right,bottom] = readMapBounds(get);
     assert.ok(right-left < (sim.map.bounds[2]-sim.map.bounds[0])/2,'Song is framed at a regional scale');
     const scale = get('map').viewport.width/(right-left);
-    const inset = {left:parseFloat(insets.style.left),top:parseFloat(insets.style.top)};
-    inset.right = inset.left+parseFloat(insets.style.width);
-    inset.bottom = inset.top+parseFloat(insets.style.height);
-    const snapshots = insets.children.map(readViewBox);
     const contains = ([west,north,east,south],[x,y]) => x >= west && x <= east && y >= north && y <= south;
-    const visibleMain = ([x,y]) => contains([left,top,right,bottom],[x,y]) && [panel.viewport,inset].every(rect =>
-      !contains([rect.left,rect.top,rect.right,rect.bottom],[(x-left)*scale,(y-top)*scale]));
-    assert.ok(inset.right <= panel.viewport.left || inset.bottom <= panel.viewport.top);
-    assert.ok(visibleMain([sakha.x,sakha.y]),'the main view covers Song’s East Asian territory');
-    assert.ok(visibleMain([krasnoyarsk.x,krasnoyarsk.y]),'the immediately northern province stays on the main map');
-    const westernChukotka = chukotka.rings.find(ring => ring[0][0] < 600);
-    assert.ok(snapshots.some(box => westernChukotka.every(point => contains(box,point))),
-      'the part of Chukotka across the seam is visible in an inset');
-    const required = new Set(song.cells.flatMap(cell => [cell.id,...cell.links]));
-    for (const id of required) {
-      const cell = sim.cells[id];
-      for (const ring of cell.rings) {
-        const onMain = ring.every(visibleMain);
-        assert.ok(onMain || snapshots.some(box => ring.every(point => contains(box,point))),cell.key);
-      }
+    const panelBounds = [panel.viewport.left,panel.viewport.top,panel.viewport.right,panel.viewport.bottom];
+    const visible = ([x,y]) => contains([left,top,right,bottom],[x,y]) &&
+      !contains(panelBounds,[(x-left)*scale,(y-top)*scale]);
+    for (const cell of [...frontier,krasnoyarsk]) {
+      assert.ok(cell.rings.every(ring => ring.every(visible)),cell.key);
     }
+    const chukotkaAtAsia = chukotka.rings.filter(ring => ring[0][0] >= 600);
+    assert.ok(chukotkaAtAsia.length && chukotkaAtAsia.every(ring => ring.every(visible)));
+    assert.ok(!visible([alaska.x,alaska.y]),'the camera stays in East Asia after Alaska changes hands');
   };
   verifyFocus();
   for (const captured of [chukotka,alaska]) {
@@ -375,7 +363,7 @@ test('Song focus stays regional as its land frontier expands north to Sakha and 
   focus.checked = false;
   focus.send('change');
   while (frames.length) frames.shift()();
-  assert.equal(insets.hidden,true);
+  assert.equal(get('zoom-in').disabled,false);
 });
 
 test('New campaign previews can be closed without losing the current campaign', () => {

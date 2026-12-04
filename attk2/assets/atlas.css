@@ -174,21 +174,6 @@ h2 { font-size: var(--type-large); line-height: 1.02; }
 .map.grabbed { cursor: grabbing; }
 .map-effects { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .map-effects:has(.battle) { will-change: transform; }
-.focus-insets {
-  position: absolute;
-  display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(min(100%,85px),1fr));
-  grid-auto-rows: minmax(0,1fr);
-  gap: 4px;
-  pointer-events: none;
-}
-.focus-insets svg {
-  width: 100%;
-  height: 100%;
-  border: 1px solid #9a8051;
-  border-radius: 4px;
-  background: #173343;
-}
 #graticule { fill: none; stroke: #9bac9d; stroke-width: .62; opacity: .18; pointer-events: none; }
 .shore { fill: #726954; fill-rule: nonzero; stroke: #9d9471; stroke-width: 1.2; vector-effect: non-scaling-stroke; pointer-events: none; }
 .shore-shadow { fill: none; stroke: #0c1b20; stroke-width: 5; opacity: .67; vector-effect: non-scaling-stroke; pointer-events: none; }
@@ -465,7 +450,6 @@ dialog::backdrop { background: #0a100eb5; }
   .mast-actions .quiet { min-height: 42px; padding-inline: 8px; }
   .play { width: 42px; height: 42px; }
   .camera-follow, .playback select, .rank-panel button { min-height: 42px; }
-  .focus-insets { grid-template-columns: repeat(auto-fit,minmax(min(100%,60px),1fr)); }
 
   .chronicle {
     scroll-margin-top: 0;

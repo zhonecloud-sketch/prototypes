@@ -2380,7 +2380,7 @@ function mobileEarthScale(world,x,y,width,height,fitScale) {
   return high;
 }
 
-function fitCameraArea(width,height,mapRect,obstacles,bounds,hasInsets,compact) {
+function fitCameraArea(width,height,mapRect,obstacles,bounds) {
   let frames = [[0,0,width,height]];
   for (const element of obstacles) {
     if (!element || element.hidden || element.tagName === 'DIALOG' && !element.open) continue;
@@ -2398,21 +2398,10 @@ function fitCameraArea(width,height,mapRect,obstacles,bounds,hasInsets,compact) 
   }
   const [west,north,east,south] = bounds;
   let best;
-  const fit = (left,top,right,bottom,inset) => {
+  for (const [left,top,right,bottom] of frames.length ? frames : [[0,0,width,height]]) {
     const scale = Math.min(Math.max(1,right-left-20)/Math.max(1,east-west),
       Math.max(1,bottom-top-20)/Math.max(1,south-north));
-    if (!best || scale > best.scale) best = {scale,x:(left+right)/2,y:(top+bottom)/2,inset};
-  };
-  for (const [left,top,right,bottom] of frames.length ? frames : [[0,0,width,height]]) {
-    if (!hasInsets) {
-      fit(left,top,right,bottom);
-      continue;
-    }
-    const w = right-left, h = bottom-top;
-    const insetWidth = Math.min(compact ? 112 : 190,w*.32);
-    const insetHeight = Math.min(compact ? 84 : 135,h*.34);
-    fit(left,top,right-insetWidth-6,bottom,[right-insetWidth,top,insetWidth,Math.min(h,compact ? 112 : 270)]);
-    fit(left,top,right,bottom-insetHeight-6,[left,bottom-insetHeight,Math.min(w,compact ? 136 : 380),insetHeight]);
+    if (!best || scale > best.scale) best = {scale,x:(left+right)/2,y:(top+bottom)/2};
   }
   return best;
 }
@@ -2429,7 +2418,7 @@ function combinedBounds(parts) {
 }
 
 function focusRegions(parts) {
-  // A wide strip of empty map between provinces can be skipped with an inset.
+  // Separate distant provinces so they don't pull the camera away from the capital's region.
   let split, separation = 1;
   for (const [axis,minGap] of [[0,WIDTH*.15],[1,HEIGHT*.24]]) {
     const sorted = [...parts].sort((a,b) => a[axis]-b[axis]);
@@ -2495,7 +2484,6 @@ class MapView {
     this.fades = group('territory-fades');
     this.borders = group('borders');
     this.effectMap = document.getElementById('map-effects');
-    this.focusInsets = document.getElementById('focus-insets');
     this.cameraObstacles = ['campaign-panel','presentation']
       .map(id => document.getElementById(id));
     this.battleEffects = document.getElementById('battle-effects');
@@ -2937,7 +2925,7 @@ class MapView {
   }
 
   countryFrame(country) {
-    if (this.focusFrame?.id === country.id && this.focusFrame.revision === this.world.revision) return this.focusFrame;
+    if (this.focusFrame?.id === country.id && this.focusFrame.revision === this.world.revision) return this.focusFrame.bounds;
     const earth = this.world.map.kind === 'earth';
     const provinces = new Set(country.cells.map(cell => cell.id));
     for (const cell of country.cells) for (const id of cell.links) provinces.add(id);
@@ -2956,27 +2944,9 @@ class MapView {
     }
     const regions = earth ? focusRegions(parts) : [combinedBounds(parts)];
     const {x,y} = this.world.cells[country.capitalCell];
-    const main = regions.find(([left,top,right,bottom]) => x >= left && x <= right && y >= top && y <= bottom) ?? regions[0];
-    this.focusFrame = {id:country.id,revision:this.world.revision,main,insets:regions.filter(region => region !== main)};
-    return this.focusFrame;
-  }
-
-  drawFocusInsets(regions,frame) {
-    this.focusInsets.hidden = !frame;
-    if (!frame) return;
-    const [left,top,width,height] = frame;
-    Object.assign(this.focusInsets.style,{left:`${left}px`,top:`${top}px`,width:`${width}px`,height:`${height}px`});
-    const boundsKey = regions.join('|');
-    if (boundsKey === this.drawnFocusInsets) return;
-    this.drawnFocusInsets = boundsKey;
-    this.focusInsets.replaceChildren(...regions.map(([west,north,east,south]) => {
-      const padding = Math.max(1,(east-west)*.05,(south-north)*.05);
-      const viewBox = `${west-padding} ${north-padding} ${east-west+padding*2} ${south-north+padding*2}`;
-      const preview = svgElement('svg',{'viewBox':viewBox,'aria-hidden':'true'});
-      preview.append(svgElement('use',{href:'#coast',class:'shore'}),svgElement('use',{href:'#territories'}),
-        svgElement('use',{href:'#borders'}));
-      return preview;
-    }));
+    const bounds = regions.find(([left,top,right,bottom]) => x >= left && x <= right && y >= top && y <= bottom) ?? regions[0];
+    this.focusFrame = {id:country.id,revision:this.world.revision,bounds};
+    return bounds;
   }
 
   reset() {
@@ -2998,13 +2968,12 @@ class MapView {
     this.fitScale = Math.min(width / (right-left+padding),height / (bottom-top+padding));
     const target = this.cameraTarget;
     if (target) {
-      const {main:bounds,insets} = this.countryFrame(target);
-      const frame = fitCameraArea(width,height,this.svg.getBoundingClientRect(),this.cameraObstacles,bounds,insets.length > 0,this.mobile);
+      const bounds = this.countryFrame(target);
+      const frame = fitCameraArea(width,height,this.svg.getBoundingClientRect(),this.cameraObstacles,bounds);
       this.x = (bounds[0]+bounds[2])/2 + (width/2-frame.x)/frame.scale;
       this.y = (bounds[1]+bounds[3])/2 + (height/2-frame.y)/frame.scale;
       this.zoom = frame.scale/this.fitScale;
       this.overview = false;
-      this.drawFocusInsets(insets,frame.inset);
     } else if (this.overview) {
       const mobileEarth = this.world?.map.kind === 'earth' && (width <= 760 || this.coarsePointer.matches);
       const portraitScale = width <= 600 && height > width ? height/(bottom-top+44) : 0;
@@ -3012,7 +2981,6 @@ class MapView {
         ? Math.max(portraitScale,mobileEarthScale(this.world,this.x,this.y,width,height,this.fitScale))/this.fitScale
         : 1;
     }
-    if (!target) this.drawFocusInsets();
     const scale = this.fitScale * this.zoom;
     const viewWidth = width / scale, viewHeight = height / scale;
     const view = `${this.x - viewWidth / 2} ${this.y - viewHeight / 2} ${viewWidth} ${viewHeight}`;
