@@ -2380,7 +2380,7 @@ function mobileEarthScale(world,x,y,width,height,fitScale) {
   return high;
 }
 
-function fitCameraArea(width,height,mapRect,obstacles,bounds) {
+function fitCameraArea(width,height,mapRect,obstacles,bounds,hasInsets) {
   let frames = [[0,0,width,height]];
   for (const element of obstacles) {
     if (!element || element.hidden || element.tagName === 'DIALOG' && !element.open) continue;
@@ -2398,11 +2398,53 @@ function fitCameraArea(width,height,mapRect,obstacles,bounds) {
   }
   const [west,north,east,south] = bounds;
   let best;
-  for (const [left,top,right,bottom] of frames) {
-    const scale = Math.min((right-left-20)/Math.max(1,east-west),(bottom-top-20)/Math.max(1,south-north));
-    if (!best || scale > best.scale) best = {scale,x:(left+right)/2,y:(top+bottom)/2};
+  const fit = (left,top,right,bottom,inset) => {
+    const scale = Math.min(Math.max(1,right-left-20)/Math.max(1,east-west),
+      Math.max(1,bottom-top-20)/Math.max(1,south-north));
+    if (!best || scale > best.scale) best = {scale,x:(left+right)/2,y:(top+bottom)/2,inset};
+  };
+  for (const [left,top,right,bottom] of frames.length ? frames : [[0,0,width,height]]) {
+    if (!hasInsets) {
+      fit(left,top,right,bottom);
+      continue;
+    }
+    const w = right-left, h = bottom-top;
+    const insetWidth = Math.min(190,w*.32), insetHeight = Math.min(135,h*.34);
+    fit(left,top,right-insetWidth-6,bottom,[right-insetWidth,top,insetWidth,Math.min(h,270)]);
+    fit(left,top,right,bottom-insetHeight-6,[left,bottom-insetHeight,Math.min(w,380),insetHeight]);
   }
-  return best ?? {scale:Math.min(width/Math.max(1,east-west),height/Math.max(1,south-north)),x:width/2,y:height/2};
+  return best;
+}
+
+function combinedBounds(parts) {
+  const bounds = [Infinity,Infinity,-Infinity,-Infinity];
+  for (const [left,top,right,bottom] of parts) {
+    bounds[0] = Math.min(bounds[0],left);
+    bounds[1] = Math.min(bounds[1],top);
+    bounds[2] = Math.max(bounds[2],right);
+    bounds[3] = Math.max(bounds[3],bottom);
+  }
+  return bounds;
+}
+
+function focusRegions(parts) {
+  // A wide strip of empty map between provinces can be skipped with an inset.
+  let split, separation = 1;
+  for (const [axis,minGap] of [[0,WIDTH*.15],[1,HEIGHT*.24]]) {
+    const sorted = [...parts].sort((a,b) => a[axis]-b[axis]);
+    let end = sorted[0][axis+2];
+    for (let i = 1; i < sorted.length; i++) {
+      const gap = (sorted[i][axis]-end)/minGap;
+      if (gap > separation) {
+        split = {sorted,index:i};
+        separation = gap;
+      }
+      end = Math.max(end,sorted[i][axis+2]);
+    }
+  }
+  if (!split) return [combinedBounds(parts)];
+  const {sorted,index} = split;
+  return [...focusRegions(sorted.slice(0,index)),...focusRegions(sorted.slice(index))];
 }
 function svgElement(name, attributes = {}) {
   const element = document.createElementNS(svgNS, name);
@@ -2452,6 +2494,7 @@ class MapView {
     this.fades = group('territory-fades');
     this.borders = group('borders');
     this.effectMap = document.getElementById('map-effects');
+    this.focusInsets = document.getElementById('focus-insets');
     this.cameraObstacles = ['map-ranking','map-date','map-compass','map-legend','map-tools','chronicle-preview','campaign-panel','presentation']
       .map(id => document.getElementById(id));
     this.battleEffects = document.getElementById('battle-effects');
@@ -2892,43 +2935,47 @@ class MapView {
     return country?.cells.length ? country : null;
   }
 
-  countryBounds(country) {
-    if (this.focusFrame?.id === country.id && this.focusFrame.revision === this.world.revision) return this.focusFrame.bounds;
-    const bounds = [Infinity,Infinity,-Infinity,-Infinity];
-    const include = (left,top,right,bottom) => {
-      bounds[0] = Math.min(bounds[0],left);
-      bounds[1] = Math.min(bounds[1],top);
-      bounds[2] = Math.max(bounds[2],right);
-      bounds[3] = Math.max(bounds[3],bottom);
-    };
+  countryFrame(country) {
+    if (this.focusFrame?.id === country.id && this.focusFrame.revision === this.world.revision) return this.focusFrame;
     const earth = this.world.map.kind === 'earth';
-    const seen = new Set(country.cells.map(cell => cell.id));
-    const seamSides = new Set();
-    for (const cell of country.cells) {
-      include(...cell.bounds);
-      for (const id of cell.links) {
-        if (seen.has(id)) continue;
-        const neighbor = this.world.cells[id];
-        const [left,,right] = neighbor.bounds;
-        if (!earth || right-left <= WIDTH/2) {
-          include(...neighbor.bounds);
-          seen.add(id);
-          continue;
-        }
-        // On the flat Earth map a split neighbor spans both edges. Include
-        // its polygons on the same side as the province that borders it.
-        const east = cell.x >= WIDTH/2;
-        const side = id*2 + Number(east);
-        if (seamSides.has(side)) continue;
-        seamSides.add(side);
-        for (const ring of neighbor.rings) {
-          if ((ring[0][0] >= WIDTH/2) !== east) continue;
-          for (const [x,y] of ring) include(x,y,x,y);
-        }
+    const provinces = new Set(country.cells.map(cell => cell.id));
+    for (const cell of country.cells) for (const id of cell.links) provinces.add(id);
+    const parts = [];
+    for (const id of provinces) {
+      const {bounds,rings} = this.world.cells[id];
+      if (!earth || bounds[2]-bounds[0] <= WIDTH/2) {
+        parts.push(bounds);
+        continue;
+      }
+      // Keep fragments on opposite edges separate when the projection cuts a province.
+      for (const east of [false,true]) {
+        const points = rings.filter(ring => (ring[0][0] >= WIDTH/2) === east).flat();
+        if (points.length) parts.push(combinedBounds(points.map(([x,y]) => [x,y,x,y])));
       }
     }
-    this.focusFrame = {id:country.id,revision:this.world.revision,bounds};
-    return bounds;
+    const regions = earth ? focusRegions(parts) : [combinedBounds(parts)];
+    const {x,y} = this.world.cells[country.capitalCell];
+    const main = regions.find(([left,top,right,bottom]) => x >= left && x <= right && y >= top && y <= bottom) ?? regions[0];
+    this.focusFrame = {id:country.id,revision:this.world.revision,main,insets:regions.filter(region => region !== main)};
+    return this.focusFrame;
+  }
+
+  drawFocusInsets(regions,frame) {
+    this.focusInsets.hidden = !frame;
+    if (!frame) return;
+    const [left,top,width,height] = frame;
+    Object.assign(this.focusInsets.style,{left:`${left}px`,top:`${top}px`,width:`${width}px`,height:`${height}px`});
+    const boundsKey = regions.join('|');
+    if (boundsKey === this.drawnFocusInsets) return;
+    this.drawnFocusInsets = boundsKey;
+    this.focusInsets.replaceChildren(...regions.map(([west,north,east,south]) => {
+      const padding = Math.max(1,(east-west)*.05,(south-north)*.05);
+      const viewBox = `${west-padding} ${north-padding} ${east-west+padding*2} ${south-north+padding*2}`;
+      const preview = svgElement('svg',{'viewBox':viewBox,'aria-hidden':'true'});
+      preview.append(svgElement('use',{href:'#coast',class:'shore'}),svgElement('use',{href:'#territories'}),
+        svgElement('use',{href:'#borders'}));
+      return preview;
+    }));
   }
 
   reset() {
@@ -2950,16 +2997,18 @@ class MapView {
     this.fitScale = Math.min(width / (right-left+padding),height / (bottom-top+padding));
     const target = this.cameraTarget;
     if (target) {
-      const bounds = this.countryBounds(target);
-      const frame = fitCameraArea(width,height,this.svg.getBoundingClientRect(),this.cameraObstacles,bounds);
+      const {main:bounds,insets} = this.countryFrame(target);
+      const frame = fitCameraArea(width,height,this.svg.getBoundingClientRect(),this.cameraObstacles,bounds,insets.length > 0);
       this.x = (bounds[0]+bounds[2])/2 + (width/2-frame.x)/frame.scale;
       this.y = (bounds[1]+bounds[3])/2 + (height/2-frame.y)/frame.scale;
       this.zoom = frame.scale/this.fitScale;
       this.overview = false;
+      this.drawFocusInsets(insets,frame.inset);
     } else if (this.overview) {
       const mobileEarth = this.world?.map.kind === 'earth' && (width <= 760 || this.coarsePointer.matches);
       this.zoom = mobileEarth ? mobileEarthScale(this.world,this.x,this.y,width,height,this.fitScale)/this.fitScale : 1;
     }
+    if (!target) this.drawFocusInsets();
     const scale = this.fitScale * this.zoom;
     const viewWidth = width / scale, viewHeight = height / scale;
     const view = `${this.x - viewWidth / 2} ${this.y - viewHeight / 2} ${viewWidth} ${viewHeight}`;
@@ -3780,7 +3829,10 @@ $('step').addEventListener('click',() => advance(1));
 $('zoom-in').addEventListener('click',() => map.resizeBy(1.32));
 $('zoom-out').addEventListener('click',() => map.resizeBy(1/1.32));
 $('home-view').addEventListener('click',() => map.reset());
-$('follow-country').addEventListener('change',update);
+$('follow-country').addEventListener('change',() => {
+  update();
+  map.queueCamera();
+});
 $('army-view').addEventListener('click',event => {
   const show = !map.showArmies;
   map.setArmyVisibility(show);
