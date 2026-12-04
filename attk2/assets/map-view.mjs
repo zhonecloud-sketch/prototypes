@@ -16,6 +16,31 @@ function oneShot(node, animationClass, cleanup = () => node.remove()) {
   });
 }
 
+// Join the individual line segments once. Ownership changes only the provinces
+// on either side, so each map update can redraw just the affected tiles.
+function indexBoundaries(cells) {
+  const tiles = new Map();
+  const byCell = cells.map(() => new Set());
+  for (const cell of cells) {
+    const borders = new Map();
+    for (const edge of cell.display ?? cell.edges) {
+      if (edge.neighbor <= cell.id) continue;
+      const path = `M${edge.from}${edge.middle ? `L${edge.middle}` : ''}L${edge.to}`;
+      borders.set(edge.neighbor,(borders.get(edge.neighbor) ?? '')+path);
+    }
+    if (!borders.size) continue;
+    const key = `${Math.floor(cell.x/120)}:${Math.floor(cell.y/90)}`;
+    if (!tiles.has(key)) tiles.set(key,{pairs:[]});
+    const tile = tiles.get(key);
+    byCell[cell.id].add(tile);
+    for (const [neighbor,path] of borders) {
+      tile.pairs.push({a:cell.id,b:neighbor,path});
+      byCell[neighbor].add(tile);
+    }
+  }
+  return {tiles:[...tiles.values()],byCell};
+}
+
 export class MapView {
   constructor(svg, onSelect) {
     this.svg = svg;
@@ -25,9 +50,9 @@ export class MapView {
     this.provinceLines = group('province-lines');
     this.fades = group('territory-fades');
     this.borders = group('borders');
-    this.battleEffects = group('battle-effects');
-    this.borderInk = svgElement('path', {class:'border-ink'});
-    this.borders.append(this.borderInk);
+    this.effectMap = document.getElementById('map-effects');
+    this.battleEffects = document.getElementById('battle-effects');
+    this.realmShapes = new Map();
     this.realmLabels = new Map();
     this.labelSerial = 0;
     this.labels = group('labels');
@@ -48,6 +73,8 @@ export class MapView {
     this.renderedRevision = -1;
     this.renderedWars = '';
     this.selected = null;
+    this.viewport = svg.getBoundingClientRect();
+    this.coarsePointer = matchMedia('(pointer: coarse)');
     svg.addEventListener('pointerdown', event => this.pointerDown(event));
     svg.addEventListener('pointermove', event => this.pointerMove(event));
     svg.addEventListener('pointerup', event => this.pointerUp(event));
@@ -56,15 +83,21 @@ export class MapView {
       event.preventDefault();
       this.resizeBy(Math.exp(-clamp(event.deltaY, -200, 200) * .003), event.clientX, event.clientY);
     }, {passive:false});
-    new ResizeObserver(() => this.camera()).observe(svg);
+    new ResizeObserver(([entry]) => {
+      this.viewport = entry.contentRect;
+      this.camera();
+    }).observe(svg);
   }
 
   setWorld(world) {
+    if (this.world?.cells[0].edges !== world.cells[0].edges) {
+      this.boundaries = indexBoundaries(world.cells);
+      this.provinceLines.removeAttribute('d');
+      this.coast.setAttribute('d',world.map.displayCoast);
+    }
     this.world = world;
     const earth = world.map.kind === 'earth';
-    this.coast.setAttribute('d',world.map.coast);
     this.svg.classList.toggle('earth-map',earth);
-    this.provinceLines.removeAttribute('d');
     const reliefKey = earth ? 'earth' : `generated:${world.options.seed}`;
     if (reliefKey !== this.reliefKey) {
       const {terrain,shade} = earth
@@ -80,8 +113,11 @@ export class MapView {
     this.renderedWars = null;
     this.lastBattleEvent = world.lastEventId;
     this.lastOwnership = null;
-    this.lastBorders = null;
-    this.borders.replaceChildren(this.borderInk);
+    for (const tile of this.boundaries.tiles) tile.ink = tile.entering = tile.leaving = null;
+    this.borders.replaceChildren();
+    this.realmShapes.clear();
+    this.territories.replaceChildren();
+    this.capitals.replaceChildren();
     this.fades.replaceChildren();
     this.battleEffects.replaceChildren();
     this.realmLabels.clear();
@@ -97,10 +133,12 @@ export class MapView {
   update() {
     if (!this.world) return;
     const changed = this.renderedRevision !== this.world.revision;
-    if (changed) {
-      this.drawTerritories();
-      this.drawHandover();
+    if (changed || this.renderedPlayer !== this.world.playerId) {
+      const dirty = changed ? this.drawHandover() : new Set();
+      this.drawTerritories(dirty);
       this.renderedRevision = this.world.revision;
+      this.renderedPlayer = this.world.playerId;
+      this.centerPlayer();
       this.camera();
     }
     const signature = this.world.wars.map(war => `${war.attacker}:${war.defender}`).join('/');
@@ -112,54 +150,57 @@ export class MapView {
       const recent = [];
       for (const row of this.world.history) {
         if (row.id <= this.lastBattleEvent || recent.length === 6) break;
-        if (row.type === 'battle' && row.details) recent.push(row.details);
+        if (row.type === 'battle' && row.details && this.battleInView(row.details)) recent.push(row.details);
       }
       this.lastBattleEvent = this.world.lastEventId;
       for (const [index,battle] of recent.reverse().entries()) this.drawBattle(battle,index*75);
     }
   }
 
-  drawTerritories() {
-    const land = document.createDocumentFragment(), pins = document.createDocumentFragment();
+  drawTerritories(dirty) {
     const active = new Set();
-    this.countryPaths = new Map();
     for (const country of this.world.ranking) {
-      active.add(country.id);
-      const path = outline(country.cells, id => this.world.cells[id].owner === country.id);
-      const shape = svgElement('path', {
-        d:path, fill:country.color, class:'territory', 'data-country':country.id,
-      });
-      this.countryPaths.set(country.id,shape);
-      const title = svgElement('title');
-      title.textContent = country.name;
-      shape.append(title);
-      land.append(shape);
-      const {x,y} = this.world.cells[country.capitalCell];
-      const size = country.id === this.world.playerId ? 4.6 : 3.2;
-      pins.append(svgElement('path', {class:'capital', d:`M${x},${y-size}l${size},${size}l${-size},${size}l${-size},${-size}Z`}));
-      this.drawLabel(country);
+      const {id,name,capitalCell} = country;
+      active.add(id);
+      let realm = this.realmShapes.get(id);
+      const redraw = !realm || !dirty || dirty.has(id);
+      if (!realm) {
+        const shape = svgElement('path',{fill:country.color,class:'territory','data-country':id});
+        const title = svgElement('title'), pin = svgElement('path',{class:'capital'});
+        shape.append(title);
+        this.territories.append(shape);
+        this.capitals.append(pin);
+        realm = {shape,title,pin};
+        this.realmShapes.set(id,realm);
+      }
+      if (redraw) realm.shape.setAttribute('d',outline(country.cells,cell => this.world.cells[cell].owner === id,true));
+      if (redraw || name !== realm.name) {
+        if (name !== realm.name) realm.title.textContent = realm.name = name;
+        this.drawLabel(country);
+      }
+      const size = id === this.world.playerId ? 4.6 : 3.2;
+      if (capitalCell !== realm.capitalCell || size !== realm.size) {
+        const {x,y} = this.world.cells[capitalCell];
+        realm.pin.setAttribute('d',`M${x},${y-size}l${size},${size}l${-size},${size}l${-size},${-size}Z`);
+        Object.assign(realm,{capitalCell,size});
+      }
     }
-    for (const [id,label] of this.realmLabels) {
+    for (const [id,realm] of this.realmShapes) {
       if (active.has(id)) continue;
-      this.removeLabel(label);
+      realm.shape.remove();
+      realm.pin.remove();
+      this.realmShapes.delete(id);
+      this.removeLabel(this.realmLabels.get(id));
       this.realmLabels.delete(id);
     }
-    this.territories.replaceChildren(land);
-    this.capitals.replaceChildren(pins);
-    this.highlight(this.selected, this.selectedCell);
   }
 
   drawLabel(country) {
     const label = country.name.toLocaleUpperCase();
-    const membership = `${label}|${country.cells.map(cell => cell.id).join(',')}`;
     const previous = this.realmLabels.get(country.id);
-    if (previous?.membership === membership) return;
-    const fit = territorialLabel(country.cells,this.world.cells,Array.from(label).length);
+    const fit = territorialLabel(country.cells,this.world.cells,Array.from(label).length,true);
     const key = `${label}|${fit.path}|${fit.size.toFixed(2)}`;
-    if (previous?.key === key) {
-      previous.membership = membership;
-      return;
-    }
+    if (previous?.key === key) return;
     if (previous) this.removeLabel(previous);
     const id = `label-line-${++this.labelSerial}`;
     const baseline = svgElement('path', {id, d:fit.path});
@@ -170,8 +211,9 @@ export class MapView {
     text.append(curved);
     this.baselines.append(baseline);
     this.labels.append(text);
-    if (this.lastOwnership) text.classList.add('label-enter');
-    this.realmLabels.set(country.id,{key,membership,baseline,text});
+    this.labelsNeedSizing = true;
+    if (this.renderedRevision !== -1) text.classList.add('label-enter');
+    this.realmLabels.set(country.id,{key,baseline,text});
   }
 
   removeLabel({text,baseline}) {
@@ -181,57 +223,72 @@ export class MapView {
 
   drawHandover() {
     const cells = this.world.cells;
-    const ownership = cells.map(cell => cell.owner);
     const before = this.lastOwnership;
-    const changes = new Map(), borders = new Map();
-    for (const cell of cells) {
-      if (before && before[cell.id] !== cell.owner) {
+    const ownership = Uint32Array.from(cells,cell => cell.owner);
+    const changes = new Map(), dirty = new Set();
+    const tiles = new Set();
+    if (before) {
+      for (const cell of cells) {
         const oldOwner = before[cell.id];
+        if (oldOwner === cell.owner) continue;
+        dirty.add(oldOwner);
+        dirty.add(cell.owner);
+        for (const tile of this.boundaries.byCell[cell.id]) tiles.add(tile);
         const key = `${oldOwner}:${cell.owner}`;
-        if (!changes.has(key)) changes.set(key,{oldOwner, cells:[]});
+        if (!changes.has(key)) changes.set(key,{oldOwner,cells:[]});
         changes.get(key).cells.push(cell);
       }
-      for (const edge of cell.edges) {
-        if (edge.neighbor > cell.id && ownership[edge.neighbor] !== cell.owner) {
-          borders.set(edge.from+' '+edge.to,`M${edge.from}L${edge.to}`);
-        }
-      }
     }
-    for (const {oldOwner,cells:changed} of changes.values()) {
+    const maxFades = this.mobile ? 10 : 20;
+    const transfers = [...changes.values()].sort((a,b) => b.cells.length-a.cells.length).slice(0,maxFades);
+    for (const {oldOwner,cells:changed} of transfers) {
       const ids = new Set(changed.map(cell => cell.id));
-      const d = outline(changed,id => ids.has(id));
+      const d = outline(changed,id => ids.has(id),true);
       const retiring = this.world.countries.get(oldOwner);
       const overlay = svgElement('g',{class:'territory-transfer'});
       const color = retiring ? retiring.color : '#d8c58e';
       overlay.append(svgElement('path',{d,fill:color,class:retiring ? 'retiring-color' : 'claim-color'}));
+      if (this.fades.children.length >= maxFades) this.fades.children[0].remove();
       this.fades.append(overlay);
       oneShot(overlay,'transfer-life');
     }
-    const previous = this.lastBorders;
-    this.borderInk.setAttribute('d',[...borders].filter(([key]) =>
-      !previous || previous.has(key)).map(([,d]) => d).join(''));
-    if (previous) {
-      const changes = [
-        ['border-enter',[...borders].filter(([key]) => !previous.has(key))],
-        ['border-exit',[...previous].filter(([key]) => !borders.has(key))],
-      ];
-      for (const [effect,segments] of changes) {
-        if (!segments.length) continue;
-        const ink = svgElement('path', {class:'border-ink', d:segments.map(([,d]) => d).join('')});
-        this.borders.append(ink);
-        if (effect === 'border-enter') {
-          // Keep the entering stroke visible until the next map update.
-          ink.classList.add(effect);
-          ink.dataset.entering = 'true';
-        } else oneShot(ink,effect);
-      }
-      for (const ink of Array.from(this.borders.children)) {
-        if (ink.dataset.entering === 'previous') ink.remove();
-        else if (ink.dataset.entering === 'true') ink.dataset.entering = 'previous';
-      }
+    for (const tile of before ? tiles : this.boundaries.tiles) {
+      this.drawBorders(tile,before,ownership);
     }
     this.lastOwnership = ownership;
-    this.lastBorders = borders;
+    return before ? dirty : null;
+  }
+
+  drawBorders(tile,before,owners) {
+    const steady = [], appearing = [], leaving = [];
+    for (const {a,b,path} of tile.pairs) {
+      const active = owners[a] !== owners[b];
+      const former = !before || before[a] !== before[b];
+      if (active) (former ? steady : appearing).push(path);
+      else if (before && former) leaving.push(path);
+    }
+    tile.entering?.remove();
+    tile.entering = null;
+    const base = steady.join('');
+    if (base !== tile.base || base && !tile.ink) {
+      if (base && !tile.ink) {
+        tile.ink = svgElement('path',{class:'border-ink'});
+        this.borders.append(tile.ink);
+      }
+      tile.ink?.setAttribute('d',base);
+      tile.base = base;
+    }
+    if (appearing.length) {
+      tile.entering = svgElement('path',{class:'border-ink',d:appearing.join('')});
+      tile.entering.classList.add('border-enter');
+      this.borders.append(tile.entering);
+    }
+    if (leaving.length) {
+      tile.leaving?.remove();
+      tile.leaving = svgElement('path',{class:'border-ink',d:leaving.join('')});
+      this.borders.append(tile.leaving);
+      oneShot(tile.leaving,'border-exit');
+    }
   }
 
   drawBattle(battle, delay) {
@@ -273,42 +330,61 @@ export class MapView {
       effect.append(skull);
     }
     encounter.append(effect);
+    const maxEffects = this.mobile ? 10 : 18;
+    if (this.battleEffects.children.length >= maxEffects) this.battleEffects.children[0].remove();
     this.battleEffects.append(encounter);
     oneShot(effect,'battle-life',() => encounter.remove());
   }
 
+  battleInView({origin,destination,eliminated}) {
+    if (!this.viewBounds) return true;
+    const [left,top,right,bottom] = this.viewBounds;
+    return [origin,destination,eliminated].some(id => {
+      const cell = this.world.cells[id];
+      return cell && cell.x >= left-55 && cell.x <= right+55 && cell.y >= top-55 && cell.y <= bottom+55;
+    });
+  }
+
   drawWars() {
     const enemies = new Map();
-    let d = '';
+    const paths = [];
     for (const {attacker,defender} of this.world.wars) {
       enemies.set(attacker,defender);
       enemies.set(defender,attacker);
     }
-    for (const cell of this.world.cells) {
-      const enemy = enemies.get(cell.owner);
-      if (!enemy) continue;
-      for (const edge of cell.edges) {
-        if (edge.neighbor > cell.id && this.world.cells[edge.neighbor].owner === enemy) {
-          d += `M${edge.from}L${edge.to}`;
+    if (enemies.size) {
+      const cells = this.world.cells;
+      for (const tile of this.boundaries.tiles) {
+        for (const {a,b,path} of tile.pairs) {
+          if (enemies.get(cells[a].owner) === cells[b].owner) paths.push(path);
         }
       }
-      for (const id of cell.sea) {
-        const other = this.world.cells[id];
-        if (id > cell.id && other.owner === enemy) d += `M${cell.x},${cell.y}L${other.x},${other.y}`;
+      for (const cell of cells) {
+        const enemy = enemies.get(cell.owner);
+        if (!enemy) continue;
+        for (const id of cell.sea) {
+          const other = cells[id];
+          if (id > cell.id && other.owner === enemy) paths.push(`M${cell.x},${cell.y}L${other.x},${other.y}`);
+        }
       }
     }
-    this.frontiers.setAttribute('d',d);
+    const d = paths.join('');
+    if (d !== this.warPath) this.frontiers.setAttribute('d',d);
+    this.warPath = d;
   }
 
   highlight(countryId, cellId) {
-    this.countryPaths?.get(this.selected)?.classList.remove('selected');
-    this.selected = countryId;
-    this.selectedCell = cellId;
-    const path = this.countryPaths?.get(countryId);
-    if (path) {
-      this.territories.append(path);
-      path.classList.add('selected');
+    if (countryId !== this.selected) {
+      this.realmShapes.get(this.selected)?.shape.classList.remove('selected');
+      this.selected = countryId;
+      const path = this.realmShapes.get(countryId)?.shape;
+      if (path) {
+        this.territories.append(path);
+        path.classList.add('selected');
+      }
     }
+    if (cellId === this.selectedCell) return;
+    this.selectedCell = cellId;
     const cell = this.world?.cells[cellId];
     if (cell) this.mark.setAttribute('d',cell.rings.map(ring => `M${ring.map(point => point.join(',')).join('L')}Z`).join(''));
     this.mark.toggleAttribute('hidden',!cell);
@@ -324,35 +400,68 @@ export class MapView {
     const [left,top,right,bottom] = this.world?.map.bounds ?? [0,0,WIDTH,HEIGHT];
     this.x = (left+right)/2;
     this.y = (top+bottom)/2;
+    this.centerPlayer();
     this.camera();
   }
 
-  camera() {
-    const {width,height} = this.svg.getBoundingClientRect();
-    if (!width || !height) return;
+  centerPlayer() {
     const player = this.playerCountry();
     if (player && player.cells.length) {
       // Center on the player’s connected homeland, excluding distant overseas conquests.
       const capital = this.world.cells[player.capitalCell];
-      const homeland = player.cells.filter(cell => cell.landmass === capital.landmass);
-      this.x = homeland.reduce((sum,cell) => sum + cell.x,0) / homeland.length;
-      this.y = homeland.reduce((sum,cell) => sum + cell.y,0) / homeland.length;
+      let x = 0, y = 0, count = 0;
+      for (const cell of player.cells) {
+        if (cell.landmass !== capital.landmass) continue;
+        x += cell.x;
+        y += cell.y;
+        count++;
+      }
+      this.x = x/count;
+      this.y = y/count;
     }
+  }
+
+  camera() {
+    const {width,height} = this.viewport;
+    if (!width || !height) return;
     const [left,top,right,bottom] = this.world?.map.bounds ?? [0,0,WIDTH,HEIGHT];
-    const padding = width < 480 ? 26 : 44;
-    const scale = Math.min(width / (right-left+padding),height / (bottom-top+padding)) * this.zoom;
+    const narrow = width < 480;
+    this.mobile = narrow || this.coarsePointer.matches;
+    const padding = narrow ? 26 : 44;
+    this.fitScale = Math.min(width / (right-left+padding),height / (bottom-top+padding));
+    const scale = this.fitScale * this.zoom;
     const viewWidth = width / scale, viewHeight = height / scale;
-    this.svg.setAttribute('viewBox',`${this.x - viewWidth / 2} ${this.y - viewHeight / 2} ${viewWidth} ${viewHeight}`);
-    for (const label of this.labels.children) {
-      label.style.visibility = label.dataset.size * scale < (width < 480 ? 5.7 : 6.1) ? 'hidden' : '';
+    const view = `${this.x - viewWidth / 2} ${this.y - viewHeight / 2} ${viewWidth} ${viewHeight}`;
+    if (view !== this.view) {
+      this.view = view;
+      this.viewBounds = [this.x-viewWidth/2,this.y-viewHeight/2,this.x+viewWidth/2,this.y+viewHeight/2];
+      this.svg.setAttribute('viewBox',view);
+      this.effectMap.setAttribute('viewBox',view);
+    }
+    const threshold = (narrow ? 5.7 : 6.1)/scale;
+    if (this.labelsNeedSizing || threshold !== this.labelThreshold) {
+      for (const label of this.labels.children) {
+        const visibility = label.dataset.size < threshold ? 'hidden' : '';
+        if (label.style.visibility !== visibility) label.style.visibility = visibility;
+      }
+      this.labelsNeedSizing = false;
+      this.labelThreshold = threshold;
     }
     const showProvinces = this.world && (this.world.map.kind === 'generated' || this.zoom >= 1.65);
     if (showProvinces && !this.provinceLines.hasAttribute('d')) {
-      this.provinceLines.setAttribute('d',this.world.cells.flatMap(cell =>
-        cell.edges.filter(edge => edge.neighbor > cell.id).map(edge => `M${edge.from}L${edge.to}`)).join(''));
+      this.provinceLines.setAttribute('d',this.boundaries.tiles.flatMap(tile => tile.pairs.map(pair => pair.path)).join(''));
     }
     this.provinceLines.toggleAttribute('hidden',!showProvinces);
     this.scale = scale;
+  }
+
+  queueCamera() {
+    if (this.cameraQueued) return;
+    this.cameraQueued = true;
+    requestAnimationFrame(() => {
+      this.cameraQueued = false;
+      this.camera();
+    });
   }
 
   mapPoint(x,y) {
@@ -362,15 +471,16 @@ export class MapView {
 
   resizeBy(factor,x,y) {
     const anchored = !this.playerCountry() && Number.isFinite(x) && Number.isFinite(y);
-    const old = anchored ? this.mapPoint(x,y) : null;
-    this.zoom = clamp(this.zoom * factor,.8,12);
-    this.camera();
-    if (old) {
-      const next = this.mapPoint(x,y);
-      this.x = clamp(this.x + old.x - next.x,0,WIDTH);
-      this.y = clamp(this.y + old.y - next.y,0,HEIGHT);
-      this.camera();
+    const next = clamp(this.zoom * factor,.8,12);
+    if (this.zoom === next) return;
+    if (anchored && this.fitScale) {
+      const rect = this.svg.getBoundingClientRect();
+      const shift = (1/this.zoom - 1/next)/this.fitScale;
+      this.x = clamp(this.x + (x-rect.left-rect.width/2)*shift,0,WIDTH);
+      this.y = clamp(this.y + (y-rect.top-rect.height/2)*shift,0,HEIGHT);
     }
+    this.zoom = next;
+    this.queueCamera();
   }
 
   pointerDown(event) {
@@ -394,9 +504,12 @@ export class MapView {
     } else if (!this.playerCountry() && (this.dragged || moved > 3)) {
       this.dragged = true;
       this.svg.classList.add('grabbed');
-      this.x = clamp(this.x - (next.x-old.x)/this.scale,0,WIDTH);
-      this.y = clamp(this.y - (next.y-old.y)/this.scale,0,HEIGHT);
-      this.camera();
+      const scale = this.fitScale*this.zoom;
+      if (scale) {
+        this.x = clamp(this.x - (next.x-old.x)/scale,0,WIDTH);
+        this.y = clamp(this.y - (next.y-old.y)/scale,0,HEIGHT);
+        this.queueCamera();
+      }
     } else if (moved > 6) this.dragged = true;
     this.pointers.set(event.pointerId,next);
   }
@@ -405,6 +518,7 @@ export class MapView {
     if (!this.pointers.delete(event.pointerId)) return;
     if (!this.pointers.size) this.svg.classList.remove('grabbed');
     if (this.dragged || !select || !this.world) return;
+    if (this.cameraQueued) this.camera();
     const point = this.mapPoint(event.clientX,event.clientY);
     if (!point) return;
     const cell = cellAt(this.world.cells,point.x,point.y);

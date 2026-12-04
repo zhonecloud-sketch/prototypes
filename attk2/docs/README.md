@@ -73,6 +73,17 @@ lighter treatment. Terrain and shaded relief use separate layers so
 relief stays visible through ownership changes. Lowland, desert, rock,
 and snow colors are stylized. Generated worlds use procedural relief.
 
+## Mobile performance
+
+The map reuses realm shapes and redraws borders only in affected areas. Earth
+uses fewer vertices for display while province selection and simulation still
+use the full boundary data. Battle animations run on a separate map layer,
+with up to ten simultaneous encounters on narrow or touch screens.
+
+Higher simulation speeds spread month updates across frames. On busy maps
+the campaign may advance more slowly than the selected speed while the map
+remains responsive. The campaign waits while its browser tab is hidden.
+
 ## Edit the YAML
 
 All data files are in [attributes](../attributes/). Dated records use

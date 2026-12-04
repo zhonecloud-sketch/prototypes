@@ -90,31 +90,113 @@ function shorelineElevation(mainland, seed) {
 
 function traceRings(edges) {
   const next = new Map();
-  for (const {from,to} of edges) {
+  for (const edge of edges) {
+    const {from} = edge;
     if (!next.has(from)) next.set(from,[]);
-    next.get(from).push(to);
+    next.get(from).push(edge);
   }
   const rings = [];
   while (next.size) {
     const first = next.keys().next().value;
-    const ring = [first];
-    let current = first;
+    const ring = [];
+    let current = first, count = 0;
     while (next.has(current)) {
       const outgoing = next.get(current);
-      const vertex = outgoing.pop();
+      const edge = outgoing.pop();
       if (!outgoing.length) next.delete(current);
-      current = vertex;
+      ring.push(edge.middle ? `${current}L${edge.middle}` : current);
+      count += edge.count ?? 1;
+      current = edge.to;
       if (current === first) break;
-      ring.push(current);
     }
-    if (ring.length > 2) rings.push(ring);
+    if (current !== first) { ring.push(current); count++; }
+    if (count > 2) rings.push(ring);
   }
   return rings;
 }
 
-export function outline(cells, allowed) {
-  const perimeter = cells.flatMap(cell => cell.edges.filter(edge =>
-    edge.neighbor < 0 || !allowed(edge.neighbor)));
+// Thin only display geometry. Keep the same endpoints on both sides of a
+// shared border and simplify in the same direction so fills still meet.
+function simplifyChain(points,from,to) {
+  const reversed = from > to;
+  if (reversed) points.reverse();
+  const keep = new Uint8Array(points.length);
+  keep[0] = keep[points.length-1] = 1;
+  const spans = [[0,points.length-1]];
+  while (spans.length) {
+    const [first,last] = spans.pop();
+    const [x,y] = points[first], [endX,endY] = points[last];
+    const dx = endX-x, dy = endY-y, length = dx*dx+dy*dy;
+    let furthest = first, limit = .38**2;
+    for (let i = first+1; i < last; i++) {
+      const [px,py] = points[i];
+      const fraction = length ? Math.max(0,Math.min(1,((px-x)*dx+(py-y)*dy)/length)) : 0;
+      const distance = (px-x-fraction*dx)**2+(py-y-fraction*dy)**2;
+      if (distance > limit) { furthest = i; limit = distance; }
+    }
+    if (furthest === first) continue;
+    keep[furthest] = 1;
+    spans.push([first,furthest],[furthest,last]);
+  }
+  const simplified = points.filter((_,i) => keep[i]);
+  const result = from === to && simplified.length < 4 ? points : simplified;
+  return reversed ? result.reverse() : result;
+}
+
+function compactEdges(cell) {
+  const chains = [], display = [];
+  let offset = 0;
+  for (const ring of cell.rings) {
+    const length = ring.length;
+    const edges = cell.edges.slice(offset,offset+length);
+    const first = Math.max(0,edges.findIndex((edge,i) => edge.neighbor !== edges[(i+length-1)%length].neighbor));
+    let cursor = first;
+    do {
+      const {from,neighbor} = edges[cursor];
+      const points = [edges[cursor].a], coordinates = [];
+      let edge;
+      do {
+        edge = edges[cursor];
+        points.push(edge.b);
+        coordinates.push(edge.to);
+        cursor = (cursor+1)%length;
+      } while (cursor !== first && edges[cursor].neighbor === neighbor);
+      const to = coordinates.pop();
+      chains.push({from,to,neighbor,middle:coordinates.join('L'),count:points.length-1});
+      const samples = simplifyChain(points,from,to);
+      display.push({from,to,neighbor,points:samples,middle:samples.slice(1,-1).map(pointKey).join('L'),count:samples.length-1});
+    } while (cursor !== first);
+    offset += length;
+  }
+  return {chains,display};
+}
+
+function keepUnpairedEdges(cells) {
+  const unpaired = new Map();
+  for (const cell of cells) {
+    for (const [i,edge] of cell.display.entries()) {
+      if (edge.neighbor < 0) continue;
+      const reverse = `${edge.neighbor}/${cell.id}/${edge.to}/${edge.from}`;
+      if (unpaired.delete(reverse)) continue;
+      unpaired.set(`${cell.id}/${edge.neighbor}/${edge.from}/${edge.to}`,{cell,i});
+    }
+  }
+  // Some imported junctions split the two sides into different chains.
+  // Keep their source coordinates so there is no sliver between the fills.
+  for (const {cell,i} of unpaired.values()) {
+    const chain = cell.chains[i];
+    const path = chain.middle ? `${chain.from}L${chain.middle}L${chain.to}` : `${chain.from}L${chain.to}`;
+    cell.display[i] = {...chain,points:path.split('L').map(point => point.split(',').map(Number))};
+  }
+}
+
+export function outline(cells, allowed, display = false) {
+  const perimeter = [];
+  for (const cell of cells) {
+    for (const edge of (display ? cell.display : cell.chains) ?? cell.edges) {
+      if (edge.neighbor < 0 || !allowed(edge.neighbor)) perimeter.push(edge);
+    }
+  }
   return traceRings(perimeter).map(ring => `M${ring.join('L')}Z`).join('');
 }
 
@@ -167,9 +249,13 @@ function provinceGeometry(key, geographicName, rings) {
       if (b-a > center.width && withinRing(x,y,main)) center = {x,y,width:b-a};
     }
   }
-  const edges = rings.flatMap(ring => ring.map((point,i) => ({
-    from:pointKey(point), to:pointKey(ring[(i+1)%ring.length]), neighbor:-1,
-  })));
+  const edges = rings.flatMap(ring => {
+    const keys = ring.map(pointKey);
+    return ring.map((a,i) => {
+      const next = (i+1)%ring.length;
+      return {from:keys[i],to:keys[next],a,b:ring[next],neighbor:-1};
+    });
+  });
   return {key, geographicName, rings, area, bounds:[left,top,right,bottom],
     x:center.x,y:center.y, edges, near:[], links:[], sea:[]};
 }
@@ -345,6 +431,7 @@ function connectLandmasses(cells, shortCrossings) {
 }
 
 const earthMaps = new WeakMap();
+let generatedTemplate, generatedSeed;
 
 function buildProvinceMap(kind, seed, atlas) {
   const cells = kind === 'earth'
@@ -368,20 +455,26 @@ function buildProvinceMap(kind, seed, atlas) {
   for (const cell of cells) {
     cell.near = [...new Set(cell.edges.map(edge => edge.neighbor).filter(id => id >= 0))];
     cell.links.push(...cell.near);
+    if (kind === 'earth') Object.assign(cell,compactEdges(cell));
   }
+  if (kind === 'earth') keepUnpairedEdges(cells);
   connectLandmasses(cells,kind === 'earth');
   const bounds = cells.reduce(([left,top,right,bottom],cell) => [
     Math.min(left,cell.bounds[0]),Math.min(top,cell.bounds[1]),
     Math.max(right,cell.bounds[2]),Math.max(bottom,cell.bounds[3]),
   ],[Infinity,Infinity,-Infinity,-Infinity]);
-  return {kind,cells,bounds,coast:outline(cells,() => true),
+  const coast = outline(cells,() => true);
+  return {kind,cells,bounds,coast,displayCoast:kind === 'earth' ? outline(cells,() => true,true) : coast,
     landArea:cells.reduce((sum,cell) => sum+cell.area,0)};
 }
 
 export function makeMap(kind, seed, atlas) {
-  if (kind !== 'earth') return buildProvinceMap(kind,seed,atlas);
-  if (!earthMaps.has(atlas)) earthMaps.set(atlas,buildProvinceMap(kind,seed,atlas));
-  const template = earthMaps.get(atlas);
+  if (kind === 'earth' && !earthMaps.has(atlas)) earthMaps.set(atlas,buildProvinceMap(kind,seed,atlas));
+  if (kind !== 'earth' && (!generatedTemplate || generatedSeed !== seed)) {
+    generatedTemplate = buildProvinceMap(kind,seed,atlas);
+    generatedSeed = seed;
+  }
+  const template = kind === 'earth' ? earthMaps.get(atlas) : generatedTemplate;
   return {...template,cells:template.cells.map(cell => ({...cell}))};
 }
 
@@ -416,7 +509,7 @@ export function gridPath(earth) {
 
 // Fit a left-to-right line through the largest connected part of the realm.
 // A shallow arch can follow its shape. Both ends are always at the same height.
-export function territorialLabel(cells, allCells, charCount) {
+export function territorialLabel(cells, allCells, charCount, display = false) {
   if (!cells.length) return null;
   const unvisited = new Set(cells.map(cell => cell.id));
   let main = [];
@@ -428,16 +521,35 @@ export function territorialLabel(cells, allCells, charCount) {
     }
     if (part.length > main.length) main = part;
   }
-  const rings = traceRings(main.flatMap(cell => cell.edges.filter(edge =>
-    edge.neighbor < 0 || allCells[edge.neighbor].owner !== cell.owner)))
-    .map(ring => ring.map(point => point.split(',').map(Number)));
   const low = Math.min(...main.map(cell => cell.bounds[1]));
   const high = Math.max(...main.map(cell => cell.bounds[3]));
   const cy = (low+high)/2;
+  const rows = Array.from({length:19},(_,i) => ({y:low+(high-low)*(i+.5)/19,crossings:[]}));
+  const step = (high-low)/rows.length;
+  const boundary = [];
+  const addEdge = (a,b) => {
+    const [ax,ay] = a, [bx,by] = b;
+    if (ay === by) return;
+    boundary.push(a,b);
+    const min = Math.min(ay,by), max = Math.max(ay,by);
+    const start = Math.max(0,Math.floor((min-low)/step));
+    for (let i = start; i < rows.length && rows[i].y < max; i++) {
+      const {y,crossings} = rows[i];
+      if (y >= min) crossings.push(ax+(y-ay)*(bx-ax)/(by-ay));
+    }
+  };
+  for (const cell of main) {
+    for (const edge of (display ? cell.display : null) ?? cell.edges) {
+      if (edge.neighbor >= 0 && allCells[edge.neighbor].owner === cell.owner) continue;
+      if (!edge.points) addEdge(edge.a,edge.b);
+      else for (let i = 1; i < edge.points.length; i++) addEdge(edge.points[i-1],edge.points[i]);
+    }
+  }
   let best = {left:main[0].x-2,right:main[0].x+2,y:main[0].y,score:0};
-  for (let i=0;i<19;i++) {
-    const y = low+(high-low)*(i+.5)/19;
-    for (const [left,right] of horizontalSpans(y,rings)) {
+  for (const {y,crossings} of rows) {
+    crossings.sort((a,b) => a-b);
+    for (let i = 1; i < crossings.length; i += 2) {
+      const left = crossings[i-1], right = crossings[i];
       const score = right-left-Math.abs(y-cy)*.3;
       if (score > best.score) best = {left,right,y,score};
     }
@@ -446,10 +558,18 @@ export function territorialLabel(cells, allCells, charCount) {
   const middle = (left+right)/2, length = right-left;
   const size = Math.min(36,6+Math.sqrt(main.length)*1.65,length/(Math.max(1,charCount)*.8));
   const height = Math.min(length*.10,24,(high-low)*.16);
-  const bend = height > 2.7 && !insideRings(middle,y+height,rings) ? -height : height;
+  const fits = at => {
+    let inside = false;
+    for (let i = 0; i < boundary.length; i += 2) {
+      const [ax,ay] = boundary[i], [bx,by] = boundary[i+1];
+      if ((ay > at) !== (by > at) && middle < ax+(at-ay)*(bx-ax)/(by-ay)) inside = !inside;
+    }
+    return inside;
+  };
+  const bend = height > 2.7 && !fits(y+height) ? -height : height;
   const baseline = y+size*.22;
   const start = pointKey([left+length*.04,baseline]), end = pointKey([right-length*.04,baseline]);
-  const path = length > 70 && Math.abs(bend) > 2.7 && insideRings(middle,y+bend,rings)
+  const path = length > 70 && Math.abs(bend) > 2.7 && fits(y+bend)
     ? `M${start}Q${pointKey([middle,baseline+bend])} ${end}` : `M${start}L${end}`;
   return {path,center:[middle,y],size,length};
 }

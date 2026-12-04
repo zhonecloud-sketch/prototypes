@@ -32,6 +32,7 @@ let nextCard = null;
 let courtKey = '';
 let victoryDisplayed = false;
 let notice = '';
+let activeBatch;
 const map = new MapView($('map'),inspect);
 
 async function fetchRequired(path) {
@@ -467,14 +468,29 @@ function finishIfNeeded() {
   }
 }
 
-function advance(months) {
-  if (stage !== 'running' || presentationBlocks() || world.winner) return;
-  const player = world.playerId;
-  for (let i = 0; i < months; i++) {
+function advance(months, batch) {
+  if (stage !== 'running' || presentationBlocks() || world.winner ||
+      batch && (!running || batch !== activeBatch || batch.world !== world)) {
+    if (batch && batch === activeBatch) activeBatch = null;
+    return;
+  }
+  const player = batch ? batch.player : world.playerId;
+  const deadline = batch ? performance.now() + 7 : Infinity;
+  while (months > 0) {
     if (!world.tick()) break;
+    months--;
     consumeEvents();
     if (presentationBlocks() || world.winner) break;
+    if (months && batch && performance.now() >= deadline) {
+      requestAnimationFrame(() => advance(months,batch));
+      return;
+    }
   }
+  if (batch) activeBatch = null;
+  refreshCampaign(player);
+}
+
+function refreshCampaign(player) {
   if (player && !world.playerId) {
     map.reset();
     notice = 'Your realm has fallen. The campaign continues in spectator mode.';
@@ -494,6 +510,7 @@ function reset() {
   presentation.hidden = true;
   stage = 'setup';
   running = false;
+  activeBatch = null;
   inspected = province = null;
   foundingTotal = 0;
   victoryDisplayed = false;
@@ -596,7 +613,14 @@ $('rankings').addEventListener('click',event => {
   const button = event.target.closest('[data-realm]');
   if (button) inspect(Number(button.dataset.realm));
 });
-$('play').addEventListener('click',() => { running = !running; update(); });
+$('play').addEventListener('click',() => {
+  running = !running;
+  if (!running && activeBatch) {
+    const {player} = activeBatch;
+    activeBatch = null;
+    refreshCampaign(player);
+  } else update();
+});
 $('step').addEventListener('click',() => advance(1));
 $('zoom-in').addEventListener('click',() => map.resizeBy(1.32));
 $('zoom-out').addEventListener('click',() => map.resizeBy(1/1.32));
@@ -628,4 +652,8 @@ if (typeof IntersectionObserver !== 'undefined') {
     if (detailsVisible && world) updateChronicle();
   },{threshold:.15}).observe($('chronicle-page'));
 }
-setInterval(() => { if (running) advance(Number($('speed').value)); },260);
+setInterval(() => {
+  if (!running || activeBatch || document.hidden) return;
+  activeBatch = {world,player:world.playerId};
+  advance(Number($('speed').value),activeBatch);
+},260);

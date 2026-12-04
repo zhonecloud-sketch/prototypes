@@ -523,7 +523,7 @@ export class Simulation {
       !this.activeWar(attacker.id) && !this.activeWar(defender.id) &&
       (this.truces.get(this.truceKey(attacker.id,defender.id)) ?? 0) <= this.elapsed &&
       attacker.truceUntil <= this.elapsed && defender.truceUntil <= this.elapsed &&
-      this.neighbors(attacker).has(defender.id));
+      attacker.cells.some(cell => cell.links.some(id => this.cells[id].owner === defender.id)));
   }
 
   declare(attacker, defender) {
@@ -736,9 +736,10 @@ export class Simulation {
   }
 
   assessWinner() {
+    const {condition,years,dominance} = this.options;
+    if (condition === 'years' && this.elapsed < years * 12) return this.winner;
     const first = this.ranking[0];
     if (!first) return null;
-    const {condition,years,dominance} = this.options;
     const share = first.cells.length === this.cells.length ? 100 : first.landArea / this.map.landArea * 100;
     if ((condition === 'years' && this.elapsed >= years * 12) ||
         (condition === 'conquest' && first.cells.length === this.cells.length) ||

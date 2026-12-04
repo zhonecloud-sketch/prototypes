@@ -77,18 +77,22 @@
               <use class="shore" href="#coast"/>
               <g clip-path="url(#land-clip)">
                 <image id="terrain" width="1200" height="630" preserveAspectRatio="none" aria-hidden="true"/>
-                <g id="territories"></g>
-                <g id="territory-fades" aria-hidden="true"></g>
-                <image id="relief" width="1200" height="630" preserveAspectRatio="none" aria-hidden="true"/>
-                <use class="engraving" href="#coast" fill="url(#land-light)"/>
-                <path id="province-lines" aria-hidden="true" hidden/>
-                <g id="borders" aria-hidden="true"></g>
               </g>
+              <g id="territories"></g>
+              <g id="territory-fades" aria-hidden="true"></g>
+              <g clip-path="url(#land-clip)">
+                <image id="relief" width="1200" height="630" preserveAspectRatio="none" aria-hidden="true"/>
+                <rect class="engraving" width="1200" height="630" fill="url(#land-light)"/>
+              </g>
+              <path id="province-lines" aria-hidden="true" hidden/>
+              <g id="borders" aria-hidden="true"></g>
               <path id="frontiers"/>
               <g id="capitals"></g>
               <g id="labels" aria-hidden="true"></g>
               <path id="province-mark" clip-path="url(#land-clip)" hidden/>
-              <g id="battle-effects" aria-hidden="true"></g>
+            </svg>
+            <svg id="map-effects" class="map-effects" viewBox="0 0 1200 630" aria-hidden="true">
+              <g id="battle-effects"></g>
             </svg>
             <aside class="rank-panel" aria-labelledby="rank-heading">
               <div class="rank-head"><svg class="icon"><use href="#icon-crown"/></svg><h3 id="rank-heading">Leading realms</h3></div>

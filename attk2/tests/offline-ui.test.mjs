@@ -72,12 +72,15 @@ function launch(fields,{edits, viewport} = {}) {
     createDocumentFragment:() => new Element('fragment'),
   };
   let timerId = 0;
-  const timeouts = new Map(), intervals = [];
+  const timeouts = new Map(), intervals = [], frames = [];
+  let now = 0;
   const context = {
     document, window:{jsyaml:yaml}, location:{protocol:'file:'},
     ResizeObserver:class { observe() {} },
     FormData:class { get(key) { return fields[key] ?? null; } },
     matchMedia:() => ({matches:false}),
+    performance:{now:() => now},
+    requestAnimationFrame: callback => frames.push(callback),
     setTimeout: (callback,delay) => { timeouts.set(++timerId,{callback,delay}); return timerId; },
     clearTimeout: id => timeouts.delete(id),
     setInterval: callback => intervals.push(callback),
@@ -116,7 +119,7 @@ function launch(fields,{edits, viewport} = {}) {
       .replace(/;\n$/, '\n');
     ready = runInNewContext(source,context,{filename:'app-live.mjs'});
   } else runInNewContext(read('../assets/boot.js'),context,{filename:'boot.js'});
-  return {get, timeouts, intervals, ready, requested};
+  return {get, timeouts, intervals, ready, requested, frames, setClock: clock => { context.performance.now = clock; }};
 }
 
 const conquest = {map:'earth',settlement:'divided',count:'1',year:'1000',seed:'first-age',condition:'conquest'};
@@ -176,6 +179,28 @@ test('spectator mode starts without introductions and ends at the time limit', (
   assert.match(get('court-title').innerHTML,/REALM DETAILS/);
 });
 
+test('accelerated simulation yields between frames and discards the batch when paused', () => {
+  const {get,intervals,frames,setClock} = launch(timed);
+  get('settings').send('submit');
+  get('court').send('submit',get('choose-role'));
+  let clock = 0;
+  setClock(() => clock += 8);
+  intervals[0]();
+  intervals[0]();
+  assert.equal(frames.length,1);
+  get('play').send('click');
+  assert.equal(get('date').textContent,'Feb 1500');
+  frames.shift()();
+  assert.equal(frames.length,0);
+  get('step').send('click');
+  assert.equal(get('date').textContent,'Mar 1500');
+  get('play').send('click');
+  intervals[0]();
+  for (let i = 0; i < 12 && frames.length; i++) frames.shift()();
+  assert.equal(get('date').textContent,'Jan 1501');
+  assert.match(get('progress-label').textContent,/Victory/);
+});
+
 test('the HTTP loader reads all six YAML files and uses edited eras and presentation settings', async () => {
   const {get,ready,requested,timeouts} = launch(conquest,{edits:{
     'eras.yaml':text => text.replace('population: 16400','population: 400'),
@@ -230,6 +255,7 @@ test('a live battle adds moving armies, a clash, and ownership fade layers witho
   get('settings').send('submit');
   get('court').send('submit',get('choose-role'));
   const coast = get('coast').attributes.get('d');
+  const territory = new Set(get('territories').children);
   assert.ok(coast.startsWith('M'));
   for (let i = 0; i < 20 && !get('battle-effects').children.length; i++) intervals[0]();
   assert.equal(get('presentation').hidden,true);
@@ -243,6 +269,8 @@ test('a live battle adds moving armies, a clash, and ownership fade layers witho
     assert.doesNotMatch(transition.children[0].attributes.get('fill'),/url\(/);
   }
   assert.equal(get('coast').attributes.get('d'),coast);
+  assert.ok(get('territories').children.some(shape => territory.has(shape)));
+  assert.equal(get('map-effects').attributes.get('viewBox'),get('map').attributes.get('viewBox'));
   effect.send('animationend');
   assert.ok(get('battle-effects').children.every(node => !node.children.includes(effect)));
 });

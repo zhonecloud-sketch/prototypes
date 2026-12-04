@@ -51,6 +51,24 @@ test('every playable province is connected by land or sea and owned at 100 found
   }
 });
 
+test('Earth display geometry stays compact and shared borders still coincide', () => {
+  const map = makeMap('earth','first-age',earth);
+  assert.ok(map.displayCoast.length < map.coast.length/2);
+  const unmatched = new Map();
+  for (const cell of map.cells) {
+    for (const [i,edge] of cell.display.entries()) {
+      if (edge.neighbor < 0) continue;
+      const reverse = `${edge.neighbor}/${cell.id}/${edge.to}/${edge.from}`;
+      const other = unmatched.get(reverse);
+      if (other) {
+        assert.deepEqual(edge.points,[...other.edge.points].reverse());
+        unmatched.delete(reverse);
+      } else unmatched.set(`${cell.id}/${edge.neighbor}/${edge.from}/${edge.to}`,{cell,i,edge});
+    }
+  }
+  for (const {cell,i,edge} of unmatched.values()) assert.equal(edge.middle,cell.chains[i].middle);
+});
+
 test('the same seed reproduces continents and founders, and another seed changes them', () => {
   const a = fresh('generated'), b = fresh('generated'), c = fresh('generated',{seed:'ember'});
   assert.equal(a.map.coast,b.map.coast);
