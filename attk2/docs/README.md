@@ -168,12 +168,23 @@ provinces:
 
 Starting workforce shares are 10% soldiers, 80% farmers, 5% craftsmen, and
 5% businessmen in the medieval default era. Later eras have different
-starting shares. Military and farming advances reduce the corresponding
-share over time. The remainder goes to craftsmen and businessmen.
-Each funded economic or military advance compounds the corresponding
-financing or damage multiplier by 1.01–1.02. Intelligence reduces base
-research duration to 50–90%. Higher levels and a human-oriented government
-increase research time. Human orientation improves happiness.
+starting shares. Farming advances free workers for craft and trade. The
+era's enlistment share and local supply determine how many people can serve.
+
+Military might is soldiers times `(1 + military level / 100)`. Economic
+might is population times `(1 + economy level / 100)`. Levels 1, 2, and
+100 give multipliers of 1.01, 1.02, and 2.00. Economic might drives monthly
+revenue, adjusted by happiness and resources. The treasury pays army
+upkeep before funding new research. Wartime troops cost more to maintain.
+
+Farming technology raises each province's population capacity by the
+same linear multiplier. At the campaign's starting level, a province
+can support twice its starting population. A province above its new
+owner's capacity loses population gradually after a transfer.
+
+Intelligence reduces base research duration to 50–90%. Higher levels
+and a human-oriented government increase research time. Human
+orientation improves happiness.
 
 Charm influences stability and peace offers. For realms with enough
 territory to split, the monthly revolt probability at a stability of
@@ -188,10 +199,17 @@ supply region, that region redirects its troops to containment. Otherwise
 only troops available after existing commitments are sent. Secession
 recalculates supply immediately and disbands forces over their new limits.
 Realm details show the monthly risk and time remaining for an active revolt.
-Intelligence improves
-combat odds and cushions ordinary succession. Sudden deaths impose a fixed
-succession penalty. Warmongering affects war initiation and research
-priorities.
+Intelligence improves combat odds and cushions ordinary succession.
+Sudden deaths impose a fixed succession penalty.
+
+AI rulers limit simultaneous wars they voluntarily enter according to
+their warmongering and avoid opening a new front during an uprising.
+They seek negotiated peace more readily when fighting on multiple
+fronts or facing a revolt. The offering leader's charm helps an offer
+succeed. An opponent's warmongering makes peace harder to secure, and
+battlefield leverage or pressure on the opponent's other fronts makes
+it easier. A truce frees the troops assigned to that border. Players
+choose when to use the court's **Offer peace** action.
 
 Armies march over friendly province links and sea routes. Earth uses
 great-circle distance, and generated maps use distance in map units scaled

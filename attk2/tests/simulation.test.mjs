@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import yaml from '../assets/js-yaml.js';
 import {cellAt, equalEarth, makeMap, nearestCell, outline, seededRandom, territorialLabel} from '../assets/geography.mjs';
 import {eventSettings, validatePresentation} from '../assets/event-display.mjs';
@@ -55,7 +56,7 @@ function diplomacyCampaign() {
   for (const country of sim.ranking) {
     country.forces[0].size = army;
     country.leader.intelligence = country.stability = 50;
-    country.factor.military = 1;
+    country.tech.military = 0;
     country.posture = 'defend';
   }
   start(sim);
@@ -230,7 +231,8 @@ test('era YAML controls starting tech, population and normal workforce shares', 
   early.tech.military += 10;
   early.tech.farming += 10;
   const shares = workforce(early);
-  assert.ok(shares.army < 10 && shares.farmers < 80);
+  assert.equal(shares.army,10);
+  assert.ok(shares.farmers < 80);
   assert.ok(Math.abs(Object.values(shares).reduce((a,b) => a+b) - 100) < 1e-9);
 });
 
@@ -261,14 +263,52 @@ test('intelligence speeds research and people orientation reduces development sp
   country.treasury = country.population;
   sim.research(country);
   assert.ok(country.research.price > 0 && country.treasury < country.population);
-  const previous = country.factor.economy, oldLevel = country.tech.economy;
+  const oldLevel = country.tech.economy;
   for (let i = country.research.remaining; i > 0; i--) sim.research(country);
   assert.equal(country.tech.economy,oldLevel+1);
-  assert.ok(country.factor.economy / previous >= 1.01 && country.factor.economy / previous <= 1.02);
-  const baseDamage = sim.combatPower(country), previousMilitary = country.factor.military;
-  sim.advance(country,'military');
-  assert.ok(country.factor.military > previousMilitary);
-  assert.ok(sim.combatPower(country) > baseDamage);
+  assert.equal(sim.economyMight(country),country.population*(1+country.tech.economy/100));
+});
+
+test('technology scales might linearly, funds wartime troops and research, and raises farm capacity', () => {
+  const poor = borderCampaign(), rich = borderCampaign();
+  for (const [campaign,level] of [[poor,0],[rich,100]]) {
+    const {sim,middle,west} = campaign;
+    assert.ok(sim.declare(middle,west));
+    middle.treasury = 0;
+    middle.focus = 'military';
+    middle.tech.economy = level;
+    for (const [military,expected] of [[0,100],[1,101],[2,102],[100,200]]) {
+      middle.tech.military = military;
+      assert.equal(sim.militaryMight(middle,100),expected);
+    }
+    middle.tech.military = 2;
+    for (const [economy,expected] of [[0,100],[1,101],[2,102],[100,200]]) {
+      middle.tech.economy = economy;
+      assert.equal(sim.economyMight(middle,100),expected);
+    }
+    middle.tech.economy = level;
+    sim.updateEconomy(middle);
+  }
+  assert.ok(poor.middle.army < rich.middle.army);
+  assert.ok(rich.middle.troopBudget >= rich.sim.armyCapacity(rich.middle));
+  assert.ok(poor.middle.treasury >= 0);
+  for (let month = 0; month < 15; month++) {
+    for (const {sim,middle} of [poor,rich]) sim.updateEconomy(middle);
+  }
+  assert.equal(poor.middle.research,null);
+  assert.equal(rich.middle.research?.field,'military');
+
+  const {sim,middle} = poor;
+  const cell = middle.cells[0];
+  const capacity = sim.populationCapacity(middle);
+  cell.population = cell.farmingBase * (1+middle.tech.farming/100);
+  const atLimit = cell.population;
+  sim.updateEconomy(middle);
+  assert.equal(cell.population,atLimit);
+  sim.advance(middle,'farming');
+  assert.ok(sim.populationCapacity(middle) > capacity);
+  sim.updateEconomy(middle);
+  assert.ok(cell.population > atLimit);
 });
 
 test('ordinary succession uses the old ruler’s intelligence while sudden death ignores it', () => {
@@ -347,6 +387,7 @@ test('a critical revolt suspends local assignments and cuts supply only on indep
   for (const cell of sim.cells) cell.population = 1000;
   parent.forces = [{at:1,size:350,enemy:0}];
   sim.refreshTerritory();
+  sim.takeControl(parent.id);
   assert.ok(sim.declare(parent,west));
   assert.ok(parent.forces.some(force => force.enemy === west.id));
   sim.random = () => 0;
@@ -662,6 +703,39 @@ test('a second offensive front requires enough troops after setting aside border
   assert.equal(middle.army,total);
 });
 
+test('AI diplomacy limits fronts and can free troops to suppress a revolt', () => {
+  const {sim,middle,west,east} = borderCampaign(lineMap([0,1,2,3,4,5]));
+  middle.capitalCell = 2;
+  middle.leader.warmongering = 20;
+  assert.ok(sim.canOpenAiFront(middle));
+  assert.ok(sim.declare(middle,west));
+  assert.equal(sim.canOpenAiFront(middle),false);
+  middle.leader.warmongering = 90;
+  assert.ok(sim.canOpenAiFront(middle));
+  assert.ok(sim.declare(middle,east));
+  const war = sim.activeWars(middle.id)[0];
+  west.leader.warmongering = 80;
+  middle.leader.charm = 20;
+  const lowCharm = sim.peaceChance(middle,war);
+  middle.leader.charm = 90;
+  assert.ok(sim.peaceChance(middle,war) > lowCharm);
+  const waryOpponent = sim.peaceChance(middle,war);
+  west.leader.warmongering = 10;
+  assert.ok(sim.peaceChance(middle,war) > waryOpponent);
+
+  sim.random = () => 0;
+  assert.ok(sim.revolt(middle));
+  const revolt = sim.revolts.get(middle.id);
+  assert.equal(revolt.critical,false);
+  assert.equal(sim.canOpenAiFront(middle),false);
+  assert.ok(sim.tick());
+  assert.equal(sim.activeWars(middle.id).length,1);
+  assert.equal(sim.canDeclare(middle,west),false);
+  assert.ok(sim.history.some(row => row.type === 'truce' && row.text.includes('negotiated peace')));
+  assert.ok(sim.history.some(row => row.details?.eventId === 'revolt-battle' && row.details.contained) ||
+    middle.forces.some(force => force.enemy === revolt.orderId));
+});
+
 test('a territorial cut disbands and replaces only armies over their regional supply limit', () => {
   const {sim,middle,west,east} = borderCampaign();
   for (const cell of sim.cells) cell.population = 1000;
@@ -727,13 +801,13 @@ test('border garrisons favor provinces whose loss would cut the supply network',
 
 test('the border alliance has a strict formation threshold and lasts until its target loses first place', () => {
   const {sim,west,leader,east,remote} = diplomacyCampaign();
-  leader.factor.military = 2;
-  assert.equal(sim.combatPower(leader),2*sim.combatPower(east));
+  leader.tech.military = 100;
+  assert.equal(sim.militaryMight(leader),2*sim.militaryMight(east));
   sim.updateBorderAlliance();
   assert.equal(sim.borderAlliance,null);
   assert.ok(sim.declare(west,east));
 
-  leader.factor.military = 2.01;
+  leader.tech.military = 101;
   sim.updateBorderAlliance();
   assert.equal(sim.borderAlliance.target,leader.id);
   assert.deepEqual(sim.borderAlliance.members,new Set([west.id,east.id]));
@@ -742,10 +816,10 @@ test('the border alliance has a strict formation threshold and lasts until its t
   sim.elapsed += 13;
   assert.equal(sim.canDeclare(west,east),false);
 
-  leader.factor.military = 1.5;
+  leader.tech.military = 50;
   sim.updateBorderAlliance();
   assert.equal(sim.borderAlliance.target,leader.id);
-  east.factor.military = 1.7;
+  east.tech.military = 70;
   sim.updateBorderAlliance();
   assert.equal(sim.borderAlliance,null);
   assert.ok(sim.canDeclare(west,east));
@@ -755,7 +829,7 @@ test('the border alliance has a strict formation threshold and lasts until its t
 test('eligible AI allies answer an attack by the target, and a player can choose whether to join', () => {
   for (const player of [false,true]) {
     const {sim,west,leader,east,remote} = diplomacyCampaign();
-    leader.factor.military = 3;
+    leader.tech.military = 200;
     sim.updateBorderAlliance();
     assert.ok(sim.declare(leader,west));
     if (player) sim.takeControl(east.id);
@@ -866,6 +940,7 @@ test('a campaign ends when a victorious army takes the last rival territory on e
     for (const country of sim.ranking) sim.financeFounding(country);
     sim.random = () => .08;
     start(sim);
+    sim.takeControl(attacker.id);
     assert.ok(sim.declare(attacker,defender));
     for (let i = 0; i < 120 && !sim.winner; i++) sim.tick();
     assert.equal(sim.winner?.id,attacker.id,kind);
@@ -878,7 +953,7 @@ test('invalid YAML periods fail early and direct-file assets match the source', 
   assert.throws(() => validateConfig({...config,leaders:[{period:'1000–1025'}]}),/period/i);
   assert.throws(() => validateConfig({...config,resourceWeights:[1,1,1,1]}),/add up/);
   const script = new URL('../assets/build-offline.mjs',import.meta.url);
-  execFileSync(process.execPath,[script.pathname,'--check']);
+  execFileSync(process.execPath,[fileURLToPath(script),'--check']);
 });
 
 test('presentation categories default to off and event IDs can override display and pause independently', () => {

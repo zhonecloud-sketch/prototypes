@@ -112,14 +112,25 @@ export class Military {
     const {byCell} = this.supply(country);
     const armies = this.localArmies(country);
     const capitalRegion = byCell.get(country.capitalCell);
-    let population = 0;
-    country.forces = [];
-    for (const [region,army] of armies) {
+    let population = 0, remainingCapacity = 0;
+    const capacities = new Map();
+    for (const region of armies.keys()) {
       region.population = region.cells.reduce((sum,cell) => sum+cell.population,0);
       population += region.population;
+      const capacity = enlistment(region.population,share);
+      capacities.set(region,capacity);
+      remainingCapacity += capacity;
+    }
+    let remainingBudget = Math.min(country.troopBudget ?? Infinity,remainingCapacity);
+    country.forces = [];
+    for (const [region,army] of armies) {
+      const regionalCapacity = capacities.get(region);
+      const capacity = remainingBudget < remainingCapacity ?
+        Math.floor(remainingBudget * (regionalCapacity / remainingCapacity)) : regionalCapacity;
+      remainingCapacity -= regionalCapacity;
+      remainingBudget -= capacity;
       const base = capitalRegion === region ? this.cells[country.capitalCell] :
         region.cells.reduce((richest,cell) => cell.population > richest.population ? cell : richest);
-      const capacity = enlistment(region.population,share);
       const limit = supplyLimit(region.population);
       const disbanded = army.size > limit;
       if (disbanded) {
@@ -301,7 +312,8 @@ export class Military {
     const border = fronts.length ? this.borders(country) : null;
     const reliefRoutes = border?.pairs.size > fronts.length ? fronts.map(front => this.routes(country,front.post)) : [];
     for (const [enemy,pairs] of border?.pairs ?? []) {
-      if (orders.has(enemy)) continue;
+      if (orders.has(enemy) ||
+          (this.world.truces.get(this.world.truceKey(country.id,enemy)) ?? 0) > this.world.elapsed) continue;
       const rival = this.world.countries.get(enemy);
       // Favor crossings whose loss would isolate territory, and use friendly routes to estimate relief time.
       let guardPost = border.guards.get(enemy);

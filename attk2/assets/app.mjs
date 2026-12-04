@@ -310,7 +310,8 @@ function renderProfile(country, detailed = false) {
     <section class="subsection"><h3>${esc(leader.name)}</h3><p>Ruler lifespan · ${yearsOf(leader)}</p>
     <dl class="traits">${traits.map(([label,value]) => `<div class="trait"><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl></section>
     <section class="subsection"><h3>Technology</h3><p>Economy <b>${tech.economy}</b> · Military <b>${tech.military}</b> · Farming <b>${tech.farming}</b></p>
-    ${detailed ? `<p>Military might ${integer.format(world.combatPower(country))}</p><p>${project ? `${titleCase(project.field)} research · ${project.remaining} months left` : 'No active research'}</p>` : ''}</section>
+    ${detailed ? `<p>Military might ${integer.format(world.militaryMight(country))} · Economic might ${integer.format(world.economyMight(country))}</p>
+    <p>Population capacity ${integer.format(world.populationCapacity(country))}</p><p>${project ? `${titleCase(project.field)} research · ${project.remaining} months left` : 'No active research'}</p>` : ''}</section>
     ${diplomacy}
     <section class="subsection"><h3>Workforce</h3><p>Army ${percentage(shares.army)} · Farmers ${percentage(shares.farmers)} · Craftsmen ${percentage(shares.craftsmen)} · Trade ${percentage(shares.businessmen)}</p>
     ${detailed ? `<p>Stability ${percentage(country.stability,0)} · Happiness ${percentage(country.happiness,0)}</p>
@@ -411,7 +412,7 @@ function updateCourt(ranking) {
   $('posture').disabled = unavailable;
   if (wars.length) {
     const war = wars.find(row => world.rival(row,player.id) === Number($('peace-target').value));
-    $('peace').disabled = unavailable || !war || war.lastOffer !== undefined && world.elapsed - war.lastOffer < 4;
+    $('peace').disabled = unavailable || !world.canOfferPeace(player,war);
   }
   const target = $('target');
   const list = [...world.neighbors(player).keys()]

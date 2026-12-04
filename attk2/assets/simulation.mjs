@@ -15,6 +15,7 @@ const personStarts = ['Al','An','Ar','Bel','Cas','Ead','El','Em','Is','Ka','Li',
 const personEnds = ['ara','eth','frid','gwin','ian','imir','ira','mund','ona','orin','os','ric','ta','uel','win','yra'];
 const researchFields = ['economy','military','farming'];
 const jobs = ['army','farmers','craftsmen','businessmen'];
+const technologyMultiplier = level => 1 + level / 100;
 
 function calendarYear(year) {
   return year < 0 ? year+1 : year;
@@ -80,8 +81,9 @@ export function validateConfig(data) {
   }
   const tech = data.technology;
   if (!['months','costPerPerson','baseFinancing','baseDamage'].every(key => positive(tech[key])) ||
-      !['gains','intelligenceDuration'].every(key => tech[key]?.length === 2 &&
-        tech[key].every(positive) && tech[key][0] <= tech[key][1])) throw new Error('Invalid technology rules.');
+      !Array.isArray(tech.intelligenceDuration) || tech.intelligenceDuration.length !== 2 ||
+      !tech.intelligenceDuration.every(positive) ||
+      tech.intelligenceDuration[0] > tech.intelligenceDuration[1]) throw new Error('Invalid technology rules.');
   const coordinates = row => Number.isFinite(row.lon) && Number.isFinite(row.lat) &&
     Math.abs(row.lon) <= 180 && Math.abs(row.lat) <= 90;
   for (const row of data.countries) {
@@ -134,7 +136,7 @@ function eraAt(eras, year) {
 
 export function workforce(country) {
   const era = country.era;
-  const army = Math.max(Math.min(1,era.army), era.army / (1 + .029 * Math.max(0,country.tech.military - era.military)));
+  const army = era.army;
   const farmers = Math.max(Math.min(8,era.farmers), era.farmers / (1 + .021 * Math.max(0,country.tech.farming - era.farming)));
   const remainder = 100 - army - farmers;
   const tradeShare = era.businessmen + era.craftsmen > 0 ? era.businessmen / (era.businessmen + era.craftsmen) : .5;
@@ -470,6 +472,7 @@ export class Simulation {
     const era = eraAt(this.config.eras, this.year);
     const size = clamp((cell.area / (this.map.landArea/this.cells.length))**.42,.3,8);
     cell.population = Math.round(era.population * size * (.58 + random() * .86) * (1 + .07 * (cell.resources.length - 1)));
+    cell.farmingBase = cell.population * 2 / technologyMultiplier(era.farming);
     cell.owner = 0;
   }
 
@@ -503,16 +506,10 @@ export class Simulation {
       era, cells: [], landArea:0, settlementAfter:0, population: 0, forces: [], treasury: 0, stability: 72, happiness: 65,
       get army() { return this.forces.reduce((sum,force) => sum + force.size,0); },
       tech: Object.fromEntries(researchFields.map(key => [key, era[key]])),
-      factor: {economy: 1, military: 1}, focus: 'auto', posture: 'balanced',
+      focus: 'auto', posture: 'balanced',
       research: null, tide: 0, tideUntil: 0, truceUntil: 0, lastRevolt: -100,
     };
-    if (parent) {
-      country.tech = {...parent.tech};
-      country.factor = {...parent.factor};
-    } else {
-      const [low, high] = this.config.technology.gains;
-      for (const key of ['economy','military']) country.factor[key] = ((low + high) / 2) ** country.tech[key];
-    }
+    if (parent) country.tech = {...parent.tech};
     country.leader = historicalLeader ? this.registerLeader(historicalLeader) : this.newLeader(country);
     country.stability = clamp(52 + country.leader.charm * .43, 0,100);
     country.happiness = clamp(42 + country.leader.people * .52, 0,100);
@@ -629,11 +626,7 @@ export class Simulation {
   }
 
   advance(country, field, amount = 1) {
-    const levels = Math.max(1, Math.round(amount));
-    country.tech[field] += levels;
-    if (field === 'farming') return;
-    const [low,high] = this.config.technology.gains;
-    for (let i = 0; i < levels; i++) country.factor[field] *= low + this.random() * (high - low);
+    country.tech[field] += Math.max(1, Math.round(amount));
   }
 
   research(country) {
@@ -666,6 +659,15 @@ export class Simulation {
     country.research = {field, remaining: researchMonths(technology,leader,level), price};
   }
 
+  economyMight(country, population = country.population) {
+    return population * technologyMultiplier(country.tech.economy);
+  }
+
+  populationCapacity(country) {
+    return country.cells.reduce((total,cell) => total + cell.farmingBase,0) *
+      technologyMultiplier(country.tech.farming);
+  }
+
   updateEconomy(country) {
     const leader = country.leader;
     const atWar = this.activeWar(country.id);
@@ -673,13 +675,22 @@ export class Simulation {
     country.happiness += (targetHappiness - country.happiness) * .075;
     const targetStability = clamp(42 + leader.charm * .61 + (country.happiness - 60) * .2 - (atWar ? 14 : 0),0,100);
     country.stability += (targetStability - country.stability) * .07;
-    const growth = .00055 + (country.happiness - 50) * .000016 + Math.min(80,country.tech.farming) * .000035;
-    for (const cell of country.cells) cell.population = Math.max(20,Math.min(12e6, cell.population * (1 + growth)));
+    const growth = Math.max(.0001,.00055 + (country.happiness - 50) * .000016);
+    const farming = technologyMultiplier(country.tech.farming);
+    let population = 0, extraResources = 0;
+    for (const cell of country.cells) {
+      const room = cell.farmingBase * farming - cell.population;
+      cell.population = Math.max(20,cell.population + clamp(room,-cell.population*.01,cell.population*growth));
+      population += cell.population;
+      extraResources += cell.resources.length - 1;
+    }
+    const funding = this.economyMight(country,population) * this.config.technology.baseFinancing *
+      (.77 + country.happiness * .004 + extraResources / country.cells.length * .08);
+    const upkeep = atWar ? .14 : .033;
+    const budget = country.treasury + funding;
+    country.troopBudget = Math.floor(budget / upkeep);
     this.refreshPopulation(country,atWar ? .11 : .23);
-    const resourceBonus = country.cells.reduce((sum,cell) => sum + cell.resources.length - 1,0) / country.cells.length;
-    const funding = country.population * this.config.technology.baseFinancing * country.factor.economy *
-      (.77 + country.happiness * .004 + resourceBonus * .08);
-    country.treasury = clamp(country.treasury + funding - country.army * (atWar ? .082 : .033), 0, country.population * 14);
+    country.treasury = clamp(budget - country.army * upkeep,0,country.population * 14);
     this.research(country);
   }
 
@@ -750,16 +761,48 @@ export class Simulation {
     return true;
   }
 
-  negotiate(country, rivalId) {
-    const war = country && this.activeWars(country.id).find(row => !rivalId || this.rival(row,country.id) === rivalId);
-    if (!war || war.lastOffer !== undefined && this.elapsed - war.lastOffer < 4) return false;
-    war.lastOffer = this.elapsed;
+  canOfferPeace(country,war) {
+    return Boolean(war && this.elapsed - (war.lastOffers?.get(country.id) ?? -Infinity) >= 4);
+  }
+
+  peaceChance(country,war) {
     const rival = this.countries.get(this.rival(war,country.id));
     const leverage = country.id === war.attacker ? war.balance : -war.balance;
-    const chance = clamp(.10 + country.leader.charm * .005 - rival.leader.warmongering * .0027 + leverage * .065, .06, .88);
-    if (this.random() < chance) this.endWar(war, 'reach a negotiated peace');
+    const pressure = .08 * Math.min(2,this.activeWars(rival.id).length - 1) +
+      (this.revolts.has(rival.id) ? .12 : 0);
+    return clamp(.22 + country.leader.charm * .005 - rival.leader.warmongering * .0027 +
+      leverage * .065 + pressure,.06,.88);
+  }
+
+  negotiate(country, rivalId) {
+    const war = country && this.activeWars(country.id).find(row => !rivalId || this.rival(row,country.id) === rivalId);
+    if (!this.canOfferPeace(country,war)) return false;
+    war.lastOffers ??= new Map();
+    war.lastOffers.set(country.id,this.elapsed);
+    const rival = this.countries.get(this.rival(war,country.id));
+    if (this.random() < this.peaceChance(country,war)) this.endWar(war, 'reach a negotiated peace');
     else this.log('court', `${rival.name} rejects the peace offer from ${country.name}.`);
     return true;
+  }
+
+  seekPeace(country) {
+    if (country.id === this.playerId) return;
+    const wars = this.activeWars(country.id);
+    const revolt = this.revolts.has(country.id);
+    const eligible = wars.filter(war => this.rival(war,country.id) !== this.playerId &&
+      (revolt || this.elapsed - war.started >= 8) && this.canOfferPeace(country,war));
+    if (!eligible.length) return;
+    const restraint = 1 - country.leader.warmongering / 100;
+    const initiative = wars.length > 1 ? .35 + .35*restraint : .08 + .30*restraint;
+    if (!revolt && this.random() >= initiative) return;
+    const war = eligible.reduce((best,row) => this.peaceChance(country,row) > this.peaceChance(country,best) ? row : best);
+    this.negotiate(country,this.rival(war,country.id));
+  }
+
+  canOpenAiFront(country) {
+    const warmongering = country.leader.warmongering;
+    const limit = 1 + Number(warmongering >= 60) + Number(warmongering >= 85);
+    return !this.revolts.has(country.id) && this.activeWars(country.id).length < limit;
   }
 
   endWar(war, conclusion) {
@@ -778,12 +821,15 @@ export class Simulation {
     return war.attacker === id ? war.defender : war.attacker;
   }
 
+  militaryMight(country, troops = country.army) {
+    return troops * technologyMultiplier(country.tech.military);
+  }
+
   combatPower(country, troops = country.army) {
     if (!troops) return 0;
     const skill = .68 + country.leader.intelligence * .008;
     const readiness = .81 + country.stability * .003 + (this.elapsed < country.tideUntil ? country.tide * .024 : 0);
-    return Math.max(.01, troops ** .64 * this.config.technology.baseDamage *
-      country.factor.military * skill * readiness);
+    return Math.max(.01,this.militaryMight(country,troops) * this.config.technology.baseDamage * skill * readiness);
   }
 
   attackerWins(attacker,attackSize,defender,defenseSize) {
@@ -797,7 +843,7 @@ export class Simulation {
     let leader, strongest = 0, second = 0;
     for (const country of this.countries.values()) {
       if (!country.alive) continue;
-      const power = this.combatPower(country);
+      const power = this.militaryMight(country);
       if (!leader || power > strongest) {
         second = strongest;
         strongest = power;
@@ -829,7 +875,8 @@ export class Simulation {
     if (!alliance || !this.wars.some(war => war.attacker === alliance.target && alliance.members.has(war.defender))) return;
     const target = this.countries.get(alliance.target);
     for (const id of alliance.members) {
-      if (id !== this.playerId) this.declare(this.countries.get(id),target);
+      const ally = this.countries.get(id);
+      if (id !== this.playerId && this.canOpenAiFront(ally)) this.declare(ally,target);
     }
   }
 
@@ -919,9 +966,10 @@ export class Simulation {
     }
     // A court can cede its remaining territory after repeated defeats.
     const capitalAtRisk = war.capturedCapital || loser.stability < 56;
-    const overwhelmed = victor.army >= loser.army*1.5;
+    const victorMight = this.militaryMight(victor), loserMight = this.militaryMight(loser);
+    const overwhelmed = victorMight >= loserMight*1.5;
     const capitulates = win && loser.cells.length > 1 &&
-      (war.balance >= 3 && overwhelmed || war.balance >= 5 && capitalAtRisk && victor.army >= loser.army*.6) &&
+      (war.balance >= 3 && overwhelmed || war.balance >= 5 && capitalAtRisk && victorMight >= loserMight*.6) &&
       this.combatPower(victor,size(winners)) > this.combatPower(loser,size(losers))*1.25;
     if (capitulates) for (const cell of loser.cells) cell.owner = victor.id;
     loser.stability = clamp(loser.stability - 1.8,0,100);
@@ -1179,6 +1227,7 @@ export class Simulation {
       this.updateEconomy(country);
     }
     this.updateBorderAlliance();
+    for (const country of ranked) this.seekPeace(country);
     for (const war of [...this.wars]) this.prepareWar(war);
     const belligerents = new Set(this.wars.flatMap(war => [war.attacker,war.defender]));
     const deployments = new Map();
@@ -1219,14 +1268,15 @@ export class Simulation {
     this.updateBorderAlliance();
     if (!this.spawns.length) {
       for (const attacker of ranked) {
-        if (!attacker.cells.length || attacker.posture === 'defend') continue;
+        if (!attacker.cells.length || attacker.posture === 'defend' || !this.canOpenAiFront(attacker)) continue;
         const aggression = attacker.posture === 'expand' ? 1.9 : 1;
         const odds = aggression * (.0015 + .049 * (attacker.leader.warmongering / 100) ** 2);
         if (this.random() >= odds) continue;
         const adjacent = [...this.neighbors(attacker).keys()].map(id => this.countries.get(id));
         const targets = adjacent.filter(country => this.canDeclare(attacker,country));
         if (!targets.length) continue;
-        const weaker = targets.filter(country => this.combatPower(country) < this.combatPower(attacker) * 1.8);
+        const might = this.militaryMight(attacker);
+        const weaker = targets.filter(country => this.militaryMight(country) < might * 1.8);
         this.declare(attacker,randomItem(weaker.length ? weaker : targets,this.random));
       }
       this.defendBorderAlliance();

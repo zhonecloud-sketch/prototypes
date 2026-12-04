@@ -15,5 +15,4 @@ technology:
   costPerPerson: 0.085
   baseFinancing: 0.012
   baseDamage: 1
-  gains: [1.01, 1.02]
   intelligenceDuration: [0.50, 0.90]
