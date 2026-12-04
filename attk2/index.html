@@ -85,10 +85,10 @@
                 <image id="relief" width="1200" height="630" preserveAspectRatio="none" aria-hidden="true"/>
                 <rect class="engraving" width="1200" height="630" fill="url(#land-light)"/>
               </g>
+              <g id="capitals" aria-hidden="true"></g>
               <path id="province-lines" aria-hidden="true" hidden/>
               <g id="borders" aria-hidden="true"></g>
               <path id="frontiers"/>
-              <g id="capitals"></g>
               <g id="labels" aria-hidden="true"></g>
               <path id="province-mark" clip-path="url(#land-clip)" hidden/>
               <g id="army-deployments" aria-hidden="true"></g>
@@ -96,15 +96,15 @@
             <svg id="map-effects" class="map-effects" viewBox="0 0 1200 630" aria-hidden="true">
               <g id="battle-effects"></g>
             </svg>
-            <aside class="rank-panel" aria-labelledby="rank-heading">
+            <aside id="map-ranking" class="rank-panel" aria-labelledby="rank-heading">
               <div class="rank-head"><svg class="icon"><use href="#icon-crown"/></svg><h3 id="rank-heading">Leading realms</h3></div>
               <ol id="rankings"></ol>
               <div class="world-count"><span>REALMS ON THE MAP</span><strong id="world-count">—</strong></div>
               <p id="free-provinces" class="free-provinces"></p>
             </aside>
-            <div class="date-box"><span class="eyebrow">CAMPAIGN DATE</span><strong id="date">Jan 1000</strong></div>
-            <div class="map-compass" aria-hidden="true"><span>N</span><svg class="icon"><use href="#icon-compass"/></svg></div>
-            <div class="map-legend">
+            <div id="map-date" class="date-box"><span class="eyebrow">CAMPAIGN DATE</span><strong id="date">Jan 1000</strong></div>
+            <div id="map-compass" class="map-compass" aria-hidden="true"><span>N</span><svg class="icon"><use href="#icon-compass"/></svg></div>
+            <div id="map-legend" class="map-legend">
               <p id="map-subtitle">Earth · Equal Earth projection</p>
               <p><span><i class="diamond"></i>Capital</span><span><i class="front-key"></i>War front</span><span><i class="army-key"></i>Army</span></p>
             </div>
@@ -118,7 +118,7 @@
             <aside id="presentation" class="presentation" aria-live="polite" aria-labelledby="presentation-title" hidden>
               <div id="presentation-content"></div>
             </aside>
-            <div class="map-tools" role="group" aria-label="Map zoom">
+            <div id="map-tools" class="map-tools" role="group" aria-label="Map controls">
               <button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out">−</button>
               <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
               <button id="home-view" type="button" aria-label="Recenter map" title="Recenter map"><svg class="icon"><use href="#icon-target"/></svg></button>
@@ -127,7 +127,9 @@
           </div>
 
           <div class="timeline" aria-label="Campaign controls">
-            <div class="progress"><span id="progress-label">Found the realms to begin</span><div><i id="progress-bar"></i></div></div>
+            <div class="progress"><span id="progress-label">Found the realms to begin</span><div><i id="progress-bar"></i></div>
+              <label class="camera-follow"><input id="follow-country" type="checkbox"> Focus country</label>
+            </div>
             <div class="playback">
               <button id="play" class="play" type="button" aria-label="Play simulation" disabled>▶</button>
               <button id="step" class="quiet" type="button" aria-label="Advance one month" title="Advance one month" disabled>▸▏</button>
@@ -208,7 +210,7 @@
       <div><dt>Victory</dt><dd>The time limit awards victory to the largest realm, with population breaking ties. Conquest requires every playable province. Dominance ends at the chosen share of land.</dd></div>
       <div><dt>Ruling</dt><dd>Spectate or take the helm. Set a research focus and foreign policy, declare war on neighbors, or negotiate peace. Geography and sea crossings both determine neighbors.</dd></div>
       <div><dt>Historical data</dt><dd>Earth uses dated YAML entries where available. Generated worlds use procedural names, leaders, provinces, and events. Both use the same era and technology rules.</dd></div>
-      <div><dt>Map</dt><dd>Select land to inspect a province or an army marker to inspect its orders. The shield button toggles army deployments. Scroll or pinch to zoom. Drag to pan while spectating. When ruling, the camera follows your realm.</dd></div>
+      <div><dt>Map</dt><dd>Select land to inspect a province or an army marker to inspect its orders. The shield button toggles army deployments. Scroll or pinch to zoom and drag to pan. Check Focus country to frame the selected realm and its neighboring provinces.</dd></div>
     </dl>
   </dialog>
   <noscript><p class="no-script">This simulation requires JavaScript.</p></noscript>

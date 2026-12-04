@@ -133,6 +133,7 @@ function closePanel() {
   if (panel.open) panel.close();
   $('campaign-button').setAttribute('aria-expanded','false');
   restoreCampaign();
+  if (map.cameraTarget) map.queueCamera();
 }
 
 function jumpTo(id) {
@@ -437,6 +438,10 @@ function update() {
   timeline(ranking);
   updateCourt(ranking);
   updateChronicle();
+  const following = Boolean(map.cameraTarget);
+  panel.classList.toggle('camera-docked',following);
+  $('zoom-in').disabled = $('zoom-out').disabled = following;
+  if (following) map.queueCamera();
 }
 
 function enqueuePresentation(type, text, details, makeProfile) {
@@ -547,7 +552,7 @@ function refreshCampaign(player) {
 
 function openCampaignSetup() {
   if (stage !== 'setup') {
-    previousCampaign = {world,stage,running,inspected,province,observedEvent, camera:[map.x,map.y,map.zoom]};
+    previousCampaign = {world,stage,running,inspected,province,observedEvent, camera:[map.x,map.y,map.zoom,map.overview]};
     clearTimeout(presentationTimer);
     presentation.hidden = true;
     stage = 'setup';
@@ -571,9 +576,9 @@ function restoreCampaign() {
   $('setup').hidden = true;
   court.hidden = false;
   map.setWorld(world);
-  [map.x,map.y,map.zoom] = camera;
-  map.camera();
+  [map.x,map.y,map.zoom,map.overview] = camera;
   map.highlight(inspected,province);
+  map.camera();
   if (currentPresentation) displayPresentation();
   if (stage === 'choose') openPanel();
   update();
@@ -702,6 +707,10 @@ $('step').addEventListener('click',() => advance(1));
 $('zoom-in').addEventListener('click',() => map.resizeBy(1.32));
 $('zoom-out').addEventListener('click',() => map.resizeBy(1/1.32));
 $('home-view').addEventListener('click',() => map.reset());
+$('follow-country').addEventListener('change',event => {
+  map.setCameraFollow(event.currentTarget.checked);
+  update();
+});
 $('army-view').addEventListener('click',event => {
   const show = !map.showArmies;
   map.setArmyVisibility(show);
@@ -718,6 +727,7 @@ $('campaign-close').addEventListener('click',() => {
 });
 panel.addEventListener('close',() => {
   if (!panel.open) restoreCampaign();
+  if (map.cameraTarget) map.queueCamera();
   $('campaign-button').setAttribute('aria-expanded',String(stage === 'setup' && panel.open));
 });
 $('rules-button').addEventListener('click',() => $('rules').showModal());

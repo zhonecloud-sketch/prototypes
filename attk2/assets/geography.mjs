@@ -226,6 +226,40 @@ function polygonArea(ring) {
   return twice/2;
 }
 
+function clipRing(ring, axis, edge, sign) {
+  const clipped = [];
+  for (let i = 0, j = ring.length-1; i < ring.length; j = i++) {
+    const from = ring[j], to = ring[i];
+    const insideFrom = sign*(from[axis]-edge) >= 0, insideTo = sign*(to[axis]-edge) >= 0;
+    if (insideFrom !== insideTo) {
+      const fraction = (edge-from[axis])/(to[axis]-from[axis]);
+      clipped.push(axis === 0 ? [edge,from[1]+fraction*(to[1]-from[1])] : [from[0]+fraction*(to[0]-from[0]),edge]);
+    }
+    if (insideTo) clipped.push(to);
+  }
+  return clipped;
+}
+
+export function landAreaInView(cells, [left,top,right,bottom]) {
+  let area = 0;
+  for (const cell of cells) {
+    const [west,north,east,south] = cell.bounds;
+    if (east <= left || west >= right || south <= top || north >= bottom) continue;
+    if (west >= left && east <= right && north >= top && south <= bottom) {
+      area += cell.area;
+      continue;
+    }
+    for (let ring of cell.rings) {
+      if (west < left) ring = clipRing(ring,0,left,1);
+      if (east > right) ring = clipRing(ring,0,right,-1);
+      if (north < top) ring = clipRing(ring,1,top,1);
+      if (south > bottom) ring = clipRing(ring,1,bottom,-1);
+      area += polygonArea(ring);
+    }
+  }
+  return area;
+}
+
 function insideRings(x,y,rings) {
   let inside = false;
   for (const ring of rings) if (withinRing(x,y,ring)) inside = !inside;

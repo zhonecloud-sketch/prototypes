@@ -1,9 +1,54 @@
-import {cellAt, gridPath, HEIGHT, outline, territorialLabel, WIDTH} from './geography.mjs';
+import {cellAt, gridPath, HEIGHT, landAreaInView, outline, territorialLabel, WIDTH} from './geography.mjs';
 import {clamp} from './simulation.mjs';
 import {makeRelief} from './relief.mjs';
 
 const svgNS = 'http://www.w3.org/2000/svg';
 const armyNumbers = new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:1});
+const mobileEarthViews = new WeakMap();
+
+function mobileEarthScale(world,x,y,width,height,fitScale) {
+  const key = `${width}:${height}`;
+  const cached = mobileEarthViews.get(world.map.bounds);
+  if (cached?.key === key) return cached.scale;
+  const visibleArea = scale => landAreaInView(world.cells,[
+    x-width/(2*scale),y-height/(2*scale),x+width/(2*scale),y+height/(2*scale),
+  ]);
+  const limit = world.map.landArea*.90;
+  let low = fitScale*1.25, high = low;
+  while (visibleArea(high) > limit) high *= 1.5;
+  while (high-low > fitScale*.001) {
+    const middle = (low+high)/2;
+    if (visibleArea(middle) > limit) low = middle;
+    else high = middle;
+  }
+  mobileEarthViews.set(world.map.bounds,{key,scale:high});
+  return high;
+}
+
+function fitCameraArea(width,height,mapRect,obstacles,bounds) {
+  let frames = [[0,0,width,height]];
+  for (const element of obstacles) {
+    if (!element || element.hidden || element.tagName === 'DIALOG' && !element.open) continue;
+    const rect = element.getBoundingClientRect();
+    const left = rect.left-mapRect.left, top = rect.top-mapRect.top;
+    const right = rect.right-mapRect.left, bottom = rect.bottom-mapRect.top;
+    if (!Number.isFinite(left+top+right+bottom) || left >= right || top >= bottom) continue;
+    // Keep the largest candidate rectangles on each side of the overlay.
+    frames = frames.flatMap(frame => {
+      const [x1,y1,x2,y2] = frame;
+      if (right <= x1 || left >= x2 || bottom <= y1 || top >= y2) return [frame];
+      return [[x1,y1,left,y2],[right,y1,x2,y2],[x1,y1,x2,top],[x1,bottom,x2,y2]]
+        .filter(([a,b,c,d]) => c-a >= 32 && d-b >= 32);
+    });
+  }
+  const [west,north,east,south] = bounds;
+  let best;
+  for (const [left,top,right,bottom] of frames) {
+    const scale = Math.min((right-left-20)/Math.max(1,east-west),(bottom-top-20)/Math.max(1,south-north));
+    if (!best || scale > best.scale) best = {scale,x:(left+right)/2,y:(top+bottom)/2};
+  }
+  return best ?? {scale:Math.min(width/Math.max(1,east-west),height/Math.max(1,south-north)),x:width/2,y:height/2};
+}
 function svgElement(name, attributes = {}) {
   const element = document.createElementNS(svgNS, name);
   for (const [key,value] of Object.entries(attributes)) element.setAttribute(key,value);
@@ -52,6 +97,8 @@ export class MapView {
     this.fades = group('territory-fades');
     this.borders = group('borders');
     this.effectMap = document.getElementById('map-effects');
+    this.cameraObstacles = ['map-ranking','map-date','map-compass','map-legend','map-tools','chronicle-preview','campaign-panel','presentation']
+      .map(id => document.getElementById(id));
     this.battleEffects = document.getElementById('battle-effects');
     this.realmShapes = new Map();
     this.realmLabels = new Map();
@@ -71,6 +118,7 @@ export class MapView {
     this.grid = group('graticule');
     this.pointers = new Map();
     this.zoom = 1;
+    this.followSelected = false;
     this.x = WIDTH / 2;
     this.y = HEIGHT / 2;
     this.renderedRevision = -1;
@@ -88,7 +136,8 @@ export class MapView {
     }, {passive:false});
     new ResizeObserver(([entry]) => {
       this.viewport = entry.contentRect;
-      this.camera();
+      if (this.cameraTarget) this.queueCamera();
+      else this.camera();
     }).observe(svg);
   }
 
@@ -99,6 +148,7 @@ export class MapView {
       this.coast.setAttribute('d',world.map.displayCoast);
     }
     this.world = world;
+    this.focusFrame = null;
     const earth = world.map.kind === 'earth';
     this.svg.classList.toggle('earth-map',earth);
     const reliefKey = earth ? 'earth' : `generated:${world.options.seed}`;
@@ -115,6 +165,7 @@ export class MapView {
     this.renderedRevision = -1;
     this.renderedWars = null;
     this.renderedArmies = null;
+    this.renderedCapitals = null;
     this.armies.replaceChildren();
     this.lastBattleEvent = world.lastEventId;
     this.lastOwnership = null;
@@ -143,14 +194,15 @@ export class MapView {
       this.drawTerritories(dirty);
       this.renderedRevision = this.world.revision;
       this.renderedPlayer = this.world.playerId;
-      this.centerPlayer();
-      this.camera();
+      if (this.cameraTarget) this.queueCamera();
+      else this.camera();
     }
     const signature = this.world.wars.map(war => `${war.attacker}:${war.defender}`).join('/');
     if (changed || signature !== this.renderedWars) {
       this.drawWars();
       this.renderedWars = signature;
     }
+    this.drawCapitals();
     this.drawArmies();
     if (this.world.lastEventId !== this.lastBattleEvent) {
       const recent = [];
@@ -161,6 +213,36 @@ export class MapView {
       this.lastBattleEvent = this.world.lastEventId;
       for (const [index,battle] of recent.reverse().entries()) this.drawBattle(battle,index*75);
     }
+  }
+
+  drawCapitals() {
+    const world = this.world;
+    if (!world || !this.scale) return;
+    const key = [world.revision,world.playerId,this.selected,this.view,this.zoom,this.scale].join('|');
+    if (key === this.renderedCapitals) return;
+    this.renderedCapitals = key;
+    const [left,top,right,bottom] = this.viewBounds;
+    const pinned = new Set([this.selected,world.playerId]);
+    const markers = [], positions = [];
+    const add = country => {
+      if (!country?.alive) return;
+      const {x,y} = world.cells[country.capitalCell];
+      if (x < left || x > right || y < top || y > bottom) return;
+      if (!pinned.has(country.id) && positions.some(([a,b]) => Math.hypot(a-x,b-y)*this.scale < 28)) return;
+      positions.push([x,y]);
+      const radius = (pinned.has(country.id) ? 4 : 2.5)/this.scale;
+      markers.push(svgElement('path',{class:'capital','data-capital-realm':country.id,
+        d:`M${x},${y-radius}l${radius},${radius}l${-radius},${radius}l${-radius},${-radius}Z`}));
+    };
+    for (const id of pinned) add(world.countries.get(id));
+    if (this.zoom >= 2.4) {
+      const limit = this.mobile ? 16 : 32;
+      for (const country of world.ranking) {
+        if (markers.length >= limit) break;
+        if (!pinned.has(country.id)) add(country);
+      }
+    }
+    this.capitals.replaceChildren(...markers);
   }
 
   setArmyVisibility(visible) {
@@ -202,7 +284,7 @@ export class MapView {
     for (const unit of units) {
       if (markers.children.length >= limit) break;
       const {country,x,y,next,role,size} = unit;
-      const grid = `${Math.floor((x-left)*zoomScale/42)}:${Math.floor((y-top)*zoomScale/17)}`;
+      const grid = `${Math.floor((x-left)*zoomScale/52)}:${Math.floor((y-top)*zoomScale/20)}`;
       if (occupied.has(grid)) continue;
       occupied.add(grid);
       if (next && Math.hypot(next.x-x,next.y-y)*zoomScale >= 9) {
@@ -213,12 +295,12 @@ export class MapView {
       const title = svgElement('title');
       const destination = world.cells[unit.objective];
       title.textContent = `${country.name} · ${role} · ${size.toLocaleString()} troops${destination ? ` · ${destination.name}` : ''}`;
-      const symbol = svgElement('text',{class:'army-role',y:2.5});
+      const symbol = svgElement('text',{class:'army-role',y:4});
       symbol.textContent = role[0];
-      const label = svgElement('text',{class:'army-strength',x:9,y:3});
+      const label = svgElement('text',{class:'army-strength',x:11,y:4});
       label.textContent = armyNumbers.format(size);
-      marker.append(title,svgElement('rect',{x:-8,y:-9,width:38,height:18,fill:'transparent'}),
-        svgElement('use',{href:'#battle-shield',fill:country.color,transform:'scale(1.2)'}),symbol,label);
+      marker.append(title,svgElement('rect',{x:-10,y:-10,width:50,height:20,fill:'transparent'}),
+        svgElement('use',{href:'#battle-shield',fill:country.color,transform:'scale(1.45)'}),symbol,label);
       markers.append(marker);
     }
     this.armies.replaceChildren(routes,markers);
@@ -227,17 +309,16 @@ export class MapView {
   drawTerritories(dirty) {
     const active = new Set();
     for (const country of this.world.ranking) {
-      const {id,name,capitalCell} = country;
+      const {id,name} = country;
       active.add(id);
       let realm = this.realmShapes.get(id);
       const redraw = !realm || !dirty || dirty.has(id);
       if (!realm) {
         const shape = svgElement('path',{fill:country.color,class:'territory','data-country':id});
-        const title = svgElement('title'), pin = svgElement('path',{class:'capital'});
+        const title = svgElement('title');
         shape.append(title);
         this.territories.append(shape);
-        this.capitals.append(pin);
-        realm = {shape,title,pin};
+        realm = {shape,title};
         this.realmShapes.set(id,realm);
       }
       if (redraw) realm.shape.setAttribute('d',outline(country.cells,cell => this.world.cells[cell].owner === id,true));
@@ -245,17 +326,10 @@ export class MapView {
         if (name !== realm.name) realm.title.textContent = realm.name = name;
         this.drawLabel(country);
       }
-      const size = id === this.world.playerId ? 4.6 : 3.2;
-      if (capitalCell !== realm.capitalCell || size !== realm.size) {
-        const {x,y} = this.world.cells[capitalCell];
-        realm.pin.setAttribute('d',`M${x},${y-size}l${size},${size}l${-size},${size}l${-size},${-size}Z`);
-        Object.assign(realm,{capitalCell,size});
-      }
     }
     for (const [id,realm] of this.realmShapes) {
       if (active.has(id)) continue;
       realm.shape.remove();
-      realm.pin.remove();
       this.realmShapes.delete(id);
       this.removeLabel(this.realmLabels.get(id));
       this.realmLabels.delete(id);
@@ -271,8 +345,7 @@ export class MapView {
     if (previous) this.removeLabel(previous);
     const id = `label-line-${++this.labelSerial}`;
     const baseline = svgElement('path', {id, d:fit.path});
-    const text = svgElement('text', {class:'realm-label', 'font-size':fit.size.toFixed(2), 'data-size':fit.size});
-    text.style.strokeWidth = Math.min(2.7,fit.size * .17);
+    const text = svgElement('text', {class:'realm-label', 'data-size':fit.size});
     const curved = svgElement('textPath', {href:`#${id}`, startOffset:'50%'});
     curved.textContent = label;
     text.append(curved);
@@ -447,6 +520,7 @@ export class MapView {
         this.territories.append(path);
         path.classList.add('selected');
       }
+      if (this.followSelected) this.queueCamera();
     }
     if (cellId === this.selectedCell) return;
     this.selectedCell = cellId;
@@ -455,35 +529,40 @@ export class MapView {
     this.mark.toggleAttribute('hidden',!cell);
   }
 
-  playerCountry() {
-    return this.world?.countries.get(this.world.playerId);
+  get cameraTarget() {
+    if (!this.followSelected) return null;
+    const country = this.world?.countries.get(this.selected);
+    return country?.cells.length ? country : null;
+  }
+
+  setCameraFollow(enabled) {
+    this.followSelected = enabled;
+    this.queueCamera();
+  }
+
+  countryBounds(country) {
+    if (this.focusFrame?.id === country.id && this.focusFrame.revision === this.world.revision) return this.focusFrame.bounds;
+    const provinces = new Set(country.cells.map(cell => cell.id));
+    for (const cell of country.cells) for (const id of cell.links) provinces.add(id);
+    const bounds = [Infinity,Infinity,-Infinity,-Infinity];
+    for (const id of provinces) {
+      const [left,top,right,bottom] = this.world.cells[id].bounds;
+      bounds[0] = Math.min(bounds[0],left);
+      bounds[1] = Math.min(bounds[1],top);
+      bounds[2] = Math.max(bounds[2],right);
+      bounds[3] = Math.max(bounds[3],bottom);
+    }
+    this.focusFrame = {id:country.id,revision:this.world.revision,bounds};
+    return bounds;
   }
 
   reset() {
-    const player = this.playerCountry();
-    this.zoom = player ? clamp(18 / Math.sqrt(player.cells.length),1.5,5) : 1;
+    this.zoom = 1;
+    this.overview = true;
     const [left,top,right,bottom] = this.world?.map.bounds ?? [0,0,WIDTH,HEIGHT];
     this.x = (left+right)/2;
     this.y = (top+bottom)/2;
-    this.centerPlayer();
     this.camera();
-  }
-
-  centerPlayer() {
-    const player = this.playerCountry();
-    if (player && player.cells.length) {
-      // Center on the player’s connected homeland, excluding distant overseas conquests.
-      const capital = this.world.cells[player.capitalCell];
-      let x = 0, y = 0, count = 0;
-      for (const cell of player.cells) {
-        if (cell.landmass !== capital.landmass) continue;
-        x += cell.x;
-        y += cell.y;
-        count++;
-      }
-      this.x = x/count;
-      this.y = y/count;
-    }
   }
 
   camera() {
@@ -494,6 +573,18 @@ export class MapView {
     this.mobile = narrow || this.coarsePointer.matches;
     const padding = narrow ? 26 : 44;
     this.fitScale = Math.min(width / (right-left+padding),height / (bottom-top+padding));
+    const target = this.cameraTarget;
+    if (target) {
+      const bounds = this.countryBounds(target);
+      const frame = fitCameraArea(width,height,this.svg.getBoundingClientRect(),this.cameraObstacles,bounds);
+      this.x = (bounds[0]+bounds[2])/2 + (width/2-frame.x)/frame.scale;
+      this.y = (bounds[1]+bounds[3])/2 + (height/2-frame.y)/frame.scale;
+      this.zoom = frame.scale/this.fitScale;
+      this.overview = false;
+    } else if (this.overview) {
+      const mobileEarth = this.world?.map.kind === 'earth' && (width <= 760 || this.coarsePointer.matches);
+      this.zoom = mobileEarth ? mobileEarthScale(this.world,this.x,this.y,width,height,this.fitScale)/this.fitScale : 1;
+    }
     const scale = this.fitScale * this.zoom;
     const viewWidth = width / scale, viewHeight = height / scale;
     const view = `${this.x - viewWidth / 2} ${this.y - viewHeight / 2} ${viewWidth} ${viewHeight}`;
@@ -503,14 +594,15 @@ export class MapView {
       this.svg.setAttribute('viewBox',view);
       this.effectMap.setAttribute('viewBox',view);
     }
-    const threshold = (narrow ? 5.7 : 6.1)/scale;
-    if (this.labelsNeedSizing || threshold !== this.labelThreshold) {
+    if (this.labelsNeedSizing || scale !== this.scale) {
+      this.svg.style.setProperty('--map-text-scale',String(1/scale));
       for (const label of this.labels.children) {
-        const visibility = label.dataset.size < threshold ? 'hidden' : '';
+        const available = label.dataset.size*scale;
+        const visibility = available < 12 ? 'hidden' : '';
         if (label.style.visibility !== visibility) label.style.visibility = visibility;
+        label.classList.toggle('realm-label-large',available >= 18);
       }
       this.labelsNeedSizing = false;
-      this.labelThreshold = threshold;
     }
     const showProvinces = this.world && (this.world.map.kind === 'generated' || this.zoom >= 1.65);
     if (showProvinces && !this.provinceLines.hasAttribute('d')) {
@@ -518,6 +610,7 @@ export class MapView {
     }
     this.provinceLines.toggleAttribute('hidden',!showProvinces);
     this.scale = scale;
+    this.drawCapitals();
     this.drawArmies();
   }
 
@@ -536,8 +629,9 @@ export class MapView {
   }
 
   resizeBy(factor,x,y) {
-    const anchored = !this.playerCountry() && Number.isFinite(x) && Number.isFinite(y);
-    const next = clamp(this.zoom * factor,.8,12);
+    if (this.cameraTarget) return;
+    const anchored = Number.isFinite(x) && Number.isFinite(y);
+    const next = clamp(this.zoom * factor,Math.min(.8,this.zoom),Math.max(12,this.zoom));
     if (this.zoom === next) return;
     if (anchored && this.fitScale) {
       const rect = this.svg.getBoundingClientRect();
@@ -546,6 +640,7 @@ export class MapView {
       this.y = clamp(this.y + (y-rect.top-rect.height/2)*shift,0,HEIGHT);
     }
     this.zoom = next;
+    this.overview = false;
     this.queueCamera();
   }
 
@@ -568,8 +663,9 @@ export class MapView {
       const from = Math.hypot(old.x-other.x,old.y-other.y);
       const to = Math.hypot(next.x-other.x,next.y-other.y);
       if (from > 5 && to > 5) this.resizeBy(to/from,(next.x+other.x)/2,(next.y+other.y)/2);
-    } else if (!this.playerCountry() && (this.dragged || moved > 3)) {
+    } else if (!this.cameraTarget && (this.dragged || moved > 3)) {
       this.dragged = true;
+      this.overview = false;
       this.svg.classList.add('grabbed');
       const scale = this.fitScale*this.zoom;
       if (scale) {

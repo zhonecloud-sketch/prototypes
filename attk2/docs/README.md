@@ -37,8 +37,14 @@ node assets/build-offline.mjs
    neutral province on the map and choose **Claim province**. You can also
    set a research focus and foreign policy, declare war, or choose which
    belligerent receives a peace offer.
-   The camera follows the capital's landmass. In spectator mode, drag to
-   pan and zoom in to inspect small territories.
+   Drag to pan and zoom in to inspect small territories. Check **Focus
+   country** to fit every province held by the selected realm and its
+   immediate neighbors, including sea-route connections. The camera refits
+   after border changes. Uncheck it to pan or zoom manually. On mobile,
+   the Earth overview shows at most 90% of playable land at launch and reset.
+   Reset keeps the selected realm in frame while focus is active.
+   Diamonds mark capitals. The overview shows the selected and player
+   capitals. Zoom in to reveal nearby capitals with room for a marker.
 
 | Starting layout | Initial ownership |
 | --- | --- |

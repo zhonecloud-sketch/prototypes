@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import yaml from '../assets/js-yaml.js';
+import {landAreaInView} from '../assets/geography.mjs';
 
 const read = path => readFileSync(new URL(path,import.meta.url),'utf8');
 
@@ -73,10 +74,10 @@ function launch(fields,{edits, viewport} = {}) {
   };
   let timerId = 0;
   const timeouts = new Map(), intervals = [], frames = [];
-  let now = 0;
+  let now = 0, resized;
   const context = {
     document, window:{jsyaml:yaml}, location:{protocol:'file:'},
-    ResizeObserver:class { observe() {} },
+    ResizeObserver:class { constructor(callback) { resized = callback; } observe() {} },
     FormData:class { get(key) { return key === 'seed' ? get('seed').value : fields[key] ?? null; } },
     matchMedia:() => ({matches:false}),
     performance:{now:() => now},
@@ -89,7 +90,11 @@ function launch(fields,{edits, viewport} = {}) {
   const allIds = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
   assert.equal(new Set(allIds).size,allIds.length,'HTML IDs are unique');
   const map = get('map');
-  map.viewport = viewport;
+  const resizeMap = ({width,height}) => {
+    map.viewport = {width,height,left:0,top:0,right:width,bottom:height};
+    resized?.([{contentRect:map.viewport}]);
+  };
+  resizeMap(viewport ?? {width:320,height:390});
   get('seed').value = fields.seed ?? '';
   get('presentation').hidden = true;
   get('campaign-panel').open = false;
@@ -99,7 +104,8 @@ function launch(fields,{edits, viewport} = {}) {
   document.head = new Element('head');
   document.head.append = script => {
     assert.equal(script.src,'./assets/offline.js');
-    runInNewContext(read('../assets/offline.js'),context,{filename:'offline.js'});
+    const source = read('../assets/offline.js').replace(/\n\}\)\(\);\n$/, '\nwindow.testWorld = () => world;\n})();\n');
+    runInNewContext(source,context,{filename:'offline.js'});
   };
   get('speed').value = '120';
   const requested = [];
@@ -120,7 +126,8 @@ function launch(fields,{edits, viewport} = {}) {
       .replace(/;\n$/, '\n');
     ready = runInNewContext(source,context,{filename:'app-live.mjs'});
   } else runInNewContext(read('../assets/boot.js'),context,{filename:'boot.js'});
-  return {get, timeouts, intervals, ready, requested, frames, setClock: clock => { context.performance.now = clock; }};
+  return {get, timeouts, intervals, ready, requested, frames, resizeMap, currentWorld:() => context.window.testWorld(),
+    setClock: clock => { context.performance.now = clock; }};
 }
 
 const conquest = {map:'earth',settlement:'divided',count:'1',year:'1000',seed:'first-age',condition:'conquest'};
@@ -130,6 +137,91 @@ function selectRealm(get,id = 1) {
   const button = {dataset:{realm:String(id)},closest:() => button};
   get('rankings').send('click',button);
 }
+
+function readMapBounds(get) {
+  const [left,top,width,height] = get('map').attributes.get('viewBox').split(' ').map(Number);
+  return [left,top,left+width,top+height];
+}
+
+test('capital diamonds stay sparse on the overview and reveal nearby capitals when zoomed in', () => {
+  const {get,frames} = launch({...timed,count:'60',settlement:'divided'});
+  const layer = get('capitals');
+  assert.equal(layer.children.length,0);
+  selectRealm(get);
+  assert.equal(layer.children.length,1);
+  assert.equal(layer.children[0].attributes.get('data-capital-realm'),1);
+
+  for (let i = 0; i < 4; i++) get('zoom-in').send('click');
+  frames.shift()();
+  assert.ok(layer.children.length > 1 && layer.children.length <= 16);
+  get('home-view').send('click');
+  assert.equal(layer.children.length,1);
+});
+
+test('mobile Earth launch and reset frame at most 90 percent of playable land', () => {
+  const {get,frames,resizeMap,currentWorld} = launch(conquest,{viewport:{width:360,height:580}});
+  const world = currentWorld();
+  const original = readMapBounds(get);
+  const landShare = () => landAreaInView(world.cells,readMapBounds(get))/world.map.landArea;
+  assert.ok(landShare() <= .90);
+  get('zoom-in').send('click');
+  frames.shift()();
+  assert.notDeepEqual(readMapBounds(get),original);
+  get('home-view').send('click');
+  assert.deepEqual(readMapBounds(get),original);
+  resizeMap({width:620,height:300});
+  assert.ok(landShare() <= .90);
+});
+
+test('focus follows selection, all territory and immediate neighbors as ownership and the viewport change', () => {
+  const {get,frames,resizeMap,currentWorld} = launch({...timed,years:'1000'});
+  get('settings').send('submit');
+  get('court').send('submit',get('choose-role'));
+  const sim = currentWorld();
+  const country = sim.countries.get(1), other = sim.countries.get(2);
+  const flushCamera = () => { while (frames.length) frames.shift()(); };
+  const checkTerritory = (realm, width, height) => {
+    const [x,y,right,bottom] = readMapBounds(get);
+    const scale = width/(right-x);
+    for (const cell of realm.cells) {
+      for (const id of [cell.id,...cell.links]) {
+        const [west,north,east,south] = sim.cells[id].bounds;
+        assert.ok(west >= x && north >= y && east <= right && south <= bottom,sim.cells[id].key);
+        if (width === 320) assert.ok((south-y)*scale < height-100,'territory stays above the open details panel');
+      }
+    }
+  };
+  get('campaign-panel').tagName = 'DIALOG';
+  get('campaign-panel').viewport = {top:290,bottom:390,left:0,right:320,width:320,height:100};
+  const checkbox = get('follow-country');
+  checkbox.checked = true;
+  checkbox.send('change');
+  selectRealm(get,country.id);
+  flushCamera();
+  assert.equal(get('zoom-in').disabled,true);
+  checkTerritory(country,320,390);
+  const before = readMapBounds(get);
+
+  const remote = sim.cells.filter(cell => !cell.owner && cell.landmass !== sim.cells[country.capitalCell].landmass).at(-1);
+  assert.ok(remote);
+  remote.owner = country.id;
+  sim.refreshTerritory();
+  get('play').send('click');
+  flushCamera();
+  assert.notDeepEqual(readMapBounds(get),before);
+  checkTerritory(country,320,390);
+
+  resizeMap({width:660,height:360});
+  flushCamera();
+  checkTerritory(country,660,360);
+  selectRealm(get,other.id);
+  flushCamera();
+  checkTerritory(other,660,360);
+  checkbox.checked = false;
+  checkbox.send('change');
+  flushCamera();
+  assert.equal(get('zoom-in').disabled,false);
+});
 
 test('New campaign previews can be closed without losing the current campaign', () => {
   const {get} = launch(timed);
