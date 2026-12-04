@@ -1,6 +1,6 @@
 import {makeMap} from './geography.mjs';
 import {MapView} from './map-view.mjs';
-import {clamp, monthNames, Simulation, validateConfig, workforce} from './simulation.mjs';
+import {clamp, minimumRebelArmy, monthNames, Simulation, validateConfig, workforce} from './simulation.mjs';
 import {eventSettings, eventTitles, validatePresentation} from './event-display.mjs';
 
 const $ = id => document.getElementById(id);
@@ -299,12 +299,17 @@ function renderProfile(country, detailed = false) {
   const project = country.research;
   const alliance = world.borderAlliance;
   const revolt = world.revolts.get(country.id);
-  let diplomacy = '';
-  if (detailed && alliance?.target === country.id) {
-    diplomacy = `<section class="subsection"><h3>Diplomacy</h3><p>Border alliance against this realm · ${alliance.members.size} members</p></section>`;
-  } else if (detailed && alliance?.members.has(country.id)) {
-    const target = world.countries.get(alliance.target);
-    diplomacy = `<section class="subsection"><h3>Diplomacy</h3><p>Member of the border alliance against ${esc(target.name)}</p></section>`;
+  const relations = [];
+  if (detailed) {
+    if (alliance?.target === country.id) {
+      relations.push(`Border alliance against this realm · ${alliance.members.size} members`);
+    } else if (alliance?.members.has(country.id)) {
+      relations.push(`Member of the border alliance against ${esc(world.countries.get(alliance.target).name)}`);
+    }
+    const liege = world.countries.get(country.liegeId);
+    if (liege) relations.push(`Vassal of ${esc(liege.name)} · 20% tribute · ${compact.format(country.tributePaid ?? 0)} last month`);
+    const vassals = world.ranking.filter(other => other.liegeId === country.id);
+    if (vassals.length) relations.push(`${vassals.length} ${vassals.length === 1 ? 'vassal' : 'vassals'} · ${compact.format(country.tributeReceived ?? 0)} tribute last month`);
   }
   return `<dl class="metrics">${metrics.map(([label,value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
     <section class="subsection"><h3>${esc(leader.name)}</h3><p>Ruler lifespan · ${yearsOf(leader)}</p>
@@ -312,12 +317,13 @@ function renderProfile(country, detailed = false) {
     <section class="subsection"><h3>Technology</h3><p>Economy <b>${tech.economy}</b> · Military <b>${tech.military}</b> · Farming <b>${tech.farming}</b></p>
     ${detailed ? `<p>Military might ${integer.format(world.militaryMight(country))} · Economic might ${integer.format(world.economyMight(country))}</p>
     <p>Population capacity ${integer.format(world.populationCapacity(country))}</p><p>${project ? `${titleCase(project.field)} research · ${project.remaining} months left` : 'No active research'}</p>` : ''}</section>
-    ${diplomacy}
+    ${relations.length ? `<section class="subsection"><h3>Diplomacy</h3>${relations.map(relation => `<p>${relation}</p>`).join('')}</section>` : ''}
     <section class="subsection"><h3>Workforce</h3><p>Army ${percentage(shares.army)} · Farmers ${percentage(shares.farmers)} · Craftsmen ${percentage(shares.craftsmen)} · Trade ${percentage(shares.businessmen)}</p>
     ${detailed ? `<p>Stability ${percentage(country.stability,0)} · Happiness ${percentage(country.happiness,0)}</p>
     <p>Monthly revolt risk ${percentage(world.monthlyRevoltRisk(country)*100,2)}</p>` : ''}</section>
     ${detailed && revolt ? `<section class="subsection"><h3>Active revolt</h3>
-      <p>${esc(world.cells[revolt.origin].name)} · ${revolt.deadline-world.elapsed} mo until independence</p>
+      <p>${esc(world.cells[revolt.origin].name)} · ${revolt.deadline-world.elapsed} mo left</p>
+      <p>${integer.format(world.rebelArmy(country,revolt))} rebels · ${integer.format(minimumRebelArmy)} needed for independence</p>
       ${revolt.critical ? '<p>Critical supply route at risk. Local troops are prioritizing containment.</p>' : ''}</section>` : ''}
     ${detailed ? deploymentDetails(country) : ''}
     ${detailed && selected?.owner === country.id ? provinceDetails(selected) : ''}`;
@@ -359,6 +365,8 @@ function rulingPanel(player) {
       }).join('')}</select></label><button id="peace" class="quiet" type="button">Offer peace</button>` : ''}
       <label>Neighbor<select id="target"><option value="">Choose a neighbor</option></select></label>
       <button id="declare" class="quiet" type="button" disabled>Declare war</button>
+      <label id="vassal-field" hidden>Vassalage<select id="vassal-target"></select></label>
+      <button id="vassal-offer" class="quiet" type="button" hidden>Propose vassalage</button>
       ${!wars.length && world.unclaimed ? `<label>Claimable province<select id="claim-target"></select></label>
         <button id="claim-from-list" class="quiet" type="button" disabled>Claim province</button>` : ''}
     </div>` : ''}
@@ -428,6 +436,23 @@ function updateCourt(ranking) {
   }
   target.disabled = unavailable || !canDeclare.size;
   $('declare').disabled = unavailable || !canDeclare.has(Number(target.value));
+  const vassalTarget = $('vassal-target');
+  const offers = [];
+  if (!wars.length) {
+    for (const other of ranking) {
+      if (world.canOfferVassalage(player,other)) offers.push([other.id,`Request tribute from ${other.name}`]);
+      if (world.canOfferVassalage(other,player)) offers.push([-other.id,`Offer allegiance to ${other.name}`]);
+    }
+  }
+  const offerKey = JSON.stringify(offers);
+  if (vassalTarget.dataset.key !== offerKey) {
+    const prior = vassalTarget.value;
+    vassalTarget.dataset.key = offerKey;
+    vassalTarget.innerHTML = offers.map(([id,label]) => `<option value="${id}">${esc(label)}</option>`).join('');
+    if (offers.some(([id]) => String(id) === prior)) vassalTarget.value = prior;
+  }
+  $('vassal-field').hidden = $('vassal-offer').hidden = !offers.length;
+  vassalTarget.disabled = $('vassal-offer').disabled = unavailable || !offers.length;
   if (!wars.length && world.unclaimed) {
     const claimTarget = $('claim-target');
     const claims = world.settlementFrontier(player).map(id => world.cells[id])
@@ -696,6 +721,16 @@ court.addEventListener('click',event => {
   if (id === 'declare' && player) {
     const rival = world.countries.get(Number($('target').value));
     notice = world.declare(player,rival) ? `War declared on ${rival.name}.` : 'War cannot be declared on that realm now.';
+    consumeEvents();
+    update();
+  }
+  if (id === 'vassal-offer' && player && !presentationBlocks()) {
+    const value = Number($('vassal-target').value);
+    const other = world.countries.get(Math.abs(value));
+    const [liege,vassal] = value > 0 ? [player,other] : [other,player];
+    if (world.canOfferVassalage(liege,vassal)) {
+      notice = world.offerVassalage(liege,vassal) ? 'The vassalage agreement was accepted.' : 'The vassalage agreement was declined.';
+    }
     consumeEvents();
     update();
   }

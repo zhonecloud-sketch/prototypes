@@ -604,6 +604,27 @@ test('an event-ID override pauses on the event month even at accelerated speed',
   assert.equal(get('date').textContent,'Jan 1002');
 });
 
+test('the offline court can propose vassalage and show its income terms', () => {
+  const {get,currentWorld} = launch({...timed,years:'1000'});
+  get('settings').send('submit');
+  get('take-realm').value = '1';
+  get('court').send('submit',get('choose-role'));
+  const world = currentWorld(), liege = world.countries.get(1), vassal = world.countries.get(2);
+  liege.forces[0].size = 6000;
+  vassal.forces[0].size = 1000;
+  liege.tech.military = vassal.tech.military = 0;
+  world.random = () => 0;
+  selectRealm(get,2);
+  assert.equal(get('vassal-field').hidden,false);
+  assert.match(get('vassal-target').innerHTML,/Request tribute/);
+  get('vassal-target').value = '2';
+  const button = {id:'vassal-offer',closest:() => button};
+  get('court').send('click',button);
+  assert.equal(vassal.liegeId,liege.id);
+  assert.match(get('court-notice').textContent,/accepted/);
+  assert.match(get('court-profile').innerHTML,/20% tribute/);
+});
+
 test('isolated players can inspect and claim a frontier province by ID from the court', () => {
   const {get} = launch({...timed,years:'1000'});
   get('settings').send('submit');

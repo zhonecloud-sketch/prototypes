@@ -332,6 +332,61 @@ test('ordinary succession uses the old ruler’s intelligence while sudden death
   assert.ok(revoltChance(20) > revoltChance(80));
 });
 
+test('a defending ruler can die without a stability penalty while an attacking ruler still loses stability', () => {
+  const {sim,middle,west} = borderCampaign();
+  assert.ok(sim.declare(middle,west));
+  west.stability = middle.stability = 90;
+  sim.succession(west,false);
+  sim.succession(west,true);
+  sim.succession(middle,true);
+  assert.equal(west.stability,90);
+  assert.equal(middle.stability,67);
+});
+
+test('peacetime vassalage transfers exactly one fifth of gross income once per month', () => {
+  const realm = tribute => {
+    const {sim,middle:liege,west:vassal,east} = borderCampaign();
+    for (const country of sim.ranking) {
+      country.posture = 'defend';
+      country.tech.military = 0;
+      country.treasury = 0;
+    }
+    liege.forces[0].size = 4999;
+    vassal.forces[0].size = 1000;
+    assert.equal(sim.canOfferVassalage(liege,vassal),false);
+    liege.forces[0].size = 5000;
+    sim.random = () => 0;
+    assert.equal(sim.canOfferVassalage(liege,vassal),true);
+    const ownership = sim.cells.map(cell => cell.owner);
+    const ruler = vassal.leader;
+    if (tribute) assert.ok(sim.offerVassalage(liege,vassal));
+    sim.random = () => .99;
+    sim.economyFunding = country => country === vassal ? 2500 : 5000;
+    sim.research = () => {};
+    assert.ok(sim.tick());
+    assert.deepEqual(sim.cells.map(cell => cell.owner),ownership);
+    assert.equal(vassal.leader,ruler);
+    return {sim,liege,vassal,east};
+  };
+  const paid = realm(true), unpaid = realm(false);
+  assert.equal(paid.vassal.liegeId,paid.liege.id);
+  assert.equal(paid.vassal.tributePaid,500);
+  assert.equal(paid.liege.tributeReceived,500);
+  assert.equal(paid.liege.treasury-unpaid.liege.treasury,500);
+  assert.equal(unpaid.vassal.treasury-paid.vassal.treasury,500);
+  assert.ok(paid.sim.declare(paid.liege,paid.vassal));
+  assert.equal(paid.vassal.liegeId,null);
+  assert.equal(paid.sim.canOfferVassalage(paid.liege,paid.vassal),false);
+
+  const defeated = realm(true);
+  for (const cell of defeated.liege.cells) cell.owner = defeated.east.id;
+  defeated.sim.refreshTerritory();
+  assert.equal(defeated.vassal.liegeId,null);
+  assert.ok(defeated.sim.tick());
+  assert.equal(defeated.liege.tributeReceived,0);
+  assert.equal(defeated.vassal.tributePaid,0);
+});
+
 test('uncontained revolts declare independence at the six- and twelve-month deadlines', () => {
   for (const [roll,months] of [[0,6],[.999,12]]) {
     const {sim,middle:parent} = borderCampaign(lineMap([0,200,400,600,800,1000]));
@@ -342,6 +397,7 @@ test('uncontained revolts declare independence at the six- and twelve-month dead
     const revolt = sim.revolts.get(parent.id);
     assert.equal(revolt.deadline,months);
     const province = sim.cells[revolt.origin];
+    province.population = 100000;
     while (sim.elapsed < revolt.deadline-1) {
       assert.ok(sim.tick());
       assert.equal(sim.ranking.length,realmCount);
@@ -368,6 +424,9 @@ test('troops arriving before the deadline can contain a revolt or lose to it in 
     sim.random = () => 0;
     assert.ok(sim.revolt(parent));
     const revolt = sim.revolts.get(parent.id);
+    parent.stability = 50;
+    sim.cells[revolt.origin].population = 25000;
+    parent.forces = [{at:revolt.origin,size:3000,enemy:revolt.orderId}];
     sim.random = () => contained ? 0 : .999;
     assert.ok(sim.tick());
     assert.equal(sim.revolts.size,0);
@@ -382,25 +441,49 @@ test('troops arriving before the deadline can contain a revolt or lose to it in 
 });
 
 test('rebel strength scales with current stability and the population of all revolt provinces', () => {
+  const sim = fresh('generated');
   for (const [stability,expected] of [[100,0],[99,10],[50,500],[0,1000]]) {
-    const map = lineMap(Array.from({length:20},(_,id) => id));
-    const sim = start(new Simulation(map,quietRules,{...settings,count:1,year:2000}));
-    const [parent] = sim.ranking;
-    parent.capitalCell = sim.cells.at(-1).id;
-    sim.random = () => 0;
-    assert.ok(sim.revolt(parent));
-    const revolt = sim.revolts.get(parent.id);
-    assert.equal(revolt.provinces.size,2);
-    for (const id of revolt.provinces) sim.cells[id].population = 5000;
-    parent.stability = stability;
-    parent.forces = [{at:revolt.origin,size:200,enemy:revolt.orderId}];
-    sim.resolveRevolts();
-    const engagement = sim.history.find(event => event.details?.eventId === 'revolt-battle');
-    assert.equal(engagement.details.defenseSize,expected);
+    const provinces = [{population:5000},{population:5000}];
+    assert.equal(sim.military.revoltStrength(provinces,stability),expected);
   }
 });
 
-test('a critical revolt suspends local assignments and cuts supply only on independence', () => {
+test('999 rebels disperse at the deadline and 1,000 can take ownership', () => {
+  for (const army of [999,1000]) {
+    const {sim,middle:parent} = borderCampaign();
+    parent.stability = 50;
+    sim.random = () => 0;
+    assert.ok(sim.revolt(parent));
+    const revolt = sim.revolts.get(parent.id);
+    sim.cells[revolt.origin].population = army*20;
+    parent.forces = [];
+    sim.elapsed = revolt.deadline;
+    sim.resolveRevolts();
+    assert.equal(sim.revolts.size,0);
+    assert.equal(sim.cells[revolt.origin].owner === parent.id,army === 999);
+    assert.equal(sim.spawns.length,army === 999 ? 0 : 1);
+  }
+});
+
+test('an understrength relief detachment waits for support until the revolt deadline', () => {
+  const {sim,middle:parent} = borderCampaign();
+  parent.stability = 50;
+  sim.random = () => 0;
+  assert.ok(sim.revolt(parent));
+  const revolt = sim.revolts.get(parent.id);
+  sim.cells[revolt.origin].population = 20000;
+  parent.forces = [{at:revolt.origin,size:500,enemy:revolt.orderId}];
+  sim.resolveRevolts();
+  assert.ok(sim.revolts.has(parent.id));
+  assert.ok(!sim.history.some(row => row.details?.eventId === 'revolt-battle'));
+  parent.forces.push({at:revolt.origin,size:500,enemy:revolt.orderId});
+  sim.resolveRevolts();
+  assert.equal(sim.revolts.size,0);
+  assert.equal(sim.cells[revolt.origin].owner,parent.id);
+  assert.ok(sim.history.some(row => row.details?.eventId === 'revolt-battle' && row.details.attackSize === 1000));
+});
+
+test('a critical revolt redirects the local offensive force and cuts supply on independence', () => {
   const {sim,middle:parent,west,east} = borderCampaign(lineMap([0,200,400,600,800,1000]));
   for (const country of sim.ranking) country.posture = 'defend';
   for (const cell of sim.cells) cell.population = 1000;
@@ -417,16 +500,13 @@ test('a critical revolt suspends local assignments and cuts supply only on indep
   assert.equal(sim.canDeclare(parent,east),false);
   assert.ok(parent.forces.every(force => force.enemy === revolt.orderId));
   assert.equal(sim.military.supply(parent).regions.length,1);
-  const parentDisbanded = event => event.details?.eventId === 'army-disbanded' && event.details.countryId === parent.id;
+  sim.cells[revolt.origin].population = 100000;
   while (sim.elapsed < revolt.deadline-1) assert.ok(sim.tick());
   assert.ok(sim.activeWar(parent.id));
-  assert.ok(!sim.history.some(parentDisbanded));
+  assert.equal(sim.military.supply(parent).regions.length,1);
   assert.ok(sim.tick());
   assert.equal(sim.military.supply(parent).regions.length,2);
-  const disbanding = sim.history.find(parentDisbanded);
-  assert.equal(disbanding.year,sim.year);
-  assert.equal(disbanding.month,sim.month);
-  assert.ok(disbanding.details.raised <= 100);
+  assert.equal(sim.cells[revolt.origin].owner === parent.id,false);
 });
 
 test('a friendly sea bypass keeps a revolt from overriding the front', () => {
@@ -470,6 +550,7 @@ test('Earth revolts choose unused historical founders and correct the realm name
 
   assert.ok(sim.revolt(parent));
   sim.elapsed = sim.revolts.get(parent.id).deadline;
+  for (const id of sim.revolts.get(parent.id).provinces) sim.cells[id].population = 1000000;
   sim.resolveRevolts();
   const rebel = sim.countries.get(sim.spawns[0]);
   assert.equal(rebel.leader.name,'First eligible leader');
@@ -593,6 +674,7 @@ test('a revolt reuses a fallen historical name on its founding province', () => 
   sim.random = () => 0;
   assert.ok(sim.revolt(parent));
   sim.elapsed = sim.revolts.get(parent.id).deadline;
+  sim.cells[sim.revolts.get(parent.id).origin].population = 1000000;
   sim.resolveRevolts();
   const restored = sim.countries.get(sim.spawns[0]);
   assert.equal(restored.name,record.name);
@@ -755,31 +837,33 @@ test('AI diplomacy limits fronts and can free troops to suppress a revolt', () =
     middle.forces.some(force => force.enemy === revolt.orderId));
 });
 
-test('a territorial cut disbands and replaces only armies over their regional supply limit', () => {
+test('a territorial cut preserves formations briefly and only sheds excess troops', () => {
   const {sim,middle,west,east} = borderCampaign();
   for (const cell of sim.cells) cell.population = 1000;
   const western = {at:1,size:110,enemy:west.id};
   const retreating = {at:3,to:4,remaining:.25,size:60,enemy:east.id};
-  const stationed = {at:4,size:41,enemy:east.id};
+  const stationed = {at:4,size:80,enemy:east.id};
   middle.forces = [western,retreating,stationed];
   sim.refreshTerritory();
-  assert.equal(middle.army,211);
-
   sim.cells[3].owner = east.id;
   sim.refreshTerritory();
-  assert.equal(middle.forces[0],western);
-  assert.deepEqual(middle.forces[1],{at:4,size:100,enemy:0});
-  assert.equal(middle.army,210);
-  const disbanding = sim.history.find(row => row.details?.eventId === 'army-disbanded' && row.details.countryId === middle.id);
-  assert.deepEqual(disbanding.details,{eventId:'army-disbanded',countryId:middle.id,provinceId:4,disbanded:101,raised:100});
+  assert.deepEqual(middle.forces,[western,retreating,stationed]);
+  assert.equal(middle.army,250);
+  assert.equal(sim.armyCapacity(middle,4),100);
 
-  sim.updateEconomy(middle);
-  assert.ok(middle.army > 210 && middle.army <= 300);
-  const orders = sim.military.plan(middle,[{attacker:middle.id,defender:west.id,attackerPost:1,defenderPost:0},
-    {attacker:east.id,defender:middle.id,attackerPost:5,defenderPost:4}]);
-  assert.ok(orders.get(west.id).size <= 200);
-  assert.ok(orders.get(east.id).size <= 100);
-  assert.equal(sim.military.deployment(middle).reduce((sum,force) => sum+force.size,0),middle.army);
+  sim.elapsed++;
+  sim.refreshPopulation(middle,.11);
+  const troopsInPocket = () => middle.forces.filter(force => (force.to ?? force.at) === 4).reduce((sum,force) => sum+force.size,0);
+  assert.equal(troopsInPocket(),126);
+  assert.ok(middle.forces.includes(stationed));
+  assert.equal(stationed.enemy,east.id);
+  sim.refreshTerritory();
+  assert.equal(troopsInPocket(),126);
+  sim.elapsed += 2;
+  sim.refreshPopulation(middle,.11);
+  assert.equal(troopsInPocket(),100);
+  assert.ok(middle.forces.includes(retreating));
+  assert.equal(sim.history.filter(row => row.details?.eventId === 'supply-loss').length,2);
 });
 
 test('friendly sea links can keep an army supplied at the exact 10 percent limit', () => {
@@ -816,6 +900,31 @@ test('border garrisons favor provinces whose loss would cut the supply network',
   assert.equal(exposed.post,3);
   assert.equal(bypass.post,6);
   assert.ok(exposed.size > bypass.size);
+});
+
+test('supply exposure depends on where troops are stationed, even when the map is identical', () => {
+  const {sim,middle} = borderCampaign();
+  for (const cell of middle.cells) cell.population = 10000;
+  const military = sim.military;
+  middle.forces = [{at:4,size:2500,enemy:0}];
+  sim.refreshTerritory();
+  const region = military.supply(middle).byCell.get(3);
+  assert.equal(military.supplyExposure(region,3,military.localArmies(middle).get(region)),1500);
+  middle.forces = [{at:2,size:2000,enemy:0},{at:4,size:500,enemy:0}];
+  assert.equal(military.supplyExposure(region,3,military.localArmies(middle).get(region)),0);
+});
+
+test('a critical revolt leaves an active defensive force in place while relief assembles', () => {
+  const {sim,middle,west} = borderCampaign();
+  assert.ok(sim.declare(west,middle));
+  middle.stability = 50;
+  sim.random = () => 0;
+  assert.ok(sim.revolt(middle));
+  const revolt = sim.revolts.get(middle.id);
+  assert.equal(revolt.critical,true);
+  const orders = sim.military.plan(middle,sim.activeWars(middle.id));
+  assert.ok(orders.get(west.id).size >= orders.get(west.id).minimum);
+  assert.ok(orders.get(revolt.orderId).size > 0);
 });
 
 test('the border alliance has a strict formation threshold and lasts until its target loses first place', () => {
@@ -941,6 +1050,32 @@ test('a long generated campaign sustains wars and uprisings', () => {
   }
   assert.ok(sim.warsFought > 10);
   assert.ok(sim.history.some(event => event.type === 'revolt'));
+});
+
+test('a decisive victory transfers only the contested province even against a 58-province realm', () => {
+  for (const balance of [2,4]) {
+    const map = lineMap(Array.from({length:60},(_,id) => id));
+    const sim = start(new Simulation(map,quietRules,{...settings,count:2}));
+    const [heian,liao] = sim.ranking;
+    heian.capitalCell = 0;
+    liao.capitalCell = balance === 4 ? 2 : 3;
+    for (const cell of sim.cells) cell.owner = cell.id < 2 ? heian.id : liao.id;
+    heian.forces = [];
+    liao.forces = [];
+    sim.refreshTerritory();
+    const war = {attacker:heian.id,defender:liao.id,attackerPost:1,defenderPost:2,
+      balance,battles:6,started:0,contactAt:sim.elapsed};
+    sim.wars.push(war);
+    heian.forces = [{at:1,size:10000,enemy:liao.id,crossing:sim.elapsed}];
+    liao.forces = [{at:2,size:100,enemy:heian.id}];
+    sim.random = () => 0;
+    sim.battle(war);
+    assert.equal(war.balance,balance+1);
+    assert.equal(sim.cells[2].owner,heian.id);
+    assert.equal(liao.cells.length,57);
+    assert.equal(liao.alive,true);
+    assert.equal(sim.history.find(row => row.type === 'battle').details.eliminated,null);
+  }
 });
 
 test('a campaign ends when a victorious army takes the last rival territory on either map', () => {

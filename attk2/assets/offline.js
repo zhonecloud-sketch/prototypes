@@ -633,6 +633,7 @@ function territorialLabel(cells, allCells, charCount, display = false) {
 const earthRadius = 6371;
 const marchSpeed = 450;
 const sailingSpeed = 1100;
+const supplyGraceMonths = 3;
 const supplyLimit = population => Math.floor(population/10);
 const enlistment = (population,share) => Math.min(supplyLimit(population),Math.round(population*share));
 
@@ -752,7 +753,11 @@ class Military {
       capacities.set(region,capacity);
       remainingCapacity += capacity;
     }
-    let remainingBudget = Math.min(country.troopBudget ?? Infinity,remainingCapacity);
+    const budget = country.troopBudget ?? Infinity;
+    let remainingBudget = Math.min(budget,remainingCapacity);
+    let spareBudget = budget - remainingBudget;
+    const previousShortages = country.supplyShortages;
+    const shortages = new Map();
     country.forces = [];
     for (const [region,army] of armies) {
       const regionalCapacity = capacities.get(region);
@@ -763,14 +768,24 @@ class Military {
       const base = capitalRegion === region ? this.cells[country.capitalCell] :
         region.cells.reduce((richest,cell) => cell.population > richest.population ? cell : richest);
       const limit = supplyLimit(region.population);
-      const disbanded = army.size > limit;
-      if (disbanded) {
-        this.world.log('war',`${country.name} disbands ${army.size} troops in the region around ${base.name} after exceeding its supply limit of ${limit}, and raises ${capacity} locally.`,
-          {eventId:'army-disbanded',countryId:country.id,provinceId:base.id,disbanded:army.size,raised:capacity});
-        army.forces.length = 0;
-        army.size = 0;
+      let target = army.size >= capacity ? capacity : army.size+Math.ceil((capacity-army.size)*rate);
+      if (army.size > limit) {
+        let since = this.world.elapsed;
+        for (const cell of region.cells) {
+          since = Math.min(since,previousShortages?.get(cell.id) ?? since);
+        }
+        const months = this.world.elapsed - since;
+        if (months < supplyGraceMonths) {
+          const loss = rate && months ? Math.ceil((army.size-limit)/3) : 0;
+          target = Math.min(army.size-loss,capacity+spareBudget);
+          spareBudget -= Math.max(0,target-capacity);
+        }
+        if (target > limit) for (const cell of region.cells) shortages.set(cell.id,since);
+        if (target < army.size) {
+          this.world.log('war',`${country.name} loses ${army.size-target} troops above the supply limit of ${limit} near ${base.name}.`,
+            {eventId:'supply-loss',countryId:country.id,provinceId:base.id,lost:army.size-target,limit});
+        }
       }
-      const target = army.size >= capacity || disbanded ? capacity : army.size+Math.ceil((capacity-army.size)*rate);
       if (target < army.size) {
         let old = army.size, next = target;
         for (const force of army.forces) {
@@ -786,6 +801,7 @@ class Military {
       }
       for (const force of army.forces) if (force.size) country.forces.push(force);
     }
+    country.supplyShortages = shortages.size ? shortages : undefined;
     return population;
   }
 
@@ -826,6 +842,41 @@ class Military {
     return region.cutRisks.get(post) ?? 0;
   }
 
+  supplyExposure(region,post,army) {
+    if (!army.size) return 0;
+    const province = this.cells[post];
+    const deficit = (troops,population) => Math.max(0,troops-supplyLimit(population));
+    if (!this.cutRisk(region,post)) return deficit(army.size,region.population-province.population);
+    const exits = province.links.filter(id => this.cells[id].owner === province.owner);
+    const fallback = exits.reduce((best,id) => this.travelTimes[post].get(id) < this.travelTimes[post].get(best) ? id : best);
+    const troops = new Map();
+    for (const force of army.forces) {
+      const position = force.to ?? force.at;
+      const refuge = position === post ? fallback : position;
+      troops.set(refuge,(troops.get(refuge) ?? 0)+force.size);
+    }
+    const seen = new Set([post]);
+    let exposure = 0;
+    for (const exit of exits) {
+      if (seen.has(exit)) continue;
+      const queue = [exit];
+      seen.add(exit);
+      let population = 0, soldiers = 0;
+      for (const id of queue) {
+        const cell = this.cells[id];
+        population += cell.population;
+        soldiers += troops.get(id) ?? 0;
+        for (const next of cell.links) {
+          if (seen.has(next) || this.cells[next].owner !== province.owner) continue;
+          seen.add(next);
+          queue.push(next);
+        }
+      }
+      exposure += deficit(soldiers,population);
+    }
+    return exposure;
+  }
+
   borders(country) {
     if (this.borderCache.has(country.id)) return this.borderCache.get(country.id);
     const pairs = new Map(), neighbors = new Map();
@@ -841,7 +892,7 @@ class Military {
         neighbors.get(rival).add(id);
       }
     }
-    const border = {pairs,neighbors,guards:new Map()};
+    const border = {pairs,neighbors};
     this.borderCache.set(country.id,border);
     return border;
   }
@@ -928,40 +979,44 @@ class Military {
     const {byCell} = this.supply(country);
     const local = this.localArmies(country);
     const criticalRegion = this.criticalRevoltRegion(country);
+    const exposures = new Map();
+    const riskAt = (region,post) => {
+      if (!exposures.has(post)) {
+        const army = local.get(region);
+        const risk = this.supplyExposure(region,post,army) / Math.max(1,army.size);
+        exposures.set(post,Math.max(risk,this.cutRisk(region,post)*.15));
+      }
+      return exposures.get(post);
+    };
     for (const war of wars) {
       const enemy = this.world.rival(war,country.id);
       const attacking = war.attacker === country.id;
       const post = attacking ? war.attackerPost : war.defenderPost;
       const region = byCell.get(post);
-      if (!region || region === criticalRegion) continue;
+      if (!region || attacking && region === criticalRegion) continue;
       const rival = this.world.countries.get(enemy);
-      const risk = attacking ? 0 : this.cutRisk(region,post);
+      const risk = attacking ? 0 : riskAt(region,post);
       const minimum = Math.max(this.minimum(country,rival,post),Math.ceil(local.get(region).size * .6 * risk));
-      orders.set(enemy,{post,minimum,limit:Math.max(minimum*2,Math.ceil(rival.army*1.5)),size:0});
+      orders.set(enemy,{post,minimum,risk,defending:!attacking,limit:Math.max(minimum*2,Math.ceil(rival.army*1.5)),size:0});
     }
     const fronts = [...orders.values()];
     const border = fronts.length ? this.borders(country) : null;
     const reliefRoutes = border?.pairs.size > fronts.length ? fronts.map(front => this.routes(country,front.post)) : [];
+    const activeOpponents = new Set(wars.map(war => this.world.rival(war,country.id)));
     for (const [enemy,pairs] of border?.pairs ?? []) {
-      if (orders.has(enemy) ||
+      if (activeOpponents.has(enemy) ||
           (this.world.truces.get(this.world.truceKey(country.id,enemy)) ?? 0) > this.world.elapsed) continue;
       const rival = this.world.countries.get(enemy);
-      // Favor crossings whose loss would isolate territory, and use friendly routes to estimate relief time.
-      let guardPost = border.guards.get(enemy);
-      if (guardPost?.capital !== rival.capitalCell) {
-        const capital = this.cells[rival.capitalCell];
-        let bestCost = Infinity;
-        for (const {home,away} of pairs) {
-          const risk = this.cutRisk(byCell.get(home),home);
-          const cost = this.distance(capital,this.cells[away])/marchSpeed + this.travelTimes[home].get(away) - 18*risk;
-          if (cost >= bestCost) continue;
-          bestCost = cost;
-          guardPost = {capital:rival.capitalCell,post:home,risk};
-        }
-        border.guards.set(enemy,guardPost);
+      const capital = this.cells[rival.capitalCell];
+      let post, risk, bestCost = Infinity;
+      for (const {home,away} of pairs) {
+        const exposure = riskAt(byCell.get(home),home);
+        const cost = this.distance(capital,this.cells[away])/marchSpeed + this.travelTimes[home].get(away) - 18*exposure;
+        if (cost >= bestCost) continue;
+        post = home;
+        risk = exposure;
+        bestCost = cost;
       }
-      const {post,risk} = guardPost;
-      if (byCell.get(post) === criticalRegion) continue;
       const eta = Math.min(...reliefRoutes.map(routes => routes.get(post)?.distance ?? Infinity));
       const soldiers = local.get(byCell.get(post)).size;
       const pressure = rival.army / Math.max(1,soldiers + rival.army);
@@ -975,7 +1030,14 @@ class Military {
       byRegion.get(region)[order.minimum ? 'fronts' : 'guards'].push(order);
     }
     for (const [region,deployment] of byRegion) {
-      this.allocate(local.get(region).size,deployment);
+      const soldiers = local.get(region).size;
+      let relief = 0;
+      if (region === criticalRegion) {
+        const defense = deployment.fronts.reduce((sum,front) => sum+front.minimum,0);
+        const strength = this.world.rebelArmy(country,revolt);
+        relief = Math.min(Math.max(0,soldiers-defense),Math.max(strength,Math.floor(soldiers*.45)));
+      }
+      this.allocate(soldiers-relief,deployment);
     }
     if (revolt) {
       const region = byCell.get(revolt.origin);
@@ -990,7 +1052,10 @@ class Military {
   allocate(army,{fronts,guards}) {
     let demand = guards.reduce((sum,guard) => sum+guard.demand,0);
     const risk = guards.reduce((highest,guard) => Math.max(highest,guard.risk),0);
-    const reserve = Math.min(army,Math.max(guards.length,Math.min(Math.ceil(army*(.30 + .20*risk)),Math.ceil(demand))));
+    const defenses = fronts.filter(front => front.defending).sort((a,b) => b.risk-a.risk);
+    const defenseMinimum = Math.min(army,defenses.reduce((sum,front) => sum+front.minimum,0));
+    const reserve = Math.min(army-defenseMinimum,
+      Math.max(guards.length,Math.min(Math.ceil(army*(.30 + .20*risk)),Math.ceil(demand))));
     let remaining = reserve;
     for (const [index,guard] of guards.entries()) {
       if (!remaining) break;
@@ -1000,10 +1065,15 @@ class Military {
       demand -= guard.demand;
     }
     let field = army - reserve;
+    for (const order of defenses) {
+      order.size = Math.min(order.minimum,field);
+      field -= order.size;
+    }
     let minimum = fronts.reduce((sum,order) => sum+order.minimum,0);
     for (const order of fronts) {
-      order.size = Math.min(order.limit,Math.round(field * order.minimum/minimum));
-      field -= order.size;
+      const extra = Math.min(order.limit-order.size,Math.round(field * order.minimum/minimum));
+      order.size += extra;
+      field -= extra;
       minimum -= order.minimum;
     }
   }
@@ -1082,8 +1152,9 @@ class Military {
         country.forces.push(freed);
       }
     }
-    // Fill border garrisons before assigning the rest to the field armies.
-    const vacancies = [...orders].filter(([,order]) => order.size).sort((a,b) => Number(Boolean(a[1].minimum))-Number(Boolean(b[1].minimum)));
+    // Put reinforcements at vulnerable defensive crossings before filling offensive orders.
+    const priority = order => order.defending ? 2+(order.risk ?? 0) : order.revolt ? 1.5 : order.minimum ? 0 : 1+order.risk*.49;
+    const vacancies = [...orders].filter(([,order]) => order.size).sort((a,b) => priority(b[1])-priority(a[1]));
     for (const [enemy,order] of vacancies) {
       const routes = this.routes(country,order.post);
       const time = force => (routes.get(force.to ?? force.at)?.distance ?? Infinity) + (force.to === undefined ? 0 : force.remaining);
@@ -1176,6 +1247,8 @@ const personEnds = ['ara','eth','frid','gwin','ian','imir','ira','mund','ona','o
 const researchFields = ['economy','military','farming'];
 const jobs = ['army','farmers','craftsmen','businessmen'];
 const technologyMultiplier = level => 1 + level / 100;
+const minimumRebelArmy = 1000;
+const tributeShare = 1/5;
 
 function calendarYear(year) {
   return year < 0 ? year+1 : year;
@@ -1446,6 +1519,7 @@ class Simulation {
     this.revolts = new Map();
     this.borderAlliance = null;
     this.truces = new Map();
+    this.vassalOffers = new Map();
     this.spawns = [];
     this.revision = 0;
     this.winner = null;
@@ -1668,6 +1742,7 @@ class Simulation {
       tech: Object.fromEntries(researchFields.map(key => [key, era[key]])),
       focus: 'auto', posture: 'balanced',
       research: null, tide: 0, tideUntil: 0, truceUntil: 0, lastRevolt: -100,
+      liegeId: null, tributePaid: 0, tributeReceived: 0,
     };
     if (parent) country.tech = {...parent.tech};
     country.leader = historicalLeader ? this.registerLeader(historicalLeader) : this.newLeader(country);
@@ -1733,6 +1808,8 @@ class Simulation {
       if (!country.cells.length) {
         country.alive = false;
         country.forces.length = 0;
+        country.supplyShortages = undefined;
+        country.liegeId = null;
         if (this.playerId === country.id) this.playerId = null;
         continue;
       }
@@ -1744,6 +1821,9 @@ class Simulation {
       }
       this.military.retreat(country);
       this.refreshPopulation(country);
+    }
+    for (const country of this.countries.values()) {
+      if (country.liegeId && !this.countries.get(country.liegeId)?.alive) country.liegeId = null;
     }
     this.refreshRevolts();
     this.revision++;
@@ -1780,7 +1860,8 @@ class Simulation {
   succession(country, sudden) {
     const previous = country.leader;
     country.leader = this.newLeader(country);
-    const stabilityLoss = sudden ? 23 : 16 - previous.intelligence * .14;
+    const defending = this.wars.some(war => war.defender === country.id);
+    const stabilityLoss = defending ? 0 : sudden ? 23 : 16 - previous.intelligence * .14;
     country.stability = clamp(country.stability - stabilityLoss, 0,100);
     this.log('court', `${previous.name} ${sudden ? 'dies suddenly' : 'dies'}. ${country.leader.name} inherits ${country.name}.`);
   }
@@ -1828,7 +1909,7 @@ class Simulation {
       technologyMultiplier(country.tech.farming);
   }
 
-  updateEconomy(country) {
+  economyFunding(country) {
     const leader = country.leader;
     const atWar = this.activeWar(country.id);
     const targetHappiness = clamp(46 + leader.people * .49 - (atWar ? 13 : 0), 0,100);
@@ -1844,14 +1925,68 @@ class Simulation {
       population += cell.population;
       extraResources += cell.resources.length - 1;
     }
-    const funding = this.economyMight(country,population) * this.config.technology.baseFinancing *
+    return this.economyMight(country,population) * this.config.technology.baseFinancing *
       (.77 + country.happiness * .004 + extraResources / country.cells.length * .08);
+  }
+
+  updateEconomy(country, funding = this.economyFunding(country)) {
+    const atWar = this.activeWar(country.id);
     const upkeep = atWar ? .14 : .033;
     const budget = country.treasury + funding;
     country.troopBudget = Math.floor(budget / upkeep);
     this.refreshPopulation(country,atWar ? .11 : .23);
     country.treasury = clamp(budget - country.army * upkeep,0,country.population * 14);
     this.research(country);
+  }
+
+  distributeTribute(funding) {
+    const net = new Map(funding);
+    for (const country of this.countries.values()) country.tributePaid = country.tributeReceived = 0;
+    for (const [id,income] of funding) {
+      const country = this.countries.get(id);
+      const liege = this.countries.get(country.liegeId);
+      if (!net.has(liege?.id)) continue;
+      const tribute = income * tributeShare;
+      country.tributePaid = tribute;
+      liege.tributeReceived += tribute;
+      net.set(id,net.get(id)-tribute);
+      net.set(liege.id,net.get(liege.id)+tribute);
+    }
+    return net;
+  }
+
+  canOfferVassalage(liege,vassal) {
+    if (this.winner || !liege?.alive || !vassal?.alive || liege === vassal || vassal.liegeId ||
+        this.activeWar(liege.id) || this.activeWar(vassal.id) ||
+        this.militaryMight(liege) <= 0 || this.militaryMight(liege) < 5*this.militaryMight(vassal) ||
+        (this.vassalOffers.get(this.truceKey(liege.id,vassal.id)) ?? 0) > this.elapsed) return false;
+    for (let lord = liege; lord; lord = this.countries.get(lord.liegeId)) {
+      if (lord === vassal) return false;
+    }
+    return true;
+  }
+
+  offerVassalage(liege,vassal) {
+    if (!this.canOfferVassalage(liege,vassal)) return false;
+    this.vassalOffers.set(this.truceKey(liege.id,vassal.id),this.elapsed+12);
+    const chance = .10 + liege.leader.charm * .007;
+    if (this.random() >= chance) {
+      this.log('court',`${liege.name} and ${vassal.name} fail to agree on vassalage.`);
+      return false;
+    }
+    vassal.liegeId = liege.id;
+    this.log('court',`${vassal.name} becomes a vassal of ${liege.name} and owes one fifth of its income.`,
+      {eventId:'vassalage',countryId:vassal.id,liegeId:liege.id});
+    return true;
+  }
+
+  seekVassals(ranked) {
+    for (const liege of ranked) {
+      if (!liege.alive || liege.id === this.playerId || this.activeWar(liege.id)) continue;
+      const vassal = [...this.neighbors(liege).keys()].map(id => this.countries.get(id))
+        .find(country => country.id !== this.playerId && this.canOfferVassalage(liege,country));
+      if (vassal) this.offerVassalage(liege,vassal);
+    }
   }
 
   activeWar(id) {
@@ -1913,6 +2048,8 @@ class Simulation {
   declare(attacker, defender) {
     if (!this.canDeclare(attacker,defender)) return false;
     const edge = this.military.front(attacker,defender);
+    if (attacker.liegeId === defender.id) attacker.liegeId = null;
+    if (defender.liegeId === attacker.id) defender.liegeId = null;
     this.wars.push({attacker:attacker.id, defender:defender.id, ...edge, started:this.elapsed, balance:0, battles:0});
     this.military.deploy(attacker);
     this.military.deploy(defender);
@@ -2040,26 +2177,6 @@ class Simulation {
     }
   }
 
-  cedeFrontier(loser, victor, frontier, limit) {
-    const queue = [frontier];
-    const seen = new Set([frontier.id]);
-    let ceded = 0;
-    for (let i = 0; i < queue.length && ceded < limit; i++) {
-      const cell = queue[i];
-      if (cell.owner === loser.id) {
-        cell.owner = victor.id;
-        ceded++;
-      }
-      for (const id of cell.near) {
-        if (seen.has(id) || this.cells[id].owner !== loser.id) continue;
-        seen.add(id);
-        queue.push(this.cells[id]);
-      }
-    }
-    if (ceded) this.log('truce',`${loser.name} cedes ${ceded} frontier ${ceded === 1 ? 'province' : 'provinces'} to ${victor.name}.`);
-    return ceded;
-  }
-
   prepareWar(war, previous = war) {
     const a = this.countries.get(war.attacker), b = this.countries.get(war.defender);
     if (this.cells[war.attackerPost].owner === a.id && this.cells[war.defenderPost].owner === b.id) return true;
@@ -2122,28 +2239,16 @@ class Simulation {
       for (const force of winners) force.at = edge.id;
       edge.owner = victor.id;
       edge.population *= .984;
-      war.capturedCapital ||= edge.id === loser.capitalCell;
     }
-    // A court can cede its remaining territory after repeated defeats.
-    const capitalAtRisk = war.capturedCapital || loser.stability < 56;
-    const victorMight = this.militaryMight(victor), loserMight = this.militaryMight(loser);
-    const overwhelmed = victorMight >= loserMight*1.5;
-    const capitulates = win && loser.cells.length > 1 &&
-      (war.balance >= 3 && overwhelmed || war.balance >= 5 && capitalAtRisk && victorMight >= loserMight*.6) &&
-      this.combatPower(victor,size(winners)) > this.combatPower(loser,size(losers))*1.25;
-    if (capitulates) for (const cell of loser.cells) cell.owner = victor.id;
     loser.stability = clamp(loser.stability - 1.8,0,100);
-    const lostRealm = capitulates || win && loser.cells.length === 1;
+    const lostRealm = win && loser.cells.length === 1;
     const result = win ? 'and takes the province' : 'and holds the province';
     this.log('battle',`${victor.name} defeats ${loser.name} at ${edge.name} ${result}.`,{
       origin:origin.id,destination:edge.id,winner:victor.id,loser:loser.id,
       attacker:a.id,defender:b.id,attackSize,defenseSize,eliminated:lostRealm ? loser.capitalCell : null,
     });
-    if (capitulates) this.log('war',`${loser.name} capitulates after a series of defeats.`);
     const decisive = Math.abs(war.balance) >= 5;
-    const ceded = decisive && !lostRealm && this.cedeFrontier(loser,victor,win ? edge : origin,
-      Math.min(loser.cells.length-(win ? 2 : 1),Math.ceil(loser.cells.length*.26)));
-    if (win || ceded) {
+    if (win) {
       this.refreshTerritory();
       for (const active of [...this.wars]) this.prepareWar(active,active === war ? {attackerPost:edge.id,defenderPost:edge.id} : active);
     }
@@ -2171,7 +2276,7 @@ class Simulation {
     const critical = this.military.cutsSupply(country,origin.id,seen);
     const revolt = {origin:origin.id,provinces:seen,deadline:this.elapsed+months,critical,orderId:-country.id};
     this.revolts.set(country.id,revolt);
-    this.log('revolt',`A revolt begins at ${origin.name} in ${country.name}. Independence in ${months} months unless contained.`,
+    this.log('revolt',`A revolt begins at ${origin.name} in ${country.name}. The rebels have ${months} months to secure independence.`,
       {eventId:'revolt-started',countryId:country.id,provinceId:origin.id,deadline:revolt.deadline,critical});
     this.military.deploy(country);
     return true;
@@ -2205,15 +2310,27 @@ class Simulation {
     }
   }
 
+  rebelArmy(country,revolt) {
+    return this.military.revoltStrength([...revolt.provinces].map(id => this.cells[id]),country.stability);
+  }
+
   resolveRevolts() {
     for (const [id,revolt] of this.revolts) {
       const country = this.countries.get(id);
+      const due = this.elapsed >= revolt.deadline;
+      const defenseSize = this.rebelArmy(country,revolt);
+      if (defenseSize < minimumRebelArmy) {
+        if (due) {
+          this.clearRevolt(country,revolt);
+          this.log('revolt',`The revolt at ${this.cells[revolt.origin].name} disperses with ${defenseSize} rebels. Independence requires ${minimumRebelArmy}.`,
+            {eventId:'revolt-dispersed',countryId:id,provinceId:revolt.origin,defenseSize});
+        }
+        continue;
+      }
       const troops = this.military.ready(country,revolt.orderId,revolt.origin);
-      if (!troops.length && this.elapsed < revolt.deadline) continue;
-      if (troops.length) {
-        const attackSize = troops.reduce((sum,force) => sum+force.size,0);
-        const provinces = [...revolt.provinces].map(id => this.cells[id]);
-        const defenseSize = this.military.revoltStrength(provinces,clamp(country.stability,0,100));
+      const attackSize = troops.reduce((sum,force) => sum+force.size,0);
+      if (!due && attackSize < defenseSize) continue;
+      if (attackSize) {
         const contained = this.attackerWins(country,attackSize,country,defenseSize);
         for (const force of troops) force.size -= Math.round(force.size*(contained ? .032 : .10));
         const text = contained ? `${country.name} contains the revolt` : `The rebels defeat ${country.name}'s army`;
@@ -2379,13 +2496,16 @@ class Simulation {
       for (const cell of this.cells) if (this.provinceRecords.has(cell.id)) this.dateProvince(cell);
     }
     const ranked = this.ranking;
+    const funding = new Map();
     for (const country of ranked) {
       if (!this.month) this.updateHistoricalCountry(country);
       if (this.elapsed >= country.leader.deathAt) this.succession(country,false);
       if (country.cells.length >= 4 && country.stability < 100 &&
           this.random() < this.monthlyRevoltRisk(country)) this.revolt(country);
-      this.updateEconomy(country);
+      funding.set(country.id,this.economyFunding(country));
     }
+    const net = this.distributeTribute(funding);
+    for (const country of ranked) this.updateEconomy(country,net.get(country.id));
     this.updateBorderAlliance();
     for (const country of ranked) this.seekPeace(country);
     for (const war of [...this.wars]) this.prepareWar(war);
@@ -2441,6 +2561,8 @@ class Simulation {
       }
       this.defendBorderAlliance();
     }
+    if (!this.month && !this.spawns.length) this.seekVassals(this.ranking);
+    for (const [key,until] of this.vassalOffers) if (until <= this.elapsed) this.vassalOffers.delete(key);
     for (const [key,until] of this.truces) if (until <= this.elapsed) this.truces.delete(key);
     this.assessWinner();
     return true;
@@ -3567,12 +3689,17 @@ function renderProfile(country, detailed = false) {
   const project = country.research;
   const alliance = world.borderAlliance;
   const revolt = world.revolts.get(country.id);
-  let diplomacy = '';
-  if (detailed && alliance?.target === country.id) {
-    diplomacy = `<section class="subsection"><h3>Diplomacy</h3><p>Border alliance against this realm · ${alliance.members.size} members</p></section>`;
-  } else if (detailed && alliance?.members.has(country.id)) {
-    const target = world.countries.get(alliance.target);
-    diplomacy = `<section class="subsection"><h3>Diplomacy</h3><p>Member of the border alliance against ${esc(target.name)}</p></section>`;
+  const relations = [];
+  if (detailed) {
+    if (alliance?.target === country.id) {
+      relations.push(`Border alliance against this realm · ${alliance.members.size} members`);
+    } else if (alliance?.members.has(country.id)) {
+      relations.push(`Member of the border alliance against ${esc(world.countries.get(alliance.target).name)}`);
+    }
+    const liege = world.countries.get(country.liegeId);
+    if (liege) relations.push(`Vassal of ${esc(liege.name)} · 20% tribute · ${compact.format(country.tributePaid ?? 0)} last month`);
+    const vassals = world.ranking.filter(other => other.liegeId === country.id);
+    if (vassals.length) relations.push(`${vassals.length} ${vassals.length === 1 ? 'vassal' : 'vassals'} · ${compact.format(country.tributeReceived ?? 0)} tribute last month`);
   }
   return `<dl class="metrics">${metrics.map(([label,value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
     <section class="subsection"><h3>${esc(leader.name)}</h3><p>Ruler lifespan · ${yearsOf(leader)}</p>
@@ -3580,12 +3707,13 @@ function renderProfile(country, detailed = false) {
     <section class="subsection"><h3>Technology</h3><p>Economy <b>${tech.economy}</b> · Military <b>${tech.military}</b> · Farming <b>${tech.farming}</b></p>
     ${detailed ? `<p>Military might ${integer.format(world.militaryMight(country))} · Economic might ${integer.format(world.economyMight(country))}</p>
     <p>Population capacity ${integer.format(world.populationCapacity(country))}</p><p>${project ? `${titleCase(project.field)} research · ${project.remaining} months left` : 'No active research'}</p>` : ''}</section>
-    ${diplomacy}
+    ${relations.length ? `<section class="subsection"><h3>Diplomacy</h3>${relations.map(relation => `<p>${relation}</p>`).join('')}</section>` : ''}
     <section class="subsection"><h3>Workforce</h3><p>Army ${percentage(shares.army)} · Farmers ${percentage(shares.farmers)} · Craftsmen ${percentage(shares.craftsmen)} · Trade ${percentage(shares.businessmen)}</p>
     ${detailed ? `<p>Stability ${percentage(country.stability,0)} · Happiness ${percentage(country.happiness,0)}</p>
     <p>Monthly revolt risk ${percentage(world.monthlyRevoltRisk(country)*100,2)}</p>` : ''}</section>
     ${detailed && revolt ? `<section class="subsection"><h3>Active revolt</h3>
-      <p>${esc(world.cells[revolt.origin].name)} · ${revolt.deadline-world.elapsed} mo until independence</p>
+      <p>${esc(world.cells[revolt.origin].name)} · ${revolt.deadline-world.elapsed} mo left</p>
+      <p>${integer.format(world.rebelArmy(country,revolt))} rebels · ${integer.format(minimumRebelArmy)} needed for independence</p>
       ${revolt.critical ? '<p>Critical supply route at risk. Local troops are prioritizing containment.</p>' : ''}</section>` : ''}
     ${detailed ? deploymentDetails(country) : ''}
     ${detailed && selected?.owner === country.id ? provinceDetails(selected) : ''}`;
@@ -3627,6 +3755,8 @@ function rulingPanel(player) {
       }).join('')}</select></label><button id="peace" class="quiet" type="button">Offer peace</button>` : ''}
       <label>Neighbor<select id="target"><option value="">Choose a neighbor</option></select></label>
       <button id="declare" class="quiet" type="button" disabled>Declare war</button>
+      <label id="vassal-field" hidden>Vassalage<select id="vassal-target"></select></label>
+      <button id="vassal-offer" class="quiet" type="button" hidden>Propose vassalage</button>
       ${!wars.length && world.unclaimed ? `<label>Claimable province<select id="claim-target"></select></label>
         <button id="claim-from-list" class="quiet" type="button" disabled>Claim province</button>` : ''}
     </div>` : ''}
@@ -3696,6 +3826,23 @@ function updateCourt(ranking) {
   }
   target.disabled = unavailable || !canDeclare.size;
   $('declare').disabled = unavailable || !canDeclare.has(Number(target.value));
+  const vassalTarget = $('vassal-target');
+  const offers = [];
+  if (!wars.length) {
+    for (const other of ranking) {
+      if (world.canOfferVassalage(player,other)) offers.push([other.id,`Request tribute from ${other.name}`]);
+      if (world.canOfferVassalage(other,player)) offers.push([-other.id,`Offer allegiance to ${other.name}`]);
+    }
+  }
+  const offerKey = JSON.stringify(offers);
+  if (vassalTarget.dataset.key !== offerKey) {
+    const prior = vassalTarget.value;
+    vassalTarget.dataset.key = offerKey;
+    vassalTarget.innerHTML = offers.map(([id,label]) => `<option value="${id}">${esc(label)}</option>`).join('');
+    if (offers.some(([id]) => String(id) === prior)) vassalTarget.value = prior;
+  }
+  $('vassal-field').hidden = $('vassal-offer').hidden = !offers.length;
+  vassalTarget.disabled = $('vassal-offer').disabled = unavailable || !offers.length;
   if (!wars.length && world.unclaimed) {
     const claimTarget = $('claim-target');
     const claims = world.settlementFrontier(player).map(id => world.cells[id])
@@ -3964,6 +4111,16 @@ court.addEventListener('click',event => {
   if (id === 'declare' && player) {
     const rival = world.countries.get(Number($('target').value));
     notice = world.declare(player,rival) ? `War declared on ${rival.name}.` : 'War cannot be declared on that realm now.';
+    consumeEvents();
+    update();
+  }
+  if (id === 'vassal-offer' && player && !presentationBlocks()) {
+    const value = Number($('vassal-target').value);
+    const other = world.countries.get(Math.abs(value));
+    const [liege,vassal] = value > 0 ? [player,other] : [other,player];
+    if (world.canOfferVassalage(liege,vassal)) {
+      notice = world.offerVassalage(liege,vassal) ? 'The vassalage agreement was accepted.' : 'The vassalage agreement was declined.';
+    }
     consumeEvents();
     update();
   }

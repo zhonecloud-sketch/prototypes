@@ -191,19 +191,23 @@ territory to split, the monthly revolt probability at a stability of
 `s` is `(100 - s) / 1200`, so 70 stability gives a 2.5% monthly chance. A
 realm needs four provinces to split. The
 12-month cooldown pauses further revolts unless stability reaches zero.
-An uprising remains inside the parent realm for a randomly chosen 6–12
-months unless troops reach it sooner. An arriving army fights the rebels
-using the standard battle odds. Rebel troops are 10% of the combined
-revolt province population, multiplied by `(100 - current stability) / 100`
-and rounded to a whole soldier. At stability 99, 10,000 people in revolt
-yield 10 rebels. The rebels declare independence if they win or if no
-government troops reach them by the deadline. If a revolt threatens to split a connected
-supply region, that region redirects its troops to containment. Otherwise
-only troops available after existing commitments are sent. Secession
-recalculates supply immediately and disbands forces over their new limits.
-Realm details show the monthly risk and time remaining for an active revolt.
+An uprising has 6–12 months to secure independence. Rebel strength is 10%
+of the combined population of its provinces, multiplied by the share of
+stability missing from 100. At 50 stability, 20,000 people yield 1,000
+rebels. An uprising needs at least 1,000 rebels to take territory. It
+disperses at the deadline if it remains below that threshold. A government
+detachment assembles until its strength at the revolt site reaches the
+rebel headcount or the deadline is due. The standard battle odds then
+apply. Rebels meeting the threshold can declare independence if they win or
+if defenders are absent at the deadline. A revolt threatening a supply
+cut redirects nearby offensive troops to containment and preserves
+active defensive posts. Realm details show the current rebel headcount
+and remaining time.
+
 Intelligence improves combat odds and cushions ordinary succession.
-Sudden deaths impose a fixed succession penalty.
+Sudden deaths otherwise impose a fixed succession penalty. A realm
+defending against a declared war loses zero stability directly from
+its ruler's death.
 
 AI rulers limit simultaneous wars they voluntarily enter according to
 their warmongering and avoid opening a new front during an uprising.
@@ -218,21 +222,27 @@ Armies march over friendly province links and sea routes. Earth uses
 great-circle distance, and generated maps use distance in map units scaled
 to a world map. Monthly movement allows about 450 km on land and 1,100 km
 at sea, with extra time for embarkation. Troops assigned to a front must
-reach it before fighting. Each connected group of friendly provinces
-supplies its own troops. If those troops exceed 10% of the connected
-population, the regional army disbands and a replacement is raised
-locally at the era's enlistment rate, up to the 10% limit. Friendly sea
-routes count toward supply. A country needs enough soldiers in the same
-connected region to field an additional offensive front after accounting
-for existing fronts and border garrisons. Garrisons favor crossings whose
-loss would isolate territory,
-with larger reserves when a supply link is at risk, nearby threats are
-stronger, or relief would take longer. A realm with one neighbor has no
-separate border garrison. Soldiers en route count toward the national army total. Combat
-uses the troops present at the engagement, and successful attacks capture
-the contested province. Decisive wars can end with frontier concessions.
-Capitulation can transfer all remaining territory, including disconnected
-outposts.
+reach it before fighting. Each connected group of friendly provinces supplies its own troops. The
+regional supply limit is 10% of population. Formations exceeding the limit
+keep their assignments, with excess troops suffering attrition as the
+shortage continues. Regional strength returns to the supportable level
+after three months if the shortage persists. Friendly sea routes count
+toward supply. A country needs enough soldiers in the same connected
+region to field an additional offensive front after reserving troops for
+other fronts and border garrisons. Defenders prioritize crossings by how
+many troops would become undersupplied if the crossing fell, with relief
+time and enemy strength influencing garrison size. Combat uses the troops
+present at the engagement. A successful attack transfers the contested
+province. If it was a capital, the surviving realm moves its court.
+Decisive wars can end in a truce.
+
+In peacetime, a realm with at least five times a prospective vassal's
+military might can propose vassalage. The liege's charm affects acceptance.
+Players can request tribute or offer allegiance through the court. Each
+month the vassal pays 20% of its own gross income to the liege before
+upkeep and research. Both realms keep their rulers, identities, and
+territory. A war between them or the elimination of either realm ends
+the relationship.
 
 The **Army** button in **Menu** toggles deployed formations and reserves.
 The layer is hidden by default at widths of 600 px and below. A marks attack,
