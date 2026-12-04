@@ -39,10 +39,10 @@ node assets/build-offline.mjs
    belligerent receives a peace offer.
    Drag to pan and zoom in to inspect small territories. Check **Focus
    country** to fit every province held by the selected realm and its
-   immediate neighbors, including sea-route connections. For a neighbor
-   split across the Earth map edges, focus frames the side bordering the
-   selected realm. The camera refits after border changes. Uncheck it to
-   pan or zoom manually. On mobile,
+   immediate neighbors, including sea-route connections. On Earth, inset
+   maps show distant provinces and pieces split across the map edges while
+   the main map stays centered on the capital's region. The camera refits
+   after border changes. Uncheck it to pan or zoom manually. On mobile,
    the Earth overview shows at most 90% of playable land at launch and reset.
    Reset keeps the selected realm in frame while focus is active.
    Uniform red circles mark capitals, sized below the smallest province.
