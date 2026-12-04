@@ -46,8 +46,24 @@
       </div>
       <div class="mast-actions">
         <span id="phase" class="phase"><i></i><span>Preparing atlas</span></span>
-        <button id="campaign-button" class="quiet campaign-button" type="button" aria-controls="campaign-panel" aria-expanded="false">New campaign</button>
-        <button id="rules-button" class="quiet" type="button" aria-label="Rules"><svg class="icon"><use href="#icon-book"/></svg><span>Rules</span></button>
+        <details id="atlas-menu" class="atlas-menu">
+          <summary id="menu-toggle" class="quiet">Menu</summary>
+          <div class="menu-panel">
+            <div class="menu-actions">
+              <button id="campaign-button" class="quiet" type="button" aria-controls="campaign-panel" aria-expanded="false">New campaign</button>
+              <label class="camera-follow"><input id="follow-country" type="checkbox"> Focus country</label>
+              <button id="rules-button" class="quiet" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-book"/></svg>Rules</button>
+            </div>
+            <div class="map-legend">
+              <p id="map-subtitle">Earth · Equal Earth Projection</p>
+              <div class="legend-keys">
+                <span><i class="capital-key" aria-hidden="true"></i>Capital</span>
+                <span><i class="front-key" aria-hidden="true"></i>War Front</span>
+                <button id="army-view" class="quiet" type="button" aria-pressed="true"><i class="army-key" aria-hidden="true"></i>Army</button>
+              </div>
+            </div>
+          </div>
+        </details>
       </div>
     </header>
 
@@ -98,12 +114,6 @@
                 <g id="battle-effects"></g>
               </svg>
               <div id="focus-insets" class="focus-insets" role="img" aria-label="Outlying provinces" hidden></div>
-              <aside id="map-ranking" class="rank-panel" aria-labelledby="rank-heading">
-                <div class="rank-head"><svg class="icon"><use href="#icon-crown"/></svg><h3 id="rank-heading">Leading realms</h3></div>
-                <ol id="rankings"></ol>
-                <div class="world-count"><span>Realms on the map</span><strong id="world-count">—</strong></div>
-                <p id="free-provinces" class="free-provinces"></p>
-              </aside>
               <div class="map-orientation">
                 <div id="map-date" class="date-box"><span class="eyebrow">Campaign date</span><strong id="date">Jan 1000</strong></div>
                 <div id="map-compass" class="map-compass" aria-hidden="true"><span>N</span><svg class="icon"><use href="#icon-compass"/></svg></div>
@@ -167,11 +177,6 @@
                 <button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out">−</button>
                 <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
                 <button id="home-view" type="button" aria-label="Recenter map" title="Recenter map"><svg class="icon"><use href="#icon-target"/></svg></button>
-                <button id="army-view" type="button" aria-label="Show army deployments" aria-pressed="true" title="Show army deployments"><svg class="icon" viewBox="-8 -8 16 16"><use href="#battle-shield"/></svg></button>
-              </div>
-              <div id="map-legend" class="map-legend">
-                <p id="map-subtitle">Earth · Equal Earth projection</p>
-                <p><span><i class="capital-key"></i>Capital</span><span><i class="front-key"></i>War front</span><span><i class="army-key"></i>Army</span></p>
               </div>
               <aside class="chronicle-preview" aria-labelledby="chronicle-preview-title">
                 <div class="chronicle-preview-head">
@@ -184,9 +189,7 @@
           </div>
 
           <div class="timeline" aria-label="Campaign controls">
-            <div class="progress"><span id="progress-label">Found the realms to begin</span><div><i id="progress-bar"></i></div>
-              <label class="camera-follow"><input id="follow-country" type="checkbox"> Focus country</label>
-            </div>
+            <div class="progress"><span id="progress-label">Found the realms to begin</span><div><i id="progress-bar"></i></div></div>
             <div class="playback">
               <button id="play" class="play" type="button" aria-label="Play simulation" disabled>▶</button>
               <button id="step" class="quiet" type="button" aria-label="Advance one month" title="Advance one month" disabled>▸▏</button>
@@ -197,6 +200,16 @@
               </select>
             </div>
           </div>
+          <aside id="map-ranking" class="rank-panel" aria-labelledby="rank-heading">
+            <div class="rank-header">
+              <div class="rank-head"><svg class="icon" aria-hidden="true"><use href="#icon-crown"/></svg><h3 id="rank-heading">Leading realms</h3></div>
+              <div class="rank-stats">
+                <span class="world-count">Realms <strong id="world-count">—</strong></span>
+                <span id="free-provinces" class="free-provinces"></span>
+              </div>
+            </div>
+            <ol id="rankings"></ol>
+          </aside>
         </div>
     </section>
 
@@ -217,7 +230,7 @@
       <div><dt>Victory</dt><dd>The time limit awards victory to the largest realm, with population breaking ties. Conquest requires every playable province. Dominance ends at the chosen share of land.</dd></div>
       <div><dt>Ruling</dt><dd>Spectate or take the helm. Set a research focus and foreign policy, declare war on neighbors, or negotiate peace. Geography and sea crossings both determine neighbors.</dd></div>
       <div><dt>Historical data</dt><dd>Earth uses dated YAML entries where available. Generated worlds use procedural names, leaders, provinces, and events. Both use the same era and technology rules.</dd></div>
-      <div><dt>Map</dt><dd>Select land to inspect a province or an army marker to inspect its orders. The shield button toggles army deployments. Scroll or pinch to zoom and drag to pan. Check Focus country to frame the selected realm and its neighboring provinces.</dd></div>
+      <div><dt>Map</dt><dd>Select land to inspect a province or an army marker to inspect its orders. Open Menu to toggle Army deployments or turn on Focus country to frame the selected realm and its neighboring provinces. Scroll or pinch to zoom and drag to pan.</dd></div>
     </dl>
   </dialog>
   <noscript><p class="no-script">This simulation requires JavaScript.</p></noscript>

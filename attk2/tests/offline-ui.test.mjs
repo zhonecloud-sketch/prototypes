@@ -68,11 +68,11 @@ function launch(fields,{edits, viewport} = {}) {
     if (!elements.has(id)) elements.set(id,new Element('',id));
     return elements.get(id);
   };
-  const document = {
+  const document = Object.assign(new Element('document'), {
     activeElement:null, getElementById:get, createElement:tag => new Element(tag),
     createElementNS:(_,tag) => new Element(tag),
     createDocumentFragment:() => new Element('fragment'),
-  };
+  });
   let timerId = 0;
   const timeouts = new Map(), intervals = [], frames = [];
   let now = 0, resized;

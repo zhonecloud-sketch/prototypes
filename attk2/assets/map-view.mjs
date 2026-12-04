@@ -140,7 +140,7 @@ export class MapView {
     this.borders = group('borders');
     this.effectMap = document.getElementById('map-effects');
     this.focusInsets = document.getElementById('focus-insets');
-    this.cameraObstacles = ['map-ranking','map-date','map-compass','map-legend','map-tools','chronicle-preview','campaign-panel','presentation']
+    this.cameraObstacles = ['map-date','map-compass','map-tools','chronicle-preview','campaign-panel','presentation']
       .map(id => document.getElementById(id));
     this.battleEffects = document.getElementById('battle-effects');
     this.realmShapes = new Map();

@@ -18,8 +18,8 @@ node assets/build-offline.mjs
 
 ## Play
 
-1. In **New campaign**, choose a map, 1–100 founding realms, a start year,
-   a starting layout, and a victory rule. A generated map uses a fresh seed
+1. Open **Menu**, then **New campaign**, to choose a map, 1–100 founding
+   realms, a start year, a starting layout, and a victory rule. A generated map uses a fresh seed
    when the seed field is blank. Select **Regenerate map** to try a new
    preview, or enter a seed to reproduce a world.
 2. Select **Found the realms** to start the new campaign. Close the setup
@@ -32,14 +32,15 @@ node assets/build-offline.mjs
    return.
 4. Pause, step one month, or choose a speed. At 1× the simulation advances one
    month about every 260 ms in the foreground. Higher speeds advance several
-   months per update. Select a realm in the leaderboard or on the map to
-   view its details. A land click also shows its province resources.
+   months per update. Select a realm in **Leading realms** below the controls
+   or on the map to view its details. A land click also shows its province
+   resources.
 5. While ruling, use **Claimable province** in Realm details or select a
    neutral province on the map and choose **Claim province**. You can also
    set a research focus and foreign policy, declare war, or choose which
    belligerent receives a peace offer.
-   Drag to pan and zoom in to inspect small territories. Check **Focus
-   country** to fit every province held by the selected realm and its
+   Drag to pan and zoom in to inspect small territories. In **Menu**, check
+   **Focus country** to fit every province held by the selected realm and its
    immediate neighbors, including sea-route connections. On Earth, inset
    maps show distant provinces and pieces split across the map edges while
    the main map stays centered on the capital's region. The camera refits
@@ -207,8 +208,8 @@ the contested province. Decisive wars can end with frontier concessions.
 Capitulation can transfer all remaining territory, including disconnected
 outposts.
 
-The map shows deployed formations and reserves. The shield button toggles
-the layer. A marks attack, D defense, G garrison, and R reserve. Arrows
+The map shows deployed formations and reserves. The **Army** button in **Menu**
+toggles the layer. A marks attack, D defense, G garrison, and R reserve. Arrows
 show the current leg of a march. Select a marker or realm to see troop
 counts, objectives, and garrison relief times. The map reduces overlapping
 markers at low zoom, while realm details list all deployment orders.
@@ -280,7 +281,8 @@ overlays, chronicle navigation, and updated YAML loading.
 
 For a live browser check, use 320 × 568, 390 × 844, 844 × 390,
 and a desktop viewport. Check that the map and its controls fit on the first
-screen and that the map legend and chronicle are both readable. Found one
+screen with **Leading realms** below the playback controls. Open **Menu**
+to check the map legend, then close it and check the chronicle. Found one
 or two realms and verify that role selection opens immediately. Start a
 campaign and check zoom, province selection, player centering, battles, and
 solid-color handover fades. Use **Details** and **Back to map**. Enable a timed card and

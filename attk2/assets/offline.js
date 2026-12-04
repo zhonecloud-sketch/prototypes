@@ -2495,7 +2495,7 @@ class MapView {
     this.borders = group('borders');
     this.effectMap = document.getElementById('map-effects');
     this.focusInsets = document.getElementById('focus-insets');
-    this.cameraObstacles = ['map-ranking','map-date','map-compass','map-legend','map-tools','chronicle-preview','campaign-panel','presentation']
+    this.cameraObstacles = ['map-date','map-compass','map-tools','chronicle-preview','campaign-panel','presentation']
       .map(id => document.getElementById(id));
     this.battleEffects = document.getElementById('battle-effects');
     this.realmShapes = new Map();
@@ -3127,6 +3127,7 @@ class MapView {
 
 const $ = id => document.getElementById(id);
 const form = $('settings'), presentation = $('presentation'), court = $('court'), panel = $('campaign-panel');
+const menu = $('atlas-menu'), menuToggle = $('menu-toggle'), rules = $('rules');
 const esc = text => String(text ?? '').replace(/[&<>"']/g, char =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
 const icon = name => `<svg class="icon" aria-hidden="true"><use href="#icon-${name}"/></svg>`;
@@ -3263,6 +3264,12 @@ function jumpTo(id) {
   destination.scrollIntoView({block:'start',
     behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
   destination.focus({preventScroll:true});
+}
+
+function dismissMenu() {
+  if (!menu.open) return;
+  menu.open = false;
+  menuToggle.focus({preventScroll:true});
 }
 
 function updateRankings(ranking) {
@@ -3554,7 +3561,7 @@ function update() {
   if (!world) return;
   const ranking = world.ranking;
   const earth = world.map.kind === 'earth';
-  $('map-subtitle').textContent = earth ? 'Earth · Equal Earth projection' : 'Generated world · Procedural continents';
+  $('map-subtitle').textContent = earth ? 'Earth · Equal Earth Projection' : 'Generated world · Procedural continents';
   map.update();
   updateRankings(ranking);
   timeline(ranking);
@@ -3815,7 +3822,10 @@ court.addEventListener('click',event => {
 });
 $('rankings').addEventListener('click',event => {
   const button = event.target.closest('[data-realm]');
-  if (button) inspect(Number(button.dataset.realm));
+  if (!button) return;
+  const page = $('world-page');
+  if (page.getBoundingClientRect().top < 0) page.scrollIntoView({block:'start'});
+  inspect(Number(button.dataset.realm));
 });
 $('play').addEventListener('click',() => {
   running = !running;
@@ -3830,6 +3840,7 @@ $('zoom-in').addEventListener('click',() => map.resizeBy(1.32));
 $('zoom-out').addEventListener('click',() => map.resizeBy(1/1.32));
 $('home-view').addEventListener('click',() => map.reset());
 $('follow-country').addEventListener('change',() => {
+  dismissMenu();
   update();
   map.queueCamera();
 });
@@ -3839,20 +3850,32 @@ $('army-view').addEventListener('click',event => {
   event.currentTarget.setAttribute('aria-pressed',String(show));
 });
 $('event-filter').addEventListener('change',() => { if (world) updateChronicle(); });
+document.addEventListener('pointerdown',event => {
+  if (menu.open && !menu.contains(event.target)) menu.open = false;
+});
+document.addEventListener('keydown',event => {
+  if (event.key !== 'Escape' || !menu.open) return;
+  event.preventDefault();
+  dismissMenu();
+});
 $('campaign-button').addEventListener('click',() => {
+  dismissMenu();
   if (stage === 'setup' && panel.open) closePanel();
   else openCampaignSetup();
 });
 $('campaign-close').addEventListener('click',() => {
   closePanel();
-  $('campaign-button').focus({preventScroll:true});
+  menuToggle.focus({preventScroll:true});
 });
 panel.addEventListener('close',() => {
   if (!panel.open) restoreCampaign();
   if (map.cameraTarget) map.queueCamera();
   $('campaign-button').setAttribute('aria-expanded',String(stage === 'setup' && panel.open));
 });
-$('rules-button').addEventListener('click',() => $('rules').showModal());
+$('rules-button').addEventListener('click',() => {
+  dismissMenu();
+  rules.showModal();
+});
 $('chronicle-down').addEventListener('click',() => {
   closePanel();
   detailsVisible = true;
