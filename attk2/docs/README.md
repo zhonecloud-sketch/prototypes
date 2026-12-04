@@ -193,8 +193,11 @@ realm needs four provinces to split. The
 12-month cooldown pauses further revolts unless stability reaches zero.
 An uprising remains inside the parent realm for a randomly chosen 6–12
 months unless troops reach it sooner. An arriving army fights the rebels
-using the standard battle odds. The rebels declare independence when they
-win or the deadline passes. If a revolt threatens to split a connected
+using the standard battle odds. Rebel troops are 10% of the combined
+revolt province population, multiplied by `(100 - current stability) / 100`
+and rounded to a whole soldier. At stability 99, 10,000 people in revolt
+yield 10 rebels. The rebels declare independence if they win or if no
+government troops reach them by the deadline. If a revolt threatens to split a connected
 supply region, that region redirects its troops to containment. Otherwise
 only troops available after existing commitments are sent. Secession
 recalculates supply immediately and disbands forces over their new limits.

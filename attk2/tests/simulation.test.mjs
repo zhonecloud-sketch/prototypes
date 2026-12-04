@@ -381,6 +381,25 @@ test('troops arriving before the deadline can contain a revolt or lose to it in 
   }
 });
 
+test('rebel strength scales with current stability and the population of all revolt provinces', () => {
+  for (const [stability,expected] of [[100,0],[99,10],[50,500],[0,1000]]) {
+    const map = lineMap(Array.from({length:20},(_,id) => id));
+    const sim = start(new Simulation(map,quietRules,{...settings,count:1,year:2000}));
+    const [parent] = sim.ranking;
+    parent.capitalCell = sim.cells.at(-1).id;
+    sim.random = () => 0;
+    assert.ok(sim.revolt(parent));
+    const revolt = sim.revolts.get(parent.id);
+    assert.equal(revolt.provinces.size,2);
+    for (const id of revolt.provinces) sim.cells[id].population = 5000;
+    parent.stability = stability;
+    parent.forces = [{at:revolt.origin,size:200,enemy:revolt.orderId}];
+    sim.resolveRevolts();
+    const engagement = sim.history.find(event => event.details?.eventId === 'revolt-battle');
+    assert.equal(engagement.details.defenseSize,expected);
+  }
+});
+
 test('a critical revolt suspends local assignments and cuts supply only on independence', () => {
   const {sim,middle:parent,west,east} = borderCampaign(lineMap([0,200,400,600,800,1000]));
   for (const country of sim.ranking) country.posture = 'defend';

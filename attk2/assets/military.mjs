@@ -84,8 +84,9 @@ export class Military {
     return regions.reduce((sum,region) => sum+enlistment(region.population,share),0);
   }
 
-  revoltStrength(provinces,share) {
-    return Math.max(1,enlistment(provinces.reduce((sum,cell) => sum+cell.population,0),share));
+  revoltStrength(provinces,stability) {
+    const population = provinces.reduce((sum,cell) => sum+cell.population,0);
+    return Math.round(population * .10 * (100-stability) / 100);
   }
 
   cutsSupply(country,origin,provinces) {

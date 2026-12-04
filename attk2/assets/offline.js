@@ -714,8 +714,9 @@ class Military {
     return regions.reduce((sum,region) => sum+enlistment(region.population,share),0);
   }
 
-  revoltStrength(provinces,share) {
-    return Math.max(1,enlistment(provinces.reduce((sum,cell) => sum+cell.population,0),share));
+  revoltStrength(provinces,stability) {
+    const population = provinces.reduce((sum,cell) => sum+cell.population,0);
+    return Math.round(population * .10 * (100-stability) / 100);
   }
 
   cutsSupply(country,origin,provinces) {
@@ -2212,7 +2213,7 @@ class Simulation {
       if (troops.length) {
         const attackSize = troops.reduce((sum,force) => sum+force.size,0);
         const provinces = [...revolt.provinces].map(id => this.cells[id]);
-        const defenseSize = this.military.revoltStrength(provinces,workforce(country).army/100);
+        const defenseSize = this.military.revoltStrength(provinces,clamp(country.stability,0,100));
         const contained = this.attackerWins(country,attackSize,country,defenseSize);
         for (const force of troops) force.size -= Math.round(force.size*(contained ? .032 : .10));
         const text = contained ? `${country.name} contains the revolt` : `The rebels defeat ${country.name}'s army`;
