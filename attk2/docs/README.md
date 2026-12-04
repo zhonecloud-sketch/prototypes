@@ -27,8 +27,9 @@ node assets/build-offline.mjs
    with the default presentation settings.
 3. Choose **Spectator** or a founding realm. You may enter a custom name for
    your own realm. After play begins, the map chronicle shows recent events
-   in the lower-right corner. Select **Details** to slide to the scrollable
-   chronicle and **Back to map** to return.
+   below the map on phones and in the lower-right corner on desktop. Select
+   **Details** to slide to the scrollable chronicle and **Back to map** to
+   return.
 4. Pause, step one month, or choose a speed. At 1× the simulation advances one
    month about every 260 ms in the foreground. Higher speeds advance several
    months per update. Select a realm in the leaderboard or on the map to
@@ -278,11 +279,11 @@ suite tests immediate role selection, card and pause overrides, battle
 overlays, chronicle navigation, and updated YAML loading.
 
 For a live browser check, use 320 × 568, 390 × 844, 844 × 390,
-and a desktop viewport. Check that the map fills the first screen and
-the chronicle is in its lower-right corner. Found one or two realms and
-verify that role selection opens immediately. Start a campaign and check
-zoom, province selection, player centering, battles, and solid-color
-handover fades. Use **Details** and **Back to map**. Enable a timed card and
+and a desktop viewport. Check that the map and its controls fit on the first
+screen and that the map legend and chronicle are both readable. Found one
+or two realms and verify that role selection opens immediately. Start a
+campaign and check zoom, province selection, player centering, battles, and
+solid-color handover fades. Use **Details** and **Back to map**. Enable a timed card and
 confirm the date holds only when its `pause` switch is on.
 Open over HTTP after editing a YAML value and confirm the data updates.
 
