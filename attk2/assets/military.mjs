@@ -84,6 +84,30 @@ export class Military {
     return regions.reduce((sum,region) => sum+enlistment(region.population,share),0);
   }
 
+  revoltStrength(provinces,share) {
+    return Math.max(1,enlistment(provinces.reduce((sum,cell) => sum+cell.population,0),share));
+  }
+
+  cutsSupply(country,origin,provinces) {
+    const region = this.supply(country).byCell.get(origin);
+    const start = region.cells.find(cell => !provinces.has(cell.id));
+    if (!start) return false;
+    const reachable = new Set([start.id]), queue = [start];
+    for (const cell of queue) {
+      for (const id of cell.links) {
+        if (reachable.has(id) || provinces.has(id) || this.cells[id].owner !== country.id) continue;
+        reachable.add(id);
+        queue.push(this.cells[id]);
+      }
+    }
+    return reachable.size < region.cells.length - provinces.size;
+  }
+
+  criticalRevoltRegion(country) {
+    const revolt = this.world.revolts.get(country.id);
+    return revolt?.critical ? this.supply(country).byCell.get(revolt.origin) : undefined;
+  }
+
   mobilize(country,share,rate) {
     const {byCell} = this.supply(country);
     const armies = this.localArmies(country);
@@ -257,26 +281,26 @@ export class Military {
 
   plan(country,wars) {
     const orders = new Map();
-    const army = country.army;
-    if (!wars.length || !army) return orders;
+    const revolt = this.world.revolts.get(country.id);
+    if (!country.army || !wars.length && !revolt) return orders;
     const {byCell} = this.supply(country);
     const local = this.localArmies(country);
+    const criticalRegion = this.criticalRevoltRegion(country);
     for (const war of wars) {
       const enemy = this.world.rival(war,country.id);
       const attacking = war.attacker === country.id;
       const post = attacking ? war.attackerPost : war.defenderPost;
       const region = byCell.get(post);
-      if (!region) continue;
+      if (!region || region === criticalRegion) continue;
       const rival = this.world.countries.get(enemy);
       const risk = attacking ? 0 : this.cutRisk(region,post);
       const minimum = Math.max(this.minimum(country,rival,post),Math.ceil(local.get(region).size * .6 * risk));
       orders.set(enemy,{post,minimum,limit:Math.max(minimum*2,Math.ceil(rival.army*1.5)),size:0});
     }
     const fronts = [...orders.values()];
-    if (!fronts.length) return orders;
-    const border = this.borders(country);
-    const reliefRoutes = border.pairs.size > fronts.length ? fronts.map(front => this.routes(country,front.post)) : [];
-    for (const [enemy,pairs] of border.pairs) {
+    const border = fronts.length ? this.borders(country) : null;
+    const reliefRoutes = border?.pairs.size > fronts.length ? fronts.map(front => this.routes(country,front.post)) : [];
+    for (const [enemy,pairs] of border?.pairs ?? []) {
       if (orders.has(enemy)) continue;
       const rival = this.world.countries.get(enemy);
       // Favor crossings whose loss would isolate territory, and use friendly routes to estimate relief time.
@@ -294,6 +318,7 @@ export class Military {
         border.guards.set(enemy,guardPost);
       }
       const {post,risk} = guardPost;
+      if (byCell.get(post) === criticalRegion) continue;
       const eta = Math.min(...reliefRoutes.map(routes => routes.get(post)?.distance ?? Infinity));
       const soldiers = local.get(byCell.get(post)).size;
       const pressure = rival.army / Math.max(1,soldiers + rival.army);
@@ -308,6 +333,13 @@ export class Military {
     }
     for (const [region,deployment] of byRegion) {
       this.allocate(local.get(region).size,deployment);
+    }
+    if (revolt) {
+      const region = byCell.get(revolt.origin);
+      const deployment = byRegion.get(region);
+      const committed = deployment ? [...deployment.fronts,...deployment.guards].reduce((sum,order) => sum+order.size,0) : 0;
+      const size = local.get(region).size - committed;
+      if (size > 0) orders.set(revolt.orderId,{post:revolt.origin,revolt:true,size});
     }
     return orders;
   }
@@ -338,7 +370,8 @@ export class Military {
     if (!edge || attacker.army < this.minimum(attacker,defender,edge.attackerPost)) return false;
     const current = this.world.activeWars(attacker.id);
     const orders = this.plan(attacker,[...current,{attacker:attacker.id,defender:defender.id,...edge}]);
-    if (Array.from(orders.values()).some(order => order.minimum > order.size)) return false;
+    const target = orders.get(defender.id);
+    if (!target || Array.from(orders.values()).some(order => order.minimum > order.size)) return false;
     const routes = this.routes(attacker,edge.attackerPost);
     const budget = new Map();
     let available = 0;
@@ -351,7 +384,7 @@ export class Military {
       const reserved = locked && routes.has(locked.post) ? locked.minimum ?? locked.size : 0;
       available += enemy === defender.id ? size : Math.max(0,size-reserved);
     }
-    return available >= orders.get(defender.id).minimum;
+    return available >= target.minimum;
   }
 
   retreat(country) {
@@ -432,7 +465,7 @@ export class Military {
     return country.forces.map(force => {
       const war = wars.get(force.enemy), order = orders?.get(force.enemy);
       const attacking = war?.attacker === country.id;
-      const role = war ? attacking ? 'Attack' : 'Defend' : force.enemy ? 'Garrison' : 'Reserve';
+      const role = order?.revolt ? 'Suppress' : war ? attacking ? 'Attack' : 'Defend' : force.enemy ? 'Garrison' : 'Reserve';
       const post = war ? (attacking ? war.attackerPost : war.defenderPost) : order?.post;
       const objective = attacking ? war.defenderPost : post;
       const crossing = attacking && force.crossing !== undefined && force.crossing === war.contactAt;
@@ -477,7 +510,7 @@ export class Military {
 
   guardsReady(country,orders) {
     for (const [enemy,order] of orders) {
-      if (order.minimum) continue;
+      if (order.minimum || order.revolt) continue;
       if (country.forces.some(force => force.enemy === enemy) && !this.ready(country,enemy,order.post).length) return false;
     }
     return true;

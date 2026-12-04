@@ -714,6 +714,30 @@ class Military {
     return regions.reduce((sum,region) => sum+enlistment(region.population,share),0);
   }
 
+  revoltStrength(provinces,share) {
+    return Math.max(1,enlistment(provinces.reduce((sum,cell) => sum+cell.population,0),share));
+  }
+
+  cutsSupply(country,origin,provinces) {
+    const region = this.supply(country).byCell.get(origin);
+    const start = region.cells.find(cell => !provinces.has(cell.id));
+    if (!start) return false;
+    const reachable = new Set([start.id]), queue = [start];
+    for (const cell of queue) {
+      for (const id of cell.links) {
+        if (reachable.has(id) || provinces.has(id) || this.cells[id].owner !== country.id) continue;
+        reachable.add(id);
+        queue.push(this.cells[id]);
+      }
+    }
+    return reachable.size < region.cells.length - provinces.size;
+  }
+
+  criticalRevoltRegion(country) {
+    const revolt = this.world.revolts.get(country.id);
+    return revolt?.critical ? this.supply(country).byCell.get(revolt.origin) : undefined;
+  }
+
   mobilize(country,share,rate) {
     const {byCell} = this.supply(country);
     const armies = this.localArmies(country);
@@ -887,26 +911,26 @@ class Military {
 
   plan(country,wars) {
     const orders = new Map();
-    const army = country.army;
-    if (!wars.length || !army) return orders;
+    const revolt = this.world.revolts.get(country.id);
+    if (!country.army || !wars.length && !revolt) return orders;
     const {byCell} = this.supply(country);
     const local = this.localArmies(country);
+    const criticalRegion = this.criticalRevoltRegion(country);
     for (const war of wars) {
       const enemy = this.world.rival(war,country.id);
       const attacking = war.attacker === country.id;
       const post = attacking ? war.attackerPost : war.defenderPost;
       const region = byCell.get(post);
-      if (!region) continue;
+      if (!region || region === criticalRegion) continue;
       const rival = this.world.countries.get(enemy);
       const risk = attacking ? 0 : this.cutRisk(region,post);
       const minimum = Math.max(this.minimum(country,rival,post),Math.ceil(local.get(region).size * .6 * risk));
       orders.set(enemy,{post,minimum,limit:Math.max(minimum*2,Math.ceil(rival.army*1.5)),size:0});
     }
     const fronts = [...orders.values()];
-    if (!fronts.length) return orders;
-    const border = this.borders(country);
-    const reliefRoutes = border.pairs.size > fronts.length ? fronts.map(front => this.routes(country,front.post)) : [];
-    for (const [enemy,pairs] of border.pairs) {
+    const border = fronts.length ? this.borders(country) : null;
+    const reliefRoutes = border?.pairs.size > fronts.length ? fronts.map(front => this.routes(country,front.post)) : [];
+    for (const [enemy,pairs] of border?.pairs ?? []) {
       if (orders.has(enemy)) continue;
       const rival = this.world.countries.get(enemy);
       // Favor crossings whose loss would isolate territory, and use friendly routes to estimate relief time.
@@ -924,6 +948,7 @@ class Military {
         border.guards.set(enemy,guardPost);
       }
       const {post,risk} = guardPost;
+      if (byCell.get(post) === criticalRegion) continue;
       const eta = Math.min(...reliefRoutes.map(routes => routes.get(post)?.distance ?? Infinity));
       const soldiers = local.get(byCell.get(post)).size;
       const pressure = rival.army / Math.max(1,soldiers + rival.army);
@@ -938,6 +963,13 @@ class Military {
     }
     for (const [region,deployment] of byRegion) {
       this.allocate(local.get(region).size,deployment);
+    }
+    if (revolt) {
+      const region = byCell.get(revolt.origin);
+      const deployment = byRegion.get(region);
+      const committed = deployment ? [...deployment.fronts,...deployment.guards].reduce((sum,order) => sum+order.size,0) : 0;
+      const size = local.get(region).size - committed;
+      if (size > 0) orders.set(revolt.orderId,{post:revolt.origin,revolt:true,size});
     }
     return orders;
   }
@@ -968,7 +1000,8 @@ class Military {
     if (!edge || attacker.army < this.minimum(attacker,defender,edge.attackerPost)) return false;
     const current = this.world.activeWars(attacker.id);
     const orders = this.plan(attacker,[...current,{attacker:attacker.id,defender:defender.id,...edge}]);
-    if (Array.from(orders.values()).some(order => order.minimum > order.size)) return false;
+    const target = orders.get(defender.id);
+    if (!target || Array.from(orders.values()).some(order => order.minimum > order.size)) return false;
     const routes = this.routes(attacker,edge.attackerPost);
     const budget = new Map();
     let available = 0;
@@ -981,7 +1014,7 @@ class Military {
       const reserved = locked && routes.has(locked.post) ? locked.minimum ?? locked.size : 0;
       available += enemy === defender.id ? size : Math.max(0,size-reserved);
     }
-    return available >= orders.get(defender.id).minimum;
+    return available >= target.minimum;
   }
 
   retreat(country) {
@@ -1062,7 +1095,7 @@ class Military {
     return country.forces.map(force => {
       const war = wars.get(force.enemy), order = orders?.get(force.enemy);
       const attacking = war?.attacker === country.id;
-      const role = war ? attacking ? 'Attack' : 'Defend' : force.enemy ? 'Garrison' : 'Reserve';
+      const role = order?.revolt ? 'Suppress' : war ? attacking ? 'Attack' : 'Defend' : force.enemy ? 'Garrison' : 'Reserve';
       const post = war ? (attacking ? war.attackerPost : war.defenderPost) : order?.post;
       const objective = attacking ? war.defenderPost : post;
       const crossing = attacking && force.crossing !== undefined && force.crossing === war.contactAt;
@@ -1107,7 +1140,7 @@ class Military {
 
   guardsReady(country,orders) {
     for (const [enemy,order] of orders) {
-      if (order.minimum) continue;
+      if (order.minimum || order.revolt) continue;
       if (country.forces.some(force => force.enemy === enemy) && !this.ready(country,enemy,order.post).length) return false;
     }
     return true;
@@ -1395,6 +1428,7 @@ class Simulation {
     this.lastEventId = 0;
     this.wars = [];
     this.warsFought = 0;
+    this.revolts = new Map();
     this.borderAlliance = null;
     this.truces = new Map();
     this.spawns = [];
@@ -1701,6 +1735,7 @@ class Simulation {
       this.military.retreat(country);
       this.refreshPopulation(country);
     }
+    this.refreshRevolts();
     this.revision++;
   }
 
@@ -1898,6 +1933,13 @@ class Simulation {
       country.factor.military * skill * readiness);
   }
 
+  attackerWins(attacker,attackSize,defender,defenseSize) {
+    if (!defenseSize) return true;
+    const attack = this.combatPower(attacker,attackSize);
+    const defense = this.combatPower(defender,defenseSize)*1.05;
+    return this.random() < clamp(attack/(attack+defense),.09,.91);
+  }
+
   updateBorderAlliance() {
     let leader, strongest = 0, second = 0;
     for (const country of this.countries.values()) {
@@ -1974,6 +2016,11 @@ class Simulation {
     if (!this.prepareWar(war) || (war.cooldownUntil ?? 0) > this.elapsed) return;
     const a = this.countries.get(war.attacker), b = this.countries.get(war.defender);
     const military = this.military;
+    const containment = military.criticalRevoltRegion(a);
+    if (containment && containment === military.supply(a).byCell.get(war.attackerPost)) {
+      war.contactAt = war.shortSince = undefined;
+      return;
+    }
     const ready = military.ready(a,b.id,war.attackerPost), defending = military.ready(b,a.id,war.defenderPost);
     const attacking = ready.filter(force => war.contactAt === undefined || force.crossing === war.contactAt);
     const size = forces => forces.reduce((sum,force) => sum + force.size,0);
@@ -1997,8 +2044,7 @@ class Simulation {
     }
     if (this.elapsed < war.contactAt) return;
 
-    const attack = this.combatPower(a,attackSize), defense = this.combatPower(b,defenseSize)*1.05;
-    const win = !defenseSize || this.random() < clamp(attack/(attack+defense),.09,.91);
+    const win = this.attackerWins(a,attackSize,b,defenseSize);
     const victor = win ? a : b, loser = win ? b : a;
     const winners = win ? attacking : defending, losers = win ? defending : attacking;
     const origin = this.cells[war.attackerPost], edge = this.cells[war.defenderPost];
@@ -2060,26 +2106,90 @@ class Simulation {
         if (split.length >= limit) break;
       }
     }
+    const months = 6 + Math.floor(this.random()*7);
+    const critical = this.military.cutsSupply(country,origin.id,seen);
+    const revolt = {origin:origin.id,provinces:seen,deadline:this.elapsed+months,critical,orderId:-country.id};
+    this.revolts.set(country.id,revolt);
+    this.log('revolt',`A revolt begins at ${origin.name} in ${country.name}. Independence in ${months} months unless contained.`,
+      {eventId:'revolt-started',countryId:country.id,provinceId:origin.id,deadline:revolt.deadline,critical});
+    this.military.deploy(country);
+    return true;
+  }
+
+  clearRevolt(country,revolt) {
+    this.revolts.delete(country.id);
+    for (const force of country.forces) {
+      if (force.enemy === revolt.orderId) force.enemy = 0;
+    }
+  }
+
+  refreshRevolts() {
+    for (const [id,revolt] of this.revolts) {
+      const country = this.countries.get(id);
+      const origin = this.cells[revolt.origin];
+      if (origin.owner !== id) {
+        this.clearRevolt(country,revolt);
+        this.log('revolt',`The revolt at ${origin.name} ends after the province changes hands.`,
+          {eventId:'revolt-displaced',countryId:id,provinceId:origin.id});
+        continue;
+      }
+      const connected = new Set([origin.id]);
+      for (const province of connected) {
+        for (const neighbor of this.cells[province].near) {
+          if (revolt.provinces.has(neighbor) && this.cells[neighbor].owner === id) connected.add(neighbor);
+        }
+      }
+      revolt.provinces = connected;
+      revolt.critical = this.military.cutsSupply(country,origin.id,connected);
+    }
+  }
+
+  resolveRevolts() {
+    for (const [id,revolt] of this.revolts) {
+      const country = this.countries.get(id);
+      const troops = this.military.ready(country,revolt.orderId,revolt.origin);
+      if (!troops.length && this.elapsed < revolt.deadline) continue;
+      if (troops.length) {
+        const attackSize = troops.reduce((sum,force) => sum+force.size,0);
+        const provinces = [...revolt.provinces].map(id => this.cells[id]);
+        const defenseSize = this.military.revoltStrength(provinces,workforce(country).army/100);
+        const contained = this.attackerWins(country,attackSize,country,defenseSize);
+        for (const force of troops) force.size -= Math.round(force.size*(contained ? .032 : .10));
+        const text = contained ? `${country.name} contains the revolt` : `The rebels defeat ${country.name}'s army`;
+        this.log('revolt',`${text} at ${this.cells[revolt.origin].name}.`,
+          {eventId:'revolt-battle',countryId:id,provinceId:revolt.origin,attackSize,defenseSize,contained});
+        if (contained) {
+          this.clearRevolt(country,revolt);
+          continue;
+        }
+      }
+      this.foundRevolt(country,revolt);
+    }
+  }
+
+  foundRevolt(country,revolt) {
+    const origin = this.cells[revolt.origin];
+    const split = [...revolt.provinces].map(id => this.cells[id]);
     const leader = this.foundingLeader(split);
     const records = this.availableFoundings(split);
     const rebel = this.createCountry(origin,records[0]?.record,country,leader);
-    const defects = force => seen.has(force.at) && force.to === undefined;
+    const defects = force => force.enemy !== revolt.orderId && revolt.provinces.has(force.at) && force.to === undefined;
     rebel.forces = country.forces.filter(defects).map(force => ({...force,enemy:0,crossing:undefined}));
     country.forces = country.forces.filter(force => !defects(force));
+    this.clearRevolt(country,revolt);
     for (const cell of split) cell.owner = rebel.id;
     this.registerFounding(rebel,records,country);
     country.stability = clamp(country.stability - 8, 0,100);
     this.refreshTerritory();
     for (const war of this.activeWars(country.id)) this.prepareWar(war);
-    // Defectors join locally. New enlistment fills the remainder of the starting army.
     this.financeFounding(rebel);
     this.truces.set(this.truceKey(country.id,rebel.id),this.elapsed + 7);
     this.spawns.push(rebel.id);
-    return true;
   }
 
   canRevolt(country) {
-    return country.cells.length >= 4 && (country.stability <= 0 || this.elapsed-country.lastRevolt >= 12);
+    return country.cells.length >= 4 && !this.revolts.has(country.id) &&
+      (country.stability <= 0 || this.elapsed-country.lastRevolt >= 12);
   }
 
   monthlyRevoltRisk(country) {
@@ -2220,12 +2330,13 @@ class Simulation {
     const belligerents = new Set(this.wars.flatMap(war => [war.attacker,war.defender]));
     const deployments = new Map();
     for (const country of ranked) {
-      if (belligerents.has(country.id) || country.forces.some(force => force.to !== undefined)) {
+      if (belligerents.has(country.id) || this.revolts.has(country.id) || country.forces.some(force => force.to !== undefined)) {
         const orders = this.military.deploy(country);
         this.military.march(country,orders);
         deployments.set(country.id,orders);
       }
     }
+    this.resolveRevolts();
     for (const war of [...this.wars]) {
       if (!this.wars.includes(war)) continue;
       const before = war.battles;
@@ -3392,6 +3503,7 @@ function renderProfile(country, detailed = false) {
   const selected = world.cells[province];
   const project = country.research;
   const alliance = world.borderAlliance;
+  const revolt = world.revolts.get(country.id);
   let diplomacy = '';
   if (detailed && alliance?.target === country.id) {
     diplomacy = `<section class="subsection"><h3>Diplomacy</h3><p>Border alliance against this realm · ${alliance.members.size} members</p></section>`;
@@ -3408,6 +3520,9 @@ function renderProfile(country, detailed = false) {
     <section class="subsection"><h3>Workforce</h3><p>Army ${percentage(shares.army)} · Farmers ${percentage(shares.farmers)} · Craftsmen ${percentage(shares.craftsmen)} · Trade ${percentage(shares.businessmen)}</p>
     ${detailed ? `<p>Stability ${percentage(country.stability,0)} · Happiness ${percentage(country.happiness,0)}</p>
     <p>Monthly revolt risk ${percentage(world.monthlyRevoltRisk(country)*100,2)}</p>` : ''}</section>
+    ${detailed && revolt ? `<section class="subsection"><h3>Active revolt</h3>
+      <p>${esc(world.cells[revolt.origin].name)} · ${revolt.deadline-world.elapsed} mo until independence</p>
+      ${revolt.critical ? '<p>Critical supply route at risk. Local troops are prioritizing containment.</p>' : ''}</section>` : ''}
     ${detailed ? deploymentDetails(country) : ''}
     ${detailed && selected?.owner === country.id ? provinceDetails(selected) : ''}`;
 }

@@ -281,6 +281,7 @@ export class Simulation {
     this.lastEventId = 0;
     this.wars = [];
     this.warsFought = 0;
+    this.revolts = new Map();
     this.borderAlliance = null;
     this.truces = new Map();
     this.spawns = [];
@@ -587,6 +588,7 @@ export class Simulation {
       this.military.retreat(country);
       this.refreshPopulation(country);
     }
+    this.refreshRevolts();
     this.revision++;
   }
 
@@ -784,6 +786,13 @@ export class Simulation {
       country.factor.military * skill * readiness);
   }
 
+  attackerWins(attacker,attackSize,defender,defenseSize) {
+    if (!defenseSize) return true;
+    const attack = this.combatPower(attacker,attackSize);
+    const defense = this.combatPower(defender,defenseSize)*1.05;
+    return this.random() < clamp(attack/(attack+defense),.09,.91);
+  }
+
   updateBorderAlliance() {
     let leader, strongest = 0, second = 0;
     for (const country of this.countries.values()) {
@@ -860,6 +869,11 @@ export class Simulation {
     if (!this.prepareWar(war) || (war.cooldownUntil ?? 0) > this.elapsed) return;
     const a = this.countries.get(war.attacker), b = this.countries.get(war.defender);
     const military = this.military;
+    const containment = military.criticalRevoltRegion(a);
+    if (containment && containment === military.supply(a).byCell.get(war.attackerPost)) {
+      war.contactAt = war.shortSince = undefined;
+      return;
+    }
     const ready = military.ready(a,b.id,war.attackerPost), defending = military.ready(b,a.id,war.defenderPost);
     const attacking = ready.filter(force => war.contactAt === undefined || force.crossing === war.contactAt);
     const size = forces => forces.reduce((sum,force) => sum + force.size,0);
@@ -883,8 +897,7 @@ export class Simulation {
     }
     if (this.elapsed < war.contactAt) return;
 
-    const attack = this.combatPower(a,attackSize), defense = this.combatPower(b,defenseSize)*1.05;
-    const win = !defenseSize || this.random() < clamp(attack/(attack+defense),.09,.91);
+    const win = this.attackerWins(a,attackSize,b,defenseSize);
     const victor = win ? a : b, loser = win ? b : a;
     const winners = win ? attacking : defending, losers = win ? defending : attacking;
     const origin = this.cells[war.attackerPost], edge = this.cells[war.defenderPost];
@@ -946,26 +959,90 @@ export class Simulation {
         if (split.length >= limit) break;
       }
     }
+    const months = 6 + Math.floor(this.random()*7);
+    const critical = this.military.cutsSupply(country,origin.id,seen);
+    const revolt = {origin:origin.id,provinces:seen,deadline:this.elapsed+months,critical,orderId:-country.id};
+    this.revolts.set(country.id,revolt);
+    this.log('revolt',`A revolt begins at ${origin.name} in ${country.name}. Independence in ${months} months unless contained.`,
+      {eventId:'revolt-started',countryId:country.id,provinceId:origin.id,deadline:revolt.deadline,critical});
+    this.military.deploy(country);
+    return true;
+  }
+
+  clearRevolt(country,revolt) {
+    this.revolts.delete(country.id);
+    for (const force of country.forces) {
+      if (force.enemy === revolt.orderId) force.enemy = 0;
+    }
+  }
+
+  refreshRevolts() {
+    for (const [id,revolt] of this.revolts) {
+      const country = this.countries.get(id);
+      const origin = this.cells[revolt.origin];
+      if (origin.owner !== id) {
+        this.clearRevolt(country,revolt);
+        this.log('revolt',`The revolt at ${origin.name} ends after the province changes hands.`,
+          {eventId:'revolt-displaced',countryId:id,provinceId:origin.id});
+        continue;
+      }
+      const connected = new Set([origin.id]);
+      for (const province of connected) {
+        for (const neighbor of this.cells[province].near) {
+          if (revolt.provinces.has(neighbor) && this.cells[neighbor].owner === id) connected.add(neighbor);
+        }
+      }
+      revolt.provinces = connected;
+      revolt.critical = this.military.cutsSupply(country,origin.id,connected);
+    }
+  }
+
+  resolveRevolts() {
+    for (const [id,revolt] of this.revolts) {
+      const country = this.countries.get(id);
+      const troops = this.military.ready(country,revolt.orderId,revolt.origin);
+      if (!troops.length && this.elapsed < revolt.deadline) continue;
+      if (troops.length) {
+        const attackSize = troops.reduce((sum,force) => sum+force.size,0);
+        const provinces = [...revolt.provinces].map(id => this.cells[id]);
+        const defenseSize = this.military.revoltStrength(provinces,workforce(country).army/100);
+        const contained = this.attackerWins(country,attackSize,country,defenseSize);
+        for (const force of troops) force.size -= Math.round(force.size*(contained ? .032 : .10));
+        const text = contained ? `${country.name} contains the revolt` : `The rebels defeat ${country.name}'s army`;
+        this.log('revolt',`${text} at ${this.cells[revolt.origin].name}.`,
+          {eventId:'revolt-battle',countryId:id,provinceId:revolt.origin,attackSize,defenseSize,contained});
+        if (contained) {
+          this.clearRevolt(country,revolt);
+          continue;
+        }
+      }
+      this.foundRevolt(country,revolt);
+    }
+  }
+
+  foundRevolt(country,revolt) {
+    const origin = this.cells[revolt.origin];
+    const split = [...revolt.provinces].map(id => this.cells[id]);
     const leader = this.foundingLeader(split);
     const records = this.availableFoundings(split);
     const rebel = this.createCountry(origin,records[0]?.record,country,leader);
-    const defects = force => seen.has(force.at) && force.to === undefined;
+    const defects = force => force.enemy !== revolt.orderId && revolt.provinces.has(force.at) && force.to === undefined;
     rebel.forces = country.forces.filter(defects).map(force => ({...force,enemy:0,crossing:undefined}));
     country.forces = country.forces.filter(force => !defects(force));
+    this.clearRevolt(country,revolt);
     for (const cell of split) cell.owner = rebel.id;
     this.registerFounding(rebel,records,country);
     country.stability = clamp(country.stability - 8, 0,100);
     this.refreshTerritory();
     for (const war of this.activeWars(country.id)) this.prepareWar(war);
-    // Defectors join locally. New enlistment fills the remainder of the starting army.
     this.financeFounding(rebel);
     this.truces.set(this.truceKey(country.id,rebel.id),this.elapsed + 7);
     this.spawns.push(rebel.id);
-    return true;
   }
 
   canRevolt(country) {
-    return country.cells.length >= 4 && (country.stability <= 0 || this.elapsed-country.lastRevolt >= 12);
+    return country.cells.length >= 4 && !this.revolts.has(country.id) &&
+      (country.stability <= 0 || this.elapsed-country.lastRevolt >= 12);
   }
 
   monthlyRevoltRisk(country) {
@@ -1106,12 +1183,13 @@ export class Simulation {
     const belligerents = new Set(this.wars.flatMap(war => [war.attacker,war.defender]));
     const deployments = new Map();
     for (const country of ranked) {
-      if (belligerents.has(country.id) || country.forces.some(force => force.to !== undefined)) {
+      if (belligerents.has(country.id) || this.revolts.has(country.id) || country.forces.some(force => force.to !== undefined)) {
         const orders = this.military.deploy(country);
         this.military.march(country,orders);
         deployments.set(country.id,orders);
       }
     }
+    this.resolveRevolts();
     for (const war of [...this.wars]) {
       if (!this.wars.includes(war)) continue;
       const before = war.battles;

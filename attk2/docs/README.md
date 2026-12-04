@@ -180,8 +180,15 @@ territory to split, the monthly revolt probability at a stability of
 `s` is `(100 - s) / 1200`, so 70 stability gives a 2.5% monthly chance. A
 realm needs four provinces to split. The
 12-month cooldown pauses further revolts unless stability reaches zero.
-Realm details show the current monthly risk and the chronicle can filter for
-revolts. Intelligence improves
+An uprising remains inside the parent realm for a randomly chosen 6–12
+months unless troops reach it sooner. An arriving army fights the rebels
+using the standard battle odds. The rebels declare independence when they
+win or the deadline passes. If a revolt threatens to split a connected
+supply region, that region redirects its troops to containment. Otherwise
+only troops available after existing commitments are sent. Secession
+recalculates supply immediately and disbands forces over their new limits.
+Realm details show the monthly risk and time remaining for an active revolt.
+Intelligence improves
 combat odds and cushions ordinary succession. Sudden deaths impose a fixed
 succession penalty. Warmongering affects war initiation and research
 priorities.
@@ -208,7 +215,7 @@ outposts.
 
 The **Army** button in **Menu** toggles deployed formations and reserves.
 The layer is hidden by default at widths of 600 px and below. A marks attack,
-D defense, G garrison, and R reserve. Arrows
+D defense, G garrison, R reserve, and S revolt suppression. Arrows
 show the current leg of a march. Select a marker or realm to see troop
 counts, objectives, and garrison relief times. The map reduces overlapping
 markers at low zoom, while realm details list all deployment orders.

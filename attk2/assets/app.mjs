@@ -298,6 +298,7 @@ function renderProfile(country, detailed = false) {
   const selected = world.cells[province];
   const project = country.research;
   const alliance = world.borderAlliance;
+  const revolt = world.revolts.get(country.id);
   let diplomacy = '';
   if (detailed && alliance?.target === country.id) {
     diplomacy = `<section class="subsection"><h3>Diplomacy</h3><p>Border alliance against this realm · ${alliance.members.size} members</p></section>`;
@@ -314,6 +315,9 @@ function renderProfile(country, detailed = false) {
     <section class="subsection"><h3>Workforce</h3><p>Army ${percentage(shares.army)} · Farmers ${percentage(shares.farmers)} · Craftsmen ${percentage(shares.craftsmen)} · Trade ${percentage(shares.businessmen)}</p>
     ${detailed ? `<p>Stability ${percentage(country.stability,0)} · Happiness ${percentage(country.happiness,0)}</p>
     <p>Monthly revolt risk ${percentage(world.monthlyRevoltRisk(country)*100,2)}</p>` : ''}</section>
+    ${detailed && revolt ? `<section class="subsection"><h3>Active revolt</h3>
+      <p>${esc(world.cells[revolt.origin].name)} · ${revolt.deadline-world.elapsed} mo until independence</p>
+      ${revolt.critical ? '<p>Critical supply route at risk. Local troops are prioritizing containment.</p>' : ''}</section>` : ''}
     ${detailed ? deploymentDetails(country) : ''}
     ${detailed && selected?.owner === country.id ? provinceDetails(selected) : ''}`;
 }

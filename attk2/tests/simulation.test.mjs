@@ -292,19 +292,95 @@ test('ordinary succession uses the old ruler’s intelligence while sudden death
   assert.ok(revoltChance(20) > revoltChance(80));
 });
 
-test('revolt creates a realm and queues its spawn for the caller', () => {
-  const sim = start(fresh('earth',{},quietRules));
-  const parent = sim.ranking[0], owned = parent.cells.length, before = sim.elapsed;
+test('uncontained revolts declare independence at the six- and twelve-month deadlines', () => {
+  for (const [roll,months] of [[0,6],[.999,12]]) {
+    const {sim,middle:parent} = borderCampaign(lineMap([0,200,400,600,800,1000]));
+    for (const country of sim.ranking) country.posture = 'defend';
+    sim.random = () => roll;
+    const owned = parent.cells.length, realmCount = sim.ranking.length;
+    assert.ok(sim.revolt(parent));
+    const revolt = sim.revolts.get(parent.id);
+    assert.equal(revolt.deadline,months);
+    const province = sim.cells[revolt.origin];
+    while (sim.elapsed < revolt.deadline-1) {
+      assert.ok(sim.tick());
+      assert.equal(sim.ranking.length,realmCount);
+      assert.equal(province.owner,parent.id);
+      assert.equal(sim.spawns.length,0);
+    }
+    assert.ok(sim.tick());
+    assert.equal(sim.revolts.size,0);
+    assert.equal(sim.spawns.length,1);
+    const rebel = sim.countries.get(sim.spawns[0]);
+    assert.equal(rebel.id,province.owner);
+    assert.equal(parent.cells.length + rebel.cells.length,owned);
+    assert.equal(rebel.army,sim.armyCapacity(rebel));
+    assert.equal(sim.tick(),false);
+    sim.spawns.shift();
+    assert.ok(sim.tick());
+  }
+});
+
+test('troops arriving before the deadline can contain a revolt or lose to it in battle', () => {
+  for (const contained of [true,false]) {
+    const {sim,middle:parent} = borderCampaign(lineMap([0,1,2,3,4,5]));
+    for (const country of sim.ranking) country.posture = 'defend';
+    sim.random = () => 0;
+    assert.ok(sim.revolt(parent));
+    const revolt = sim.revolts.get(parent.id);
+    sim.random = () => contained ? 0 : .999;
+    assert.ok(sim.tick());
+    assert.equal(sim.revolts.size,0);
+    assert.ok(sim.elapsed < revolt.deadline);
+    const engagement = sim.history.find(event => event.details?.eventId === 'revolt-battle');
+    assert.equal(engagement.details.contained,contained);
+    assert.ok(engagement.details.attackSize > 0 && engagement.details.defenseSize > 0);
+    assert.equal(sim.cells[revolt.origin].owner === parent.id,contained);
+    assert.equal(sim.spawns.length,contained ? 0 : 1);
+    assert.ok(parent.forces.every(force => force.enemy !== revolt.orderId));
+  }
+});
+
+test('a critical revolt suspends local assignments and cuts supply only on independence', () => {
+  const {sim,middle:parent,west,east} = borderCampaign(lineMap([0,200,400,600,800,1000]));
+  for (const country of sim.ranking) country.posture = 'defend';
+  for (const cell of sim.cells) cell.population = 1000;
+  parent.forces = [{at:1,size:350,enemy:0}];
+  sim.refreshTerritory();
+  assert.ok(sim.declare(parent,west));
+  assert.ok(parent.forces.some(force => force.enemy === west.id));
+  sim.random = () => 0;
   assert.ok(sim.revolt(parent));
-  const rebel = sim.countries.get(sim.spawns[0]);
-  assert.equal(parent.cells.length + rebel.cells.length,owned);
-  assert.equal(rebel.army,sim.armyCapacity(rebel));
-  assert.ok(rebel.army <= rebel.population/10);
-  assert.equal(sim.tick(),false);
-  assert.equal(sim.elapsed,before);
-  sim.spawns.shift();
-  assert.equal(sim.tick(),true);
-  assert.equal(sim.elapsed,before+1);
+  const revolt = sim.revolts.get(parent.id);
+  assert.equal(revolt.origin,2);
+  assert.equal(revolt.critical,true);
+  assert.equal(sim.canDeclare(parent,east),false);
+  assert.ok(parent.forces.every(force => force.enemy === revolt.orderId));
+  assert.equal(sim.military.supply(parent).regions.length,1);
+  const parentDisbanded = event => event.details?.eventId === 'army-disbanded' && event.details.countryId === parent.id;
+  while (sim.elapsed < revolt.deadline-1) assert.ok(sim.tick());
+  assert.ok(sim.activeWar(parent.id));
+  assert.ok(!sim.history.some(parentDisbanded));
+  assert.ok(sim.tick());
+  assert.equal(sim.military.supply(parent).regions.length,2);
+  const disbanding = sim.history.find(parentDisbanded);
+  assert.equal(disbanding.year,sim.year);
+  assert.equal(disbanding.month,sim.month);
+  assert.ok(disbanding.details.raised <= 100);
+});
+
+test('a friendly sea bypass keeps a revolt from overriding the front', () => {
+  const map = lineMap([0,1,2,3,4,5]);
+  for (const [a,b] of [[1,3],[3,1]]) {
+    map.cells[a].links = [...map.cells[a].links,b];
+    map.cells[a].sea.push(b);
+  }
+  const {sim,middle:parent,west} = borderCampaign(map);
+  assert.ok(sim.declare(parent,west));
+  sim.random = () => 0;
+  assert.ok(sim.revolt(parent));
+  assert.equal(sim.revolts.get(parent.id).critical,false);
+  assert.ok(parent.forces.some(force => force.enemy === west.id));
 });
 
 test('Earth revolts choose unused historical founders and correct the realm name in YAML order', () => {
@@ -333,13 +409,15 @@ test('Earth revolts choose unused historical founders and correct the realm name
   sim.usedLeaders.add('Used leader');
 
   assert.ok(sim.revolt(parent));
+  sim.elapsed = sim.revolts.get(parent.id).deadline;
+  sim.resolveRevolts();
   const rebel = sim.countries.get(sim.spawns[0]);
   assert.equal(rebel.leader.name,'First eligible leader');
   assert.equal(rebel.name,'Preferred Realm');
   assert.equal(rebel.key,'second');
   assert.equal(rebel.capitalCell,origin.id);
   assert.equal(origin.owner,rebel.id);
-  const founding = sim.history.filter(row => row.type === 'rename' || row.type === 'revolt');
+  const founding = sim.history.filter(row => row.details?.countryId === rebel.id && ['rename','revolt'].includes(row.type));
   assert.deepEqual(founding.map(row => row.type),['rename','revolt']);
   assert.equal(founding[0].details.previousName,'Provisional Realm');
   assert.equal(sim.usedCountryIds.get('first'),rebel.id);
@@ -454,6 +532,8 @@ test('a revolt reuses a fallen historical name on its founding province', () => 
   sim.refreshTerritory();
   sim.random = () => 0;
   assert.ok(sim.revolt(parent));
+  sim.elapsed = sim.revolts.get(parent.id).deadline;
+  sim.resolveRevolts();
   const restored = sim.countries.get(sim.spawns[0]);
   assert.equal(restored.name,record.name);
   assert.equal(restored.capitalCell,0);
@@ -468,9 +548,13 @@ test('ordinary instability can trigger revolt and the cooldown suppresses repeat
   sim.random = () => .024;
   assert.equal(sim.monthlyRevoltRisk(parent),.025);
   assert.ok(sim.tick());
-  assert.equal(sim.spawns.length,1);
+  const revolt = sim.revolts.get(parent.id);
+  assert.ok(revolt);
+  assert.equal(sim.spawns.length,0);
   assert.equal(sim.monthlyRevoltRisk(parent),0);
   parent.stability = 0;
+  assert.equal(sim.monthlyRevoltRisk(parent),0);
+  sim.clearRevolt(parent,revolt);
   assert.equal(sim.monthlyRevoltRisk(parent),1/12);
 });
 
