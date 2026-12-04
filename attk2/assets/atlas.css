@@ -217,7 +217,7 @@ h2 { font-size: var(--type-large); line-height: 1.02; }
   text-anchor: middle;
 }
 .realm-label-large { --label-size: var(--type-title); }
-.capital { fill: #f6db9f; stroke: #322619; stroke-width: .8; vector-effect: non-scaling-stroke; pointer-events: none; }
+.capital { fill: #ed3030; pointer-events: none; }
 #frontiers { fill: none; stroke: #f6b29b; stroke-width: 1.7; stroke-dasharray: 4 3; opacity: .85; vector-effect: non-scaling-stroke; pointer-events: none; }
 #province-mark { fill: #eddaa831; stroke: #ffdfa2; stroke-width: 1.25; vector-effect: non-scaling-stroke; pointer-events: none; }
 .rank-panel {
@@ -261,7 +261,7 @@ h2 { font-size: var(--type-large); line-height: 1.02; }
 .map-legend { position: absolute; left: 17px; bottom: 60px; color: #dbd2b9; font-size: var(--type-small); pointer-events: none; text-shadow: 0 1px 2px #071114; }
 .map-legend p:last-child { display: flex; gap: 10px; margin-top: 2px; }
 .map-legend span { display: flex; align-items: center; gap: 5px; }
-.diamond { width: 6px; height: 6px; background: #edcf93; transform: rotate(45deg); }
+.capital-key { width: 6px; height: 6px; background: #ed3030; border-radius: 50%; }
 .front-key { width: 11px; border-bottom: 1px dashed #f4a992; }
 .army-key { width: 8px; height: 9px; background: #e8cc8a; clip-path: polygon(0 0,100% 0,100% 60%,50% 100%,0 60%); }
 .map-tools { position: absolute; left: 17px; bottom: 16px; display: flex; background: #14201e; border: 1px solid #6b6049; border-radius: 4px; overflow: hidden; }

@@ -633,6 +633,8 @@ function territorialLabel(cells, allCells, charCount, display = false) {
 const earthRadius = 6371;
 const marchSpeed = 450;
 const sailingSpeed = 1100;
+const supplyLimit = population => Math.floor(population/10);
+const enlistment = (population,share) => Math.min(supplyLimit(population),Math.round(population*share));
 
 class Military {
   constructor(world) {
@@ -643,6 +645,7 @@ class Military {
     this.owners = new Uint32Array(this.cells.length);
     this.borderCache = new Map();
     this.routeCache = new Map();
+    this.supplyCache = new Map();
     this.issuedOrders = new WeakMap();
   }
 
@@ -665,9 +668,126 @@ class Military {
       for (const id of [owner,cell.owner]) {
         this.routeCache.delete(id);
         this.borderCache.delete(id);
+        this.supplyCache.delete(id);
       }
       for (const id of cell.links) this.borderCache.delete(this.cells[id].owner);
     }
+  }
+
+  supply(country) {
+    const cached = this.supplyCache.get(country.id);
+    if (cached) return cached;
+    const regions = [], byCell = new Map();
+    for (const cell of country.cells) {
+      if (byCell.has(cell.id)) continue;
+      const region = {cells:[cell],population:0};
+      regions.push(region);
+      byCell.set(cell.id,region);
+      for (const province of region.cells) {
+        for (const id of province.links) {
+          if (byCell.has(id) || this.cells[id].owner !== country.id) continue;
+          byCell.set(id,region);
+          region.cells.push(this.cells[id]);
+        }
+      }
+    }
+    const supply = {regions,byCell};
+    this.supplyCache.set(country.id,supply);
+    return supply;
+  }
+
+  localArmies(country) {
+    const {regions,byCell} = this.supply(country);
+    const armies = new Map(regions.map(region => [region,{forces:[],size:0}]));
+    for (const force of country.forces) {
+      const army = armies.get(byCell.get(force.to ?? force.at));
+      if (!army || !force.size) continue;
+      army.forces.push(force);
+      army.size += force.size;
+    }
+    return armies;
+  }
+
+  capacity(country,share,post) {
+    const {regions,byCell} = this.supply(country);
+    if (post !== undefined) return enlistment(byCell.get(post)?.population ?? 0,share);
+    return regions.reduce((sum,region) => sum+enlistment(region.population,share),0);
+  }
+
+  mobilize(country,share,rate) {
+    const {byCell} = this.supply(country);
+    const armies = this.localArmies(country);
+    const capitalRegion = byCell.get(country.capitalCell);
+    let population = 0;
+    country.forces = [];
+    for (const [region,army] of armies) {
+      region.population = region.cells.reduce((sum,cell) => sum+cell.population,0);
+      population += region.population;
+      const base = capitalRegion === region ? this.cells[country.capitalCell] :
+        region.cells.reduce((richest,cell) => cell.population > richest.population ? cell : richest);
+      const capacity = enlistment(region.population,share);
+      const limit = supplyLimit(region.population);
+      const disbanded = army.size > limit;
+      if (disbanded) {
+        this.world.log('war',`${country.name} disbands ${army.size} troops in the region around ${base.name} after exceeding its supply limit of ${limit}, and raises ${capacity} locally.`,
+          {eventId:'army-disbanded',countryId:country.id,provinceId:base.id,disbanded:army.size,raised:capacity});
+        army.forces.length = 0;
+        army.size = 0;
+      }
+      const target = army.size >= capacity || disbanded ? capacity : army.size+Math.ceil((capacity-army.size)*rate);
+      if (target < army.size) {
+        let old = army.size, next = target;
+        for (const force of army.forces) {
+          const size = Math.round(next*force.size/old);
+          old -= force.size;
+          next -= size;
+          force.size = size;
+        }
+      } else if (target > army.size) {
+        const reserve = army.forces.find(force => !force.enemy && force.at === base.id && force.to === undefined);
+        if (reserve) reserve.size += target-army.size;
+        else army.forces.push({at:base.id,size:target-army.size,enemy:0});
+      }
+      for (const force of army.forces) if (force.size) country.forces.push(force);
+    }
+    return population;
+  }
+
+  cutRisk(region,post) {
+    if (!region.cutRisks) {
+      const risks = region.cutRisks = new Map();
+      const frame = (cell,index) => ({cell,index,low:index,next:0,size:1,cutOff:0,largest:0});
+      const root = region.cells[0];
+      const seen = new Map([[root.id,0]]), stack = [frame(root,0)];
+      // Identify provinces whose loss would partition this region using one depth-first pass.
+      while (stack.length) {
+        const node = stack.at(-1), parent = stack.at(-2);
+        if (node.next < node.cell.links.length) {
+          const id = node.cell.links[node.next++];
+          const cell = this.cells[id];
+          if (cell.owner !== root.owner || id === parent?.cell.id) continue;
+          if (seen.has(id)) node.low = Math.min(node.low,seen.get(id));
+          else {
+            const index = seen.size;
+            seen.set(id,index);
+            stack.push(frame(cell,index));
+          }
+          continue;
+        }
+        const rest = region.cells.length - 1 - node.cutOff;
+        const isolated = region.cells.length - 1 - Math.max(rest,node.largest);
+        if (isolated) risks.set(node.cell.id,isolated/region.cells.length);
+        stack.pop();
+        if (!parent) continue;
+        parent.size += node.size;
+        parent.low = Math.min(parent.low,node.low);
+        if (node.low >= parent.index) {
+          parent.cutOff += node.size;
+          parent.largest = Math.max(parent.largest,node.size);
+        }
+      }
+    }
+    return region.cutRisks.get(post) ?? 0;
   }
 
   borders(country) {
@@ -725,13 +845,17 @@ class Military {
       return assignedElsewhere(a)-assignedElsewhere(b) || b.size-a.size;
     }).map(force => force.to ?? force.at);
     const anchors = new Set([previous?.attackerPost,...positions(attacker,defender),attacker.capitalCell]);
+    const local = !previous && this.localArmies(attacker);
+    const {byCell} = this.supply(attacker);
     const checked = new Set();
-    let from;
+    let from, available;
     for (const anchor of anchors) {
       if (checked.has(anchor) || this.cells[anchor]?.owner !== attacker.id) continue;
       const routes = this.routes(attacker,anchor);
-      if (pairs.some(edge => routes.has(edge.home))) {
+      const soldiers = local ? local.get(byCell.get(anchor)).size : Infinity;
+      if (pairs.some(edge => routes.has(edge.home) && soldiers >= this.minimum(attacker,defender,edge.home))) {
         from = routes;
+        available = soldiers;
         break;
       }
       for (const id of routes.keys()) checked.add(id);
@@ -742,7 +866,7 @@ class Military {
     let best, score = Infinity;
     for (const edge of pairs) {
       const attackTime = from.get(edge.home)?.distance;
-      if (attackTime === undefined) continue;
+      if (attackTime === undefined || available < this.minimum(attacker,defender,edge.home)) continue;
       const defenseTime = to?.get(edge.away)?.distance ?? this.distance(this.cells[destination],this.cells[edge.away])/marchSpeed + (to ? 36 : 0);
       const cost = attackTime + defenseTime*.35 + this.travelTimes[edge.home].get(edge.away)*.55;
       if (cost < score) {
@@ -754,8 +878,9 @@ class Military {
   }
 
   minimum(country,rival,post) {
-    const capacity = this.world.armyCapacity(country);
-    const local = this.cells[post].population * capacity / country.population;
+    const capacity = this.world.armyCapacity(country,post);
+    const population = this.supply(country).byCell.get(post).population;
+    const local = this.cells[post].population * capacity / Math.max(1,population);
     return Math.max(1,Math.min(Math.ceil(capacity*.26),Math.ceil(local*1.5)),
       Math.min(Math.ceil(rival.army*.24),Math.ceil(capacity*.63)));
   }
@@ -764,44 +889,64 @@ class Military {
     const orders = new Map();
     const army = country.army;
     if (!wars.length || !army) return orders;
+    const {byCell} = this.supply(country);
+    const local = this.localArmies(country);
     for (const war of wars) {
       const enemy = this.world.rival(war,country.id);
-      const post = war.attacker === country.id ? war.attackerPost : war.defenderPost;
-      if (this.cells[post].owner !== country.id) continue;
+      const attacking = war.attacker === country.id;
+      const post = attacking ? war.attackerPost : war.defenderPost;
+      const region = byCell.get(post);
+      if (!region) continue;
       const rival = this.world.countries.get(enemy);
-      const minimum = this.minimum(country,rival,post);
+      const risk = attacking ? 0 : this.cutRisk(region,post);
+      const minimum = Math.max(this.minimum(country,rival,post),Math.ceil(local.get(region).size * .6 * risk));
       orders.set(enemy,{post,minimum,limit:Math.max(minimum*2,Math.ceil(rival.army*1.5)),size:0});
     }
     const fronts = [...orders.values()];
     if (!fronts.length) return orders;
-    const guards = [];
     const border = this.borders(country);
     const reliefRoutes = border.pairs.size > fronts.length ? fronts.map(front => this.routes(country,front.post)) : [];
     for (const [enemy,pairs] of border.pairs) {
       if (orders.has(enemy)) continue;
       const rival = this.world.countries.get(enemy);
-      // Guard the crossing the neighbor can reach most easily. Use the owned
-      // route back from that post to estimate how long relief would take.
+      // Favor crossings whose loss would isolate territory, and use friendly routes to estimate relief time.
       let guardPost = border.guards.get(enemy);
       if (guardPost?.capital !== rival.capitalCell) {
         const capital = this.cells[rival.capitalCell];
-        const crossingCost = edge => this.distance(capital,this.cells[edge.away])/marchSpeed + this.travelTimes[edge.home].get(edge.away);
-        const post = pairs.reduce((best,edge) => crossingCost(edge) < crossingCost(best) ? edge : best).home;
-        guardPost = {capital:rival.capitalCell,post};
+        let bestCost = Infinity;
+        for (const {home,away} of pairs) {
+          const risk = this.cutRisk(byCell.get(home),home);
+          const cost = this.distance(capital,this.cells[away])/marchSpeed + this.travelTimes[home].get(away) - 18*risk;
+          if (cost >= bestCost) continue;
+          bestCost = cost;
+          guardPost = {capital:rival.capitalCell,post:home,risk};
+        }
         border.guards.set(enemy,guardPost);
       }
-      const {post} = guardPost;
+      const {post,risk} = guardPost;
       const eta = Math.min(...reliefRoutes.map(routes => routes.get(post)?.distance ?? Infinity));
-      const pressure = rival.army / (army + rival.army);
-      const demand = army * (.035 + .055*pressure + .055*Math.min(1,eta/6));
-      const guard = {post,demand,reliefMonths:eta,size:0};
-      guards.push(guard);
-      orders.set(enemy,guard);
+      const soldiers = local.get(byCell.get(post)).size;
+      const pressure = rival.army / Math.max(1,soldiers + rival.army);
+      const demand = soldiers * (.035 + .055*pressure + .055*Math.min(1,eta/6) + .20*risk);
+      orders.set(enemy,{post,demand,risk,reliefMonths:eta,size:0});
     }
-    const guardDemand = guards.reduce((sum,guard) => sum+guard.demand,0);
-    const reserve = Math.min(army,Math.max(guards.length,Math.min(Math.ceil(army*.30),Math.ceil(guardDemand))));
+    const byRegion = new Map();
+    for (const order of orders.values()) {
+      const region = byCell.get(order.post);
+      if (!byRegion.has(region)) byRegion.set(region,{fronts:[],guards:[]});
+      byRegion.get(region)[order.minimum ? 'fronts' : 'guards'].push(order);
+    }
+    for (const [region,deployment] of byRegion) {
+      this.allocate(local.get(region).size,deployment);
+    }
+    return orders;
+  }
+
+  allocate(army,{fronts,guards}) {
+    let demand = guards.reduce((sum,guard) => sum+guard.demand,0);
+    const risk = guards.reduce((highest,guard) => Math.max(highest,guard.risk),0);
+    const reserve = Math.min(army,Math.max(guards.length,Math.min(Math.ceil(army*(.30 + .20*risk)),Math.ceil(demand))));
     let remaining = reserve;
-    let demand = guardDemand;
     for (const [index,guard] of guards.entries()) {
       if (!remaining) break;
       const available = Math.max(1,remaining - (guards.length-index-1));
@@ -816,7 +961,6 @@ class Military {
       field -= order.size;
       minimum -= order.minimum;
     }
-    return orders;
   }
 
   canDeploy(attacker,defender) {
@@ -834,28 +978,10 @@ class Military {
     }
     for (const [enemy,size] of budget) {
       const locked = orders.get(enemy);
-      available += enemy === defender.id ? size : Math.max(0,size-(locked?.minimum ?? locked?.size ?? 0));
+      const reserved = locked && routes.has(locked.post) ? locked.minimum ?? locked.size : 0;
+      available += enemy === defender.id ? size : Math.max(0,size-reserved);
     }
     return available >= orders.get(defender.id).minimum;
-  }
-
-  resize(country,total) {
-    const before = country.army;
-    if (total > before) {
-      const at = country.capitalCell;
-      const reserve = country.forces.find(force => !force.enemy && force.at === at && force.to === undefined);
-      if (reserve) reserve.size += total-before;
-      else country.forces.push({at,size:total-before,enemy:0});
-    } else if (total < before) {
-      let old = before, next = total;
-      for (const force of country.forces) {
-        const size = Math.round(next*force.size/old);
-        old -= force.size;
-        next -= size;
-        force.size = size;
-      }
-      country.forces = country.forces.filter(force => force.size);
-    }
   }
 
   retreat(country) {
@@ -1509,7 +1635,7 @@ class Simulation {
   }
 
   financeFounding(country) {
-    this.military.resize(country,this.armyCapacity(country));
+    this.refreshPopulation(country,1);
     country.treasury = country.population * .26;
   }
 
@@ -1578,13 +1704,12 @@ class Simulation {
     this.revision++;
   }
 
-  refreshPopulation(country) {
-    country.population = country.cells.reduce((sum,cell) => sum + cell.population, 0);
-    if (country.army > this.armyCapacity(country)) this.military.resize(country,this.armyCapacity(country));
+  refreshPopulation(country,recruitment = 0) {
+    country.population = this.military.mobilize(country,workforce(country).army/100,recruitment);
   }
 
-  armyCapacity(country) {
-    return Math.round(country.population * workforce(country).army / 100);
+  armyCapacity(country,post) {
+    return this.military.capacity(country,workforce(country).army/100,post);
   }
 
   takeControl(id, customName) {
@@ -1662,12 +1787,10 @@ class Simulation {
     country.stability += (targetStability - country.stability) * .07;
     const growth = .00055 + (country.happiness - 50) * .000016 + Math.min(80,country.tech.farming) * .000035;
     for (const cell of country.cells) cell.population = Math.max(20,Math.min(12e6, cell.population * (1 + growth)));
-    this.refreshPopulation(country);
+    this.refreshPopulation(country,atWar ? .11 : .23);
     const resourceBonus = country.cells.reduce((sum,cell) => sum + cell.resources.length - 1,0) / country.cells.length;
     const funding = country.population * this.config.technology.baseFinancing * country.factor.economy *
       (.77 + country.happiness * .004 + resourceBonus * .08);
-    const armyTarget = this.armyCapacity(country), army = country.army;
-    this.military.resize(country,army + Math.ceil((armyTarget - army) * (atWar ? .11 : .23)));
     country.treasury = clamp(country.treasury + funding - country.army * (atWar ? .082 : .033), 0, country.population * 14);
     this.research(country);
   }
@@ -2350,7 +2473,7 @@ class MapView {
     this.grid = group('graticule');
     this.pointers = new Map();
     this.zoom = 1;
-    this.followSelected = false;
+    this.followControl = document.getElementById('follow-country');
     this.x = WIDTH / 2;
     this.y = HEIGHT / 2;
     this.renderedRevision = -1;
@@ -2376,6 +2499,9 @@ class MapView {
   setWorld(world) {
     if (this.world?.cells[0].edges !== world.cells[0].edges) {
       this.boundaries = indexBoundaries(world.cells);
+      // Keep every marker smaller than every province in area and both dimensions.
+      this.capitalRadius = world.cells.reduce((radius,{area,bounds:[left,top,right,bottom]}) =>
+        Math.min(radius,.8*Math.sqrt(area/Math.PI),.4*(right-left),.4*(bottom-top)),Infinity);
       this.provinceLines.removeAttribute('d');
       this.coast.setAttribute('d',world.map.displayCoast);
     }
@@ -2456,15 +2582,14 @@ class MapView {
     const [left,top,right,bottom] = this.viewBounds;
     const pinned = new Set([this.selected,world.playerId]);
     const markers = [], positions = [];
+    const radius = Math.min(this.capitalRadius,2.5/this.scale);
     const add = country => {
       if (!country?.alive) return;
       const {x,y} = world.cells[country.capitalCell];
       if (x < left || x > right || y < top || y > bottom) return;
       if (!pinned.has(country.id) && positions.some(([a,b]) => Math.hypot(a-x,b-y)*this.scale < 28)) return;
       positions.push([x,y]);
-      const radius = (pinned.has(country.id) ? 4 : 2.5)/this.scale;
-      markers.push(svgElement('path',{class:'capital','data-capital-realm':country.id,
-        d:`M${x},${y-radius}l${radius},${radius}l${-radius},${radius}l${-radius},${-radius}Z`}));
+      markers.push(svgElement('circle',{class:'capital','data-capital-realm':country.id,cx:x,cy:y,r:radius}));
     };
     for (const id of pinned) add(world.countries.get(id));
     if (this.zoom >= 2.4) {
@@ -2752,7 +2877,7 @@ class MapView {
         this.territories.append(path);
         path.classList.add('selected');
       }
-      if (this.followSelected) this.queueCamera();
+      if (this.followControl.checked) this.queueCamera();
     }
     if (cellId === this.selectedCell) return;
     this.selectedCell = cellId;
@@ -2762,14 +2887,9 @@ class MapView {
   }
 
   get cameraTarget() {
-    if (!this.followSelected) return null;
+    if (!this.followControl.checked) return null;
     const country = this.world?.countries.get(this.selected);
     return country?.cells.length ? country : null;
-  }
-
-  setCameraFollow(enabled) {
-    this.followSelected = enabled;
-    this.queueCamera();
   }
 
   countryBounds(country) {
@@ -2880,7 +3000,12 @@ class MapView {
     if (event.button !== 0) return;
     if (!this.pointers.size) this.dragged = false;
     const army = event.target.closest?.('[data-army-realm]');
-    this.pointers.set(event.pointerId,{x:event.clientX,y:event.clientY,armyId:Number(army?.getAttribute('data-army-realm'))});
+    const territory = event.target.closest?.('[data-country]');
+    this.pointers.set(event.pointerId,{
+      x:event.clientX,y:event.clientY,
+      armyId:Number(army?.getAttribute('data-army-realm')),
+      countryId:Number(territory?.getAttribute('data-country')),
+    });
     this.svg.setPointerCapture(event.pointerId);
     if (this.pointers.size > 1) this.dragged = true;
   }
@@ -2910,19 +3035,20 @@ class MapView {
   }
 
   pointerUp(event, select = true) {
-    const armyId = this.pointers.get(event.pointerId)?.armyId;
+    const pointer = this.pointers.get(event.pointerId);
     if (!this.pointers.delete(event.pointerId)) return;
     if (!this.pointers.size) this.svg.classList.remove('grabbed');
     if (this.dragged || !select || !this.world) return;
-    if (this.world.countries.get(armyId)?.alive) {
-      this.onSelect(armyId);
+    if (this.world.countries.get(pointer.armyId)?.alive) {
+      this.onSelect(pointer.armyId);
       return;
     }
-    if (this.cameraQueued) this.camera();
     const point = this.mapPoint(event.clientX,event.clientY);
-    if (!point) return;
-    const cell = cellAt(this.world.cells,point.x,point.y);
-    if (cell) this.onSelect(cell.owner,cell.id);
+    const cell = point && cellAt(this.world.cells,point.x,point.y);
+    // The painted outline can differ from the underlying province geometry.
+    const country = this.world.countries.get(pointer.countryId);
+    if (country?.alive) this.onSelect(country.id,cell?.owner === country.id ? cell.id : undefined);
+    else if (cell) this.onSelect(cell.owner,cell.id);
   }
 }
 
@@ -3631,10 +3757,7 @@ $('step').addEventListener('click',() => advance(1));
 $('zoom-in').addEventListener('click',() => map.resizeBy(1.32));
 $('zoom-out').addEventListener('click',() => map.resizeBy(1/1.32));
 $('home-view').addEventListener('click',() => map.reset());
-$('follow-country').addEventListener('change',event => {
-  map.setCameraFollow(event.currentTarget.checked);
-  update();
-});
+$('follow-country').addEventListener('change',update);
 $('army-view').addEventListener('click',event => {
   const show = !map.showArmies;
   map.setArmyVisibility(show);

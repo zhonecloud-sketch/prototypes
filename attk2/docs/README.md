@@ -43,7 +43,8 @@ node assets/build-offline.mjs
    after border changes. Uncheck it to pan or zoom manually. On mobile,
    the Earth overview shows at most 90% of playable land at launch and reset.
    Reset keeps the selected realm in frame while focus is active.
-   Diamonds mark capitals. The overview shows the selected and player
+   Uniform red circles mark capitals, sized below the smallest province.
+   The overview shows the selected and player
    capitals. Zoom in to reveal nearby capitals with room for a marker.
 
 | Starting layout | Initial ownership |
@@ -187,12 +188,17 @@ Armies march over friendly province links and sea routes. Earth uses
 great-circle distance, and generated maps use distance in map units scaled
 to a world map. Monthly movement allows about 450 km on land and 1,100 km
 at sea, with extra time for embarkation. Troops assigned to a front must
-reach it before fighting. A country needs enough soldiers to field an
-additional offensive front after accounting for existing fronts and border
-garrisons. Garrisons cover the most exposed crossing for each other
-neighbor, with larger reserves when nearby threats are stronger or relief
-would take longer. A realm with one neighbor has no separate border
-garrison. Soldiers en route count toward the national army total. Combat
+reach it before fighting. Each connected group of friendly provinces
+supplies its own troops. If those troops exceed 10% of the connected
+population, the regional army disbands and a replacement is raised
+locally at the era's enlistment rate, up to the 10% limit. Friendly sea
+routes count toward supply. A country needs enough soldiers in the same
+connected region to field an additional offensive front after accounting
+for existing fronts and border garrisons. Garrisons favor crossings whose
+loss would isolate territory,
+with larger reserves when a supply link is at risk, nearby threats are
+stronger, or relief would take longer. A realm with one neighbor has no
+separate border garrison. Soldiers en route count toward the national army total. Combat
 uses the troops present at the engagement, and successful attacks capture
 the contested province. Decisive wars can end with frontier concessions.
 Capitulation can transfer all remaining territory, including disconnected

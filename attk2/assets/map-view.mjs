@@ -118,7 +118,7 @@ export class MapView {
     this.grid = group('graticule');
     this.pointers = new Map();
     this.zoom = 1;
-    this.followSelected = false;
+    this.followControl = document.getElementById('follow-country');
     this.x = WIDTH / 2;
     this.y = HEIGHT / 2;
     this.renderedRevision = -1;
@@ -144,6 +144,9 @@ export class MapView {
   setWorld(world) {
     if (this.world?.cells[0].edges !== world.cells[0].edges) {
       this.boundaries = indexBoundaries(world.cells);
+      // Keep every marker smaller than every province in area and both dimensions.
+      this.capitalRadius = world.cells.reduce((radius,{area,bounds:[left,top,right,bottom]}) =>
+        Math.min(radius,.8*Math.sqrt(area/Math.PI),.4*(right-left),.4*(bottom-top)),Infinity);
       this.provinceLines.removeAttribute('d');
       this.coast.setAttribute('d',world.map.displayCoast);
     }
@@ -224,15 +227,14 @@ export class MapView {
     const [left,top,right,bottom] = this.viewBounds;
     const pinned = new Set([this.selected,world.playerId]);
     const markers = [], positions = [];
+    const radius = Math.min(this.capitalRadius,2.5/this.scale);
     const add = country => {
       if (!country?.alive) return;
       const {x,y} = world.cells[country.capitalCell];
       if (x < left || x > right || y < top || y > bottom) return;
       if (!pinned.has(country.id) && positions.some(([a,b]) => Math.hypot(a-x,b-y)*this.scale < 28)) return;
       positions.push([x,y]);
-      const radius = (pinned.has(country.id) ? 4 : 2.5)/this.scale;
-      markers.push(svgElement('path',{class:'capital','data-capital-realm':country.id,
-        d:`M${x},${y-radius}l${radius},${radius}l${-radius},${radius}l${-radius},${-radius}Z`}));
+      markers.push(svgElement('circle',{class:'capital','data-capital-realm':country.id,cx:x,cy:y,r:radius}));
     };
     for (const id of pinned) add(world.countries.get(id));
     if (this.zoom >= 2.4) {
@@ -520,7 +522,7 @@ export class MapView {
         this.territories.append(path);
         path.classList.add('selected');
       }
-      if (this.followSelected) this.queueCamera();
+      if (this.followControl.checked) this.queueCamera();
     }
     if (cellId === this.selectedCell) return;
     this.selectedCell = cellId;
@@ -530,14 +532,9 @@ export class MapView {
   }
 
   get cameraTarget() {
-    if (!this.followSelected) return null;
+    if (!this.followControl.checked) return null;
     const country = this.world?.countries.get(this.selected);
     return country?.cells.length ? country : null;
-  }
-
-  setCameraFollow(enabled) {
-    this.followSelected = enabled;
-    this.queueCamera();
   }
 
   countryBounds(country) {
@@ -648,7 +645,12 @@ export class MapView {
     if (event.button !== 0) return;
     if (!this.pointers.size) this.dragged = false;
     const army = event.target.closest?.('[data-army-realm]');
-    this.pointers.set(event.pointerId,{x:event.clientX,y:event.clientY,armyId:Number(army?.getAttribute('data-army-realm'))});
+    const territory = event.target.closest?.('[data-country]');
+    this.pointers.set(event.pointerId,{
+      x:event.clientX,y:event.clientY,
+      armyId:Number(army?.getAttribute('data-army-realm')),
+      countryId:Number(territory?.getAttribute('data-country')),
+    });
     this.svg.setPointerCapture(event.pointerId);
     if (this.pointers.size > 1) this.dragged = true;
   }
@@ -678,18 +680,19 @@ export class MapView {
   }
 
   pointerUp(event, select = true) {
-    const armyId = this.pointers.get(event.pointerId)?.armyId;
+    const pointer = this.pointers.get(event.pointerId);
     if (!this.pointers.delete(event.pointerId)) return;
     if (!this.pointers.size) this.svg.classList.remove('grabbed');
     if (this.dragged || !select || !this.world) return;
-    if (this.world.countries.get(armyId)?.alive) {
-      this.onSelect(armyId);
+    if (this.world.countries.get(pointer.armyId)?.alive) {
+      this.onSelect(pointer.armyId);
       return;
     }
-    if (this.cameraQueued) this.camera();
     const point = this.mapPoint(event.clientX,event.clientY);
-    if (!point) return;
-    const cell = cellAt(this.world.cells,point.x,point.y);
-    if (cell) this.onSelect(cell.owner,cell.id);
+    const cell = point && cellAt(this.world.cells,point.x,point.y);
+    // The painted outline can differ from the underlying province geometry.
+    const country = this.world.countries.get(pointer.countryId);
+    if (country?.alive) this.onSelect(country.id,cell?.owner === country.id ? cell.id : undefined);
+    else if (cell) this.onSelect(cell.owner,cell.id);
   }
 }

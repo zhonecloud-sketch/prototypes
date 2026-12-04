@@ -707,10 +707,7 @@ $('step').addEventListener('click',() => advance(1));
 $('zoom-in').addEventListener('click',() => map.resizeBy(1.32));
 $('zoom-out').addEventListener('click',() => map.resizeBy(1/1.32));
 $('home-view').addEventListener('click',() => map.reset());
-$('follow-country').addEventListener('change',event => {
-  map.setCameraFollow(event.currentTarget.checked);
-  update();
-});
+$('follow-country').addEventListener('change',update);
 $('army-view').addEventListener('click',event => {
   const show = !map.showArmies;
   map.setArmyVisibility(show);

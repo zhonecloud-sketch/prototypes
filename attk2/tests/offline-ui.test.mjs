@@ -31,6 +31,7 @@ class Element {
     this.attributes.set(key,value);
     if (key.startsWith('data-')) this.dataset[key.slice(5)] = value;
   }
+  getAttribute(key) { return this.attributes.get(key) ?? null; }
   hasAttribute(key) { return this.attributes.has(key); }
   removeAttribute(key) { this.attributes.delete(key); }
   toggleAttribute(key,enabled) {
@@ -77,6 +78,10 @@ function launch(fields,{edits, viewport} = {}) {
   let now = 0, resized;
   const context = {
     document, window:{jsyaml:yaml}, location:{protocol:'file:'},
+    DOMPoint:class {
+      constructor(x,y) { this.x = x; this.y = y; }
+      matrixTransform({scale,left,top}) { return {x:left+this.x/scale,y:top+this.y/scale}; }
+    },
     ResizeObserver:class { constructor(callback) { resized = callback; } observe() {} },
     FormData:class { get(key) { return key === 'seed' ? get('seed').value : fields[key] ?? null; } },
     matchMedia:() => ({matches:false}),
@@ -95,6 +100,11 @@ function launch(fields,{edits, viewport} = {}) {
     resized?.([{contentRect:map.viewport}]);
   };
   resizeMap(viewport ?? {width:320,height:390});
+  map.setPointerCapture = () => {};
+  map.getScreenCTM = () => ({inverse:() => {
+    const [left,top,width] = map.attributes.get('viewBox').split(' ').map(Number);
+    return {left,top,scale:map.viewport.width/width};
+  }});
   get('seed').value = fields.seed ?? '';
   get('presentation').hidden = true;
   get('campaign-panel').open = false;
@@ -143,8 +153,51 @@ function readMapBounds(get) {
   return [left,top,left+width,top+height];
 }
 
-test('capital diamonds stay sparse on the overview and reveal nearby capitals when zoomed in', () => {
-  const {get,frames} = launch({...timed,count:'60',settlement:'divided'});
+function tapTerritory(get,id,point) {
+  const map = get('map');
+  const territory = get('territories').children.find(path => path.attributes.get('data-country') === id);
+  assert.ok(territory);
+  const [left,top,right] = readMapBounds(get);
+  const scale = map.viewport.width/(right-left);
+  const target = {closest:selector => selector === '[data-country]' ? territory : null};
+  const event = {target,button:0,pointerId:1,clientX:(point.x-left)*scale,clientY:(point.y-top)*scale};
+  map.events.pointerdown(event);
+  map.events.pointerup({...event,target:map});
+}
+
+test('a checked focus box restored by the browser follows a country selected on the map', () => {
+  const {get,frames,currentWorld} = launch({...timed,settlement:'divided',years:'1000'});
+  get('settings').send('submit');
+  get('court').send('submit',get('choose-role'));
+  const sim = currentWorld(), country = sim.countries.get(1);
+  const before = readMapBounds(get);
+  get('follow-country').checked = true;
+  tapTerritory(get,country.id,sim.cells[country.capitalCell]);
+  while (frames.length) frames.shift()();
+  assert.ok(get('court-title').innerHTML.includes(country.name));
+  const [left,,right] = readMapBounds(get);
+  assert.notEqual(right-left,before[2]-before[0]);
+  assert.equal(get('zoom-in').disabled,true);
+});
+
+test('map focus follows the painted territory when the pointer lookup lands across its border', () => {
+  const {get,frames,currentWorld} = launch({...timed,settlement:'divided',years:'1000'});
+  get('settings').send('submit');
+  get('court').send('submit',get('choose-role'));
+  const sim = currentWorld(), west = sim.countries.get(1), east = sim.countries.get(2);
+  get('follow-country').checked = true;
+  get('follow-country').send('change');
+  selectRealm(get,west.id);
+  while (frames.length) frames.shift()();
+  const before = readMapBounds(get);
+  tapTerritory(get,east.id,sim.cells[west.capitalCell]);
+  while (frames.length) frames.shift()();
+  assert.ok(get('court-title').innerHTML.includes(east.name));
+  assert.notDeepEqual(readMapBounds(get),before);
+});
+
+test('uniform capital circles stay sparse on the overview and reveal nearby capitals when zoomed in', () => {
+  const {get,frames,currentWorld} = launch({...timed,count:'60',settlement:'divided'});
   const layer = get('capitals');
   assert.equal(layer.children.length,0);
   selectRealm(get);
@@ -154,8 +207,32 @@ test('capital diamonds stay sparse on the overview and reveal nearby capitals wh
   for (let i = 0; i < 4; i++) get('zoom-in').send('click');
   frames.shift()();
   assert.ok(layer.children.length > 1 && layer.children.length <= 16);
+  const world = currentWorld();
+  const radius = layer.children[0].getAttribute('r');
+  for (const marker of layer.children) {
+    assert.equal(marker.tag,'circle');
+    assert.equal(marker.getAttribute('r'),radius);
+    const country = world.countries.get(marker.getAttribute('data-capital-realm'));
+    const {x,y} = world.cells[country.capitalCell];
+    assert.equal(marker.getAttribute('cx'),x);
+    assert.equal(marker.getAttribute('cy'),y);
+  }
+  assert.ok(radius > 0 && world.cells.every(({area}) => Math.PI*radius**2 < area));
   get('home-view').send('click');
   assert.equal(layer.children.length,1);
+});
+
+test('Earth capital circles stay smaller than the smallest provinces', () => {
+  const {get,currentWorld} = launch(conquest,{viewport:{width:1200,height:680}});
+  selectRealm(get);
+  const [marker] = get('capitals').children;
+  assert.equal(marker.tag,'circle');
+  const radius = marker.getAttribute('r');
+  assert.ok(radius > 0);
+  for (const {area,bounds:[left,top,right,bottom]} of currentWorld().cells) {
+    assert.ok(Math.PI*radius**2 < area);
+    assert.ok(2*radius < Math.min(right-left,bottom-top));
+  }
 });
 
 test('mobile Earth launch and reset frame at most 90 percent of playable land', () => {

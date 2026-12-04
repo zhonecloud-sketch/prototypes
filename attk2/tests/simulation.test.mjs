@@ -32,13 +32,13 @@ function lineMap(xs, kind = 'generated') {
   return {kind,cells,landArea:cells.length};
 }
 
-function borderCampaign() {
-  const sim = start(new Simulation(lineMap([0,8,48,90,130,138]),quietRules,{...settings,count:3}));
+function borderCampaign(map = lineMap([0,8,48,90,130,138])) {
+  const sim = start(new Simulation(map,quietRules,{...settings,count:3}));
   const [middle,west,east] = [...sim.countries.values()];
   middle.capitalCell = 1;
   west.capitalCell = 0;
-  east.capitalCell = 5;
-  for (const cell of sim.cells) cell.owner = cell.id === 0 ? west.id : cell.id === 5 ? east.id : middle.id;
+  east.capitalCell = map.cells.at(-1).id;
+  for (const cell of sim.cells) cell.owner = cell.id === 0 ? west.id : cell.id === east.capitalCell ? east.id : middle.id;
   for (const country of [middle,west,east]) country.forces = [];
   sim.refreshTerritory();
   for (const country of [middle,west,east]) sim.financeFounding(country);
@@ -53,7 +53,7 @@ function diplomacyCampaign() {
   const [west,leader,east,remote] = map.cells.map(cell => sim.countries.get(cell.owner));
   const army = Math.min(...sim.ranking.map(country => country.army));
   for (const country of sim.ranking) {
-    sim.military.resize(country,army);
+    country.forces[0].size = army;
     country.leader.intelligence = country.stability = 50;
     country.factor.military = 1;
     country.posture = 'defend';
@@ -224,7 +224,7 @@ test('era YAML controls starting tech, population and normal workforce shares', 
   assert.equal(workforce(early).army,10);
   assert.equal(workforce(early).farmers,80);
   assert.deepEqual([workforce(early).craftsmen,workforce(early).businessmen],[5,5]);
-  assert.equal(early.army,Math.round(early.population*.10));
+  assert.equal(early.army,Math.floor(early.population/10));
   assert.equal(late.army,Math.round(late.population*.05));
   assert.ok(late.population > early.population * 10);
   early.tech.military += 10;
@@ -298,7 +298,8 @@ test('revolt creates a realm and queues its spawn for the caller', () => {
   assert.ok(sim.revolt(parent));
   const rebel = sim.countries.get(sim.spawns[0]);
   assert.equal(parent.cells.length + rebel.cells.length,owned);
-  assert.equal(rebel.army,Math.round(rebel.population*workforce(rebel).army/100));
+  assert.equal(rebel.army,sim.armyCapacity(rebel));
+  assert.ok(rebel.army <= rebel.population/10);
   assert.equal(sim.tick(),false);
   assert.equal(sim.elapsed,before);
   sim.spawns.shift();
@@ -338,9 +339,9 @@ test('Earth revolts choose unused historical founders and correct the realm name
   assert.equal(rebel.key,'second');
   assert.equal(rebel.capitalCell,origin.id);
   assert.equal(origin.owner,rebel.id);
-  assert.equal(sim.history[0].type,'rename');
-  assert.equal(sim.history[0].details.previousName,'Provisional Realm');
-  assert.equal(sim.history[1].type,'revolt');
+  const founding = sim.history.filter(row => row.type === 'rename' || row.type === 'revolt');
+  assert.deepEqual(founding.map(row => row.type),['rename','revolt']);
+  assert.equal(founding[0].details.previousName,'Provisional Realm');
   assert.equal(sim.usedCountryIds.get('first'),rebel.id);
   assert.equal(sim.usedCountryIds.get('second'),rebel.id);
   assert.ok(sim.usedLeaders.has(rebel.leader.id));
@@ -562,9 +563,10 @@ test('a second offensive front requires enough troops after setting aside border
   assert.ok(deployment.some(unit => unit.role === 'Garrison' && unit.post === guard.post && unit.reliefMonths > 6));
   assert.ok(military.deployment(west).some(unit => unit.role === 'Defend' && unit.post === war.defenderPost));
   assert.ok(military.routes(middle,guard.post).get(war.attackerPost).distance > 6);
-  military.resize(middle,Math.floor(total*.45));
+  const forces = middle.forces;
+  middle.forces = [{at:middle.capitalCell,size:Math.floor(total*.45),enemy:0}];
   assert.equal(sim.canDeclare(middle,east),false);
-  military.resize(middle,total);
+  middle.forces = forces;
   assert.ok(sim.declare(middle,east));
   assert.equal(sim.activeWars(middle.id).length,2);
   assert.equal(middle.army,total);
@@ -574,6 +576,69 @@ test('a second offensive front requires enough troops after setting aside border
   assert.ok(sim.negotiate(middle,east.id));
   assert.deepEqual(sim.activeWars(middle.id),[war]);
   assert.equal(middle.army,total);
+});
+
+test('a territorial cut disbands and replaces only armies over their regional supply limit', () => {
+  const {sim,middle,west,east} = borderCampaign();
+  for (const cell of sim.cells) cell.population = 1000;
+  const western = {at:1,size:110,enemy:west.id};
+  const retreating = {at:3,to:4,remaining:.25,size:60,enemy:east.id};
+  const stationed = {at:4,size:41,enemy:east.id};
+  middle.forces = [western,retreating,stationed];
+  sim.refreshTerritory();
+  assert.equal(middle.army,211);
+
+  sim.cells[3].owner = east.id;
+  sim.refreshTerritory();
+  assert.equal(middle.forces[0],western);
+  assert.deepEqual(middle.forces[1],{at:4,size:100,enemy:0});
+  assert.equal(middle.army,210);
+  const disbanding = sim.history.find(row => row.details?.eventId === 'army-disbanded' && row.details.countryId === middle.id);
+  assert.deepEqual(disbanding.details,{eventId:'army-disbanded',countryId:middle.id,provinceId:4,disbanded:101,raised:100});
+
+  sim.updateEconomy(middle);
+  assert.ok(middle.army > 210 && middle.army <= 300);
+  const orders = sim.military.plan(middle,[{attacker:middle.id,defender:west.id,attackerPost:1,defenderPost:0},
+    {attacker:east.id,defender:middle.id,attackerPost:5,defenderPost:4}]);
+  assert.ok(orders.get(west.id).size <= 200);
+  assert.ok(orders.get(east.id).size <= 100);
+  assert.equal(sim.military.deployment(middle).reduce((sum,force) => sum+force.size,0),middle.army);
+});
+
+test('friendly sea links can keep an army supplied at the exact 10 percent limit', () => {
+  const map = lineMap([0,8,48,90,130,138]);
+  for (const [origin,destination] of [[2,4],[4,2]]) {
+    const cell = map.cells[origin];
+    cell.links = [...cell.links,destination];
+    cell.sea.push(destination);
+  }
+  const {sim,middle,east} = borderCampaign(map);
+  for (const cell of sim.cells) cell.population = 1000;
+  const army = {at:4,size:300,enemy:0};
+  middle.forces = [army];
+  sim.refreshTerritory();
+  sim.cells[3].owner = east.id;
+  sim.refreshTerritory();
+  assert.equal(sim.armyCapacity(middle,4),300);
+  assert.equal(middle.forces[0],army);
+  assert.equal(middle.army,300);
+});
+
+test('border garrisons favor provinces whose loss would cut the supply network', () => {
+  const run = bypass => {
+    const map = lineMap([0,8,16,24,32,40,48,56]);
+    for (const [a,b] of [[3,7],...(bypass ? [[2,4]] : [])]) {
+      map.cells[a].links.push(b);
+      map.cells[b].links.push(a);
+    }
+    const {sim,middle,west,east} = borderCampaign(map);
+    assert.ok(sim.declare(middle,west));
+    return sim.military.plan(middle,sim.activeWars(middle.id)).get(east.id);
+  };
+  const exposed = run(false), bypass = run(true);
+  assert.equal(exposed.post,3);
+  assert.equal(bypass.post,6);
+  assert.ok(exposed.size > bypass.size);
 });
 
 test('the border alliance has a strict formation threshold and lasts until its target loses first place', () => {

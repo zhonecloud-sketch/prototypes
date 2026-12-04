@@ -521,7 +521,7 @@ export class Simulation {
   }
 
   financeFounding(country) {
-    this.military.resize(country,this.armyCapacity(country));
+    this.refreshPopulation(country,1);
     country.treasury = country.population * .26;
   }
 
@@ -590,13 +590,12 @@ export class Simulation {
     this.revision++;
   }
 
-  refreshPopulation(country) {
-    country.population = country.cells.reduce((sum,cell) => sum + cell.population, 0);
-    if (country.army > this.armyCapacity(country)) this.military.resize(country,this.armyCapacity(country));
+  refreshPopulation(country,recruitment = 0) {
+    country.population = this.military.mobilize(country,workforce(country).army/100,recruitment);
   }
 
-  armyCapacity(country) {
-    return Math.round(country.population * workforce(country).army / 100);
+  armyCapacity(country,post) {
+    return this.military.capacity(country,workforce(country).army/100,post);
   }
 
   takeControl(id, customName) {
@@ -674,12 +673,10 @@ export class Simulation {
     country.stability += (targetStability - country.stability) * .07;
     const growth = .00055 + (country.happiness - 50) * .000016 + Math.min(80,country.tech.farming) * .000035;
     for (const cell of country.cells) cell.population = Math.max(20,Math.min(12e6, cell.population * (1 + growth)));
-    this.refreshPopulation(country);
+    this.refreshPopulation(country,atWar ? .11 : .23);
     const resourceBonus = country.cells.reduce((sum,cell) => sum + cell.resources.length - 1,0) / country.cells.length;
     const funding = country.population * this.config.technology.baseFinancing * country.factor.economy *
       (.77 + country.happiness * .004 + resourceBonus * .08);
-    const armyTarget = this.armyCapacity(country), army = country.army;
-    this.military.resize(country,army + Math.ceil((armyTarget - army) * (atWar ? .11 : .23)));
     country.treasury = clamp(country.treasury + funding - country.army * (atWar ? .082 : .033), 0, country.population * 14);
     this.research(country);
   }
