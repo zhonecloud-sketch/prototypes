@@ -44,8 +44,29 @@ are game inputs.
   starting point for play.
 - Source spellings, normalized aliases, and Wikidata IDs help combine records
   across sources. Distinct states and dated phases can still share similar
-  names. The simulation uses YAML order to resolve eligible matches and stops
-  later realms from reusing an assigned name or founding province.
+  names. The simulation checks ownership of founding provinces and reserves
+  historical identities while their realms survive.
+
+## Americas review
+
+The bundled atlas has a playable province for every founding ID in the
+catalog. This check verifies map references and date formats. Historical
+coverage is incomplete, and many early polities have only archaeological
+date ranges or have no named rulers in the surviving record. Approximate
+periods below are inclusive gameplay windows.
+
+| Record | Period or correction | Sources |
+| --- | --- | --- |
+| Copán | 426–822 covers the attested royal dynasty. | [Met chronology](https://www.metmuseum.org/toah/ht/05/caa), [Price et al.](https://www.sciencedirect.com/science/article/pii/S027841650900049X) |
+| Chichén Itzá and Mayapán | About 1000–1200 and 1200–1441. The atlas places both sites in its Yucatán province. | [Met chronology](https://82nd-and-fifth.metmuseum.org/toah/ht/07/caa.html), [Mayapán revolt](https://artistproject.metmuseum.org/toah/ht/08/cana.html) |
+| K’iche’ Kingdom | About 1200 through the 1524 conquest. The seat marks the Quiché region. | [Met chronology](https://82nd-and-fifth.metmuseum.org/toah/ht/07/caa.html), [Thomas F. Babcock, *Utatlán*](https://upcolorado.com/media/acfupload/9781607321552.pdf) |
+| Powhatan Chiefdom | An approximate late-1500s opening and the 1646 treaty ending its independence. | [U.S. National Park Service](https://www.nps.gov/people/powhatan.htm), [1646 treaty and political aftermath](https://www.nps.gov/cajo/getinvolved/upload/SignificanceStatement-2.pdf) |
+| Chaco and Haudenosaunee | Chaco uses the 850–1250 regional system. The Haudenosaunee entry keeps the atlas’s approximate opening year and has an open end because the confederacy continues. Its exact founding date is unknown. | [UNESCO Chaco Culture](https://whc.unesco.org/en/list/353), [Haudenosaunee Confederacy](https://www.haudenosauneeconfederacy.com/who-we-are/) |
+| Wari | Uses the Middle Horizon window of about 600–1000 and the capital site in present-day Ayacucho. | [*Antiquity*](https://www.cambridge.org/core/journals/antiquity/article/early-imperialism-in-the-andes-wari-colonisation-of-nasca/26211E836214FF4A39194FAF8EEAC360), [Met essay](https://www.metmuseum.org/pt/essays/wari-imperial-art) |
+| Neo-Inca State | 1537–1572. The seat is Vitcos through 1538 and Vilcabamba from 1539. Both map to the atlas’s Cusco province. | [Brian S. Bauer et al., *Vilcabamba: Last Stronghold of the Inca*](https://academic.oup.com/edited-volume/34666/chapter-abstract/295374406) |
+| Chincha Kingdom | About 1150–1476, using one published chronology for its incorporation into the Inca Empire. | [Met chronology](https://82nd-and-fifth.metmuseum.org/toah/ht/08/sanc.html), [UCLA Cotsen Institute](https://ioa.ucla.edu/sites/default/files/backdirt2014_full_lr_update.pdf), [Sandweiss and Reid](https://doi.org/10.1080/15564894.2015.1105885) |
+| New France | Uses the founding of Québec in 1608 through the 1763 cession. The province now points to Québec. | [Parks Canada](https://parks.canada.ca/lhn-nhs/qc/saintlouisforts/culture/histoire-history/natcul1?wbdisable=true) |
+| Hawaiʻi and Tollan | Consolidated duplicate entries. The Kingdom of Hawaiʻi uses the 1893 overthrow as its final year. Tollan retains the curated approximate range. | [U.S. Office of the Historian](https://history.state.gov/historicaldocuments/frus1894app2/d80), [Cliopatria](https://github.com/Seshat-Global-History-Databank/cliopatria/releases/tag/v0.2.2) |
 
 The editable data is in [countries.yaml](../attributes/countries.yaml) and
 [leaders.yaml](../attributes/leaders.yaml).

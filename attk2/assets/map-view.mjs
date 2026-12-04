@@ -3,6 +3,7 @@ import {clamp} from './simulation.mjs';
 import {makeRelief} from './relief.mjs';
 
 const svgNS = 'http://www.w3.org/2000/svg';
+const armyNumbers = new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:1});
 function svgElement(name, attributes = {}) {
   const element = document.createElementNS(svgNS, name);
   for (const [key,value] of Object.entries(attributes)) element.setAttribute(key,value);
@@ -59,6 +60,8 @@ export class MapView {
     this.capitals = group('capitals');
     this.mark = group('province-mark');
     this.frontiers = group('frontiers');
+    this.armies = group('army-deployments');
+    this.showArmies = true;
     this.baselines = svgElement('g');
     svg.querySelector('defs').append(this.baselines);
     this.water = group('water-labels');
@@ -111,6 +114,8 @@ export class MapView {
     this.water.style.display = earth ? '' : 'none';
     this.renderedRevision = -1;
     this.renderedWars = null;
+    this.renderedArmies = null;
+    this.armies.replaceChildren();
     this.lastBattleEvent = world.lastEventId;
     this.lastOwnership = null;
     for (const tile of this.boundaries.tiles) tile.ink = tile.entering = tile.leaving = null;
@@ -146,6 +151,7 @@ export class MapView {
       this.drawWars();
       this.renderedWars = signature;
     }
+    this.drawArmies();
     if (this.world.lastEventId !== this.lastBattleEvent) {
       const recent = [];
       for (const row of this.world.history) {
@@ -155,6 +161,67 @@ export class MapView {
       this.lastBattleEvent = this.world.lastEventId;
       for (const [index,battle] of recent.reverse().entries()) this.drawBattle(battle,index*75);
     }
+  }
+
+  setArmyVisibility(visible) {
+    this.showArmies = visible;
+    this.armies.toggleAttribute('hidden',!visible);
+    if (visible) this.drawArmies();
+  }
+
+  drawArmies() {
+    const world = this.world;
+    if (!this.showArmies || !world?.started || !this.scale) return;
+    const key = [world.elapsed,world.revision,world.lastEventId,this.view,this.selected].join('|');
+    if (key === this.renderedArmies) return;
+    this.renderedArmies = key;
+    const grouped = new Map();
+    const [left,top,right,bottom] = this.viewBounds;
+    const zoomScale = this.scale;
+    for (const country of world.countries.values()) {
+      if (!country.alive || !country.forces.length) continue;
+      for (const unit of world.military.deployment(country)) {
+        const origin = world.cells[unit.at], next = world.cells[unit.to];
+        const leg = next && world.military.travelTimes[unit.at].get(unit.to);
+        const progress = leg ? clamp(1-unit.months/leg,0,1) : 0;
+        const wraps = next && world.map.kind === 'earth' && Math.abs(next.x-origin.x) > WIDTH*.38;
+        const x = !leg ? origin.x : wraps ? (progress < .5 ? origin.x : next.x) : origin.x+(next.x-origin.x)*progress;
+        const y = !leg ? origin.y : origin.y+(next.y-origin.y)*progress;
+        if (x < left || x > right || y < top || y > bottom) continue;
+        const group = `${country.id}:${unit.role}:${unit.at}:${unit.to ?? ''}:${unit.enemy}`;
+        const existing = grouped.get(group);
+        if (existing) existing.size += unit.size;
+        else grouped.set(group,{country,...unit,x,y,next:wraps ? null : next});
+      }
+    }
+    const priority = unit => Number(unit.country.id === this.selected)*2 + Number(unit.role !== 'Reserve' || unit.to !== undefined);
+    const units = [...grouped.values()].sort((a,b) => priority(b)-priority(a) || b.size-a.size);
+    const occupied = new Set();
+    const routes = svgElement('g',{class:'army-routes'}), markers = svgElement('g');
+    const limit = this.mobile ? 24 : 56;
+    for (const unit of units) {
+      if (markers.children.length >= limit) break;
+      const {country,x,y,next,role,size} = unit;
+      const grid = `${Math.floor((x-left)*zoomScale/42)}:${Math.floor((y-top)*zoomScale/17)}`;
+      if (occupied.has(grid)) continue;
+      occupied.add(grid);
+      if (next && Math.hypot(next.x-x,next.y-y)*zoomScale >= 9) {
+        routes.append(svgElement('path',{d:`M${x},${y}L${next.x},${next.y}`,'marker-end':'url(#march-arrow)'}));
+      }
+      const marker = svgElement('g',{class:'army-marker', 'data-army-realm':country.id,
+        'data-role':role.toLowerCase(),transform:`translate(${x} ${y}) scale(${1/zoomScale})`});
+      const title = svgElement('title');
+      const destination = world.cells[unit.objective];
+      title.textContent = `${country.name} · ${role} · ${size.toLocaleString()} troops${destination ? ` · ${destination.name}` : ''}`;
+      const symbol = svgElement('text',{class:'army-role',y:2.5});
+      symbol.textContent = role[0];
+      const label = svgElement('text',{class:'army-strength',x:9,y:3});
+      label.textContent = armyNumbers.format(size);
+      marker.append(title,svgElement('rect',{x:-8,y:-9,width:38,height:18,fill:'transparent'}),
+        svgElement('use',{href:'#battle-shield',fill:country.color,transform:'scale(1.2)'}),symbol,label);
+      markers.append(marker);
+    }
+    this.armies.replaceChildren(routes,markers);
   }
 
   drawTerritories(dirty) {
@@ -451,6 +518,7 @@ export class MapView {
     }
     this.provinceLines.toggleAttribute('hidden',!showProvinces);
     this.scale = scale;
+    this.drawArmies();
   }
 
   queueCamera() {
@@ -484,7 +552,8 @@ export class MapView {
   pointerDown(event) {
     if (event.button !== 0) return;
     if (!this.pointers.size) this.dragged = false;
-    this.pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    const army = event.target.closest?.('[data-army-realm]');
+    this.pointers.set(event.pointerId,{x:event.clientX,y:event.clientY,armyId:Number(army?.getAttribute('data-army-realm'))});
     this.svg.setPointerCapture(event.pointerId);
     if (this.pointers.size > 1) this.dragged = true;
   }
@@ -492,7 +561,7 @@ export class MapView {
   pointerMove(event) {
     const old = this.pointers.get(event.pointerId);
     if (!old) return;
-    const next = {x:event.clientX,y:event.clientY};
+    const next = {...old,x:event.clientX,y:event.clientY};
     const moved = Math.hypot(next.x-old.x,next.y-old.y);
     if (this.pointers.size > 1) {
       const other = [...this.pointers.values()].find(p => p !== old);
@@ -513,9 +582,14 @@ export class MapView {
   }
 
   pointerUp(event, select = true) {
+    const armyId = this.pointers.get(event.pointerId)?.armyId;
     if (!this.pointers.delete(event.pointerId)) return;
     if (!this.pointers.size) this.svg.classList.remove('grabbed');
     if (this.dragged || !select || !this.world) return;
+    if (this.world.countries.get(armyId)?.alive) {
+      this.onSelect(armyId);
+      return;
+    }
     if (this.cameraQueued) this.camera();
     const point = this.mapPoint(event.clientX,event.clientY);
     if (!point) return;

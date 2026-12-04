@@ -1,11 +1,12 @@
 # Chance of drawing one random event per world month. Eligible effects are weighted.
 monthlyChance: 0.065
+# Independent chance of founding one realm on unclaimed land per month.
+neutralFoundingChance: 0.15
 random:
   - {id: plague, title: Epidemic, weight: 16, scope: severalCountries, count: 3, effect: epidemic, factor: 0.92}
   - {id: heir, title: Sudden death, weight: 13, scope: leader, effect: death}
   - {id: maimed, title: Wounded in battle, weight: 10, scope: leader, effect: maimed, amount: 27}
   - {id: court, title: Court scandal, weight: 9, scope: severalLeaders, count: 2, effect: charm, amount: -14}
-  - {id: uprising, title: Provincial uprising, weight: 4, scope: country, effect: revolt}
   - {id: ideas, title: Economic breakthrough, weight: 12, scope: country, effect: technology, field: economy, amount: 3}
   - {id: drill, title: Military breakthrough, weight: 10, scope: country, effect: technology, field: military, amount: 2}
   - {id: grain, title: Agricultural breakthrough, weight: 8, scope: country, effect: technology, field: farming, amount: 2}

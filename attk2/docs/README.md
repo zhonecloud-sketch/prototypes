@@ -18,20 +18,21 @@ node assets/build-offline.mjs
 
 ## Play
 
-1. In **New campaign**, choose a map, 1–100 founding realms, a start year
-   and its calendar era, a starting layout, and a victory rule. The seed determines generated
-   geography, names, and simulation draws. The same choices at the same
-   simulation times reproduce a campaign.
-2. Open **New campaign** and select **Found the realms**. Role selection
-   opens immediately with the default presentation settings.
+1. In **New campaign**, choose a map, 1–100 founding realms, a start year,
+   a starting layout, and a victory rule. A generated map uses a fresh seed
+   when the seed field is blank. Select **Regenerate map** to try a new
+   preview, or enter a seed to reproduce a world.
+2. Select **Found the realms** to start the new campaign. Close the setup
+   panel to return to the current campaign. Role selection opens immediately
+   with the default presentation settings.
 3. Choose **Spectator** or a founding realm. You may enter a custom name for
    your own realm. After play begins, the map chronicle shows recent events
    in the lower-right corner. Select **Details** to slide to the scrollable
    chronicle and **Back to map** to return.
 4. Pause, step one month, or choose a speed. At 1× the simulation advances one
    month about every 260 ms in the foreground. Higher speeds advance several
-   months per update. Use **Realm details** or select a realm in the
-   leaderboard or on the map. A land click also shows its province resources.
+   months per update. Select a realm in the leaderboard or on the map to
+   view its details. A land click also shows its province resources.
 5. While ruling, use **Claimable province** in Realm details or select a
    neutral province on the map and choose **Claim province**. You can also
    set a research focus and foreign policy, declare war, or choose which
@@ -46,8 +47,10 @@ node assets/build-offline.mjs
 
 AI realms claim adjoining neutral provinces automatically, including across
 sea routes. The player chooses where to expand. Isolated Earth campaigns
-with enough starting realms reserve some founders for large landmasses
-outside the historical starting roster, such as mainland Australia.
+with at least two initial realms reserve one procedural founder for mainland
+North America and one for mainland South America. Larger rosters also
+reserve founders for large landmasses outside the historical starting
+roster, such as mainland Australia.
 Short crossings follow the shoreline, including the Torres Strait.
 
 | Victory rule | Winning condition |
@@ -128,11 +131,13 @@ realm IDs remain reserved while the realm that claimed them survives.
 Historical leaders can appear once per campaign. A founding without an
 eligible historical name gets a procedural name.
 
-After role selection and as the Earth campaign advances, an unoccupied
-founding province can produce a historical realm when its period is active
-and a matching historical leader is alive and unused. This check runs
-before ordinary settlement each month. These realms start with one
-province and can bring the roster above the selected starting count.
+On both maps, the `neutralFoundingChance` in `events.yaml` sets the chance
+of founding one realm on unclaimed land at campaign opening and each
+month before ordinary settlement. The default is 15%. On Earth a successful
+roll gives priority to a dated founding seat with an eligible historical
+name and a matching living, unused leader. Other founding rolls choose an
+unclaimed province and generate a realm. These new realms can bring the
+roster above the selected starting count.
 
 A historical succession also checks the ruler's reign period when supplied.
 Generated maps use procedural identities and the shared era rules.
@@ -163,8 +168,11 @@ increase research time. Human orientation improves happiness.
 
 Charm influences stability and peace offers. For realms with enough
 territory to split, the monthly revolt probability at a stability of
-`s` is `(1 - s / 100)^6`. Revolts usually have a cooldown. Stability 0
-waives it and stability 100 gives zero revolt chance. Intelligence improves
+`s` is `(100 - s) / 1200`, so 70 stability gives a 2.5% monthly chance. A
+realm needs four provinces to split. The
+12-month cooldown pauses further revolts unless stability reaches zero.
+Realm details show the current monthly risk and the chronicle can filter for
+revolts. Intelligence improves
 combat odds and cushions ordinary succession. Sudden deaths impose a fixed
 succession penalty. Warmongering affects war initiation and research
 priorities.
@@ -183,6 +191,12 @@ uses the troops present at the engagement, and successful attacks capture
 the contested province. Decisive wars can end with frontier concessions.
 Capitulation can transfer all remaining territory, including disconnected
 outposts.
+
+The map shows deployed formations and reserves. The shield button toggles
+the layer. A marks attack, D defense, G garrison, and R reserve. Arrows
+show the current leg of a march. Select a marker or realm to see troop
+counts, objectives, and garrison relief times. The map reduces overlapping
+markers at low zoom, while realm details list all deployment orders.
 
 When the strongest military has more than twice the might of the runner-up,
 its neighbors form a border alliance if there are at least two. Military

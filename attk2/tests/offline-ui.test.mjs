@@ -48,7 +48,7 @@ class Element {
     if (this.parent) this.parent.children = this.parent.children.filter(child => child !== this);
   }
   addEventListener(name,listener) { this.events[name] = listener; }
-  send(name,target = this) { this.events[name]?.({target,preventDefault() { this.prevented = true; }}); }
+  send(name,target = this) { this.events[name]?.({target,currentTarget:this,preventDefault() { this.prevented = true; }}); }
   contains() { return false; }
   checkValidity() { return true; }
   getBoundingClientRect() { return this.viewport ?? {width:320,height:390}; }
@@ -77,7 +77,7 @@ function launch(fields,{edits, viewport} = {}) {
   const context = {
     document, window:{jsyaml:yaml}, location:{protocol:'file:'},
     ResizeObserver:class { observe() {} },
-    FormData:class { get(key) { return fields[key] ?? null; } },
+    FormData:class { get(key) { return key === 'seed' ? get('seed').value : fields[key] ?? null; } },
     matchMedia:() => ({matches:false}),
     performance:{now:() => now},
     requestAnimationFrame: callback => frames.push(callback),
@@ -90,6 +90,7 @@ function launch(fields,{edits, viewport} = {}) {
   assert.equal(new Set(allIds).size,allIds.length,'HTML IDs are unique');
   const map = get('map');
   map.viewport = viewport;
+  get('seed').value = fields.seed ?? '';
   get('presentation').hidden = true;
   get('campaign-panel').open = false;
   get('event-filter').value = 'all';
@@ -124,6 +125,60 @@ function launch(fields,{edits, viewport} = {}) {
 
 const conquest = {map:'earth',settlement:'divided',count:'1',year:'1000',seed:'first-age',condition:'conquest'};
 const timed = {map:'generated',count:'2',year:'1500',seed:'ember',condition:'years',years:'1'};
+
+function selectRealm(get,id = 1) {
+  const button = {dataset:{realm:String(id)},closest:() => button};
+  get('rankings').send('click',button);
+}
+
+test('New campaign previews can be closed without losing the current campaign', () => {
+  const {get} = launch(timed);
+  get('settings').send('submit');
+  get('court').send('submit',get('choose-role'));
+  get('play').send('click');
+  get('step').send('click');
+  assert.equal(get('date').textContent,'Feb 1500');
+  selectRealm(get);
+  assert.match(get('court-profile').innerHTML,/Army deployment/);
+  get('campaign-button').send('click');
+  assert.equal(get('setup').hidden,false);
+  assert.equal(get('court').hidden,true);
+  get('campaign-close').send('click');
+  assert.equal(get('date').textContent,'Feb 1500');
+  get('step').send('click');
+  assert.equal(get('date').textContent,'Mar 1500');
+});
+
+test('regenerating a procedural map changes its seed and the campaign uses the displayed preview', () => {
+  const {get} = launch({...timed,seed:''});
+  const first = get('seed').placeholder;
+  const firstCoast = get('coast').attributes.get('d');
+  assert.ok(first && first !== 'first-age');
+  assert.equal(get('regenerate-map').hidden,false);
+  get('regenerate-map').send('click');
+  const next = get('seed').placeholder;
+  const nextCoast = get('coast').attributes.get('d');
+  assert.notEqual(next,first);
+  assert.notEqual(nextCoast,firstCoast);
+  get('settings').send('submit');
+  assert.equal(get('coast').attributes.get('d'),nextCoast);
+});
+
+test('spectators see army markers before any battle and can toggle the layer', () => {
+  const {get} = launch(timed);
+  get('settings').send('submit');
+  get('court').send('submit',get('choose-role'));
+  const layer = get('army-deployments');
+  assert.ok(layer.lastElementChild.children.some(marker => marker.attributes.get('data-role') === 'reserve'));
+  assert.equal(get('battle-effects').children.length,0);
+  get('army-view').send('click');
+  assert.equal(layer.hasAttribute('hidden'),true);
+  get('army-view').send('click');
+  assert.equal(layer.hasAttribute('hidden'),false);
+  selectRealm(get);
+  assert.match(get('court-profile').innerHTML,/Army deployment/);
+  assert.match(get('court-profile').innerHTML,/Monthly revolt risk/);
+});
 
 function withPresentation(presentation, eventOverrides = {}) {
   return () => yaml.dump({durationSeconds:5, presentation,eventOverrides});
@@ -175,7 +230,7 @@ test('spectator mode starts without introductions and ends at the time limit', (
   intervals[0]();
   assert.equal(get('date').textContent,'Jan 1501');
   assert.match(get('progress-label').textContent,/Victory/);
-  get('campaign-button').send('click');
+  selectRealm(get);
   assert.match(get('court-title').innerHTML,/REALM DETAILS/);
 });
 
@@ -317,11 +372,11 @@ test('an event-ID override pauses on the event month even at accelerated speed',
 test('isolated players can inspect and claim a frontier province by ID from the court', () => {
   const {get} = launch({...timed,years:'1000'});
   get('settings').send('submit');
-  const unclaimed = Number(get('free-provinces').textContent.replace(/\D/g,''));
-  assert.ok(unclaimed > 100);
   get('take-realm').value = '1';
   get('court').send('submit',get('choose-role'));
-  get('campaign-button').send('click');
+  const unclaimed = Number(get('free-provinces').textContent.replace(/\D/g,''));
+  assert.ok(unclaimed > 100);
+  selectRealm(get);
   const choice = get('claim-target').innerHTML.match(/<option value="(\d+)">([^<]+) · (P-[^<]+)<\/option>/);
   assert.ok(choice);
   get('claim-target').value = choice[1];

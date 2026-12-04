@@ -196,6 +196,14 @@ countries:
   - {id: "teotihuacan", name: "Teotihuacan", capital: "Teotihuacan", period: "-0100-0550", lon: -98.84, lat: 19.69, foundingProvinces: ["E-MX-6898"]}
   - {id: "tikal", name: "Kingdom of Tikal", capital: "Tikal", period: "0090-0900", lon: -89.62, lat: 17.22, foundingProvinces: ["E-GT-5261"]}
   - {id: "palenque", name: "Kingdom of Palenque", capital: "Palenque", period: "0431-0799", lon: -92.05, lat: 17.48, foundingProvinces: ["E-MX-415"]}
+  - {id: "copan", name: "Kingdom of Copán", capital: "Copán", period: "0426-0822", lon: -89.142, lat: 14.84, foundingProvinces: ["E-HN-5270"]}
+  - {id: "chichen-itza", name: "Chichén Itzá", capital: "Chichén Itzá", period: "1000-1200", lon: -88.57, lat: 20.68, foundingProvinces: ["E-MX-7453"]}
+  - {id: "mayapan", name: "Mayapán", capital: "Mayapán", period: "1200-1441", lon: -89.46, lat: 20.63, foundingProvinces: ["E-MX-7453"]}
+  - {id: "kiche", name: "K’iche’ Kingdom", period: "1200-1524", lon: -91.171, lat: 14.943, foundingProvinces: ["E-GT-5265"]}
+  - {id: "powhatan", name: "Powhatan Chiefdom", capital: "Werowocomoco", period: "1570-1646", lon: -76.616, lat: 37.413, foundingProvinces: ["E-US-534"]}
+  - {id: "vilcabamba", name: "Neo-Inca State", capital: "Vitcos", period: "1537-1538", lon: -72.936, lat: -13.110, foundingProvinces: ["E-PE-8027"]}
+  - {id: "vilcabamba", name: "Neo-Inca State", capital: "Vilcabamba", period: "1539-1572", lon: -73.21, lat: -13.10, foundingProvinces: ["E-PE-8027"]}
+  - {id: "chincha", name: "Chincha Kingdom", capital: "La Centinela", period: "1150-1476", lon: -76.14, lat: -13.43, foundingProvinces: ["E-PE-2455"]}
   - {id: "mapuche", name: "Mapuche Confederation", capital: "Araucanía", period: "1541-1883", lon: -72.59, lat: -38.74, foundingProvinces: ["E-CL-1288"]}
   - {id: "haiti", name: "Empire of Haiti", capital: "Port-au-Prince", period: "1804-1806", lon: -72.34, lat: 18.54, foundingProvinces: ["E-HT-1511"]}
   - {id: "mexico-first", name: "First Mexican Empire", capital: "Mexico City", period: "1821-1823", lon: -99.13, lat: 19.43, foundingProvinces: ["E-MX-6908"]}
@@ -313,7 +321,7 @@ countries:
   - {id: "q298", name: "Chile", period: "1810-9999", lon: -71, lat: -33, foundingProvinces: ["E-CL-1814"], source: "whenatlas", wikidata: "Q298"}
   - {id: "q774", name: "Guatemala", period: "1821-9999", lon: -90.25, lat: 15.5, foundingProvinces: ["E-GT-416"], source: "whenatlas", wikidata: "Q774"}
   - {id: "q29", name: "Spain", period: "1516-9999", lon: -3.5, lat: 40.2, foundingProvinces: ["E-ES-1197"], source: "whenatlas", wikidata: "Q29"}
-  - {id: "q923516", name: "Wari Empire", period: "0600-1100", lon: -77.2369, lat: -9.3689, foundingProvinces: ["E-PE-7414"], source: "whenatlas", wikidata: "Q923516"}
+  - {id: "q923516", name: "Wari Empire", capital: "Wari", period: "0600-1000", lon: -74.194, lat: -13.053, foundingProvinces: ["E-PE-8028"], source: "whenatlas", wikidata: "Q923516"}
   - {id: "q209327", name: "Kuba Kingdom", period: "1600-1900", lon: 22, lat: -4, foundingProvinces: ["E-CD-7964"], source: "whenatlas", wikidata: "Q209327"}
   - {id: "q473748", name: "Buganda", period: "1200-1966", lon: 32.4181, lat: 0.3319, foundingProvinces: ["E-UG-6472"], source: "whenatlas", wikidata: "Q473748"}
   - {id: "q889897", name: "Bunyoro-Kitara", period: "1500-1899", lon: 31.1325, lat: 1.4842, foundingProvinces: ["E-UG-1297"], source: "whenatlas", wikidata: "Q889897"}
@@ -351,7 +359,7 @@ countries:
   - {id: "q435583", name: "Old Swiss Confederacy", period: "1291-1798", lon: 7.920113, lat: 47.056806, foundingProvinces: ["E-CH-6308"], source: "whenatlas", wikidata: "Q435583"}
   - {id: "q521263", name: "Tibet", period: "1642-1951", lon: 91.1408186, lat: 29.6457567, foundingProvinces: ["E-CN-4437"], source: "whenatlas", wikidata: "Q521263"}
   - {id: "q27306", name: "Kingdom of Prussia", period: "1701-1918", lon: 13.383333333333, lat: 52.516666666667, foundingProvinces: ["E-DE-7844"], source: "whenatlas", wikidata: "Q27306"}
-  - {id: "q170604", name: "New France", period: "1535-1763", lon: -71.2, lat: 46.81666667, foundingProvinces: ["E-US-1720"], source: "whenatlas", wikidata: "Q170604"}
+  - {id: "q170604", name: "New France", capital: "Québec", period: "1608-1763", lon: -71.2, lat: 46.81666667, foundingProvinces: ["E-CA-1736"], source: "whenatlas", wikidata: "Q170604"}
   - {id: "q47261", name: "Duchy of Bavaria", period: "0907-1871", lon: 11.575, lat: 48.1375, foundingProvinces: ["E-DE-7791"], source: "whenatlas", wikidata: "Q47261"}
   - {id: "q188161", name: "Dutch East Indies", period: "1800-1949", lon: 106.813222, lat: -6.134836, foundingProvinces: ["E-ID-5501"], source: "whenatlas", wikidata: "Q188161"}
   - {id: "q217196", name: "Crown of Castile", period: "1230-1715", lon: -3.715, lat: 40.4175, foundingProvinces: ["E-ES-1197"], source: "whenatlas", wikidata: "Q217196"}
@@ -582,7 +590,6 @@ countries:
   - {id: "q1280122", name: "Principality of Capua", period: "0900-1156", lon: 14.213888888889, lat: 41.105555555556, foundingProvinces: ["E-IT-6016"], source: "whenatlas", wikidata: "Q1280122"}
   - {id: "q1029847", name: "Natalia Republic", period: "1839-1843", lon: 30.3796, lat: -29.6009, foundingProvinces: ["E-ZA-5145"], source: "whenatlas", wikidata: "Q1029847"}
   - {id: "q26385", name: "Vermandois", period: "0900-1213", lon: 3.2855555555556, lat: 49.847777777778, foundingProvinces: ["E-FR-4517"], source: "whenatlas", wikidata: "Q26385"}
-  - {id: "q156418", name: "Hawaiian Kingdom", period: "1795-1895", lon: -157.85722222222222, lat: 21.30472222222222, foundingProvinces: ["E-US-164"], source: "whenatlas", wikidata: "Q156418"}
   - {id: "q630882", name: "Republic of New Granada", period: "1831-1858", lon: -74.08175, lat: 4.60971, foundingProvinces: ["E-CO-6637"], source: "whenatlas", wikidata: "Q630882"}
   - {id: "q958291", name: "United Principalities", period: "1859-1881", lon: 26.09777777777778, lat: 44.41336111111111, foundingProvinces: ["E-RO-8132"], source: "whenatlas", wikidata: "Q958291"}
   - {id: "q147909", name: "Tsardom of Bulgaria", period: "1908-1946", lon: 23.321726, lat: 42.697886, foundingProvinces: ["E-BG-7019"], source: "whenatlas", wikidata: "Q147909"}
@@ -1577,7 +1584,7 @@ countries:
   - {id: "clio-barghawataconference", name: "Barghawata Conference", period: "0793-1065", lon: -8.416, lat: 32.3891, foundingProvinces: ["E-MA-7439"], source: "cliopatria-0.2.2", wikidata: "Q7903"}
   - {id: "clio-kingdomofsobrarbe", name: "Kingdom of Sobrarbe", period: "0825-0829", lon: -0.658, lat: 42.5678, foundingProvinces: ["E-ES-4806"], source: "cliopatria-0.2.2", wikidata: "Q3572492"}
   - {id: "clio-magyars", name: "Magyars", period: "0840-0895", lon: 30.3568, lat: 49.9815, foundingProvinces: ["E-UA-5016"], source: "cliopatria-0.2.2", wikidata: "Q133032"}
-  - {id: "clio-puebloanschacoregionalsystem", name: "Puebloans - Chaco Regional System", period: "0850-1151", lon: -108.4387, lat: 35.5276, foundingProvinces: ["E-US-5258"], source: "cliopatria-0.2.2", wikidata: "Q478805"}
+  - {id: "clio-puebloanschacoregionalsystem", name: "Puebloans - Chaco Regional System", capital: "Chaco Canyon", period: "0850-1250", lon: -107.96, lat: 36.06, foundingProvinces: ["E-US-5258"], source: "cliopatria-0.2.2", wikidata: "Q478805"}
   - {id: "clio-lotharingia", name: "Lotharingia", period: "0850-0859", lon: 11.4898, lat: 46.087, foundingProvinces: ["E-IT-7040"], source: "cliopatria-0.2.2", wikidata: "Q6673921"}
   - {id: "clio-lotharingia", name: "Lotharingia", period: "0899-0899", lon: 11.4898, lat: 46.087, foundingProvinces: ["E-IT-7040"], source: "cliopatria-0.2.2", wikidata: "Q6673921"}
   - {id: "clio-tibetans", name: "Tibetans", period: "0850-1259", lon: 89.8483, lat: 33.9783, foundingProvinces: ["E-CN-7749"], source: "cliopatria-0.2.2", wikidata: "Q187985"}
@@ -1587,7 +1594,6 @@ countries:
   - {id: "clio-zaydialiddynasties", name: "Zaydi Alid dynasties", period: "0866-0891", lon: 51.6181, lat: 36.348, foundingProvinces: ["E-IR-6150"], source: "cliopatria-0.2.2", wikidata: "Q1990528"}
   - {id: "clio-zaydialiddynasties", name: "Zaydi Alid dynasties", period: "0896-0910", lon: 51.6181, lat: 36.348, foundingProvinces: ["E-IR-6150"], source: "cliopatria-0.2.2", wikidata: "Q1990528"}
   - {id: "clio-zaydialiddynasties", name: "Zaydi Alid dynasties", period: "0922-0935", lon: 51.6181, lat: 36.348, foundingProvinces: ["E-IR-6150"], source: "cliopatria-0.2.2", wikidata: "Q1990528"}
-  - {id: "clio-toltec", name: "Toltec", period: "0875-1187", lon: -98.6752, lat: 20.0014, foundingProvinces: ["E-MX-8106"], source: "cliopatria-0.2.2", wikidata: "Q187897"}
   - {id: "clio-tulunids", name: "Tulunids", period: "0875-0910", lon: 26.6128, lat: 30.7401, foundingProvinces: ["E-EG-1311"], source: "cliopatria-0.2.2", wikidata: "Q726798"}
   - {id: "clio-kingdomofseisyllwg", name: "Kingdom of Seisyllwg", period: "0878-0921", lon: -4.1328, lat: 52.236, foundingProvinces: ["E-GB-565"], source: "cliopatria-0.2.2", wikidata: "Q2456191"}
   - {id: "clio-kingdomsofthelombards", name: "Kingdoms of the Lombards", period: "0887-0895", lon: 9.5005, lat: 45.1252, foundingProvinces: ["E-IT-7037"], source: "cliopatria-0.2.2", wikidata: "Q468902"}
@@ -1706,7 +1712,7 @@ countries:
   - {id: "clio-cambodia", name: "Cambodia", period: "1440-1865", lon: 104.9983, lat: 13.1676, foundingProvinces: ["E-KH-7831"], source: "cliopatria-0.2.2", wikidata: "Q4919413"}
   - {id: "clio-houseofjagiellon", name: "House of Jagiellon", period: "1450-1571", lon: 25.952, lat: 52.6221, foundingProvinces: ["E-BY-5032"], source: "cliopatria-0.2.2", wikidata: "Q194355"}
   - {id: "clio-houseofoldenburg", name: "House of Oldenburg", period: "1450-1458", lon: 21.3906, lat: 65.8598, foundingProvinces: ["E-SE-1378"], source: "cliopatria-0.2.2", wikidata: "Q155594"}
-  - {id: "clio-haudenosaunee", name: "Haudenosaunee", period: "1450-1782", lon: -76.3151, lat: 42.871, foundingProvinces: ["E-US-18"], source: "cliopatria-0.2.2", wikidata: "Q68518"}
+  - {id: "clio-haudenosaunee", name: "Haudenosaunee Confederacy", period: "1450-9999", lon: -76.3151, lat: 42.871, foundingProvinces: ["E-US-18"], source: "cliopatria-0.2.2", wikidata: "Q68518"}
   - {id: "clio-warringstatesjapan", name: "Warring States Japan", period: "1468-1601", lon: 138.4457, lat: 36.3735, foundingProvinces: ["E-JP-6567"], source: "cliopatria-0.2.2"}
   - {id: "clio-kapisa", name: "Kapisa", period: "1475-1506", lon: 69.2702, lat: 34.5935, foundingProvinces: ["E-AF-6700"], source: "cliopatria-0.2.2", wikidata: "Q6412614"}
   - {id: "clio-shaybanids", name: "Shaybanids", period: "1497-1511", lon: 65.6887, lat: 43.8105, foundingProvinces: ["E-KZ-7933"], source: "cliopatria-0.2.2", wikidata: "Q856361"}

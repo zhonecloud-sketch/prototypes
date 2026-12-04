@@ -106,6 +106,8 @@ export function validateConfig(data) {
     }
   }
   if (!(data.monthlyChance >= 0 && data.monthlyChance <= 1)) throw new Error('Invalid monthly event chance.');
+  const foundingChance = data.neutralFoundingChance ?? 0;
+  if (!(foundingChance >= 0 && foundingChance <= 1)) throw new Error('Invalid neutral founding chance.');
   const effects = ['death','maimed','charm','technology','epidemic','revolt','tide','happiness','treasury','stability'];
   for (const row of [...data.random, ...data.historical]) {
     if (!row?.id || !row.title || !effects.includes(row.effect) ||
@@ -139,7 +141,7 @@ export function workforce(country) {
   return {army, farmers, craftsmen: remainder * (1 - tradeShare), businessmen: remainder * tradeShare};
 }
 
-export const revoltChance = stability => (1 - clamp(stability,0,100) / 100) ** 6;
+export const revoltChance = stability => (100-clamp(stability,0,100))/1200;
 
 export function researchMonths(technology, leader, level) {
   const [fast, slow] = technology.intelligenceDuration;
@@ -186,6 +188,22 @@ function foundingSites(world, historical) {
   };
   if (world.map.kind === 'earth' && world.options.settlement === 'isolated') {
     const recorded = new Set(candidates.map(({cell}) => cell.landmass));
+    const americanPools = [];
+    if (world.options.count >= 2) {
+      // The atlas joins North and South America across Panama. Reserve a
+      // procedural seat in each region before picking historical seats.
+      for (const mainland of [/^E-(CA|US|MX|GT|BZ|HN|SV|NI|CR|PA)-/, /^E-(AR|BO|BR|CL|CO|EC|GY|PY|PE|SR|UY|VE)-/]) {
+        const regional = possible.filter(cell => mainland.test(cell.key));
+        const area = new Map();
+        for (const cell of regional) area.set(cell.landmass,(area.get(cell.landmass) ?? 0)+cell.area);
+        const primary = [...area].sort((a,b) => b[1]-a[1])[0]?.[0];
+        const pool = regional.filter(cell => cell.landmass === primary && !candidateByProvince.has(cell.id));
+        if (pool.length) {
+          americanPools.push(pool.map(cell => ({cell})));
+          recorded.add(primary);
+        }
+      }
+    }
     const landmasses = new Map();
     for (const cell of cells) {
       if (recorded.has(cell.landmass)) continue;
@@ -196,11 +214,13 @@ function foundingSites(world, historical) {
     }
     const separated = [...landmasses.values()].filter(mass => mass.area >= world.map.landArea*.035)
       .sort((a,b) => b.area-a.area);
-    for (const mass of separated.slice(0,Math.floor(world.options.count/4))) {
+    const vacancies = world.options.count-americanPools.length;
+    for (const mass of separated.slice(0,Math.min(vacancies,Math.floor(world.options.count/4)))) {
       const coast = mass.sites.filter(({cell}) => cell.near.length >= 2);
       const site = choose(coast) ?? choose(mass.sites);
       if (site) add(site);
     }
+    for (const pool of americanPools) add(choose(pool,true));
   }
   while (sites.length < world.options.count) {
     const preferred = candidates.filter(({cell}) => distances[cell.id] > 33 ** 2);
@@ -370,34 +390,33 @@ export class Simulation {
       this.leaderAvailable(row));
   }
 
-  foundUnclaimedHistoricalCountries() {
-    if (this.map.kind !== 'earth' || !this.unclaimed) return;
+  findHistoricalFounding() {
     const seats = new Set();
     for (const record of this.historicalCountries()) {
       for (const seat of this.foundingSeats(record)) if (!seat.owner) seats.add(seat);
     }
-    if (!seats.size) return;
-
-    const founded = [];
     for (const candidate of this.availableFoundings([...seats])) {
-      const {record,seat} = candidate;
-      if (seat.owner || !this.historicalNameAvailable(record)) continue;
       const leader = this.matchingFoundingLeader([candidate]);
-      if (!leader) continue;
-      const country = this.createCountry(seat,record,undefined,leader);
-      this.registerFounding(country,[candidate]);
-      seat.owner = country.id;
-      country.settlementAfter = this.elapsed + 1;
-      founded.push(country);
-      this.log('realm',`${leader.name} founds ${country.name} at ${country.capital}.`,
-        {countryId:country.id,leader:leader.name});
+      if (leader) return {candidate,leader};
     }
-    if (!founded.length) return;
+  }
+
+  tryNeutralFounding() {
+    const chance = this.config.neutralFoundingChance ?? 0;
+    if (!this.unclaimed || chance <= 0 || this.random() >= chance) return;
+    const historical = this.map.kind === 'earth' ? this.findHistoricalFounding() : null;
+    const candidate = historical?.candidate;
+    const seat = candidate?.seat ?? randomItem(this.cells.filter(cell => !cell.owner),this.random);
+    if (!seat) return;
+    const country = this.createCountry(seat,candidate?.record,undefined,historical?.leader);
+    if (candidate) this.registerFounding(country,[candidate]);
+    seat.owner = country.id;
+    country.settlementAfter = this.elapsed + 1;
     this.refreshTerritory();
-    for (const country of founded) {
-      this.financeFounding(country);
-      this.spawns.push(country.id);
-    }
+    this.financeFounding(country);
+    this.spawns.push(country.id);
+    this.log('realm',`${country.leader.name} founds ${country.name} at ${country.capital}.`,
+      {countryId:country.id,leader:country.leader.name,eventId:'neutral-founding'});
   }
 
   registerFounding(country, records, parent) {
@@ -677,12 +696,16 @@ export class Simulation {
     return this.military.borders(country).neighbors;
   }
 
-  settlementFrontier(country) {
-    const candidates = new Set();
+  settlementFrontier(country, preferLand = false) {
+    const candidates = new Set(), land = new Set();
     for (const cell of country.cells) {
-      for (const id of cell.links) if (!this.cells[id].owner) candidates.add(id);
+      for (const id of cell.links) {
+        if (this.cells[id].owner) continue;
+        candidates.add(id);
+        if (preferLand && !cell.sea.includes(id)) land.add(id);
+      }
     }
-    return [...candidates];
+    return [...(land.size ? land : candidates)];
   }
 
   canSettle(country,cell) {
@@ -910,7 +933,7 @@ export class Simulation {
   }
 
   revolt(country) {
-    if (country.cells.length < 4 || (country.stability > 0 && this.elapsed - country.lastRevolt < 12)) return false;
+    if (!this.canRevolt(country)) return false;
     country.lastRevolt = this.elapsed;
     const edge = country.cells.filter(cell => cell.id !== country.capitalCell &&
       (cell.edges.some(edge => edge.neighbor < 0) || cell.near.some(id => this.cells[id].owner !== country.id)));
@@ -944,11 +967,18 @@ export class Simulation {
     return true;
   }
 
+  canRevolt(country) {
+    return country.cells.length >= 4 && (country.stability <= 0 || this.elapsed-country.lastRevolt >= 12);
+  }
+
+  monthlyRevoltRisk(country) {
+    return this.canRevolt(country) ? revoltChance(country.stability) : 0;
+  }
+
   eventTargets(event, historical) {
     let eligible = this.ranking;
     if (event.effect === 'maimed' || event.effect === 'tide') eligible = eligible.filter(c => this.activeWar(c.id));
-    if (event.effect === 'revolt') eligible = eligible.filter(c =>
-      c.cells.length >= 4 && c.stability < 67 && this.elapsed - c.lastRevolt >= 12);
+    if (event.effect === 'revolt') eligible = eligible.filter(c => this.canRevolt(c) && c.stability < 67);
     if (historical && event.country) return eligible.filter(c => c.key === event.country);
     if (historical) {
       const [x,y] = equalEarth(event.lon,event.lat);
@@ -1051,7 +1081,7 @@ export class Simulation {
     if (this.spawns.length || this.started) return;
     this.started = true;
     this.log('realm', `${this.ranking.length} realms begin the campaign.`);
-    this.foundUnclaimedHistoricalCountries();
+    this.tryNeutralFounding();
     if (this.assessWinner()) return;
     this.runEvents();
     this.updateBorderAlliance();
@@ -1070,8 +1100,8 @@ export class Simulation {
     for (const country of ranked) {
       if (!this.month) this.updateHistoricalCountry(country);
       if (this.elapsed >= country.leader.deathAt) this.succession(country,false);
-      if (country.cells.length > 3 && country.stability < 100 &&
-          this.random() < revoltChance(country.stability)) this.revolt(country);
+      if (country.cells.length >= 4 && country.stability < 100 &&
+          this.random() < this.monthlyRevoltRisk(country)) this.revolt(country);
       this.updateEconomy(country);
     }
     this.updateBorderAlliance();
@@ -1094,13 +1124,13 @@ export class Simulation {
         return true;
       }
     }
-    this.foundUnclaimedHistoricalCountries();
+    this.tryNeutralFounding();
     this.runEvents();
     if (this.unclaimed) {
       let changed = false;
       for (const country of this.ranking) {
         if (country.id === this.playerId || this.activeWar(country.id) || this.elapsed < country.settlementAfter) continue;
-        const target = randomItem(this.settlementFrontier(country),this.random);
+        const target = randomItem(this.settlementFrontier(country,true),this.random);
         if (this.settle(country,this.cells[target],false)) changed = true;
       }
       if (changed) {

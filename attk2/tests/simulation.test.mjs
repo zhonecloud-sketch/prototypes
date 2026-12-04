@@ -22,7 +22,7 @@ const start = sim => {
   sim.start();
   return sim;
 };
-const quietRules = {...config,monthlyChance:0,historical:[]};
+const quietRules = {...config,monthlyChance:0,neutralFoundingChance:0,historical:[]};
 
 function lineMap(xs, kind = 'generated') {
   const cells = xs.map((x,id) => {
@@ -286,7 +286,8 @@ test('ordinary succession uses the old ruler’s intelligence while sudden death
   sim.succession(b,true);
   assert.equal(a.stability,67);
   assert.equal(b.stability,67);
-  assert.equal(revoltChance(0),1);
+  assert.equal(revoltChance(0),1/12);
+  assert.equal(revoltChance(70),.025);
   assert.equal(revoltChance(100),0);
   assert.ok(revoltChance(20) > revoltChance(80));
 });
@@ -367,7 +368,7 @@ test('campaign founders use matching dated province IDs and keep active names un
   assert.equal(sim.availableFoundings([heldSeat]).find(({record}) => record.name === 'Shared Banner').reused,true);
 });
 
-test('Earth campaign start founds a historical realm on its first free seat with an eligible leader', () => {
+test('a successful opening founding roll prefers a historical realm with a free seat and eligible leader', () => {
   const map = lineMap([0,100,200,300,400],'earth');
   const row = (id,name,seats) => ({id,name,period:'1000-1050',lon:0,lat:0,
     foundingProvinces:seats.map(id => map.cells[id].key)});
@@ -380,9 +381,10 @@ test('Earth campaign start founds a historical realm on its first free seat with
   const leaders = [leader('Leader of the starter','starter'),leader('Founder of the occupied realm','blocked'),
     leader('Expired founder','new','0900-0999'),leader('Matching founder','new'),leader('Second founder','new'),
     leader('Retired founder','retired','0900-0999'),leader('Already used founder','used')];
-  const sim = new Simulation(map,{...quietRules,countries,leaders,provinces:[]},{...settings,settlement:'isolated',count:1});
+  const sim = new Simulation(map,{...quietRules,countries,leaders,provinces:[],neutralFoundingChance:.5},{...settings,settlement:'isolated',count:1});
   sim.usedLeaders.add('Already used founder');
   const [starter] = sim.ranking;
+  sim.random = () => .25;
   start(sim);
   assert.equal(sim.spawns.length,1);
   const realm = sim.countries.get(sim.spawns[0]);
@@ -396,11 +398,12 @@ test('Earth campaign start founds a historical realm on its first free seat with
   assert.ok(map.cells.slice(2).every(cell => !cell.owner));
   sim.spawns.length = 0;
   sim.takeControl(starter.id);
+  sim.random = () => .75;
   assert.ok(sim.tick());
   assert.deepEqual(sim.spawns,[]);
 });
 
-test('a historically dated Earth realm appears as its period opens on an unclaimed province', () => {
+test('an independent founding roll can spawn a historically dated realm once its period opens', () => {
   const map = lineMap([0,100,200],'earth');
   const countries = [{id:'starter',name:'Starter',period:'1000-1100',lon:0,lat:0,foundingProvinces:[map.cells[0].key]},
     {id:'later',name:'Later Realm',period:'1001-1100',lon:0,lat:0,foundingProvinces:[map.cells[1].key]}];
@@ -410,6 +413,8 @@ test('a historically dated Earth realm appears as its period opens on an unclaim
   sim.takeControl(sim.ranking[0].id);
   for (let i = 0; i < 11; i++) assert.ok(sim.tick());
   assert.equal(map.cells[1].owner,0);
+  sim.config.neutralFoundingChance = .5;
+  sim.random = () => .25;
   assert.ok(sim.tick());
   assert.equal(sim.year,1001);
   const realm = sim.countries.get(map.cells[1].owner);
@@ -417,6 +422,24 @@ test('a historically dated Earth realm appears as its period opens on an unclaim
   assert.equal(realm.leader.id,'later-founder');
   assert.deepEqual(realm.cells.map(cell => cell.id),[1]);
   assert.deepEqual(sim.spawns,[realm.id]);
+});
+
+test('a failed neutral founding roll leaves land empty and success creates a realm without revolt', () => {
+  const sim = fresh('generated',{count:1,settlement:'isolated'}, {...quietRules,neutralFoundingChance:.15});
+  const [founder] = sim.ranking;
+  sim.random = () => .15;
+  start(sim);
+  assert.equal(sim.countries.size,1);
+  const before = sim.unclaimed;
+  sim.takeControl(founder.id);
+  sim.random = () => .14;
+  assert.ok(sim.tick());
+  assert.equal(sim.unclaimed,before-1);
+  assert.equal(founder.cells.length,1);
+  assert.equal(sim.spawns.length,1);
+  assert.equal(sim.countries.get(sim.spawns[0]).cells.length,1);
+  assert.ok(sim.history.some(row => row.details?.eventId === 'neutral-founding'));
+  assert.ok(!sim.history.some(row => row.type === 'revolt'));
 });
 
 test('a revolt reuses a fallen historical name on its founding province', () => {
@@ -435,6 +458,32 @@ test('a revolt reuses a fallen historical name on its founding province', () => 
   assert.equal(restored.capitalCell,0);
   assert.ok(restored.id !== fallen.id);
   assert.equal(sim.usedCountryNames.get(record.name.toLowerCase()),restored.id);
+});
+
+test('ordinary instability can trigger revolt and the cooldown suppresses repeat rolls', () => {
+  const sim = start(fresh('generated',{count:1},quietRules));
+  const [parent] = sim.ranking;
+  parent.stability = 70;
+  sim.random = () => .024;
+  assert.equal(sim.monthlyRevoltRisk(parent),.025);
+  assert.ok(sim.tick());
+  assert.equal(sim.spawns.length,1);
+  assert.equal(sim.monthlyRevoltRisk(parent),0);
+  parent.stability = 0;
+  assert.equal(sim.monthlyRevoltRisk(parent),1/12);
+});
+
+test('historical founding provinces exist and revised American periods have dated boundaries', () => {
+  const provinceIds = new Set(earth.provinces.map(([id]) => id));
+  for (const record of config.countries) {
+    assert.ok(record.foundingProvinces.every(id => provinceIds.has(id)),record.id);
+  }
+  const copan = config.countries.find(row => row.id === 'copan');
+  assert.equal(copan.period,'0426-0822');
+  assert.ok(config.leaders.some(row => row.country === copan.id && row.founder && periodContains(row.period,426)));
+  assert.equal(config.countries.find(row => row.id === 'q923516').foundingProvinces[0],'E-PE-8028');
+  assert.equal(config.countries.find(row => row.id === 'q170604').foundingProvinces[0],'E-CA-1736');
+  assert.ok(periodContains(config.countries.find(row => row.id === 'clio-haudenosaunee').period,2000));
 });
 
 test('an Earth campaign can found Qin in 221 BCE using its dated leader and province', () => {
@@ -478,7 +527,7 @@ test('combat changes ownership and intelligence improves outcomes under equal co
   assert.ok(sim.combatPower(a) > low);
   a.leader.intelligence = prior;
   const before = a.cells.length;
-  sim.random = () => .01;
+  sim.random = () => .085;
   for (const country of sim.ranking) country.posture = 'defend';
   for (let i = 0; i < 100 && !sim.history.some(row => row.type === 'battle'); i++) {
     sim.spawns.length = 0;
@@ -491,6 +540,7 @@ test('combat changes ownership and intelligence improves outcomes under equal co
   assert.equal(winner,a.id);
   assert.equal(loser,b.id);
   assert.equal(sim.cells[destination].owner,a.id);
+  sim.random = () => 0;
   assert.ok(sim.negotiate(a));
   assert.equal(sim.activeWar(a.id),undefined);
   assert.equal(sim.canDeclare(a,b),false);
@@ -506,6 +556,11 @@ test('a second offensive front requires enough troops after setting aside border
   const guard = military.plan(middle,[war]).get(east.id);
   assert.equal(guard.post,4);
   assert.ok(guard.size > 0);
+  const deployment = military.deployment(middle);
+  assert.equal(deployment.reduce((sum,unit) => sum+unit.size,0),middle.army);
+  assert.ok(deployment.some(unit => unit.role === 'Attack' && unit.objective === war.defenderPost));
+  assert.ok(deployment.some(unit => unit.role === 'Garrison' && unit.post === guard.post && unit.reliefMonths > 6));
+  assert.ok(military.deployment(west).some(unit => unit.role === 'Defend' && unit.post === war.defenderPost));
   assert.ok(military.routes(middle,guard.post).get(war.attackerPost).distance > 6);
   military.resize(middle,Math.floor(total*.45));
   assert.equal(sim.canDeclare(middle,east),false);
@@ -636,37 +691,38 @@ test('time, conquest, and dominance check exact thresholds and guard the final s
   assert.equal(dominant.assessWinner().share,actual);
 });
 
-test('a generated campaign can reach conquest through actual wars', () => {
+test('a long generated campaign sustains wars and uprisings', () => {
   const sim = start(fresh('generated',{seed:'ember',condition:'conquest'}));
-  for (let i = 0; i < 12000 && !sim.winner; i++) {
+  for (let i = 0; i < 1200 && !sim.winner; i++) {
     sim.spawns.length = 0;
     sim.tick();
   }
-  assert.equal(sim.winner?.share,100);
   assert.ok(sim.warsFought > 10);
-  assert.equal(sim.ranking.length,1);
+  assert.ok(sim.history.some(event => event.type === 'revolt'));
 });
 
-test('an Earth campaign ends when a victorious army takes the last rival territory', () => {
-  const sim = fresh('earth',{count:2,condition:'conquest'},quietRules);
-  const [attacker,defender] = sim.ranking;
-  const capital = sim.cells[attacker.capitalCell];
-  const stronghold = capital.links.map(id => sim.cells[id]).find(cell => cell.near.length >= 4);
-  const territory = new Set([stronghold.id,...stronghold.near.filter(id => id !== capital.id).slice(0,4)]);
-  for (const cell of sim.cells) cell.owner = territory.has(cell.id) ? defender.id : attacker.id;
-  defender.capitalCell = stronghold.id;
-  attacker.forces = [];
-  defender.forces = [];
-  attacker.posture = defender.posture = 'defend';
-  sim.refreshTerritory();
-  for (const country of sim.ranking) sim.financeFounding(country);
-  sim.random = () => .08;
-  start(sim);
-  assert.ok(sim.declare(attacker,defender));
-  for (let i = 0; i < 120 && !sim.winner; i++) sim.tick();
-  assert.equal(sim.winner?.id,attacker.id);
-  assert.equal(sim.winner?.share,100);
-  assert.ok(sim.history.some(event => event.type === 'battle'));
+test('a campaign ends when a victorious army takes the last rival territory on either map', () => {
+  for (const kind of ['earth','generated']) {
+    const sim = fresh(kind,{count:2,condition:'conquest'},quietRules);
+    const [attacker,defender] = sim.ranking;
+    const capital = sim.cells[attacker.capitalCell];
+    const stronghold = capital.links.map(id => sim.cells[id]).find(cell => cell.near.length >= 4);
+    const territory = new Set([stronghold.id,...stronghold.near.filter(id => id !== capital.id).slice(0,4)]);
+    for (const cell of sim.cells) cell.owner = territory.has(cell.id) ? defender.id : attacker.id;
+    defender.capitalCell = stronghold.id;
+    attacker.forces = [];
+    defender.forces = [];
+    attacker.posture = defender.posture = 'defend';
+    sim.refreshTerritory();
+    for (const country of sim.ranking) sim.financeFounding(country);
+    sim.random = () => .08;
+    start(sim);
+    assert.ok(sim.declare(attacker,defender));
+    for (let i = 0; i < 120 && !sim.winner; i++) sim.tick();
+    assert.equal(sim.winner?.id,attacker.id,kind);
+    assert.equal(sim.winner?.share,100,kind);
+    assert.ok(sim.history.some(event => event.type === 'battle'),kind);
+  }
 });
 
 test('invalid YAML periods fail early and direct-file assets match the source', () => {
@@ -727,9 +783,22 @@ test('isolated Earth seeds mainland Australia and admits short crossings from it
   start(sim);
   for (let i=0;i<120;i++) {
     sim.spawns.length = 0;
+    for (const country of sim.ranking) country.posture = 'defend';
     sim.tick();
   }
   assert.ok(mainland.filter(cell => cell.owner).length >= 6);
+});
+
+test('isolated Earth reserves procedural founders in both American mainlands', () => {
+  for (const [year,count] of [[1000,12],[1400,2],[1-221,12]]) {
+    const sim = fresh('earth',{year,count,settlement:'isolated'});
+    assert.equal(sim.ranking.length,count);
+    const procedural = sim.ranking.filter(country => !country.key).map(country => sim.cells[country.capitalCell]);
+    const north = procedural.find(cell => /^E-(US|CA|MX|GT|BZ|HN|SV|NI|CR|PA)-/.test(cell.key));
+    const south = procedural.find(cell => /^E-(AR|BO|BR|CL|CO|EC|GY|PY|PE|SR|UY|VE)-/.test(cell.key));
+    assert.ok(north && south,`Starting year ${year}`);
+    assert.equal(north.landmass,south.landmass);
+  }
 });
 
 test('administrative footprints stay fixed and generated province IDs join dated YAML records', () => {

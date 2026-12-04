@@ -13,6 +13,7 @@ export class Military {
     this.owners = new Uint32Array(this.cells.length);
     this.borderCache = new Map();
     this.routeCache = new Map();
+    this.issuedOrders = new WeakMap();
   }
 
   distance(a,b) {
@@ -163,7 +164,7 @@ export class Military {
       const eta = Math.min(...reliefRoutes.map(routes => routes.get(post)?.distance ?? Infinity));
       const pressure = rival.army / (army + rival.army);
       const demand = army * (.035 + .055*pressure + .055*Math.min(1,eta/6));
-      const guard = {post,demand,size:0};
+      const guard = {post,demand,reliefMonths:eta,size:0};
       guards.push(guard);
       orders.set(enemy,guard);
     }
@@ -256,6 +257,7 @@ export class Military {
 
   deploy(country) {
     const orders = this.plan(country,this.world.activeWars(country.id));
+    this.issuedOrders.set(country,orders);
     const available = country.forces.filter(force => !force.enemy);
     // Keep troops already assigned to each front before drawing from the reserve.
     const assigned = country.forces.filter(force => force.enemy);
@@ -296,6 +298,24 @@ export class Military {
       }
     }
     return orders;
+  }
+
+  deployment(country) {
+    const wars = new Map(this.world.activeWars(country.id).map(war => [this.world.rival(war,country.id),war]));
+    const orders = this.issuedOrders.get(country);
+    return country.forces.map(force => {
+      const war = wars.get(force.enemy), order = orders?.get(force.enemy);
+      const attacking = war?.attacker === country.id;
+      const role = war ? attacking ? 'Attack' : 'Defend' : force.enemy ? 'Garrison' : 'Reserve';
+      const post = war ? (attacking ? war.attackerPost : war.defenderPost) : order?.post;
+      const objective = attacking ? war.defenderPost : post;
+      const crossing = attacking && force.crossing !== undefined && force.crossing === war.contactAt;
+      return {
+        role, at:force.at, to:crossing ? objective : force.to,
+        months:crossing ? Math.max(0,force.crossing-this.world.elapsed) : force.remaining,
+        size:force.size, enemy:force.enemy, post, objective, reliefMonths:order?.reliefMonths,
+      };
+    });
   }
 
   march(country,orders) {
