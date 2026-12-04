@@ -2380,7 +2380,7 @@ function mobileEarthScale(world,x,y,width,height,fitScale) {
   return high;
 }
 
-function fitCameraArea(width,height,mapRect,obstacles,bounds,hasInsets) {
+function fitCameraArea(width,height,mapRect,obstacles,bounds,hasInsets,compact) {
   let frames = [[0,0,width,height]];
   for (const element of obstacles) {
     if (!element || element.hidden || element.tagName === 'DIALOG' && !element.open) continue;
@@ -2409,9 +2409,10 @@ function fitCameraArea(width,height,mapRect,obstacles,bounds,hasInsets) {
       continue;
     }
     const w = right-left, h = bottom-top;
-    const insetWidth = Math.min(190,w*.32), insetHeight = Math.min(135,h*.34);
-    fit(left,top,right-insetWidth-6,bottom,[right-insetWidth,top,insetWidth,Math.min(h,270)]);
-    fit(left,top,right,bottom-insetHeight-6,[left,bottom-insetHeight,Math.min(w,380),insetHeight]);
+    const insetWidth = Math.min(compact ? 112 : 190,w*.32);
+    const insetHeight = Math.min(compact ? 84 : 135,h*.34);
+    fit(left,top,right-insetWidth-6,bottom,[right-insetWidth,top,insetWidth,Math.min(h,compact ? 112 : 270)]);
+    fit(left,top,right,bottom-insetHeight-6,[left,bottom-insetHeight,Math.min(w,compact ? 136 : 380),insetHeight]);
   }
   return best;
 }
@@ -2495,7 +2496,7 @@ class MapView {
     this.borders = group('borders');
     this.effectMap = document.getElementById('map-effects');
     this.focusInsets = document.getElementById('focus-insets');
-    this.cameraObstacles = ['map-date','map-compass','map-tools','chronicle-preview','campaign-panel','presentation']
+    this.cameraObstacles = ['campaign-panel','presentation']
       .map(id => document.getElementById(id));
     this.battleEffects = document.getElementById('battle-effects');
     this.realmShapes = new Map();
@@ -2998,7 +2999,7 @@ class MapView {
     const target = this.cameraTarget;
     if (target) {
       const {main:bounds,insets} = this.countryFrame(target);
-      const frame = fitCameraArea(width,height,this.svg.getBoundingClientRect(),this.cameraObstacles,bounds,insets.length > 0);
+      const frame = fitCameraArea(width,height,this.svg.getBoundingClientRect(),this.cameraObstacles,bounds,insets.length > 0,this.mobile);
       this.x = (bounds[0]+bounds[2])/2 + (width/2-frame.x)/frame.scale;
       this.y = (bounds[1]+bounds[3])/2 + (height/2-frame.y)/frame.scale;
       this.zoom = frame.scale/this.fitScale;
@@ -3006,7 +3007,10 @@ class MapView {
       this.drawFocusInsets(insets,frame.inset);
     } else if (this.overview) {
       const mobileEarth = this.world?.map.kind === 'earth' && (width <= 760 || this.coarsePointer.matches);
-      this.zoom = mobileEarth ? mobileEarthScale(this.world,this.x,this.y,width,height,this.fitScale)/this.fitScale : 1;
+      const portraitScale = width <= 600 && height > width ? height/(bottom-top+44) : 0;
+      this.zoom = mobileEarth
+        ? Math.max(portraitScale,mobileEarthScale(this.world,this.x,this.y,width,height,this.fitScale))/this.fitScale
+        : 1;
     }
     if (!target) this.drawFocusInsets();
     const scale = this.fitScale * this.zoom;
@@ -3127,7 +3131,7 @@ class MapView {
 
 const $ = id => document.getElementById(id);
 const form = $('settings'), presentation = $('presentation'), court = $('court'), panel = $('campaign-panel');
-const menu = $('atlas-menu'), menuToggle = $('menu-toggle'), rules = $('rules');
+const menu = $('atlas-menu'), menuToggle = $('menu-toggle'), rules = $('rules'), armyView = $('army-view');
 const esc = text => String(text ?? '').replace(/[&<>"']/g, char =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
 const icon = name => `<svg class="icon" aria-hidden="true"><use href="#icon-${name}"/></svg>`;
@@ -3159,6 +3163,7 @@ let activeBatch;
 let previousCampaign;
 let previewMapSeed;
 const map = new MapView($('map'),inspect);
+if (matchMedia('(max-width: 600px)').matches) showArmies(false);
 
 async function fetchRequired(path) {
   const response = await fetch(path,{cache:'no-cache'});
@@ -3270,6 +3275,11 @@ function dismissMenu() {
   if (!menu.open) return;
   menu.open = false;
   menuToggle.focus({preventScroll:true});
+}
+
+function showArmies(visible) {
+  map.setArmyVisibility(visible);
+  armyView.setAttribute('aria-pressed',String(visible));
 }
 
 function updateRankings(ranking) {
@@ -3823,8 +3833,7 @@ court.addEventListener('click',event => {
 $('rankings').addEventListener('click',event => {
   const button = event.target.closest('[data-realm]');
   if (!button) return;
-  const page = $('world-page');
-  if (page.getBoundingClientRect().top < 0) page.scrollIntoView({block:'start'});
+  dismissMenu();
   inspect(Number(button.dataset.realm));
 });
 $('play').addEventListener('click',() => {
@@ -3836,19 +3845,22 @@ $('play').addEventListener('click',() => {
   } else update();
 });
 $('step').addEventListener('click',() => advance(1));
-$('zoom-in').addEventListener('click',() => map.resizeBy(1.32));
-$('zoom-out').addEventListener('click',() => map.resizeBy(1/1.32));
-$('home-view').addEventListener('click',() => map.reset());
+for (const [id,action] of [
+  ['zoom-in',() => map.resizeBy(1.32)],
+  ['zoom-out',() => map.resizeBy(1/1.32)],
+  ['home-view',() => map.reset()],
+]) {
+  $(id).addEventListener('click',() => {
+    dismissMenu();
+    action();
+  });
+}
 $('follow-country').addEventListener('change',() => {
   dismissMenu();
   update();
   map.queueCamera();
 });
-$('army-view').addEventListener('click',event => {
-  const show = !map.showArmies;
-  map.setArmyVisibility(show);
-  event.currentTarget.setAttribute('aria-pressed',String(show));
-});
+armyView.addEventListener('click',() => showArmies(!map.showArmies));
 $('event-filter').addEventListener('change',() => { if (world) updateChronicle(); });
 document.addEventListener('pointerdown',event => {
   if (menu.open && !menu.contains(event.target)) menu.open = false;
@@ -3877,6 +3889,7 @@ $('rules-button').addEventListener('click',() => {
   rules.showModal();
 });
 $('chronicle-down').addEventListener('click',() => {
+  dismissMenu();
   closePanel();
   detailsVisible = true;
   if (world) updateChronicle();

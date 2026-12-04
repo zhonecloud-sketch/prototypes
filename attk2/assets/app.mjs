@@ -5,7 +5,7 @@ import {eventSettings, eventTitles, validatePresentation} from './event-display.
 
 const $ = id => document.getElementById(id);
 const form = $('settings'), presentation = $('presentation'), court = $('court'), panel = $('campaign-panel');
-const menu = $('atlas-menu'), menuToggle = $('menu-toggle'), rules = $('rules');
+const menu = $('atlas-menu'), menuToggle = $('menu-toggle'), rules = $('rules'), armyView = $('army-view');
 const esc = text => String(text ?? '').replace(/[&<>"']/g, char =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
 const icon = name => `<svg class="icon" aria-hidden="true"><use href="#icon-${name}"/></svg>`;
@@ -37,6 +37,7 @@ let activeBatch;
 let previousCampaign;
 let previewMapSeed;
 const map = new MapView($('map'),inspect);
+if (matchMedia('(max-width: 600px)').matches) showArmies(false);
 
 async function fetchRequired(path) {
   const response = await fetch(path,{cache:'no-cache'});
@@ -148,6 +149,11 @@ function dismissMenu() {
   if (!menu.open) return;
   menu.open = false;
   menuToggle.focus({preventScroll:true});
+}
+
+function showArmies(visible) {
+  map.setArmyVisibility(visible);
+  armyView.setAttribute('aria-pressed',String(visible));
 }
 
 function updateRankings(ranking) {
@@ -701,8 +707,7 @@ court.addEventListener('click',event => {
 $('rankings').addEventListener('click',event => {
   const button = event.target.closest('[data-realm]');
   if (!button) return;
-  const page = $('world-page');
-  if (page.getBoundingClientRect().top < 0) page.scrollIntoView({block:'start'});
+  dismissMenu();
   inspect(Number(button.dataset.realm));
 });
 $('play').addEventListener('click',() => {
@@ -714,19 +719,22 @@ $('play').addEventListener('click',() => {
   } else update();
 });
 $('step').addEventListener('click',() => advance(1));
-$('zoom-in').addEventListener('click',() => map.resizeBy(1.32));
-$('zoom-out').addEventListener('click',() => map.resizeBy(1/1.32));
-$('home-view').addEventListener('click',() => map.reset());
+for (const [id,action] of [
+  ['zoom-in',() => map.resizeBy(1.32)],
+  ['zoom-out',() => map.resizeBy(1/1.32)],
+  ['home-view',() => map.reset()],
+]) {
+  $(id).addEventListener('click',() => {
+    dismissMenu();
+    action();
+  });
+}
 $('follow-country').addEventListener('change',() => {
   dismissMenu();
   update();
   map.queueCamera();
 });
-$('army-view').addEventListener('click',event => {
-  const show = !map.showArmies;
-  map.setArmyVisibility(show);
-  event.currentTarget.setAttribute('aria-pressed',String(show));
-});
+armyView.addEventListener('click',() => showArmies(!map.showArmies));
 $('event-filter').addEventListener('change',() => { if (world) updateChronicle(); });
 document.addEventListener('pointerdown',event => {
   if (menu.open && !menu.contains(event.target)) menu.open = false;
@@ -755,6 +763,7 @@ $('rules-button').addEventListener('click',() => {
   rules.showModal();
 });
 $('chronicle-down').addEventListener('click',() => {
+  dismissMenu();
   closePanel();
   detailsVisible = true;
   if (world) updateChronicle();

@@ -41,26 +41,58 @@
     <section id="world-page" class="world-page" aria-labelledby="atlas-title" tabindex="-1">
     <header class="masthead">
       <div class="brand">
-        <span class="brand-mark"><svg class="icon"><use href="#icon-compass"/></svg></span>
+        <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#icon-compass"/></svg></span>
         <h1 id="atlas-title">Crown <span>&amp;</span> Cartography</h1>
       </div>
+      <div class="date-box"><strong id="date">Jan 1000</strong><span class="visually-hidden"> campaign date</span></div>
       <div class="mast-actions">
-        <span id="phase" class="phase"><i></i><span>Preparing atlas</span></span>
+        <button id="play" class="play" type="button" aria-label="Play simulation" disabled>▶</button>
         <details id="atlas-menu" class="atlas-menu">
           <summary id="menu-toggle" class="quiet">Menu</summary>
           <div class="menu-panel">
             <div class="menu-actions">
-              <button id="campaign-button" class="quiet" type="button" aria-controls="campaign-panel" aria-expanded="false">New campaign</button>
-              <label class="camera-follow"><input id="follow-country" type="checkbox"> Focus country</label>
+              <button id="campaign-button" class="quiet campaign-button" type="button" aria-controls="campaign-panel" aria-expanded="false">New campaign</button>
               <button id="rules-button" class="quiet" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-book"/></svg>Rules</button>
             </div>
-            <div class="map-legend">
-              <p id="map-subtitle">Earth · Equal Earth Projection</p>
-              <div class="legend-keys">
-                <span><i class="capital-key" aria-hidden="true"></i>Capital</span>
-                <span><i class="front-key" aria-hidden="true"></i>War Front</span>
-                <button id="army-view" class="quiet" type="button" aria-pressed="true"><i class="army-key" aria-hidden="true"></i>Army</button>
+            <div class="menu-section">
+              <span id="phase" class="phase"><i></i><span>Preparing atlas</span></span>
+              <div class="progress"><span id="progress-label">Found the realms to begin</span><div><i id="progress-bar"></i></div></div>
+              <div class="playback">
+                <button id="step" class="quiet" type="button" aria-label="Advance one month" disabled>Step month</button>
+                <label for="speed">Speed</label>
+                <select id="speed" disabled>
+                  <option value="1">1×</option><option value="4">4×</option><option value="12">12×</option>
+                  <option value="48">48×</option><option value="120">120×</option>
+                </select>
               </div>
+            </div>
+            <div class="menu-section">
+              <label class="camera-follow"><input id="follow-country" type="checkbox"> Focus country</label>
+              <div id="map-tools" class="map-tools" role="group" aria-label="Map controls">
+                <button id="zoom-out" class="quiet" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+                <button id="zoom-in" class="quiet" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+                <button id="home-view" class="quiet" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-target"/></svg>Recenter map</button>
+              </div>
+              <div class="map-legend">
+                <p id="map-subtitle">Earth · Equal Earth Projection</p>
+                <div class="legend-keys">
+                  <span><i class="capital-key" aria-hidden="true"></i>Capital</span>
+                  <span><i class="front-key" aria-hidden="true"></i>War Front</span>
+                  <button id="army-view" class="quiet" type="button" aria-pressed="true"><i class="army-key" aria-hidden="true"></i>Army</button>
+                </div>
+              </div>
+            </div>
+            <details class="menu-section rank-panel">
+              <summary id="rank-heading">Leading realms</summary>
+              <div class="rank-stats">
+                <span class="world-count">Realms <strong id="world-count">—</strong></span>
+                <span id="free-provinces" class="free-provinces"></span>
+              </div>
+              <ol id="rankings"></ol>
+            </details>
+            <div class="menu-section chronicle-preview">
+              <button id="chronicle-down" class="quiet" type="button" aria-controls="chronicle-page">World chronicle <span aria-hidden="true">↓</span></button>
+              <ol id="chronicle-preview-entries"><li>Awaiting the first events.</li></ol>
             </div>
           </div>
         </details>
@@ -114,10 +146,6 @@
                 <g id="battle-effects"></g>
               </svg>
               <div id="focus-insets" class="focus-insets" role="img" aria-label="Outlying provinces" hidden></div>
-              <div class="map-orientation">
-                <div id="map-date" class="date-box"><span class="eyebrow">Campaign date</span><strong id="date">Jan 1000</strong></div>
-                <div id="map-compass" class="map-compass" aria-hidden="true"><span>N</span><svg class="icon"><use href="#icon-compass"/></svg></div>
-              </div>
               <aside id="presentation" class="presentation" aria-live="polite" aria-labelledby="presentation-title" hidden>
                 <div id="presentation-content"></div>
               </aside>
@@ -172,44 +200,7 @@
                 </div>
               </dialog>
             </div>
-            <div class="map-footer">
-              <div id="map-tools" class="map-tools" role="group" aria-label="Map controls">
-                <button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out">−</button>
-                <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
-                <button id="home-view" type="button" aria-label="Recenter map" title="Recenter map"><svg class="icon"><use href="#icon-target"/></svg></button>
-              </div>
-              <aside class="chronicle-preview" aria-labelledby="chronicle-preview-title">
-                <div class="chronicle-preview-head">
-                  <h3 id="chronicle-preview-title">Chronicle</h3>
-                  <button id="chronicle-down" type="button" aria-controls="chronicle-page">Details <span aria-hidden="true">↓</span></button>
-                </div>
-                <ol id="chronicle-preview-entries"><li>Awaiting the first events.</li></ol>
-              </aside>
-            </div>
           </div>
-
-          <div class="timeline" aria-label="Campaign controls">
-            <div class="progress"><span id="progress-label">Found the realms to begin</span><div><i id="progress-bar"></i></div></div>
-            <div class="playback">
-              <button id="play" class="play" type="button" aria-label="Play simulation" disabled>▶</button>
-              <button id="step" class="quiet" type="button" aria-label="Advance one month" title="Advance one month" disabled>▸▏</button>
-              <label class="visually-hidden" for="speed">Simulation speed</label>
-              <select id="speed" aria-label="Simulation speed" disabled>
-                <option value="1">1×</option><option value="4">4×</option><option value="12">12×</option>
-                <option value="48">48×</option><option value="120">120×</option>
-              </select>
-            </div>
-          </div>
-          <aside id="map-ranking" class="rank-panel" aria-labelledby="rank-heading">
-            <div class="rank-header">
-              <div class="rank-head"><svg class="icon" aria-hidden="true"><use href="#icon-crown"/></svg><h3 id="rank-heading">Leading realms</h3></div>
-              <div class="rank-stats">
-                <span class="world-count">Realms <strong id="world-count">—</strong></span>
-                <span id="free-provinces" class="free-provinces"></span>
-              </div>
-            </div>
-            <ol id="rankings"></ol>
-          </aside>
         </div>
     </section>
 

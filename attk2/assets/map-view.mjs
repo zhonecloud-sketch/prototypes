@@ -25,7 +25,7 @@ function mobileEarthScale(world,x,y,width,height,fitScale) {
   return high;
 }
 
-function fitCameraArea(width,height,mapRect,obstacles,bounds,hasInsets) {
+function fitCameraArea(width,height,mapRect,obstacles,bounds,hasInsets,compact) {
   let frames = [[0,0,width,height]];
   for (const element of obstacles) {
     if (!element || element.hidden || element.tagName === 'DIALOG' && !element.open) continue;
@@ -54,9 +54,10 @@ function fitCameraArea(width,height,mapRect,obstacles,bounds,hasInsets) {
       continue;
     }
     const w = right-left, h = bottom-top;
-    const insetWidth = Math.min(190,w*.32), insetHeight = Math.min(135,h*.34);
-    fit(left,top,right-insetWidth-6,bottom,[right-insetWidth,top,insetWidth,Math.min(h,270)]);
-    fit(left,top,right,bottom-insetHeight-6,[left,bottom-insetHeight,Math.min(w,380),insetHeight]);
+    const insetWidth = Math.min(compact ? 112 : 190,w*.32);
+    const insetHeight = Math.min(compact ? 84 : 135,h*.34);
+    fit(left,top,right-insetWidth-6,bottom,[right-insetWidth,top,insetWidth,Math.min(h,compact ? 112 : 270)]);
+    fit(left,top,right,bottom-insetHeight-6,[left,bottom-insetHeight,Math.min(w,compact ? 136 : 380),insetHeight]);
   }
   return best;
 }
@@ -140,7 +141,7 @@ export class MapView {
     this.borders = group('borders');
     this.effectMap = document.getElementById('map-effects');
     this.focusInsets = document.getElementById('focus-insets');
-    this.cameraObstacles = ['map-date','map-compass','map-tools','chronicle-preview','campaign-panel','presentation']
+    this.cameraObstacles = ['campaign-panel','presentation']
       .map(id => document.getElementById(id));
     this.battleEffects = document.getElementById('battle-effects');
     this.realmShapes = new Map();
@@ -643,7 +644,7 @@ export class MapView {
     const target = this.cameraTarget;
     if (target) {
       const {main:bounds,insets} = this.countryFrame(target);
-      const frame = fitCameraArea(width,height,this.svg.getBoundingClientRect(),this.cameraObstacles,bounds,insets.length > 0);
+      const frame = fitCameraArea(width,height,this.svg.getBoundingClientRect(),this.cameraObstacles,bounds,insets.length > 0,this.mobile);
       this.x = (bounds[0]+bounds[2])/2 + (width/2-frame.x)/frame.scale;
       this.y = (bounds[1]+bounds[3])/2 + (height/2-frame.y)/frame.scale;
       this.zoom = frame.scale/this.fitScale;
@@ -651,7 +652,10 @@ export class MapView {
       this.drawFocusInsets(insets,frame.inset);
     } else if (this.overview) {
       const mobileEarth = this.world?.map.kind === 'earth' && (width <= 760 || this.coarsePointer.matches);
-      this.zoom = mobileEarth ? mobileEarthScale(this.world,this.x,this.y,width,height,this.fitScale)/this.fitScale : 1;
+      const portraitScale = width <= 600 && height > width ? height/(bottom-top+44) : 0;
+      this.zoom = mobileEarth
+        ? Math.max(portraitScale,mobileEarthScale(this.world,this.x,this.y,width,height,this.fitScale))/this.fitScale
+        : 1;
     }
     if (!target) this.drawFocusInsets();
     const scale = this.fitScale * this.zoom;
