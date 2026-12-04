@@ -45,6 +45,23 @@ function borderCampaign() {
   return {sim,middle,west,east};
 }
 
+function diplomacyCampaign() {
+  const map = lineMap([0,8,16,24]);
+  map.cells[0].links.push(2);
+  map.cells[2].links.push(0);
+  const sim = new Simulation(map,quietRules,{...settings,count:4});
+  const [west,leader,east,remote] = map.cells.map(cell => sim.countries.get(cell.owner));
+  const army = Math.min(...sim.ranking.map(country => country.army));
+  for (const country of sim.ranking) {
+    sim.military.resize(country,army);
+    country.leader.intelligence = country.stability = 50;
+    country.factor.military = 1;
+    country.posture = 'defend';
+  }
+  start(sim);
+  return {sim,west,leader,east,remote};
+}
+
 test('Equal Earth matches the PROJ example and preserves symmetry', () => {
   const [x,y] = equalEarth(122,47);
   assert.equal(((x - 600) / 195).toFixed(2),'1.55');
@@ -350,6 +367,58 @@ test('campaign founders use matching dated province IDs and keep active names un
   assert.equal(sim.availableFoundings([heldSeat]).find(({record}) => record.name === 'Shared Banner').reused,true);
 });
 
+test('Earth campaign start founds a historical realm on its first free seat with an eligible leader', () => {
+  const map = lineMap([0,100,200,300,400],'earth');
+  const row = (id,name,seats) => ({id,name,period:'1000-1050',lon:0,lat:0,
+    foundingProvinces:seats.map(id => map.cells[id].key)});
+  const leader = (id,country,period = '0980-1040') => ({
+    id,name:id,country,period,lifespan:60,charm:63,intelligence:59,warmongering:50,people:52,
+  });
+  const countries = [{...row('starter','Starting Realm',[0]),featured:true},row('missing','Realm Without a Leader',[1]),
+    row('new','New Realm',[0,1,2]),row('blocked','Occupied Realm',[0]),row('retired','Retired Leader Realm',[3]),
+    row('used','Used Leader Realm',[4])];
+  const leaders = [leader('Leader of the starter','starter'),leader('Founder of the occupied realm','blocked'),
+    leader('Expired founder','new','0900-0999'),leader('Matching founder','new'),leader('Second founder','new'),
+    leader('Retired founder','retired','0900-0999'),leader('Already used founder','used')];
+  const sim = new Simulation(map,{...quietRules,countries,leaders,provinces:[]},{...settings,settlement:'isolated',count:1});
+  sim.usedLeaders.add('Already used founder');
+  const [starter] = sim.ranking;
+  start(sim);
+  assert.equal(sim.spawns.length,1);
+  const realm = sim.countries.get(sim.spawns[0]);
+  assert.equal(realm.key,'new');
+  assert.equal(realm.name,'New Realm');
+  assert.equal(realm.leader.id,'Matching founder');
+  assert.deepEqual(realm.cells.map(cell => cell.id),[1]);
+  assert.equal(realm.army,sim.armyCapacity(realm));
+  assert.ok(sim.history.some(row => row.type === 'realm' && row.details?.countryId === realm.id));
+  assert.equal(map.cells[0].owner,starter.id);
+  assert.ok(map.cells.slice(2).every(cell => !cell.owner));
+  sim.spawns.length = 0;
+  sim.takeControl(starter.id);
+  assert.ok(sim.tick());
+  assert.deepEqual(sim.spawns,[]);
+});
+
+test('a historically dated Earth realm appears as its period opens on an unclaimed province', () => {
+  const map = lineMap([0,100,200],'earth');
+  const countries = [{id:'starter',name:'Starter',period:'1000-1100',lon:0,lat:0,foundingProvinces:[map.cells[0].key]},
+    {id:'later',name:'Later Realm',period:'1001-1100',lon:0,lat:0,foundingProvinces:[map.cells[1].key]}];
+  const leaders = [{id:'later-founder',name:'Later Founder',country:'later',period:'0980-1040',
+    lifespan:60,charm:63,intelligence:59,warmongering:50,people:52}];
+  const sim = start(new Simulation(map,{...quietRules,countries,leaders,provinces:[]},{...settings,settlement:'isolated',count:1}));
+  sim.takeControl(sim.ranking[0].id);
+  for (let i = 0; i < 11; i++) assert.ok(sim.tick());
+  assert.equal(map.cells[1].owner,0);
+  assert.ok(sim.tick());
+  assert.equal(sim.year,1001);
+  const realm = sim.countries.get(map.cells[1].owner);
+  assert.equal(realm.key,'later');
+  assert.equal(realm.leader.id,'later-founder');
+  assert.deepEqual(realm.cells.map(cell => cell.id),[1]);
+  assert.deepEqual(sim.spawns,[realm.id]);
+});
+
 test('a revolt reuses a fallen historical name on its founding province', () => {
   const map = lineMap([0,100,200,300],'earth');
   const record = {id:'banner',name:'Old Banner',period:'1000-1100',lon:0,lat:0,foundingProvinces:[map.cells[0].key]};
@@ -450,6 +519,47 @@ test('a second offensive front requires enough troops after setting aside border
   assert.ok(sim.negotiate(middle,east.id));
   assert.deepEqual(sim.activeWars(middle.id),[war]);
   assert.equal(middle.army,total);
+});
+
+test('the border alliance has a strict formation threshold and lasts until its target loses first place', () => {
+  const {sim,west,leader,east,remote} = diplomacyCampaign();
+  leader.factor.military = 2;
+  assert.equal(sim.combatPower(leader),2*sim.combatPower(east));
+  sim.updateBorderAlliance();
+  assert.equal(sim.borderAlliance,null);
+  assert.ok(sim.declare(west,east));
+
+  leader.factor.military = 2.01;
+  sim.updateBorderAlliance();
+  assert.equal(sim.borderAlliance.target,leader.id);
+  assert.deepEqual(sim.borderAlliance.members,new Set([west.id,east.id]));
+  assert.ok(!sim.borderAlliance.members.has(remote.id));
+  assert.equal(sim.activeWar(west.id),undefined);
+  sim.elapsed += 13;
+  assert.equal(sim.canDeclare(west,east),false);
+
+  leader.factor.military = 1.5;
+  sim.updateBorderAlliance();
+  assert.equal(sim.borderAlliance.target,leader.id);
+  east.factor.military = 1.7;
+  sim.updateBorderAlliance();
+  assert.equal(sim.borderAlliance,null);
+  assert.ok(sim.canDeclare(west,east));
+  assert.ok(sim.history.some(row => row.text.includes('dissolves')));
+});
+
+test('eligible AI allies answer an attack by the target, and a player can choose whether to join', () => {
+  for (const player of [false,true]) {
+    const {sim,west,leader,east,remote} = diplomacyCampaign();
+    leader.factor.military = 3;
+    sim.updateBorderAlliance();
+    assert.ok(sim.declare(leader,west));
+    if (player) sim.takeControl(east.id);
+    assert.ok(sim.tick());
+    assert.equal(sim.activeWar(remote.id),undefined);
+    assert.equal(sim.activeWars(east.id).some(war => war.defender === leader.id),!player);
+    if (player) assert.ok(sim.canDeclare(east,leader));
+  }
 });
 
 test('distant relief takes several months, and one battle only debits soldiers at its front', () => {

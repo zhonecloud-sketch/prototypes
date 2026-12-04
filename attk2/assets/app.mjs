@@ -258,11 +258,20 @@ function renderProfile(country, detailed = false) {
   ];
   const selected = world.cells[province];
   const project = country.research;
+  const alliance = world.borderAlliance;
+  let diplomacy = '';
+  if (detailed && alliance?.target === country.id) {
+    diplomacy = `<section class="subsection"><h3>Diplomacy</h3><p>Border alliance against this realm · ${alliance.members.size} members</p></section>`;
+  } else if (detailed && alliance?.members.has(country.id)) {
+    const target = world.countries.get(alliance.target);
+    diplomacy = `<section class="subsection"><h3>Diplomacy</h3><p>Member of the border alliance against ${esc(target.name)}</p></section>`;
+  }
   return `<dl class="metrics">${metrics.map(([label,value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
     <section class="subsection"><h3>${esc(leader.name)}</h3><p>Ruler lifespan · ${yearsOf(leader)}</p>
     <dl class="traits">${traits.map(([label,value]) => `<div class="trait"><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl></section>
     <section class="subsection"><h3>Technology</h3><p>Economy <b>${tech.economy}</b> · Military <b>${tech.military}</b> · Farming <b>${tech.farming}</b></p>
-    ${detailed ? `<p>${project ? `${titleCase(project.field)} research · ${project.remaining} months left` : 'No active research'}</p>` : ''}</section>
+    ${detailed ? `<p>Military might ${integer.format(world.combatPower(country))}</p><p>${project ? `${titleCase(project.field)} research · ${project.remaining} months left` : 'No active research'}</p>` : ''}</section>
+    ${diplomacy}
     <section class="subsection"><h3>Workforce</h3><p>Army ${percentage(shares.army)} · Farmers ${percentage(shares.farmers)} · Craftsmen ${percentage(shares.craftsmen)} · Trade ${percentage(shares.businessmen)}</p>
     ${detailed ? `<p>Stability ${percentage(country.stability,0)} · Happiness ${percentage(country.happiness,0)}</p>` : ''}</section>
     ${detailed && selected?.owner === country.id ? provinceDetails(selected) : ''}`;

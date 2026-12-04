@@ -128,6 +128,12 @@ realm IDs remain reserved while the realm that claimed them survives.
 Historical leaders can appear once per campaign. A founding without an
 eligible historical name gets a procedural name.
 
+After role selection and as the Earth campaign advances, an unoccupied
+founding province can produce a historical realm when its period is active
+and a matching historical leader is alive and unused. This check runs
+before ordinary settlement each month. These realms start with one
+province and can bring the roster above the selected starting count.
+
 A historical succession also checks the ruler's reign period when supplied.
 Generated maps use procedural identities and the shared era rules.
 [Historical coverage and sources](HISTORICAL-SOURCES.md)
@@ -177,6 +183,14 @@ uses the troops present at the engagement, and successful attacks capture
 the contested province. Decisive wars can end with frontier concessions.
 Capitulation can transfer all remaining territory, including disconnected
 outposts.
+
+When the strongest military has more than twice the might of the runner-up,
+its neighbors form a border alliance if there are at least two. Military
+might uses the same national combat power shown in realm details. Members
+make peace with one another, and eligible AI members join the defense if
+the target attacks a member. Players choose whether to join the fighting.
+Membership follows current borders. The alliance lasts until the target
+loses first place in military might, even if its lead falls below double.
 
 ### Events
 

@@ -1195,6 +1195,7 @@ class Simulation {
     this.lastEventId = 0;
     this.wars = [];
     this.warsFought = 0;
+    this.borderAlliance = null;
     this.truces = new Map();
     this.spawns = [];
     this.revision = 0;
@@ -1274,11 +1275,8 @@ class Simulation {
     const unused = [], fallen = [];
     for (const candidate of this.foundingCandidates(cells)) {
       const {record} = candidate;
-      const name = record.name.toLowerCase();
-      const idHolder = this.usedCountryIds.get(record.id);
-      const nameHolder = this.usedCountryNames.get(name);
-      if (this.identityIsHeld(idHolder) || this.identityIsHeld(nameHolder)) continue;
-      const reused = nameHolder !== undefined;
+      if (!this.historicalNameAvailable(record)) continue;
+      const reused = this.usedCountryNames.has(record.name.toLowerCase());
       (reused ? fallen : unused).push({...candidate,reused});
     }
     return [...unused,...fallen];
@@ -1288,13 +1286,52 @@ class Simulation {
     return id !== undefined && id !== except && this.countries.get(id)?.alive;
   }
 
+  historicalNameAvailable(record) {
+    return !this.identityIsHeld(this.usedCountryIds.get(record.id)) &&
+      !this.identityIsHeld(this.usedCountryNames.get(record.name.toLowerCase()));
+  }
+
   foundingLeader(cells) {
-    const records = this.foundingCandidates(cells);
+    return this.matchingFoundingLeader(this.foundingCandidates(cells));
+  }
+
+  matchingFoundingLeader(records) {
     if (!records.length) return undefined;
     const ids = new Set(records.map(({record}) => record.id));
     const names = new Set(records.map(({record}) => record.name));
-    return this.config.leaders.find(row => this.leaderAvailable(row) &&
-      (ids.has(row.country) || ids.has(row.preferredCountry) || names.has(row.preferredCountryName)));
+    return this.config.leaders.find(row =>
+      (ids.has(row.country) || ids.has(row.preferredCountry) || names.has(row.preferredCountryName)) &&
+      this.leaderAvailable(row));
+  }
+
+  foundUnclaimedHistoricalCountries() {
+    if (this.map.kind !== 'earth' || !this.unclaimed) return;
+    const seats = new Set();
+    for (const record of this.historicalCountries()) {
+      for (const seat of this.foundingSeats(record)) if (!seat.owner) seats.add(seat);
+    }
+    if (!seats.size) return;
+
+    const founded = [];
+    for (const candidate of this.availableFoundings([...seats])) {
+      const {record,seat} = candidate;
+      if (seat.owner || !this.historicalNameAvailable(record)) continue;
+      const leader = this.matchingFoundingLeader([candidate]);
+      if (!leader) continue;
+      const country = this.createCountry(seat,record,undefined,leader);
+      this.registerFounding(country,[candidate]);
+      seat.owner = country.id;
+      country.settlementAfter = this.elapsed + 1;
+      founded.push(country);
+      this.log('realm',`${leader.name} founds ${country.name} at ${country.capital}.`,
+        {countryId:country.id,leader:leader.name});
+    }
+    if (!founded.length) return;
+    this.refreshTerritory();
+    for (const country of founded) {
+      this.financeFounding(country);
+      this.spawns.push(country.id);
+    }
   }
 
   registerFounding(country, records, parent) {
@@ -1595,6 +1632,7 @@ class Simulation {
     this.log('settle',`${country.name} claims ${cell.name}.`);
     if (refresh) {
       this.refreshTerritory();
+      this.updateBorderAlliance();
       this.assessWinner();
     }
     return true;
@@ -1606,6 +1644,7 @@ class Simulation {
 
   canDeclare(attacker, defender) {
     return Boolean(!this.winner && attacker?.cells.length && defender?.cells.length && attacker !== defender &&
+      !(this.borderAlliance?.members.has(attacker.id) && this.borderAlliance.members.has(defender.id)) &&
       !this.activeWars(attacker.id).some(war => war.attacker === defender.id || war.defender === defender.id) &&
       (this.truces.get(this.truceKey(attacker.id,defender.id)) ?? 0) <= this.elapsed &&
       attacker.truceUntil <= this.elapsed && defender.truceUntil <= this.elapsed &&
@@ -1657,6 +1696,46 @@ class Simulation {
     const readiness = .81 + country.stability * .003 + (this.elapsed < country.tideUntil ? country.tide * .024 : 0);
     return Math.max(.01, troops ** .64 * this.config.technology.baseDamage *
       country.factor.military * skill * readiness);
+  }
+
+  updateBorderAlliance() {
+    let leader, strongest = 0, second = 0;
+    for (const country of this.countries.values()) {
+      if (!country.alive) continue;
+      const power = this.combatPower(country);
+      if (!leader || power > strongest) {
+        second = strongest;
+        strongest = power;
+        leader = country;
+      } else {
+        second = Math.max(second,power);
+      }
+    }
+    if (this.borderAlliance && this.borderAlliance.target !== leader?.id) {
+      const former = this.countries.get(this.borderAlliance.target);
+      this.borderAlliance = null;
+      this.log('court',`The border alliance against ${former.name} dissolves as it loses its military lead.`);
+    }
+    if (!leader || !this.borderAlliance && strongest <= 2*second) return;
+
+    const members = new Set(this.neighbors(leader).keys());
+    const previous = this.borderAlliance?.members;
+    if (!previous && members.size < 2) return;
+    if (previous?.size === members.size && [...members].every(id => previous.has(id))) return;
+    this.borderAlliance = {target:leader.id,members};
+    if (!previous) this.log('court',`${members.size} neighboring realms form a border alliance against ${leader.name}.`);
+    for (const war of [...this.wars]) {
+      if (members.has(war.attacker) && members.has(war.defender)) this.endWar(war,'make peace under the border alliance');
+    }
+  }
+
+  defendBorderAlliance() {
+    const alliance = this.borderAlliance;
+    if (!alliance || !this.wars.some(war => war.attacker === alliance.target && alliance.members.has(war.defender))) return;
+    const target = this.countries.get(alliance.target);
+    for (const id of alliance.members) {
+      if (id !== this.playerId) this.declare(this.countries.get(id),target);
+    }
   }
 
   cedeFrontier(loser, victor, frontier, limit) {
@@ -1906,8 +1985,10 @@ class Simulation {
     if (this.spawns.length || this.started) return;
     this.started = true;
     this.log('realm', `${this.ranking.length} realms begin the campaign.`);
+    this.foundUnclaimedHistoricalCountries();
     if (this.assessWinner()) return;
     this.runEvents();
+    this.updateBorderAlliance();
     this.assessWinner();
   }
 
@@ -1927,6 +2008,7 @@ class Simulation {
           this.random() < revoltChance(country.stability)) this.revolt(country);
       this.updateEconomy(country);
     }
+    this.updateBorderAlliance();
     for (const war of [...this.wars]) this.prepareWar(war);
     const belligerents = new Set(this.wars.flatMap(war => [war.attacker,war.defender]));
     const deployments = new Map();
@@ -1941,8 +2023,12 @@ class Simulation {
       if (!this.wars.includes(war)) continue;
       const before = war.battles;
       this.battle(war,deployments.get(war.attacker));
-      if (war.battles !== before && this.options.condition !== 'years' && this.assessWinner()) return true;
+      if (war.battles !== before && this.options.condition !== 'years' && this.assessWinner()) {
+        this.updateBorderAlliance();
+        return true;
+      }
     }
+    this.foundUnclaimedHistoricalCountries();
     this.runEvents();
     if (this.unclaimed) {
       let changed = false;
@@ -1953,9 +2039,13 @@ class Simulation {
       }
       if (changed) {
         this.refreshTerritory();
-        if (this.options.condition !== 'years' && this.assessWinner()) return true;
+        if (this.options.condition !== 'years' && this.assessWinner()) {
+          this.updateBorderAlliance();
+          return true;
+        }
       }
     }
+    this.updateBorderAlliance();
     if (!this.spawns.length) {
       for (const attacker of ranked) {
         if (!attacker.cells.length || attacker.posture === 'defend') continue;
@@ -1968,6 +2058,7 @@ class Simulation {
         const weaker = targets.filter(country => this.combatPower(country) < this.combatPower(attacker) * 1.8);
         this.declare(attacker,randomItem(weaker.length ? weaker : targets,this.random));
       }
+      this.defendBorderAlliance();
     }
     for (const [key,until] of this.truces) if (until <= this.elapsed) this.truces.delete(key);
     this.assessWinner();
@@ -2837,11 +2928,20 @@ function renderProfile(country, detailed = false) {
   ];
   const selected = world.cells[province];
   const project = country.research;
+  const alliance = world.borderAlliance;
+  let diplomacy = '';
+  if (detailed && alliance?.target === country.id) {
+    diplomacy = `<section class="subsection"><h3>Diplomacy</h3><p>Border alliance against this realm · ${alliance.members.size} members</p></section>`;
+  } else if (detailed && alliance?.members.has(country.id)) {
+    const target = world.countries.get(alliance.target);
+    diplomacy = `<section class="subsection"><h3>Diplomacy</h3><p>Member of the border alliance against ${esc(target.name)}</p></section>`;
+  }
   return `<dl class="metrics">${metrics.map(([label,value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
     <section class="subsection"><h3>${esc(leader.name)}</h3><p>Ruler lifespan · ${yearsOf(leader)}</p>
     <dl class="traits">${traits.map(([label,value]) => `<div class="trait"><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl></section>
     <section class="subsection"><h3>Technology</h3><p>Economy <b>${tech.economy}</b> · Military <b>${tech.military}</b> · Farming <b>${tech.farming}</b></p>
-    ${detailed ? `<p>${project ? `${titleCase(project.field)} research · ${project.remaining} months left` : 'No active research'}</p>` : ''}</section>
+    ${detailed ? `<p>Military might ${integer.format(world.combatPower(country))}</p><p>${project ? `${titleCase(project.field)} research · ${project.remaining} months left` : 'No active research'}</p>` : ''}</section>
+    ${diplomacy}
     <section class="subsection"><h3>Workforce</h3><p>Army ${percentage(shares.army)} · Farmers ${percentage(shares.farmers)} · Craftsmen ${percentage(shares.craftsmen)} · Trade ${percentage(shares.businessmen)}</p>
     ${detailed ? `<p>Stability ${percentage(country.stability,0)} · Happiness ${percentage(country.happiness,0)}</p>` : ''}</section>
     ${detailed && selected?.owner === country.id ? provinceDetails(selected) : ''}`;
