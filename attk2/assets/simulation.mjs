@@ -1,4 +1,5 @@
 import {cellAt, equalEarth, nearestCell, seededRandom} from './geography.mjs';
+import {Military} from './military.mjs';
 
 export const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 export const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -254,7 +255,7 @@ export class Simulation {
     this.usedLeaders = new Set();
     this.usedCountryIds = new Map();
     this.usedCountryNames = new Map();
-    this.usedFoundingProvinces = new Set();
+    this.catalogNames = new Set(config.countries.map(row => row.name.toLowerCase()));
     this.historicalSeats = new Map();
     this.history = [];
     this.lastEventId = 0;
@@ -265,6 +266,7 @@ export class Simulation {
     this.revision = 0;
     this.winner = null;
     this.provinceRecords = new Map();
+    this.military = new Military(this);
 
     const byProvinceId = this.byProvinceId = new Map(this.cells.map(cell => [cell.key,cell]));
     for (const row of config.provinces) {
@@ -312,10 +314,7 @@ export class Simulation {
 
   foundingSeats(record) {
     if (!this.historicalSeats.has(record)) {
-      const point = equalEarth(record.lon,record.lat);
-      const seats = record.foundingProvinces
-        ? record.foundingProvinces.map(id => this.byProvinceId.get(id)).filter(Boolean)
-        : [cellAt(this.cells,...point) ?? nearestCell(this.cells,...point)];
+      const seats = (record.foundingProvinces ?? []).map(id => this.byProvinceId.get(id)).filter(Boolean);
       this.historicalSeats.set(record,seats);
     }
     return this.historicalSeats.get(record);
@@ -338,8 +337,21 @@ export class Simulation {
   }
 
   availableFoundings(cells) {
-    return this.foundingCandidates(cells).filter(({record,seat}) => !this.usedFoundingProvinces.has(seat.id) &&
-      !this.usedCountryIds.has(record.id) && !this.usedCountryNames.has(record.name.toLowerCase()));
+    const unused = [], fallen = [];
+    for (const candidate of this.foundingCandidates(cells)) {
+      const {record} = candidate;
+      const name = record.name.toLowerCase();
+      const idHolder = this.usedCountryIds.get(record.id);
+      const nameHolder = this.usedCountryNames.get(name);
+      if (this.identityIsHeld(idHolder) || this.identityIsHeld(nameHolder)) continue;
+      const reused = nameHolder !== undefined;
+      (reused ? fallen : unused).push({...candidate,reused});
+    }
+    return [...unused,...fallen];
+  }
+
+  identityIsHeld(id, except) {
+    return id !== undefined && id !== except && this.countries.get(id)?.alive;
   }
 
   foundingLeader(cells) {
@@ -363,9 +375,11 @@ export class Simulation {
     }
     const preferredId = country.leader.preferredCountry ?? country.leader.country;
     const preferredName = country.leader.preferredCountryName;
-    const preferred = records.find(({record}) => record.name === preferredName &&
+    // A preferred name may break ties within the same usage category.
+    const peers = records.length && !records[0].reused ? records.filter(row => !row.reused) : records;
+    const preferred = peers.find(({record}) => record.name === preferredName &&
       (!country.leader.preferredCountry || record.id === preferredId)) ??
-      records.find(({record}) => record.id === preferredId);
+      peers.find(({record}) => record.id === preferredId);
     if (preferred && preferred !== records[0]) {
       const {record,seat} = preferred;
       const previous = country.name;
@@ -373,7 +387,6 @@ export class Simulation {
       if (previous !== country.name) this.log('rename',`${country.leader.name} renames ${previous} to ${country.name}.`,
         {countryId:country.id,leader:country.leader.name,previousName:previous,newName:country.name});
     }
-    if (this.map.kind === 'earth') this.usedFoundingProvinces.add(country.capitalCell);
   }
 
   assignHistoricalName(country,record,seat) {
@@ -413,9 +426,12 @@ export class Simulation {
   }
 
   uniqueName() {
-    const names = new Set([...this.countries.values()].map(country => country.name));
-    let candidate = name(this.random);
-    while (names.has(candidate)) candidate = `${name(this.random)} ${this.countries.size + 1}`;
+    const base = name(this.random);
+    if (!this.catalogNames.has(base.toLowerCase()) && !this.identityIsHeld(this.usedCountryNames.get(base.toLowerCase()))) return base;
+    let candidate = base, suffix = 2;
+    while (this.usedCountryNames.has(candidate.toLowerCase()) || this.catalogNames.has(candidate.toLowerCase())) {
+      candidate = `${base} ${suffix++}`;
+    }
     return candidate;
   }
 
@@ -423,11 +439,12 @@ export class Simulation {
     const id = this.countries.size + 1;
     const era = eraAt(this.config.eras, this.year);
     const country = {
-      id, born: this.year, key: record?.id, period: record?.period,
+      id, alive: true, born: this.year, key: record?.id, period: record?.period,
       name: record?.name ?? this.uniqueName(), renamed: false,
       capital: record?.capital ?? capital.name, capitalCell: capital.id,
       color: palette[id - 1] ?? `hsl(${Math.round(id * 137.508) % 360} ${57 + id % 19}% ${46 + id % 16}%)`,
-      era, cells: [], landArea:0, settlementAfter:0, population: 0, army: 0, treasury: 0, stability: 72, happiness: 65,
+      era, cells: [], landArea:0, settlementAfter:0, population: 0, forces: [], treasury: 0, stability: 72, happiness: 65,
+      get army() { return this.forces.reduce((sum,force) => sum + force.size,0); },
       tech: Object.fromEntries(researchFields.map(key => [key, era[key]])),
       factor: {economy: 1, military: 1}, focus: 'auto', posture: 'balanced',
       research: null, tide: 0, tideUntil: 0, truceUntil: 0, lastRevolt: -100,
@@ -443,11 +460,12 @@ export class Simulation {
     country.stability = clamp(52 + country.leader.charm * .43, 0,100);
     country.happiness = clamp(42 + country.leader.people * .52, 0,100);
     this.countries.set(id, country);
+    this.usedCountryNames.set(country.name.toLowerCase(),id);
     return country;
   }
 
   financeFounding(country) {
-    country.army = Math.round(country.population * workforce(country).army / 100);
+    this.military.resize(country,this.armyCapacity(country));
     country.treasury = country.population * .26;
   }
 
@@ -484,6 +502,7 @@ export class Simulation {
   }
 
   refreshTerritory() {
+    this.military.invalidate();
     for (const country of this.countries.values()) {
       country.cells = [];
       country.landArea = 0;
@@ -498,7 +517,8 @@ export class Simulation {
     }
     for (const country of this.countries.values()) {
       if (!country.cells.length) {
-        country.army = 0;
+        country.alive = false;
+        country.forces.length = 0;
         if (this.playerId === country.id) this.playerId = null;
         continue;
       }
@@ -508,6 +528,7 @@ export class Simulation {
         country.capital = capital.name;
         this.log('realm', `${country.name} moves its court to ${country.capital}.`);
       }
+      this.military.retreat(country);
       this.refreshPopulation(country);
     }
     this.revision++;
@@ -515,19 +536,26 @@ export class Simulation {
 
   refreshPopulation(country) {
     country.population = country.cells.reduce((sum,cell) => sum + cell.population, 0);
-    country.army = Math.round(clamp(country.army,0,country.population * workforce(country).army / 100));
+    if (country.army > this.armyCapacity(country)) this.military.resize(country,this.armyCapacity(country));
+  }
+
+  armyCapacity(country) {
+    return Math.round(country.population * workforce(country).army / 100);
   }
 
   takeControl(id, customName) {
-    this.playerId = this.countries.get(id)?.cells.length ? id : null;
-    if (this.playerId && customName?.trim()) {
-      const country = this.countries.get(id);
-      country.name = customName.trim().slice(0,40);
+    const selected = this.countries.get(id);
+    const country = selected?.alive ? selected : null;
+    if (country && customName?.trim()) {
+      const name = customName.trim().slice(0,40), key = name.toLowerCase();
+      if (this.identityIsHeld(this.usedCountryNames.get(key),id)) return false;
+      country.name = name;
       country.renamed = true;
-      const key = country.name.toLowerCase();
-      if (!this.usedCountryNames.has(key)) this.usedCountryNames.set(key,country.id);
+      this.usedCountryNames.set(key,country.id);
       this.revision++;
     }
+    this.playerId = country?.id ?? null;
+    return true;
   }
 
   log(type, text, details) {
@@ -594,8 +622,8 @@ export class Simulation {
     const resourceBonus = country.cells.reduce((sum,cell) => sum + cell.resources.length - 1,0) / country.cells.length;
     const funding = country.population * this.config.technology.baseFinancing * country.factor.economy *
       (.77 + country.happiness * .004 + resourceBonus * .08);
-    const armyTarget = country.population * workforce(country).army / 100;
-    country.army = Math.round(country.army + (armyTarget - country.army) * (atWar ? .11 : .23));
+    const armyTarget = this.armyCapacity(country), army = country.army;
+    this.military.resize(country,army + Math.ceil((armyTarget - army) * (atWar ? .11 : .23)));
     country.treasury = clamp(country.treasury + funding - country.army * (atWar ? .082 : .033), 0, country.population * 14);
     this.research(country);
   }
@@ -604,18 +632,12 @@ export class Simulation {
     return this.wars.find(war => war.attacker === id || war.defender === id);
   }
 
+  activeWars(id) {
+    return this.wars.filter(war => war.attacker === id || war.defender === id);
+  }
+
   neighbors(country) {
-    const found = new Map();
-    for (const cell of country.cells) {
-      for (const id of cell.links) {
-        const other = this.cells[id];
-        if (other.owner && other.owner !== country.id) {
-          if (!found.has(other.owner)) found.set(other.owner, new Set());
-          found.get(other.owner).add(id);
-        }
-      }
-    }
-    return found;
+    return this.military.borders(country).neighbors;
   }
 
   settlementFrontier(country) {
@@ -650,25 +672,28 @@ export class Simulation {
 
   canDeclare(attacker, defender) {
     return Boolean(!this.winner && attacker?.cells.length && defender?.cells.length && attacker !== defender &&
-      !this.activeWar(attacker.id) && !this.activeWar(defender.id) &&
+      !this.activeWars(attacker.id).some(war => war.attacker === defender.id || war.defender === defender.id) &&
       (this.truces.get(this.truceKey(attacker.id,defender.id)) ?? 0) <= this.elapsed &&
       attacker.truceUntil <= this.elapsed && defender.truceUntil <= this.elapsed &&
-      attacker.cells.some(cell => cell.links.some(id => this.cells[id].owner === defender.id)));
+      this.military.canDeploy(attacker,defender));
   }
 
   declare(attacker, defender) {
     if (!this.canDeclare(attacker,defender)) return false;
-    this.wars.push({attacker:attacker.id, defender:defender.id, started:this.elapsed, next:this.elapsed + 2, balance:0, battles:0});
+    const edge = this.military.front(attacker,defender);
+    this.wars.push({attacker:attacker.id, defender:defender.id, ...edge, started:this.elapsed, balance:0, battles:0});
+    this.military.deploy(attacker);
+    this.military.deploy(defender);
     this.warsFought++;
     this.log('war', `${attacker.name} declares war on ${defender.name}.`);
     return true;
   }
 
-  negotiate(country) {
-    const war = country && this.activeWar(country.id);
+  negotiate(country, rivalId) {
+    const war = country && this.activeWars(country.id).find(row => !rivalId || this.rival(row,country.id) === rivalId);
     if (!war || war.lastOffer !== undefined && this.elapsed - war.lastOffer < 4) return false;
     war.lastOffer = this.elapsed;
-    const rival = this.countries.get(war.attacker === country.id ? war.defender : war.attacker);
+    const rival = this.countries.get(this.rival(war,country.id));
     const leverage = country.id === war.attacker ? war.balance : -war.balance;
     const chance = clamp(.10 + country.leader.charm * .005 - rival.leader.warmongering * .0027 + leverage * .065, .06, .88);
     if (this.random() < chance) this.endWar(war, 'reach a negotiated peace');
@@ -677,75 +702,132 @@ export class Simulation {
   }
 
   endWar(war, conclusion) {
+    if (!this.wars.includes(war)) return;
     this.wars.splice(this.wars.indexOf(war),1);
     const a = this.countries.get(war.attacker), b = this.countries.get(war.defender);
     this.truces.set(this.truceKey(a.id,b.id),this.elapsed + 13);
     a.truceUntil = b.truceUntil = this.elapsed + 3;
-    if (a.cells.length && b.cells.length) this.log('truce', `${a.name} and ${b.name} ${conclusion}.`);
-    else this.log('war', `${a.cells.length ? b.name : a.name} falls to ${a.cells.length ? a.name : b.name}.`);
+    this.military.deploy(a);
+    this.military.deploy(b);
+    if (a.alive && b.alive) this.log('truce', `${a.name} and ${b.name} ${conclusion}.`);
+    else if (a.alive || b.alive) this.log('war', `${a.alive ? b.name : a.name} falls to ${a.alive ? a.name : b.name}.`);
   }
 
-  combatPower(country) {
-    const effectiveArmy = Math.max(1,country.army);
+  rival(war, id) {
+    return war.attacker === id ? war.defender : war.attacker;
+  }
+
+  combatPower(country, troops = country.army) {
+    if (!troops) return 0;
     const skill = .68 + country.leader.intelligence * .008;
     const readiness = .81 + country.stability * .003 + (this.elapsed < country.tideUntil ? country.tide * .024 : 0);
-    return Math.max(.01, effectiveArmy ** .64 * this.config.technology.baseDamage *
+    return Math.max(.01, troops ** .64 * this.config.technology.baseDamage *
       country.factor.military * skill * readiness);
   }
 
-  battle(war) {
-    const a = this.countries.get(war.attacker), b = this.countries.get(war.defender);
-    if (!a.cells.length || !b.cells.length || !this.neighbors(a).has(b.id)) {
-      this.endWar(war,'withdraw from the frontier');
-      return;
-    }
-    const attack = this.combatPower(a), defense = this.combatPower(b) * 1.05;
-    const chance = clamp(attack / (attack + defense), .09, .91);
-    const win = this.random() < chance;
-    const victor = win ? a : b, loser = win ? b : a;
-    const frontier = Array.from(this.neighbors(victor).get(loser.id) ?? [], id => this.cells[id]);
-    war.battles++;
-    war.balance += win ? 1 : -1;
-    war.next = this.elapsed + 2 + Math.floor(this.random() * 3);
-    victor.army *= .968;
-    loser.army *= .90;
-    const edge = randomItem(frontier,this.random);
-    const origin = edge.links.map(id => this.cells[id]).filter(cell => cell.owner === victor.id)
-      .reduce((nearest,cell) => !nearest ||
-        Math.hypot(cell.x-edge.x,cell.y-edge.y) < Math.hypot(nearest.x-edge.x,nearest.y-edge.y)
-        ? cell : nearest, null);
-    const limit = Math.min(loser.cells.length, Math.max(1, Math.ceil(loser.cells.length * (.065 + .026 * Math.abs(war.balance)))));
-    const taken = [edge];
-    const seen = new Set([edge.id]);
-    for (let i = 0; i < taken.length && taken.length < limit; i++) {
-      for (const id of taken[i].near) {
-        const cell = this.cells[id];
-        if (cell.owner !== loser.id || seen.has(id)) continue;
+  cedeFrontier(loser, victor, frontier, limit) {
+    const queue = [frontier];
+    const seen = new Set([frontier.id]);
+    let ceded = 0;
+    for (let i = 0; i < queue.length && ceded < limit; i++) {
+      const cell = queue[i];
+      if (cell.owner === loser.id) {
+        cell.owner = victor.id;
+        ceded++;
+      }
+      for (const id of cell.near) {
+        if (seen.has(id) || this.cells[id].owner !== loser.id) continue;
         seen.add(id);
-        taken.push(cell);
-        if (taken.length >= limit) break;
+        queue.push(this.cells[id]);
       }
     }
-    for (const cell of taken) {
-      cell.owner = victor.id;
-      cell.population *= .984;
+    if (ceded) this.log('truce',`${loser.name} cedes ${ceded} frontier ${ceded === 1 ? 'province' : 'provinces'} to ${victor.name}.`);
+    return ceded;
+  }
+
+  prepareWar(war, previous = war) {
+    const a = this.countries.get(war.attacker), b = this.countries.get(war.defender);
+    if (this.cells[war.attackerPost].owner === a.id && this.cells[war.defenderPost].owner === b.id) return true;
+    const edge = a.alive && b.alive && this.military.front(a,b,previous);
+    if (!edge) {
+      this.endWar(war,'withdraw from the frontier');
+      return false;
     }
-    // Repeated defeats can bring down the court even if its outposts remain.
-    const capitulates = Math.abs(war.balance) >= 5 && taken.length < loser.cells.length &&
-      (this.cells[loser.capitalCell].owner === victor.id || loser.stability < 56) &&
-      this.combatPower(victor) > this.combatPower(loser) * 1.25;
-    if (capitulates) {
-      for (const cell of loser.cells) cell.owner = victor.id;
+    Object.assign(war,edge,{contactAt:undefined,shortSince:undefined});
+    return true;
+  }
+
+  battle(war, orders) {
+    if (!this.prepareWar(war) || (war.cooldownUntil ?? 0) > this.elapsed) return;
+    const a = this.countries.get(war.attacker), b = this.countries.get(war.defender);
+    const military = this.military;
+    const ready = military.ready(a,b.id,war.attackerPost), defending = military.ready(b,a.id,war.defenderPost);
+    const attacking = ready.filter(force => war.contactAt === undefined || force.crossing === war.contactAt);
+    const size = forces => forces.reduce((sum,force) => sum + force.size,0);
+    const attackSize = size(attacking), defenseSize = size(defending);
+    const minimum = military.minimum(a,b,war.attackerPost);
+    if (attackSize < minimum) {
+      war.contactAt = undefined;
+      const assigned = a.forces.reduce((sum,force) => sum + (force.enemy === b.id ? force.size : 0),0);
+      if (assigned >= minimum) war.shortSince = undefined;
+      else {
+        war.shortSince ??= this.elapsed;
+        if (this.elapsed - war.shortSince >= 6) this.endWar(war,'withdraw for lack of troops');
+      }
+      return;
     }
+    war.shortSince = undefined;
+    if (war.contactAt === undefined) {
+      if (!military.guardsReady(a,orders ?? military.plan(a,this.activeWars(a.id)))) return;
+      war.contactAt = this.elapsed + Math.ceil(military.travelTimes[war.attackerPost].get(war.defenderPost));
+      for (const force of attacking) force.crossing = war.contactAt;
+    }
+    if (this.elapsed < war.contactAt) return;
+
+    const attack = this.combatPower(a,attackSize), defense = this.combatPower(b,defenseSize)*1.05;
+    const win = !defenseSize || this.random() < clamp(attack/(attack+defense),.09,.91);
+    const victor = win ? a : b, loser = win ? b : a;
+    const winners = win ? attacking : defending, losers = win ? defending : attacking;
+    const origin = this.cells[war.attackerPost], edge = this.cells[war.defenderPost];
+    war.battles++;
+    war.balance += win ? 1 : -1;
+    war.cooldownUntil = this.elapsed + 2 + Math.floor(this.random()*3);
+    war.contactAt = undefined;
+    for (const force of attacking) force.crossing = undefined;
+    // Only the detachments which reached this crossing take casualties.
+    if (defenseSize) {
+      for (const force of winners) force.size -= Math.round(force.size*.032);
+      for (const force of losers) force.size -= Math.round(force.size*.10);
+    }
+    if (win) {
+      for (const force of winners) force.at = edge.id;
+      edge.owner = victor.id;
+      edge.population *= .984;
+      war.capturedCapital ||= edge.id === loser.capitalCell;
+    }
+    // A court can cede its remaining territory after repeated defeats.
+    const capitalAtRisk = war.capturedCapital || loser.stability < 56;
+    const overwhelmed = victor.army >= loser.army*1.5;
+    const capitulates = win && loser.cells.length > 1 &&
+      (war.balance >= 3 && overwhelmed || war.balance >= 5 && capitalAtRisk && victor.army >= loser.army*.6) &&
+      this.combatPower(victor,size(winners)) > this.combatPower(loser,size(losers))*1.25;
+    if (capitulates) for (const cell of loser.cells) cell.owner = victor.id;
     loser.stability = clamp(loser.stability - 1.8,0,100);
-    const lostRealm = loser.cells.every(cell => cell.owner !== loser.id);
-    this.log('battle', `${victor.name} defeats ${loser.name} at ${edge.name} and takes ${taken.length} ${taken.length === 1 ? 'province' : 'provinces'}.`, {
-      origin:origin.id, destination:edge.id, winner:victor.id, loser:loser.id,
-      eliminated:lostRealm ? loser.capitalCell : null,
+    const lostRealm = capitulates || win && loser.cells.length === 1;
+    const result = win ? 'and takes the province' : 'and holds the province';
+    this.log('battle',`${victor.name} defeats ${loser.name} at ${edge.name} ${result}.`,{
+      origin:origin.id,destination:edge.id,winner:victor.id,loser:loser.id,
+      attacker:a.id,defender:b.id,attackSize,defenseSize,eliminated:lostRealm ? loser.capitalCell : null,
     });
-    if (capitulates) this.log('war', `${loser.name} capitulates after a series of defeats.`);
-    this.refreshTerritory();
-    if (!loser.cells.length || war.battles >= 9 || Math.abs(war.balance) >= 5) this.endWar(war,'sign a truce');
+    if (capitulates) this.log('war',`${loser.name} capitulates after a series of defeats.`);
+    const decisive = Math.abs(war.balance) >= 5;
+    const ceded = decisive && !lostRealm && this.cedeFrontier(loser,victor,win ? edge : origin,
+      Math.min(loser.cells.length-(win ? 2 : 1),Math.ceil(loser.cells.length*.26)));
+    if (win || ceded) {
+      this.refreshTerritory();
+      for (const active of [...this.wars]) this.prepareWar(active,active === war ? {attackerPost:edge.id,defenderPost:edge.id} : active);
+    }
+    if (!lostRealm && (war.battles >= 9 || decisive)) this.endWar(war,'sign a truce');
   }
 
   revolt(country) {
@@ -766,11 +848,17 @@ export class Simulation {
       }
     }
     const leader = this.foundingLeader(split);
-    const rebel = this.createCountry(origin,null,country,leader);
+    const records = this.availableFoundings(split);
+    const rebel = this.createCountry(origin,records[0]?.record,country,leader);
+    const defects = force => seen.has(force.at) && force.to === undefined;
+    rebel.forces = country.forces.filter(defects).map(force => ({...force,enemy:0,crossing:undefined}));
+    country.forces = country.forces.filter(force => !defects(force));
     for (const cell of split) cell.owner = rebel.id;
-    this.registerFounding(rebel,this.availableFoundings(split),country);
+    this.registerFounding(rebel,records,country);
     country.stability = clamp(country.stability - 8, 0,100);
     this.refreshTerritory();
+    for (const war of this.activeWars(country.id)) this.prepareWar(war);
+    // Defectors join locally. New enlistment fills the remainder of the starting army.
     this.financeFounding(rebel);
     this.truces.set(this.truceKey(country.id,rebel.id),this.elapsed + 7);
     this.spawns.push(rebel.id);
@@ -848,7 +936,7 @@ export class Simulation {
   updateHistoricalCountry(country) {
     if (!country.key || periodContains(country.period,this.year)) return;
     const replacement = this.historicalCountries().find(row => row.id === country.key &&
-      (!this.usedCountryNames.has(row.name.toLowerCase()) || this.usedCountryNames.get(row.name.toLowerCase()) === country.id));
+      !this.identityIsHeld(this.usedCountryNames.get(row.name.toLowerCase()),country.id));
     if (replacement) {
       const seat = this.foundingSeats(replacement).find(cell => cell.owner === country.id);
       const previousName = country.name;
@@ -857,7 +945,10 @@ export class Simulation {
         {countryId:country.id,previousName,newName:country.name});
     } else {
       country.key = country.period = undefined;
-      if (!country.renamed) country.name = this.uniqueName();
+      if (!country.renamed) {
+        country.name = this.uniqueName();
+        this.usedCountryNames.set(country.name.toLowerCase(),country.id);
+      }
     }
     this.revision++;
   }
@@ -902,11 +993,21 @@ export class Simulation {
           this.random() < revoltChance(country.stability)) this.revolt(country);
       this.updateEconomy(country);
     }
-    for (const war of [...this.wars]) {
-      if (war.next <= this.elapsed) {
-        this.battle(war);
-        if (this.options.condition !== 'years' && this.assessWinner()) return true;
+    for (const war of [...this.wars]) this.prepareWar(war);
+    const belligerents = new Set(this.wars.flatMap(war => [war.attacker,war.defender]));
+    const deployments = new Map();
+    for (const country of ranked) {
+      if (belligerents.has(country.id) || country.forces.some(force => force.to !== undefined)) {
+        const orders = this.military.deploy(country);
+        this.military.march(country,orders);
+        deployments.set(country.id,orders);
       }
+    }
+    for (const war of [...this.wars]) {
+      if (!this.wars.includes(war)) continue;
+      const before = war.battles;
+      this.battle(war,deployments.get(war.attacker));
+      if (war.battles !== before && this.options.condition !== 'years' && this.assessWinner()) return true;
     }
     this.runEvents();
     if (this.unclaimed) {
@@ -923,7 +1024,7 @@ export class Simulation {
     }
     if (!this.spawns.length) {
       for (const attacker of ranked) {
-        if (!attacker.cells.length || this.activeWar(attacker.id) || attacker.posture === 'defend') continue;
+        if (!attacker.cells.length || attacker.posture === 'defend') continue;
         const aggression = attacker.posture === 'expand' ? 1.9 : 1;
         const odds = aggression * (.0015 + .049 * (attacker.leader.warmongering / 100) ** 2);
         if (this.random() >= odds) continue;

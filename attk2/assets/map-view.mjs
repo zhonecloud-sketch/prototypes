@@ -292,7 +292,7 @@ export class MapView {
   }
 
   drawBattle(battle, delay) {
-    const {origin,destination,winner,loser,eliminated} = battle;
+    const {origin,destination,attacker,defender,eliminated} = battle;
     const a = this.world.cells[origin], b = this.world.cells[destination];
     const encounter = svgElement('g',{transform:`translate(${b.x} ${b.y})`});
     const effect = svgElement('g', {class:'battle'});
@@ -311,7 +311,7 @@ export class MapView {
     const dx = a.x-b.x, dy = a.y-b.y;
     const norm = Math.hypot(dx,dy);
     const start = Math.min(norm+9,55)/Math.max(1,norm);
-    for (const [side,countryId] of [[start,winner],[-.62,loser]]) {
+    for (const [side,countryId] of [[start,attacker],[-.62,defender]]) {
       const unit = svgElement('g',{class:'battle-army'});
       unit.style.setProperty('--army-x',`${dx*side}px`);
       unit.style.setProperty('--army-y',`${dy*side}px`);
@@ -346,25 +346,23 @@ export class MapView {
   }
 
   drawWars() {
-    const enemies = new Map();
+    const enemies = new Set();
     const paths = [];
     for (const {attacker,defender} of this.world.wars) {
-      enemies.set(attacker,defender);
-      enemies.set(defender,attacker);
+      enemies.add(this.world.truceKey(attacker,defender));
     }
     if (enemies.size) {
       const cells = this.world.cells;
       for (const tile of this.boundaries.tiles) {
         for (const {a,b,path} of tile.pairs) {
-          if (enemies.get(cells[a].owner) === cells[b].owner) paths.push(path);
+          if (enemies.has(this.world.truceKey(cells[a].owner,cells[b].owner))) paths.push(path);
         }
       }
       for (const cell of cells) {
-        const enemy = enemies.get(cell.owner);
-        if (!enemy) continue;
+        if (!cell.owner) continue;
         for (const id of cell.sea) {
           const other = cells[id];
-          if (id > cell.id && other.owner === enemy) paths.push(`M${cell.x},${cell.y}L${other.x},${other.y}`);
+          if (id > cell.id && enemies.has(this.world.truceKey(cell.owner,other.owner))) paths.push(`M${cell.x},${cell.y}L${other.x},${other.y}`);
         }
       }
     }

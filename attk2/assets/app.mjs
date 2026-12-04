@@ -287,8 +287,7 @@ function choicePanel() {
 }
 
 function rulingPanel(country, player) {
-  const war = player && world.activeWar(player.id);
-  const rival = war && world.countries.get(war.attacker === player.id ? war.defender : war.attacker);
+  const wars = player ? world.activeWars(player.id) : [];
   return `<div id="court-title"></div><div id="court-profile"></div>${player ? `
     <div class="court-form">
       <div class="field-pair">
@@ -299,10 +298,13 @@ function rulingPanel(country, player) {
           <option value="balanced">Balanced</option><option value="expand">Expansion</option><option value="defend">Defensive</option>
         </select></label>
       </div>
-      ${war ? `<p class="note">At war with ${esc(rival.name)}</p><button id="peace" class="quiet" type="button">Offer peace</button>` :
-        `<label>Neighbor<select id="target"><option value="">Choose a neighbor</option></select></label>
-          <button id="declare" class="quiet" type="button" disabled>Declare war</button>`}
-      ${!war && world.unclaimed ? `<label>Claimable province<select id="claim-target"></select></label>
+      ${wars.length ? `<label>At war with<select id="peace-target">${wars.map(war => {
+        const rival = world.countries.get(world.rival(war,player.id));
+        return `<option value="${rival.id}">${esc(rival.name)}</option>`;
+      }).join('')}</select></label><button id="peace" class="quiet" type="button">Offer peace</button>` : ''}
+      <label>Neighbor<select id="target"><option value="">Choose a neighbor</option></select></label>
+      <button id="declare" class="quiet" type="button" disabled>Declare war</button>
+      ${!wars.length && world.unclaimed ? `<label>Claimable province<select id="claim-target"></select></label>
         <button id="claim-from-list" class="quiet" type="button" disabled>Claim province</button>` : ''}
       ${country.id !== player.id ? '<button id="own-court" class="quiet" type="button">View your realm</button>' : ''}
     </div>` : ''}
@@ -340,8 +342,9 @@ function updateCourt(ranking) {
   const inspectedCountry = world.countries.get(inspected);
   const country = inspectedCountry?.cells.length ? inspectedCountry : player ?? ranking[0];
   if (!country) return;
-  const war = player && world.activeWar(player.id);
-  const key = `${country.id}:${player?.id}:${war?.attacker}:${war?.defender}:${Boolean(world.winner)}:${Boolean(world.unclaimed)}`;
+  const wars = player ? world.activeWars(player.id) : [];
+  const rivals = wars.map(war => world.countries.get(world.rival(war,player.id)));
+  const key = JSON.stringify([country.id,player?.id,rivals.map(rival => [rival.id,rival.name]),Boolean(world.winner),Boolean(world.unclaimed)]);
   if (courtKey !== key) {
     court.innerHTML = rulingPanel(country,player);
     courtKey = key;
@@ -355,39 +358,39 @@ function updateCourt(ranking) {
   $('posture').value = player.posture;
   $('research-focus').disabled = unavailable;
   $('posture').disabled = unavailable;
-  if (war) {
-    $('peace').disabled = unavailable || war.lastOffer !== undefined && world.elapsed - war.lastOffer < 4;
-  } else {
-    const target = $('target');
-    const list = [...world.neighbors(player).keys()]
-      .map(id => world.countries.get(id)).sort((a,b) => a.name.localeCompare(b.name));
-    const canDeclare = new Set(list.filter(other => world.canDeclare(player,other)).map(other => other.id));
-    const signature = JSON.stringify(list.map(other => [other.id,other.name,canDeclare.has(other.id)]));
-    if (target.dataset.key !== signature) {
-      const prior = target.value;
-      target.dataset.key = signature;
-      target.innerHTML = '<option value="">Choose a neighbor</option>' + list.map(other =>
-        `<option value="${other.id}"${canDeclare.has(other.id) ? '' : ' disabled'}>${esc(other.name)}${canDeclare.has(other.id) ? '' : ' · unavailable'}</option>`).join('');
-      target.value = canDeclare.has(Number(prior)) ? prior : '';
+  if (wars.length) {
+    const war = wars.find(row => world.rival(row,player.id) === Number($('peace-target').value));
+    $('peace').disabled = unavailable || !war || war.lastOffer !== undefined && world.elapsed - war.lastOffer < 4;
+  }
+  const target = $('target');
+  const list = [...world.neighbors(player).keys()]
+    .map(id => world.countries.get(id)).sort((a,b) => a.name.localeCompare(b.name));
+  const canDeclare = new Set(list.filter(other => world.canDeclare(player,other)).map(other => other.id));
+  const signature = JSON.stringify(list.map(other => [other.id,other.name,canDeclare.has(other.id)]));
+  if (target.dataset.key !== signature) {
+    const prior = target.value;
+    target.dataset.key = signature;
+    target.innerHTML = '<option value="">Choose a neighbor</option>' + list.map(other =>
+      `<option value="${other.id}"${canDeclare.has(other.id) ? '' : ' disabled'}>${esc(other.name)}${canDeclare.has(other.id) ? '' : ' · unavailable'}</option>`).join('');
+    target.value = canDeclare.has(Number(prior)) ? prior : '';
+  }
+  target.disabled = unavailable || !canDeclare.size;
+  $('declare').disabled = unavailable || !canDeclare.has(Number(target.value));
+  if (!wars.length && world.unclaimed) {
+    const claimTarget = $('claim-target');
+    const claims = world.settlementFrontier(player).map(id => world.cells[id])
+      .sort((a,b) => a.name.localeCompare(b.name));
+    const signature = JSON.stringify(claims.map(cell => [cell.id,cell.name]));
+    if (claimTarget.dataset.key !== signature) {
+      const previous = claimTarget.value;
+      claimTarget.dataset.key = signature;
+      claimTarget.innerHTML = '<option value="">Choose an adjacent province</option>' +
+        claims.map(cell => `<option value="${cell.id}">${esc(cell.name)} · ${esc(cell.key)}</option>`).join('');
+      claimTarget.value = claims.some(cell => String(cell.id) === previous) ? previous : '';
     }
-    target.disabled = unavailable || !canDeclare.size;
-    $('declare').disabled = unavailable || !canDeclare.has(Number(target.value));
-    if (world.unclaimed) {
-      const claimTarget = $('claim-target');
-      const claims = world.settlementFrontier(player).map(id => world.cells[id])
-        .sort((a,b) => a.name.localeCompare(b.name));
-      const signature = JSON.stringify(claims.map(cell => [cell.id,cell.name]));
-      if (claimTarget.dataset.key !== signature) {
-        const previous = claimTarget.value;
-        claimTarget.dataset.key = signature;
-        claimTarget.innerHTML = '<option value="">Choose an adjacent province</option>' +
-          claims.map(cell => `<option value="${cell.id}">${esc(cell.name)} · ${esc(cell.key)}</option>`).join('');
-        claimTarget.value = claims.some(cell => String(cell.id) === previous) ? previous : '';
-      }
-      claimTarget.disabled = unavailable || !claims.length;
-      $('claim-from-list').disabled = claimTarget.disabled || !claimTarget.value ||
-        !world.canSettle(player,world.cells[Number(claimTarget.value)]);
-    }
+    claimTarget.disabled = unavailable || !claims.length;
+    $('claim-from-list').disabled = claimTarget.disabled || !claimTarget.value ||
+      !world.canSettle(player,world.cells[Number(claimTarget.value)]);
   }
 }
 
@@ -557,7 +560,11 @@ court.addEventListener('submit',event => {
   if (event.target.id !== 'choose-role') return;
   event.preventDefault();
   const id = Number($('take-realm').value);
-  world.takeControl(id,$('rename').value);
+  if (!world.takeControl(id,$('rename').value)) {
+    $('choice-preview').textContent = 'That realm name is already in use. Choose another name.';
+    $('rename').focus();
+    return;
+  }
   inspected = world.playerId;
   province = null;
   stage = 'running';
@@ -606,7 +613,11 @@ court.addEventListener('click',event => {
     update();
   }
   if (id === 'peace' && player) {
-    if (world.negotiate(player)) notice = world.activeWar(player.id) ? 'The peace offer was rejected.' : 'The peace offer was accepted.';
+    const rival = Number($('peace-target').value);
+    if (rival && world.negotiate(player,rival)) {
+      const stillAtWar = world.activeWars(player.id).some(war => world.rival(war,player.id) === rival);
+      notice = stillAtWar ? 'The peace offer was rejected.' : 'The peace offer was accepted.';
+    }
     consumeEvents();
     update();
   }

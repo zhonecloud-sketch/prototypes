@@ -3,17 +3,35 @@ export const HEIGHT = 630;
 const radians = Math.PI / 180;
 const scale = 195;
 const round = (number) => +number.toFixed(2);
+const a = 1.340264, b = -0.081106, c = 0.000893, d = 0.003796;
+
+function equalEarthDerivative(t) {
+  const t2 = t*t;
+  return a + 3*b*t2 + t2**3*(7*c + 9*d*t2);
+}
 
 export function equalEarth(lon, lat) {
   const t = Math.asin(Math.sqrt(3) / 2 * Math.sin(lat * radians));
   const t2 = t * t;
   const t6 = t2 * t2 * t2;
-  const a = 1.340264, b = -0.081106, c = 0.000893, d = 0.003796;
   return [
     WIDTH / 2 + scale * lon * radians * Math.cos(t) /
-      (Math.sqrt(3) / 2 * (a + 3 * b * t2 + t6 * (7 * c + 9 * d * t2))),
+      (Math.sqrt(3) / 2 * equalEarthDerivative(t)),
     HEIGHT / 2 - scale * t * (a + b * t2 + t6 * (c + d * t2)),
   ];
+}
+
+export function earthUnitVector(x,y) {
+  const north = (HEIGHT/2-y)/scale;
+  let t = north/a;
+  for (let i = 0; i < 5; i++) {
+    const t2 = t*t;
+    t -= (t*(a + b*t2 + t2**3*(c + d*t2))-north)/equalEarthDerivative(t);
+  }
+  const z = Math.max(-1,Math.min(1,2*Math.sin(t)/Math.sqrt(3)));
+  const radius = Math.sqrt(1-z*z);
+  const lon = (x-WIDTH/2)/scale * Math.sqrt(3)/2 * equalEarthDerivative(t)/Math.cos(t);
+  return [radius*Math.cos(lon),radius*Math.sin(lon),z];
 }
 
 export function seededRandom(key) {

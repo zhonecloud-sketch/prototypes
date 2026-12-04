@@ -262,13 +262,14 @@ test('display-only founding cards leave gameplay running and pause-only cards st
 });
 
 test('a live battle adds moving armies, a clash, and ownership fade layers without opening a card', () => {
-  const {get,intervals} = launch({...timed,year:'1000',years:'1000'});
+  const {get,intervals} = launch({...timed,settlement:'divided',year:'1000',years:'1000'});
   get('settings').send('submit');
   get('court').send('submit',get('choose-role'));
   const coast = get('coast').attributes.get('d');
   const territory = new Set(get('territories').children);
   assert.ok(coast.startsWith('M'));
-  for (let i = 0; i < 20 && !get('battle-effects').children.length; i++) intervals[0]();
+  const encountered = () => get('battle-effects').children.length && get('territory-fades').children.length;
+  for (let i = 0; i < 20 && !encountered(); i++) intervals[0]();
   assert.equal(get('presentation').hidden,true);
   const [effect] = get('battle-effects').children.at(-1).children;
   assert.equal(effect.children.filter(node => node.attributes.get('class') === 'battle-army').length,2);

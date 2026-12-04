@@ -34,7 +34,8 @@ node assets/build-offline.mjs
    leaderboard or on the map. A land click also shows its province resources.
 5. While ruling, use **Claimable province** in Realm details or select a
    neutral province on the map and choose **Claim province**. You can also
-   set a research focus and foreign policy, declare war, or offer peace.
+   set a research focus and foreign policy, declare war, or choose which
+   belligerent receives a peace offer.
    The camera follows the capital's landmass. In spectator mode, drag to
    pan and zoom in to inspect small territories.
 
@@ -117,20 +118,19 @@ historical borders immediately.
 - Per-event cards, pauses and their durations.
   [presentation.yaml](../attributes/presentation.yaml)
 
-Historical names and rulers apply to Earth. A founding or revolt checks its
-province and current year. The earliest eligible living ruler in the leader
-YAML gets the role. Once the realm forms, it takes the first eligible name in
-the country YAML. If the ruler's preferred realm is also eligible, a mismatch
-triggers a **Realm renamed** chronicle event. Historical leaders, assigned
-realm IDs and names, and founding seats stay reserved for the campaign after
-their use, including after a realm falls. A player can still choose a custom
-name for their realm.
+Historical names and rulers apply to Earth. Starting realms and revolts both
+check the current year and the founding province IDs. The first eligible
+living ruler in the leader YAML gets the role. Eligible historical names
+follow YAML order, with unused names ahead of names from fallen realms. A
+ruler's preferred name can replace the provisional name within the same
+group and triggers a **Realm renamed** chronicle event. Names and historical
+realm IDs remain reserved while the realm that claimed them survives.
+Historical leaders can appear once per campaign. A founding without an
+eligible historical name gets a procedural name.
 
-When a record has no listed founding provinces, the game uses the province
-containing its coordinates or the closest playable province. A historical
-succession also checks the ruler's reign period when supplied. Missing
-matches use procedural identities, and generated maps use the shared era
-rules. [Historical coverage and sources](HISTORICAL-SOURCES.md)
+A historical succession also checks the ruler's reign period when supplied.
+Generated maps use procedural identities and the shared era rules.
+[Historical coverage and sources](HISTORICAL-SOURCES.md)
 
 Open a province panel to see its ID. Earth IDs such as `E-MY-5780` match
 the bundled boundary snapshot. IDs such as `P-30jc8tep-3-36` are stable for
@@ -161,8 +161,22 @@ territory to split, the monthly revolt probability at a stability of
 waives it and stability 100 gives zero revolt chance. Intelligence improves
 combat odds and cushions ordinary succession. Sudden deaths impose a fixed
 succession penalty. Warmongering affects war initiation and research
-priorities. Battles transfer provinces along the frontier. A series of
-defeats may cause capitulation and transfer even disconnected outposts.
+priorities.
+
+Armies march over friendly province links and sea routes. Earth uses
+great-circle distance, and generated maps use distance in map units scaled
+to a world map. Monthly movement allows about 450 km on land and 1,100 km
+at sea, with extra time for embarkation. Troops assigned to a front must
+reach it before fighting. A country needs enough soldiers to field an
+additional offensive front after accounting for existing fronts and border
+garrisons. Garrisons cover the most exposed crossing for each other
+neighbor, with larger reserves when nearby threats are stronger or relief
+would take longer. A realm with one neighbor has no separate border
+garrison. Soldiers en route count toward the national army total. Combat
+uses the troops present at the engagement, and successful attacks capture
+the contested province. Decisive wars can end with frontier concessions.
+Capitulation can transfer all remaining territory, including disconnected
+outposts.
 
 ### Events
 

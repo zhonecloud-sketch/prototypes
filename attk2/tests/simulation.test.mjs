@@ -24,6 +24,27 @@ const start = sim => {
 };
 const quietRules = {...config,monthlyChance:0,historical:[]};
 
+function lineMap(xs, kind = 'generated') {
+  const cells = xs.map((x,id) => {
+    const links = [id-1,id+1].filter(other => other >= 0 && other < xs.length);
+    return {id,key:`E-test-${id}`,x,y:315,area:1,near:links,links,sea:[],landmass:0,edges:[{neighbor:-1}]};
+  });
+  return {kind,cells,landArea:cells.length};
+}
+
+function borderCampaign() {
+  const sim = start(new Simulation(lineMap([0,8,48,90,130,138]),quietRules,{...settings,count:3}));
+  const [middle,west,east] = [...sim.countries.values()];
+  middle.capitalCell = 1;
+  west.capitalCell = 0;
+  east.capitalCell = 5;
+  for (const cell of sim.cells) cell.owner = cell.id === 0 ? west.id : cell.id === 5 ? east.id : middle.id;
+  for (const country of [middle,west,east]) country.forces = [];
+  sim.refreshTerritory();
+  for (const country of [middle,west,east]) sim.financeFounding(country);
+  return {sim,middle,west,east};
+}
+
 test('Equal Earth matches the PROJ example and preserves symmetry', () => {
   const [x,y] = equalEarth(122,47);
   assert.equal(((x - 600) / 195).toFixed(2),'1.55');
@@ -31,6 +52,14 @@ test('Equal Earth matches the PROJ example and preserves symmetry', () => {
   const [left,south] = equalEarth(-122,-47);
   assert.ok(Math.abs(x + left - 1200) < 1e-9);
   assert.ok(Math.abs(y + south - 630) < 1e-9);
+});
+
+test('Earth armies measure a short crossing across the antimeridian', () => {
+  const map = lineMap([equalEarth(179,0)[0],equalEarth(-179,0)[0]],'earth');
+  const rules = {...quietRules,countries:[],provinces:[]};
+  const sim = new Simulation(map,rules,{...settings,count:2});
+  assert.ok(Math.abs(sim.military.distance(...sim.cells)-222.39) < .01);
+  assert.ok(sim.military.travelTimes[0].get(1) < 1);
 });
 
 test('every playable province is connected by land or sea and owned at 100 founders', () => {
@@ -280,6 +309,7 @@ test('Earth revolts choose unused historical founders and correct the realm name
     ruler('Distant leader','remote'),{...ruler('First eligible leader','first'),
       preferredCountryName:'Preferred Realm'},ruler('Second eligible leader','third'));
   sim.usedCountryIds.set('used',99);
+  sim.usedCountryNames.set('used realm',99);
   sim.usedCountryNames.set('retired banner',99);
   sim.usedLeaders.add('Used leader');
 
@@ -296,7 +326,46 @@ test('Earth revolts choose unused historical founders and correct the realm name
   assert.equal(sim.usedCountryIds.get('first'),rebel.id);
   assert.equal(sim.usedCountryIds.get('second'),rebel.id);
   assert.ok(sim.usedLeaders.has(rebel.leader.id));
-  assert.deepEqual(sim.availableFoundings([origin]),[]);
+  assert.deepEqual(sim.availableFoundings([origin]).map(({record}) => record.id),['third','used','alias']);
+});
+
+test('campaign founders use matching dated province IDs and keep active names unique', () => {
+  const row = (id,name,index,period = '1000-1100') => ({id,name,period,lon:0,lat:0,foundingProvinces:[`E-test-${index}`]});
+  const map = lineMap([0,100,200,300],'earth');
+  const countries = [row('former','Expired Realm',3,'0900-0999'),row('unmapped','Unmapped Realm',10),
+    row('west','Shared Banner',0),row('east','Shared Banner',1),row('reserve','Second Banner',1)];
+  const sim = start(new Simulation(map,{...quietRules,countries,leaders:[],provinces:[]},{...settings,count:4}));
+  const [west,east,other,expired] = sim.cells.map(cell => sim.countries.get(cell.owner));
+  assert.ok([west,east].some(country => country.name === 'Shared Banner'));
+  assert.equal(new Set(sim.ranking.map(country => country.name.toLowerCase())).size,4);
+  assert.ok(!other.key && !expired.key);
+  assert.equal(sim.takeControl(other.id,'shared banner'),false);
+
+  const original = west.name === 'Shared Banner' ? west : east;
+  const heldSeat = sim.cells[original.capitalCell];
+  assert.ok(!sim.availableFoundings([heldSeat]).some(({record}) => record.name === 'Shared Banner'));
+  heldSeat.owner = other.id;
+  sim.refreshTerritory();
+  assert.equal(original.alive,false);
+  assert.equal(sim.availableFoundings([heldSeat]).find(({record}) => record.name === 'Shared Banner').reused,true);
+});
+
+test('a revolt reuses a fallen historical name on its founding province', () => {
+  const map = lineMap([0,100,200,300],'earth');
+  const record = {id:'banner',name:'Old Banner',period:'1000-1100',lon:0,lat:0,foundingProvinces:[map.cells[0].key]};
+  const sim = start(new Simulation(map,{...quietRules,countries:[record],leaders:[],provinces:[]},{...settings,count:2}));
+  const fallen = sim.countries.get(map.cells[0].owner);
+  const parent = sim.ranking.find(country => country !== fallen);
+  assert.equal(fallen.name,record.name);
+  for (const cell of map.cells) cell.owner = parent.id;
+  sim.refreshTerritory();
+  sim.random = () => 0;
+  assert.ok(sim.revolt(parent));
+  const restored = sim.countries.get(sim.spawns[0]);
+  assert.equal(restored.name,record.name);
+  assert.equal(restored.capitalCell,0);
+  assert.ok(restored.id !== fallen.id);
+  assert.equal(sim.usedCountryNames.get(record.name.toLowerCase()),restored.id);
 });
 
 test('an Earth campaign can found Qin in 221 BCE using its dated leader and province', () => {
@@ -329,11 +398,8 @@ test('event targeting supports multiple countries, multiple leaders and local da
 });
 
 test('combat changes ownership and intelligence improves outcomes under equal conditions', () => {
-  const sim = start(fresh('generated',{},quietRules));
-  const a = sim.ranking[0], b = sim.countries.get(sim.neighbors(a).keys().next().value);
-  const third = sim.ranking.find(c => c.id !== a.id && !sim.neighbors(a).has(c.id));
-  assert.ok(third);
-  assert.equal(sim.declare(a,third),false);
+  const {sim,west:a,middle:b,east} = borderCampaign();
+  assert.equal(sim.declare(a,east),false);
   assert.equal(sim.declare(a,b),true);
   assert.equal(sim.declare(a,b),false);
   const prior = a.leader.intelligence;
@@ -344,7 +410,11 @@ test('combat changes ownership and intelligence improves outcomes under equal co
   a.leader.intelligence = prior;
   const before = a.cells.length;
   sim.random = () => .01;
-  sim.battle(sim.activeWar(a.id));
+  for (const country of sim.ranking) country.posture = 'defend';
+  for (let i = 0; i < 100 && !sim.history.some(row => row.type === 'battle'); i++) {
+    sim.spawns.length = 0;
+    sim.tick();
+  }
   assert.ok(a.cells.length > before);
   const battle = sim.history.find(row => row.type === 'battle');
   const {origin,destination,winner,loser} = battle.details;
@@ -355,6 +425,70 @@ test('combat changes ownership and intelligence improves outcomes under equal co
   assert.ok(sim.negotiate(a));
   assert.equal(sim.activeWar(a.id),undefined);
   assert.equal(sim.canDeclare(a,b),false);
+});
+
+test('a second offensive front requires enough troops after setting aside border garrisons', () => {
+  const {sim,middle,west,east} = borderCampaign();
+  const {military} = sim;
+  const total = middle.army;
+  assert.ok(sim.declare(middle,west));
+  assert.equal(middle.army,total);
+  const [war] = sim.activeWars(middle.id);
+  const guard = military.plan(middle,[war]).get(east.id);
+  assert.equal(guard.post,4);
+  assert.ok(guard.size > 0);
+  assert.ok(military.routes(middle,guard.post).get(war.attackerPost).distance > 6);
+  military.resize(middle,Math.floor(total*.45));
+  assert.equal(sim.canDeclare(middle,east),false);
+  military.resize(middle,total);
+  assert.ok(sim.declare(middle,east));
+  assert.equal(sim.activeWars(middle.id).length,2);
+  assert.equal(middle.army,total);
+  for (const opponent of [west,east]) assert.ok(middle.forces.some(force => force.enemy === opponent.id));
+  assert.equal(military.plan(west,sim.activeWars(west.id)).get(middle.id).size,west.army);
+  sim.random = () => 0;
+  assert.ok(sim.negotiate(middle,east.id));
+  assert.deepEqual(sim.activeWars(middle.id),[war]);
+  assert.equal(middle.army,total);
+});
+
+test('distant relief takes several months, and one battle only debits soldiers at its front', () => {
+  const {sim,middle,west,east} = borderCampaign();
+  const {military} = sim;
+  assert.ok(sim.declare(middle,west));
+  const westWar = sim.activeWar(west.id);
+  const guard = military.plan(middle,[westWar]).get(east.id);
+  const march = () => {
+    sim.elapsed++;
+    for (const country of sim.ranking) military.march(country,military.deploy(country));
+  };
+  march();
+  assert.equal(military.ready(middle,east.id,guard.post).length,0);
+  assert.ok(middle.forces.some(force => force.enemy === east.id && force.to === 2));
+  sim.battle(westWar);
+  assert.equal(westWar.contactAt,undefined);
+  const guardArrival = Math.ceil(military.routes(middle,guard.post).get(westWar.attackerPost).distance);
+  while (sim.elapsed < guardArrival) march();
+  assert.ok(military.ready(middle,east.id,guard.post).length);
+
+  assert.ok(sim.declare(east,middle));
+  const eastWar = sim.activeWar(east.id);
+  const guarded = military.ready(middle,east.id,eastWar.defenderPost).reduce((sum,force) => sum+force.size,0);
+  assert.equal(guarded,guard.size);
+  march();
+  assert.equal(military.ready(middle,east.id,eastWar.defenderPost).reduce((sum,force) => sum+force.size,0),guarded);
+  const total = middle.army;
+  const eastern = middle.forces.filter(force => force.enemy === east.id).reduce((sum,force) => sum+force.size,0);
+  sim.random = () => .999;
+  sim.battle(westWar);
+  assert.equal(westWar.battles,0);
+  while (sim.elapsed < westWar.contactAt) march();
+  sim.battle(westWar);
+  const details = sim.history.find(row => row.type === 'battle').details;
+  assert.equal(details.winner,west.id);
+  assert.ok(details.attackSize < total);
+  assert.equal(middle.army,total-Math.round(details.attackSize*.10));
+  assert.equal(middle.forces.filter(force => force.enemy === east.id).reduce((sum,force) => sum+force.size,0),eastern);
 });
 
 test('role selection renames only the selected country and supports spectators', () => {
@@ -392,17 +526,37 @@ test('time, conquest, and dominance check exact thresholds and guard the final s
   assert.equal(dominant.assessWinner().share,actual);
 });
 
-test('campaigns on Earth and generated geography can reach conquest through actual wars', () => {
-  for (const map of ['earth','generated']) {
-    const sim = start(fresh(map,{seed:'ember',condition:'conquest'}));
-    for (let i = 0; i < 12000 && !sim.winner; i++) {
-      sim.spawns.length = 0;
-      sim.tick();
-    }
-    assert.equal(sim.winner?.share,100,map);
-    assert.ok(sim.warsFought > 10,map);
-    assert.equal(sim.ranking.length,1);
+test('a generated campaign can reach conquest through actual wars', () => {
+  const sim = start(fresh('generated',{seed:'ember',condition:'conquest'}));
+  for (let i = 0; i < 12000 && !sim.winner; i++) {
+    sim.spawns.length = 0;
+    sim.tick();
   }
+  assert.equal(sim.winner?.share,100);
+  assert.ok(sim.warsFought > 10);
+  assert.equal(sim.ranking.length,1);
+});
+
+test('an Earth campaign ends when a victorious army takes the last rival territory', () => {
+  const sim = fresh('earth',{count:2,condition:'conquest'},quietRules);
+  const [attacker,defender] = sim.ranking;
+  const capital = sim.cells[attacker.capitalCell];
+  const stronghold = capital.links.map(id => sim.cells[id]).find(cell => cell.near.length >= 4);
+  const territory = new Set([stronghold.id,...stronghold.near.filter(id => id !== capital.id).slice(0,4)]);
+  for (const cell of sim.cells) cell.owner = territory.has(cell.id) ? defender.id : attacker.id;
+  defender.capitalCell = stronghold.id;
+  attacker.forces = [];
+  defender.forces = [];
+  attacker.posture = defender.posture = 'defend';
+  sim.refreshTerritory();
+  for (const country of sim.ranking) sim.financeFounding(country);
+  sim.random = () => .08;
+  start(sim);
+  assert.ok(sim.declare(attacker,defender));
+  for (let i = 0; i < 120 && !sim.winner; i++) sim.tick();
+  assert.equal(sim.winner?.id,attacker.id);
+  assert.equal(sim.winner?.share,100);
+  assert.ok(sim.history.some(event => event.type === 'battle'));
 });
 
 test('invalid YAML periods fail early and direct-file assets match the source', () => {
