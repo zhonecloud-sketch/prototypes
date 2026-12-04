@@ -259,6 +259,58 @@ test('revolt creates a realm and queues its spawn for the caller', () => {
   assert.equal(sim.elapsed,before+1);
 });
 
+test('Earth revolts choose unused historical founders and correct the realm name in YAML order', () => {
+  const sim = start(fresh('earth',{count:1},{...quietRules,countries:[],leaders:[]}));
+  const parent = sim.ranking[0];
+  const origin = parent.cells.find(cell => cell.id !== parent.capitalCell && cell.edges.some(edge => edge.neighbor < 0));
+  const remote = parent.cells.find(cell => cell !== origin && cell.landmass !== origin.landmass);
+  const record = (id,name,seat = origin,period = '1001-1030') => ({
+    id,name,period,lon:0,lat:0,foundingProvinces:[seat.key],
+  });
+  const ruler = (id,country,period = '0980-1040') => ({
+    id,name:id,country,period,lifespan:60,charm:63,intelligence:59,warmongering:50,people:52,
+  });
+  sim.year = 1001;
+  sim.elapsed = 12;
+  sim.random = () => 0;
+  sim.config.countries.push(record('early','Expired name',origin,'0900-1000'),record('used','Used Realm'),
+    record('alias','Retired banner'),record('remote','Distant Realm',remote),
+    record('first','Provisional Realm'),record('second','Preferred Realm'),record('third','Later Realm'));
+  sim.config.leaders.push(ruler('Expired leader','first','0940-1000'),ruler('Used leader','first'),
+    ruler('Distant leader','remote'),{...ruler('First eligible leader','first'),
+      preferredCountryName:'Preferred Realm'},ruler('Second eligible leader','third'));
+  sim.usedCountryIds.set('used',99);
+  sim.usedCountryNames.set('retired banner',99);
+  sim.usedLeaders.add('Used leader');
+
+  assert.ok(sim.revolt(parent));
+  const rebel = sim.countries.get(sim.spawns[0]);
+  assert.equal(rebel.leader.name,'First eligible leader');
+  assert.equal(rebel.name,'Preferred Realm');
+  assert.equal(rebel.key,'second');
+  assert.equal(rebel.capitalCell,origin.id);
+  assert.equal(origin.owner,rebel.id);
+  assert.equal(sim.history[0].type,'rename');
+  assert.equal(sim.history[0].details.previousName,'Provisional Realm');
+  assert.equal(sim.history[1].type,'revolt');
+  assert.equal(sim.usedCountryIds.get('first'),rebel.id);
+  assert.equal(sim.usedCountryIds.get('second'),rebel.id);
+  assert.ok(sim.usedLeaders.has(rebel.leader.id));
+  assert.deepEqual(sim.availableFoundings([origin]),[]);
+});
+
+test('an Earth campaign can found Qin in 221 BCE using its dated leader and province', () => {
+  const record = config.countries.find(row => row.id === 'qin');
+  const sim = fresh('earth',{year:1-221,count:1},{...quietRules,countries:[record]});
+  const [qin] = sim.ranking;
+  assert.equal(qin.name,'Qin Dynasty');
+  assert.equal(qin.leader.name,'Qin Shi Huang');
+  assert.equal(qin.leader.born,1-259);
+  assert.equal(sim.cells[qin.capitalCell].key,record.foundingProvinces[0]);
+  assert.equal(periodContains('-0001-0001',0),true);
+  assert.equal(periodContains('-0001-0001',1),true);
+});
+
 test('event targeting supports multiple countries, multiple leaders and local dated events', () => {
   const sim = fresh('earth',{},quietRules);
   const leaders = sim.ranking.map(country => country.leader);

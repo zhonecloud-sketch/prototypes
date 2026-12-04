@@ -1,6 +1,7 @@
 # Starting distributions. Population is per playable map province.
 # Tech choices and the economy below apply to both map types.
 eras:
+  - {period: '-9999--0001', population: 5500, economy: 0, military: 0, farming: 0, army: 10, farmers: 80, craftsmen: 5, businessmen: 5}
   - {period: '0001-0499', population: 7800, economy: 0, military: 0, farming: 0, army: 10, farmers: 80, craftsmen: 5, businessmen: 5}
   - {period: '0500-0999', population: 11200, economy: 1, military: 1, farming: 1, army: 10, farmers: 80, craftsmen: 5, businessmen: 5}
   - {period: '1000-1249', population: 16400, economy: 2, military: 2, farming: 2, army: 10, farmers: 80, craftsmen: 5, businessmen: 5}

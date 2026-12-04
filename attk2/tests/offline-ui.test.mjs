@@ -179,6 +179,17 @@ test('spectator mode starts without introductions and ends at the time limit', (
   assert.match(get('court-title').innerHTML,/REALM DETAILS/);
 });
 
+test('the BCE setup and chronicle roll over to CE without displaying year zero', () => {
+  const {get,intervals} = launch({...timed,year:'1','calendar-era':'bce'});
+  assert.equal(get('date').textContent,'Jan 1 BCE');
+  get('settings').send('submit');
+  get('court').send('submit',get('choose-role'));
+  assert.match(get('chronicle-preview-entries').innerHTML,/1 BCE/);
+  intervals[0]();
+  assert.equal(get('date').textContent,'Jan 1');
+  assert.match(get('chronicle-preview-entries').innerHTML,/Jan 1<\/time>/);
+});
+
 test('accelerated simulation yields between frames and discards the batch when paused', () => {
   const {get,intervals,frames,setClock} = launch(timed);
   get('settings').send('submit');

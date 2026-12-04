@@ -15,8 +15,18 @@ const personEnds = ['ara','eth','frid','gwin','ian','imir','ira','mund','ona','o
 const researchFields = ['economy','military','farming'];
 const jobs = ['army','farmers','craftsmen','businessmen'];
 
+function calendarYear(year) {
+  return year < 0 ? year+1 : year;
+}
+
+function periodBounds(period) {
+  const separator = period.indexOf('-',1);
+  return [calendarYear(Number(period.slice(0,separator))),calendarYear(Number(period.slice(separator+1)))];
+}
+
 export function periodContains(period, year) {
-  const [first, end] = String(period).split('-').map(Number);
+  if (typeof period !== 'string' || period.indexOf('-',1) < 0) return false;
+  const [first, end] = periodBounds(period);
   return year >= first && year <= end;
 }
 
@@ -42,11 +52,15 @@ export function validateConfig(data) {
     if (!Array.isArray(data[name])) throw new Error(`${name} must be a YAML list.`);
   };
   for (const name of ['countries','leaders','provinces','eras','historical','random','resources']) requireRows(name);
-  const validPeriod = (period) => /^\d{4}-\d{4}$/.test(period) &&
-    Number(period.slice(0,4)) <= Number(period.slice(5));
+  const validPeriod = period => {
+    if (typeof period !== 'string' || !/^-?\d{4}--?\d{4}$/.test(period)) return false;
+    const separator = period.indexOf('-',1);
+    const [first,end] = periodBounds(period);
+    return Number(period.slice(0,separator)) !== 0 && Number(period.slice(separator+1)) !== 0 && first <= end;
+  };
   for (const name of ['countries','leaders','provinces','eras']) {
     for (const row of data[name]) {
-      if (!row || !validPeriod(row.period)) throw new Error(`Invalid period in ${name}. Use 'yyyy-yyyy'.`);
+      if (!row || !validPeriod(row.period)) throw new Error(`Invalid period in ${name}. Use 'yyyy-yyyy' or signed BCE years.`);
     }
   }
   if (!data.eras.length || !data.resources.length || !data.technology) throw new Error('Missing eras, resources, or technology rules.');
@@ -70,15 +84,22 @@ export function validateConfig(data) {
   const coordinates = row => Number.isFinite(row.lon) && Number.isFinite(row.lat) &&
     Math.abs(row.lon) <= 180 && Math.abs(row.lat) <= 90;
   for (const row of data.countries) {
-    if (!row.id || !row.name || !row.capital || !coordinates(row)) throw new Error('Invalid country record.');
+    if (!row.id || !row.name || !coordinates(row) || (row.foundingProvinces !== undefined &&
+        (!Array.isArray(row.foundingProvinces) || !row.foundingProvinces.length ||
+         row.foundingProvinces.some(id => typeof id !== 'string' || !id.startsWith('E-'))))) {
+      throw new Error('Invalid country record or founding provinces.');
+    }
   }
   for (const row of data.provinces) {
     if (!row.name || !(typeof row.id === 'string' && row.id.trim() || coordinates(row))) {
       throw new Error('A province record needs an ID or legacy Earth coordinates.');
     }
   }
+  const countryIds = new Set(data.countries.map(row => row.id));
   for (const row of data.leaders) {
     if (!row.name || !row.country || !positive(row.lifespan) || (row.reign && !validPeriod(row.reign)) ||
+        (row.preferredCountry && !countryIds.has(row.preferredCountry)) ||
+        (row.preferredCountryName && typeof row.preferredCountryName !== 'string') ||
         ['charm','intelligence','warmongering','people'].some(key => !(row[key] >= 0 && row[key] <= 100))) {
       throw new Error('Invalid leader record.');
     }
@@ -105,7 +126,7 @@ export function validateConfig(data) {
 
 function eraAt(eras, year) {
   return eras.find(row => periodContains(row.period, year)) ??
-    eras.reduce((a,b) => Math.abs(Number(a.period.slice(0,4)) - year) <= Math.abs(Number(b.period.slice(0,4)) - year) ? a : b);
+    eras.reduce((a,b) => Math.abs(periodBounds(a.period)[0] - year) <= Math.abs(periodBounds(b.period)[0] - year) ? a : b);
 }
 
 export function workforce(country) {
@@ -128,15 +149,21 @@ export function researchMonths(technology, leader, level) {
 
 function foundingSites(world, historical) {
   const cells = world.cells;
-  const candidates = historical.map(record => ({
-    record, point: equalEarth(record.lon, record.lat),
-  })).map(site => ({...site, cell:cellAt(cells,...site.point) ?? nearestCell(cells,...site.point)}));
+  const candidateByProvince = new Map();
+  for (const record of historical) {
+    for (const cell of world.foundingSeats(record)) {
+      if (!candidateByProvince.has(cell.id)) candidateByProvince.set(cell.id,{record,cell});
+    }
+  }
+  const candidates = [...candidateByProvince.values()];
+  const featured = candidates.filter(({record}) => record.featured);
   const possible = cells.filter(c => c.near.length >= 2);
   const sites = [], distances = new Float64Array(cells.length).fill(Infinity);
-  const used = new Set(), nearby = new Set();
+  const used = new Set(), nearby = new Set(), reservedRealms = new Set();
   const add = site => {
     sites.push(site);
     used.add(site.cell.id);
+    if (site.record) reservedRealms.add(site.record.id);
     for (const neighbor of site.cell.links) nearby.add(neighbor);
     for (const c of cells) {
       const ds = (c.x - site.cell.x) ** 2 + (c.y - site.cell.y) ** 2;
@@ -147,7 +174,7 @@ function foundingSites(world, historical) {
     let best, score = -Infinity;
     for (const candidate of pool) {
       const c = candidate.cell;
-      if (used.has(c.id) || !allowNeighbors && nearby.has(c.id)) continue;
+      if (used.has(c.id) || reservedRealms.has(candidate.record?.id) || !allowNeighbors && nearby.has(c.id)) continue;
       const value = sites.length ? distances[c.id] * (.87 + world.random() * .26) : world.random();
       if (value > score) {
         score = value;
@@ -176,7 +203,7 @@ function foundingSites(world, historical) {
   }
   while (sites.length < world.options.count) {
     const preferred = candidates.filter(({cell}) => distances[cell.id] > 33 ** 2);
-    const next = choose(preferred) ??
+    const next = choose(featured.filter(({cell}) => distances[cell.id] > 33 ** 2)) ?? choose(preferred) ??
       choose(possible.map(cell => ({cell}))) ?? choose(cells.map(cell => ({cell}))) ??
       choose(cells.map(cell => ({cell})),true);
     if (!next) break;
@@ -225,6 +252,10 @@ export class Simulation {
     this.countries = new Map();
     this.playerId = null;
     this.usedLeaders = new Set();
+    this.usedCountryIds = new Map();
+    this.usedCountryNames = new Map();
+    this.usedFoundingProvinces = new Set();
+    this.historicalSeats = new Map();
     this.history = [];
     this.lastEventId = 0;
     this.wars = [];
@@ -235,7 +266,7 @@ export class Simulation {
     this.winner = null;
     this.provinceRecords = new Map();
 
-    const byProvinceId = new Map(this.cells.map(cell => [cell.key,cell]));
+    const byProvinceId = this.byProvinceId = new Map(this.cells.map(cell => [cell.key,cell]));
     for (const row of config.provinces) {
       let cell = byProvinceId.get(row.id);
       if (!row.id && map.kind === 'earth') {
@@ -251,7 +282,13 @@ export class Simulation {
 
     for (const cell of this.cells) this.createProvince(cell);
     const seeds = foundingSites(this, this.historicalCountries());
-    const founders = seeds.map(({record,cell}) => this.createCountry(cell, record));
+    const founders = seeds.map(({cell}) => {
+      const leader = this.foundingLeader([cell]);
+      const records = this.availableFoundings([cell]);
+      const country = this.createCountry(cell,records[0]?.record,undefined,leader);
+      this.registerFounding(country,records);
+      return country;
+    });
     assignHomeProvinces(this.cells, founders, this.options.settlement === 'divided');
     this.refreshTerritory();
     for (const country of founders) this.financeFounding(country);
@@ -264,8 +301,91 @@ export class Simulation {
   }
 
   historicalCountries() {
-    return this.map.kind === 'earth'
-      ? this.config.countries.filter(row => periodContains(row.period, this.year)) : [];
+    if (this.map.kind !== 'earth') return [];
+    if (this.countryCatalogYear !== this.year) {
+      this.countryCatalogYear = this.year;
+      this.countryCatalog = this.config.countries.filter(row => periodContains(row.period,this.year));
+      this.foundingIndex = null;
+    }
+    return this.countryCatalog;
+  }
+
+  foundingSeats(record) {
+    if (!this.historicalSeats.has(record)) {
+      const point = equalEarth(record.lon,record.lat);
+      const seats = record.foundingProvinces
+        ? record.foundingProvinces.map(id => this.byProvinceId.get(id)).filter(Boolean)
+        : [cellAt(this.cells,...point) ?? nearestCell(this.cells,...point)];
+      this.historicalSeats.set(record,seats);
+    }
+    return this.historicalSeats.get(record);
+  }
+
+  foundingCandidates(cells) {
+    if (this.map.kind !== 'earth') return [];
+    const records = this.historicalCountries();
+    if (!this.foundingIndex) {
+      this.foundingIndex = new Map();
+      for (const [order,record] of records.entries()) {
+        for (const [priority,seat] of this.foundingSeats(record).entries()) {
+          if (!this.foundingIndex.has(seat.id)) this.foundingIndex.set(seat.id,[]);
+          this.foundingIndex.get(seat.id).push({record,seat,order,priority});
+        }
+      }
+    }
+    return cells.flatMap(cell => this.foundingIndex.get(cell.id) ?? [])
+      .sort((a,b) => a.order-b.order || a.priority-b.priority);
+  }
+
+  availableFoundings(cells) {
+    return this.foundingCandidates(cells).filter(({record,seat}) => !this.usedFoundingProvinces.has(seat.id) &&
+      !this.usedCountryIds.has(record.id) && !this.usedCountryNames.has(record.name.toLowerCase()));
+  }
+
+  foundingLeader(cells) {
+    const records = this.foundingCandidates(cells);
+    if (!records.length) return undefined;
+    const ids = new Set(records.map(({record}) => record.id));
+    const names = new Set(records.map(({record}) => record.name));
+    return this.config.leaders.find(row => this.leaderAvailable(row) &&
+      (ids.has(row.country) || ids.has(row.preferredCountry) || names.has(row.preferredCountryName)));
+  }
+
+  registerFounding(country, records, parent) {
+    if (records.length) {
+      const {record,seat} = records[0];
+      this.assignHistoricalName(country,record,seat);
+    }
+    if (parent) {
+      const province = this.cells[country.capitalCell];
+      this.log('revolt',`${country.leader.name} leads ${country.name} in breaking away from ${parent.name} at ${province.name}.`,
+        {countryId:country.id,leader:country.leader.name});
+    }
+    const preferredId = country.leader.preferredCountry ?? country.leader.country;
+    const preferredName = country.leader.preferredCountryName;
+    const preferred = records.find(({record}) => record.name === preferredName &&
+      (!country.leader.preferredCountry || record.id === preferredId)) ??
+      records.find(({record}) => record.id === preferredId);
+    if (preferred && preferred !== records[0]) {
+      const {record,seat} = preferred;
+      const previous = country.name;
+      this.assignHistoricalName(country,record,seat);
+      if (previous !== country.name) this.log('rename',`${country.leader.name} renames ${previous} to ${country.name}.`,
+        {countryId:country.id,leader:country.leader.name,previousName:previous,newName:country.name});
+    }
+    if (this.map.kind === 'earth') this.usedFoundingProvinces.add(country.capitalCell);
+  }
+
+  assignHistoricalName(country,record,seat) {
+    country.key = record.id;
+    country.period = record.period;
+    if (!country.renamed) country.name = record.name;
+    if (seat) {
+      country.capitalCell = seat.id;
+      country.capital = seat === this.foundingSeats(record)[0] ? record.capital ?? seat.name : seat.name;
+    }
+    this.usedCountryIds.set(record.id,country.id);
+    this.usedCountryNames.set(record.name.toLowerCase(),country.id);
   }
 
   createProvince(cell) {
@@ -299,7 +419,7 @@ export class Simulation {
     return candidate;
   }
 
-  createCountry(capital, record, parent) {
+  createCountry(capital, record, parent, historicalLeader) {
     const id = this.countries.size + 1;
     const era = eraAt(this.config.eras, this.year);
     const country = {
@@ -319,7 +439,7 @@ export class Simulation {
       const [low, high] = this.config.technology.gains;
       for (const key of ['economy','military']) country.factor[key] = ((low + high) / 2) ** country.tech[key];
     }
-    country.leader = this.newLeader(country);
+    country.leader = historicalLeader ? this.registerLeader(historicalLeader) : this.newLeader(country);
     country.stability = clamp(52 + country.leader.charm * .43, 0,100);
     country.happiness = clamp(42 + country.leader.people * .52, 0,100);
     this.countries.set(id, country);
@@ -331,18 +451,26 @@ export class Simulation {
     country.treasury = country.population * .26;
   }
 
+  leaderAvailable(row) {
+    return periodContains(row.period,this.year) && !this.usedLeaders.has(row.id ?? row.name);
+  }
+
+  registerLeader(historical) {
+    this.usedLeaders.add(historical.id ?? historical.name);
+    const [first,last] = periodBounds(historical.period);
+    // For an attested founder, eligibility follows documented activity. The
+    // simulation estimates a lifetime from that window and the YAML lifespan.
+    const born = historical.attested ? first-32 : first;
+    const deathYear = historical.attested ? Math.max(last,born+historical.lifespan) :
+      Math.max(this.year,Math.min(last,born+historical.lifespan));
+    return {...historical,born,deathYear,deathAt:(deathYear-this.startYear)*12+11};
+  }
+
   newLeader(country) {
+    const historical = this.map.kind === 'earth' && country.key && this.config.leaders.find(row =>
+      row.country === country.key && this.leaderAvailable(row) && periodContains(row.reign ?? row.period,this.year));
+    if (historical) return this.registerLeader(historical);
     const random = this.random;
-    const historical = this.map.kind === 'earth' && country.key &&
-      this.config.leaders.find(row => row.country === country.key &&
-        periodContains(row.period,this.year) && periodContains(row.reign ?? row.period,this.year) &&
-        !this.usedLeaders.has(row.name));
-    if (historical) {
-      this.usedLeaders.add(historical.name);
-      const [born, death] = historical.period.split('-').map(Number);
-      const deathYear = Math.max(this.year, Math.min(death, born + historical.lifespan));
-      return {...historical, born, deathYear, deathAt: (deathYear - this.startYear) * 12 + 11};
-    }
     const lifespan = normal(random, 64, 12, 25, 100);
     const age = normal(random, 30, 8, 16, lifespan - 2);
     const born = this.year - age, deathYear = born + lifespan;
@@ -396,6 +524,8 @@ export class Simulation {
       const country = this.countries.get(id);
       country.name = customName.trim().slice(0,40);
       country.renamed = true;
+      const key = country.name.toLowerCase();
+      if (!this.usedCountryNames.has(key)) this.usedCountryNames.set(key,country.id);
       this.revision++;
     }
   }
@@ -635,19 +765,15 @@ export class Simulation {
         if (split.length >= limit) break;
       }
     }
-    const historical = this.historicalCountries().find(row => {
-      if (this.ranking.some(c => c.key === row.id)) return false;
-      const [x,y] = equalEarth(row.lon,row.lat);
-      return split.some(cell => Math.hypot(cell.x - x, cell.y - y) < 12);
-    });
-    const rebel = this.createCountry(origin,historical,country);
+    const leader = this.foundingLeader(split);
+    const rebel = this.createCountry(origin,null,country,leader);
     for (const cell of split) cell.owner = rebel.id;
+    this.registerFounding(rebel,this.availableFoundings(split),country);
     country.stability = clamp(country.stability - 8, 0,100);
     this.refreshTerritory();
     this.financeFounding(rebel);
     this.truces.set(this.truceKey(country.id,rebel.id),this.elapsed + 7);
     this.spawns.push(rebel.id);
-    this.log('revolt', `${rebel.name} breaks away from ${country.name} at ${origin.name}.`);
     return true;
   }
 
@@ -721,16 +847,17 @@ export class Simulation {
 
   updateHistoricalCountry(country) {
     if (!country.key || periodContains(country.period,this.year)) return;
-    const replacement = this.historicalCountries().find(row => row.id === country.key);
-    country.key = replacement?.id;
-    country.period = replacement?.period;
-    if (!country.renamed) country.name = replacement?.name ?? this.uniqueName();
+    const replacement = this.historicalCountries().find(row => row.id === country.key &&
+      (!this.usedCountryNames.has(row.name.toLowerCase()) || this.usedCountryNames.get(row.name.toLowerCase()) === country.id));
     if (replacement) {
-      const nearCapital = nearestCell(this.cells,...equalEarth(replacement.lon,replacement.lat));
-      if (nearCapital.owner === country.id) {
-        country.capital = replacement.capital;
-        country.capitalCell = nearCapital.id;
-      }
+      const seat = this.foundingSeats(replacement).find(cell => cell.owner === country.id);
+      const previousName = country.name;
+      this.assignHistoricalName(country,replacement,seat);
+      if (country.name !== previousName) this.log('rename',`${previousName} takes the name ${country.name}.`,
+        {countryId:country.id,previousName,newName:country.name});
+    } else {
+      country.key = country.period = undefined;
+      if (!country.renamed) country.name = this.uniqueName();
     }
     this.revision++;
   }

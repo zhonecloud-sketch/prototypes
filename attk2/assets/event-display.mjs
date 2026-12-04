@@ -1,5 +1,5 @@
 export const eventTitles = {
-  spawn:'New realm', realm:'Realm news', war:'War', battle:'Battle', truce:'Truce',
+  spawn:'New realm', realm:'Realm news', rename:'Realm renamed', war:'War', battle:'Battle', truce:'Truce',
   revolt:'Revolt', settle:'New settlement', court:'Court', research:'Research', history:'Historical event',
   event:'World event', victory:'Victory',
 };

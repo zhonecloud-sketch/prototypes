@@ -18,8 +18,8 @@ node assets/build-offline.mjs
 
 ## Play
 
-1. In **New campaign**, choose a map, 1–100 founding realms, a start year,
-   a starting layout, and a victory rule. The seed determines generated
+1. In **New campaign**, choose a map, 1–100 founding realms, a start year
+   and its calendar era, a starting layout, and a victory rule. The seed determines generated
    geography, names, and simulation draws. The same choices at the same
    simulation times reproduce a campaign.
 2. Open **New campaign** and select **Found the realms**. Role selection
@@ -87,16 +87,22 @@ remains responsive. The campaign waits while its browser tab is hidden.
 ## Edit the YAML
 
 All data files are in [attributes](../attributes/). Dated records use
-quoted, inclusive periods such as `'0985-1014'`. Coordinates use decimal
-degrees. The Earth defaults contain sample historical records. Founding
-borders are simulated and can diverge from historical borders immediately.
+quoted, inclusive periods such as `'0985-1014'` or `'-0221--0206'`
+for 221–206 BCE. A lifespan can cross eras, as in `'-0063-0014'`.
+Coordinates use decimal degrees. Founding borders can diverge from
+historical borders immediately.
 
-- Country `id`, `name`, `capital`, `period`, `lon`, and `lat`. A matching row
-  can change the realm's name and capital when its period ends.
+- Country `id`, `name`, optional `capital`, `period`, `lon`, `lat`, and
+  optional `foundingProvinces` containing playable Earth IDs. The order of
+  these IDs is the order of preference among eligible seats. A matching
+  row can change a realm's name and capital when its period ends.
   [countries.yaml](../attributes/countries.yaml)
-- `country` ID, ruler `name`, lifespan `period`, optional `reign`, `charm`,
-  `intelligence`, `lifespan` in years, `warmongering`, and `people`
-  orientation. System orientation is `100 - people`.
+- `country` ID, ruler `name`, lifespan `period`, optional `reign`,
+  `preferredCountryName`, `charm`, `intelligence`, `lifespan` in years,
+  `warmongering`, and `people` orientation. Optional `id` identifies the
+  same person across rows. Optional `preferredCountry` supplies the ID of
+  the preferred realm when it differs from `country`. System orientation
+  is `100 - people`.
   [leaders.yaml](../attributes/leaders.yaml)
 - Province `id`, `name`, `period`, and `resource1` through `resource4`.
   An alternate `resources` list is supported. The catalog and weights
@@ -111,11 +117,20 @@ borders are simulated and can diverge from historical borders immediately.
 - Per-event cards, pauses and their durations.
   [presentation.yaml](../attributes/presentation.yaml)
 
-Historical country records are eligible near their capital coordinates
-during their configured period. Founding locations are spread across the
-map and prioritize eligible records. A dated ruler can enter when their
-realm spawns or at succession. Missing records use procedural identities
-and resources. Generated maps also use the shared era rules.
+Historical names and rulers apply to Earth. A founding or revolt checks its
+province and current year. The earliest eligible living ruler in the leader
+YAML gets the role. Once the realm forms, it takes the first eligible name in
+the country YAML. If the ruler's preferred realm is also eligible, a mismatch
+triggers a **Realm renamed** chronicle event. Historical leaders, assigned
+realm IDs and names, and founding seats stay reserved for the campaign after
+their use, including after a realm falls. A player can still choose a custom
+name for their realm.
+
+When a record has no listed founding provinces, the game uses the province
+containing its coordinates or the closest playable province. A historical
+succession also checks the ruler's reign period when supplied. Missing
+matches use procedural identities, and generated maps use the shared era
+rules. [Historical coverage and sources](HISTORICAL-SOURCES.md)
 
 Open a province panel to see its ID. Earth IDs such as `E-MY-5780` match
 the bundled boundary snapshot. IDs such as `P-30jc8tep-3-36` are stable for

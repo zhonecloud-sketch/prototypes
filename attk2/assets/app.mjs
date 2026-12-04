@@ -13,7 +13,7 @@ const compact = new Intl.NumberFormat(undefined,{notation:'compact',maximumFract
 const percentage = (value, digits = 1) => `${Number(value.toFixed(digits))}%`;
 const shareOf = (country,world) => country.cells.length === world.cells.length ? 100 : country.landArea/world.map.landArea*100;
 const yearLabel = year => year > 0 ? String(year) : `${1 - year} BCE`;
-const yearsOf = leader => `${yearLabel(leader.born)}–${yearLabel(leader.deathYear)}`;
+const yearsOf = leader => `${leader.datesApproximate ? 'c. ' : ''}${yearLabel(leader.born)}–${yearLabel(leader.deathYear)}`;
 const titleCase = text => text[0].toUpperCase() + text.slice(1);
 const freshSeed = () => Math.random().toString(36).slice(2,11);
 
@@ -43,8 +43,10 @@ async function fetchRequired(path) {
 
 function settings() {
   const values = new FormData(form);
+  const startYear = Number(values.get('year'));
   return {
-    map:values.get('map'), settlement:values.get('settlement') || 'isolated', count:Number(values.get('count')), year:Number(values.get('year')),
+    map:values.get('map'), settlement:values.get('settlement') || 'isolated', count:Number(values.get('count')),
+    year:values.get('calendar-era') === 'bce' ? 1-startYear : startYear,
     seed:values.get('seed').trim() || 'first-age', condition:values.get('condition'),
     years:Number(values.get('years')) || Number($('years').value) || 1000,
     dominance:Number(values.get('dominance')) || Number($('dominance').value) || 65,
@@ -154,7 +156,7 @@ function updateRankings(ranking) {
 
 function updateChronicle() {
   const formatEntry = row =>
-    `<li><time>${monthNames[row.month]} ${row.year}</time><span>${esc(row.text)}</span></li>`;
+    `<li><time>${monthNames[row.month]} ${yearLabel(row.year)}</time><span>${esc(row.text)}</span></li>`;
   const preview = $('chronicle-preview-entries');
   const last = world.history[0];
   if (preview.lastEntry !== last) {
@@ -174,7 +176,7 @@ function updateChronicle() {
   const entries = world.history.filter(row => {
     if (filter === 'all') return true;
     if (filter === 'war') return ['war','battle','truce'].includes(row.type);
-    if (filter === 'court') return ['court','event','history','realm','revolt','settle'].includes(row.type);
+    if (filter === 'court') return ['court','event','history','realm','rename','revolt','settle'].includes(row.type);
     return row.type === filter;
   });
   list.innerHTML = entries.length ? entries.map(formatEntry).join('')
@@ -187,7 +189,7 @@ function presentationBlocks() {
 }
 
 function timeline(ranking) {
-  $('date').textContent = `${monthNames[world.month]} ${world.year}`;
+  $('date').textContent = `${monthNames[world.month]} ${yearLabel(world.year)}`;
   const blocked = presentationBlocks();
   const enabled = stage === 'running' && !world.winner && !blocked;
   for (const id of ['play','step','speed']) $(id).disabled = !enabled || id === 'step' && running;

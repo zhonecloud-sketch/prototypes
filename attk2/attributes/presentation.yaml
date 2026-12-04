@@ -4,6 +4,7 @@ durationSeconds: 5
 presentation:
   spawn:    {display: false, pause: false}
   realm:    {display: false, pause: false}
+  rename:   {display: false, pause: false}
   war:      {display: false, pause: false}
   battle:   {display: false, pause: false}
   truce:    {display: false, pause: false}
