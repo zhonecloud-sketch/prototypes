@@ -300,6 +300,39 @@ test('focus follows selection, all territory and immediate neighbors as ownershi
   assert.equal(get('zoom-in').disabled,false);
 });
 
+test('Song focus stays regional when it borders a province split at the antimeridian', () => {
+  const width = 1600, height = 680;
+  const {get,frames,currentWorld} = launch({...conquest,count:'24',year:'1023',settlement:'isolated'}, {viewport:{width,height}});
+  get('settings').send('submit');
+  get('court').send('submit',get('choose-role'));
+  const sim = currentWorld();
+  const song = sim.ranking.find(country => country.key === 'song');
+  assert.ok(song);
+  const sakha = sim.byProvinceId.get('E-RU-3217');
+  const chukotka = sim.byProvinceId.get('E-RU-1262');
+  assert.ok(sakha.near.includes(chukotka.id));
+  sakha.owner = song.id;
+  sim.refreshTerritory();
+
+  const panel = get('campaign-panel');
+  panel.tagName = 'DIALOG';
+  panel.viewport = {left:1280,top:0,right:width,bottom:height};
+  get('follow-country').checked = true;
+  selectRealm(get,song.id);
+  while (frames.length) frames.shift()();
+
+  const [left,top,right,bottom] = readMapBounds(get);
+  assert.ok(right-left < (sim.map.bounds[2]-sim.map.bounds[0])/2,'Song is framed at a regional scale');
+  const scale = width/(right-left);
+  const frameRight = left+panel.viewport.left/scale;
+  const boundsInFrame = ([west,north,east,south]) =>
+    west >= left && north >= top && east <= frameRight && south <= bottom;
+  assert.ok(song.cells.every(cell => boundsInFrame(cell.bounds)), 'all Song territory fits beside the panel');
+  const easternRings = chukotka.rings.filter(ring => ring.every(([x]) => x > 600));
+  assert.ok(easternRings.length && easternRings.length < chukotka.rings.length);
+  assert.ok(easternRings.every(ring => ring.every(([x,y]) => boundsInFrame([x,y,x,y]))));
+});
+
 test('New campaign previews can be closed without losing the current campaign', () => {
   const {get} = launch(timed);
   get('settings').send('submit');

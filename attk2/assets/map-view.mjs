@@ -539,15 +539,38 @@ export class MapView {
 
   countryBounds(country) {
     if (this.focusFrame?.id === country.id && this.focusFrame.revision === this.world.revision) return this.focusFrame.bounds;
-    const provinces = new Set(country.cells.map(cell => cell.id));
-    for (const cell of country.cells) for (const id of cell.links) provinces.add(id);
     const bounds = [Infinity,Infinity,-Infinity,-Infinity];
-    for (const id of provinces) {
-      const [left,top,right,bottom] = this.world.cells[id].bounds;
+    const include = (left,top,right,bottom) => {
       bounds[0] = Math.min(bounds[0],left);
       bounds[1] = Math.min(bounds[1],top);
       bounds[2] = Math.max(bounds[2],right);
       bounds[3] = Math.max(bounds[3],bottom);
+    };
+    const earth = this.world.map.kind === 'earth';
+    const seen = new Set(country.cells.map(cell => cell.id));
+    const seamSides = new Set();
+    for (const cell of country.cells) {
+      include(...cell.bounds);
+      for (const id of cell.links) {
+        if (seen.has(id)) continue;
+        const neighbor = this.world.cells[id];
+        const [left,,right] = neighbor.bounds;
+        if (!earth || right-left <= WIDTH/2) {
+          include(...neighbor.bounds);
+          seen.add(id);
+          continue;
+        }
+        // On the flat Earth map a split neighbor spans both edges. Include
+        // its polygons on the same side as the province that borders it.
+        const east = cell.x >= WIDTH/2;
+        const side = id*2 + Number(east);
+        if (seamSides.has(side)) continue;
+        seamSides.add(side);
+        for (const ring of neighbor.rings) {
+          if ((ring[0][0] >= WIDTH/2) !== east) continue;
+          for (const [x,y] of ring) include(x,y,x,y);
+        }
+      }
     }
     this.focusFrame = {id:country.id,revision:this.world.revision,bounds};
     return bounds;
