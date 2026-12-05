@@ -311,36 +311,61 @@ test('technology scales might linearly, funds wartime troops and research, and r
   assert.ok(cell.population > atLimit);
 });
 
-test('ordinary succession uses the old ruler’s intelligence while sudden death ignores it', () => {
+test('peaceful succession deducts the previous ruler’s charm for scheduled and sudden deaths', () => {
   const sim = fresh('generated'), [a,b] = sim.ranking;
+  a.leader.charm = b.leader.charm = 80;
   a.leader.intelligence = 100;
   b.leader.intelligence = 0;
-  a.stability = b.stability = 90;
+  a.stability = 170;
+  b.stability = 67;
   sim.succession(a,false);
-  sim.succession(b,false);
-  assert.ok(a.stability > b.stability);
-  a.leader.intelligence = 100;
-  b.leader.intelligence = 0;
-  a.stability = b.stability = 90;
-  sim.succession(a,true);
   sim.succession(b,true);
-  assert.equal(a.stability,67);
-  assert.equal(b.stability,67);
+  assert.equal(a.stability,90);
+  assert.equal(b.stability,0);
   assert.equal(revoltChance(0),1/12);
   assert.equal(revoltChance(70),.025);
-  assert.equal(revoltChance(100),0);
   assert.ok(revoltChance(20) > revoltChance(80));
+  for (const stability of [100,125,200]) assert.equal(revoltChance(stability),0);
 });
 
-test('a defending ruler can die without a stability penalty while an attacking ruler still loses stability', () => {
+test('a defending ruler can die without a stability penalty while an attacking ruler loses their charm', () => {
   const {sim,middle,west} = borderCampaign();
   assert.ok(sim.declare(middle,west));
-  west.stability = middle.stability = 90;
+  middle.leader.charm = west.leader.charm = 80;
+  west.stability = middle.stability = 150;
   sim.succession(west,false);
   sim.succession(west,true);
   sim.succession(middle,true);
-  assert.equal(west.stability,90);
-  assert.equal(middle.stability,67);
+  assert.equal(west.stability,150);
+  assert.equal(middle.stability,70);
+});
+
+test('stability accumulates from people focus and prior happiness, capped at 200', () => {
+  const {sim,middle:realm} = borderCampaign();
+  for (const country of sim.ranking) country.posture = 'defend';
+  sim.random = () => .99;
+  Object.assign(realm.leader,{people:62,charm:74});
+  Object.assign(realm,{stability:195,happiness:62});
+  assert.ok(sim.tick());
+  assert.equal(realm.stability,197);
+  assert.equal(realm.happiness,64);
+  assert.ok(sim.tick());
+  assert.ok(Math.abs(realm.stability-(197+1+14/12)) < 1e-10);
+  assert.equal(realm.happiness,66);
+  assert.ok(sim.tick());
+  assert.equal(realm.stability,200);
+});
+
+test('happiness subtracts war casualties as population percentage points and clamps once', () => {
+  const {sim,middle:realm} = borderCampaign();
+  realm.leader.charm = 74;
+  realm.happiness = 99;
+  sim.warCasualties.set(realm.id,300);
+  sim.updateHappiness(realm,10000);
+  assert.equal(realm.happiness,98);
+  realm.happiness = 0;
+  sim.updateHappiness(realm,10000);
+  assert.equal(realm.happiness,0);
 });
 
 test('peacetime vassalage transfers exactly one fifth of gross income once per month', () => {
@@ -397,6 +422,7 @@ test('uncontained revolts declare independence at the six- and twelve-month dead
     const revolt = sim.revolts.get(parent.id);
     assert.equal(revolt.deadline,months);
     const province = sim.cells[revolt.origin];
+    parent.stability = parent.happiness = parent.leader.people = parent.leader.charm = 50;
     province.population = 100000;
     while (sim.elapsed < revolt.deadline-1) {
       assert.ok(sim.tick());
@@ -442,7 +468,7 @@ test('troops arriving before the deadline can contain a revolt or lose to it in 
 
 test('rebel strength scales with current stability and the population of all revolt provinces', () => {
   const sim = fresh('generated');
-  for (const [stability,expected] of [[100,0],[99,10],[50,500],[0,1000]]) {
+  for (const [stability,expected] of [[200,0],[100,0],[99,10],[50,500],[0,1000]]) {
     const provinces = [{population:5000},{population:5000}];
     assert.equal(sim.military.revoltStrength(provinces,stability),expected);
   }
@@ -501,6 +527,7 @@ test('a critical revolt redirects the local offensive force and cuts supply on i
   assert.ok(parent.forces.every(force => force.enemy === revolt.orderId));
   assert.equal(sim.military.supply(parent).regions.length,1);
   sim.cells[revolt.origin].population = 100000;
+  parent.stability = parent.happiness = parent.leader.people = parent.leader.charm = 50;
   while (sim.elapsed < revolt.deadline-1) assert.ok(sim.tick());
   assert.ok(sim.activeWar(parent.id));
   assert.equal(sim.military.supply(parent).regions.length,1);
@@ -1004,6 +1031,9 @@ test('distant relief takes several months, and one battle only debits soldiers a
   assert.equal(details.winner,west.id);
   assert.ok(details.attackSize < total);
   assert.equal(middle.army,total-Math.round(details.attackSize*.10));
+  assert.equal(sim.warCasualties.get(middle.id),total-middle.army);
+  assert.equal(details.loserCasualties,sim.warCasualties.get(middle.id));
+  assert.equal(details.winnerCasualties,sim.warCasualties.get(west.id));
   assert.equal(middle.forces.filter(force => force.enemy === east.id).reduce((sum,force) => sum+force.size,0),eastern);
 });
 

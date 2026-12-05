@@ -1,6 +1,6 @@
 import {makeMap} from './geography.mjs';
 import {MapView} from './map-view.mjs';
-import {clamp, minimumRebelArmy, monthNames, Simulation, validateConfig, workforce} from './simulation.mjs';
+import {clamp, minimumRebelArmy, monthNames, Simulation, stabilityLimit, validateConfig, workforce} from './simulation.mjs';
 import {eventSettings, eventTitles, validatePresentation} from './event-display.mjs';
 
 const $ = id => document.getElementById(id);
@@ -319,7 +319,7 @@ function renderProfile(country, detailed = false) {
     <p>Population capacity ${integer.format(world.populationCapacity(country))}</p><p>${project ? `${titleCase(project.field)} research · ${project.remaining} months left` : 'No active research'}</p>` : ''}</section>
     ${relations.length ? `<section class="subsection"><h3>Diplomacy</h3>${relations.map(relation => `<p>${relation}</p>`).join('')}</section>` : ''}
     <section class="subsection"><h3>Workforce</h3><p>Army ${percentage(shares.army)} · Farmers ${percentage(shares.farmers)} · Craftsmen ${percentage(shares.craftsmen)} · Trade ${percentage(shares.businessmen)}</p>
-    ${detailed ? `<p>Stability ${percentage(country.stability,0)} · Happiness ${percentage(country.happiness,0)}</p>
+    ${detailed ? `<p>Stability ${integer.format(country.stability)} / ${stabilityLimit} · Happiness ${percentage(country.happiness,0)}</p>
     <p>Monthly revolt risk ${percentage(world.monthlyRevoltRisk(country)*100,2)}</p>` : ''}</section>
     ${detailed && revolt ? `<section class="subsection"><h3>Active revolt</h3>
       <p>${esc(world.cells[revolt.origin].name)} · ${revolt.deadline-world.elapsed} mo left</p>

@@ -1,0 +1,21 @@
+round,seed,profile,realm,handoverYear,handoverMonth,monthsObserved,sameHeirAtEnd,outgoingCharm,stabilityBefore,stabilityAfter,happinessAtHandover,heirCharm,heirPeopleFocus,heirWarmongering,heirIntelligence,firstMonthLosingThirdByArea,firstMonthLosingThirdByNetProvinceCount,firstMonthLosingThirdOfOriginalProvinceIds,largestNetAreaLossPercent,startingProvinceCount,finalProvinceCount,minStability,minHappiness,revolts,contained,dispersed,displaced,secessions,warCasualties,grossAreaLostToConquestPercent,grossAreaLostToSecessionPercent,casualtiesByAreaThreshold,grossAreaLostToConquestByThresholdPercent,grossAreaLostToSecessionByThresholdPercent
+1,first-age,charming_to_mediocre,Belryn,1025,1,300,True,80,140,60,64,50,50,50,50,,,,0.0,67,72,60,62.27,1,1,0,0,0,57207,0.0,0.0,,,
+1,first-age,mediocre_to_extreme,Belryn,1025,1,300,True,50,110,60,52,10,10,95,30,,,253,23.37,67,49,0,0,13,8,1,0,4,61874,1.73,24.18,,,
+2,first-age-02,charming_to_mediocre,Haddane,1025,7,209,False,80,150,70,64,50,50,50,50,,,,0.0,64,88,70,63.9,0,0,0,0,0,2536,0.0,0.0,,,
+2,first-age-02,mediocre_to_extreme,Haddane,1025,7,300,True,50,115,65,52,10,10,95,30,213,,136,73.68,64,46,0,0,16,7,2,0,7,56566,14.49,75.71,46168,14.49,34.75
+3,first-age-03,charming_to_mediocre,Heian Japan,1025,4,300,True,80,155,75,64,50,50,50,50,,,,0.0,87,107,75,61.12,0,0,0,0,0,75992,0.09,0.0,,,
+3,first-age-03,mediocre_to_extreme,Heian Japan,1025,4,300,True,50,120,70,52,10,10,95,30,112,214,112,98.19,87,34,0,0,20,10,1,0,9,38152,3.62,98.47,22711,0.03,52.09
+4,first-age-04,charming_to_mediocre,Norse Greenland,1025,2,300,True,80,160,80,64,50,50,50,50,,,,1.77,63,70,80,62.5,0,0,0,0,0,30111,2.25,0.0,,,
+4,first-age-04,mediocre_to_extreme,Norse Greenland,1025,2,300,True,50,125,75,52,10,10,95,30,155,228,95,90.83,63,29,0,0,20,11,1,0,8,23635,4.97,91.49,2337,0.0,71.06
+5,first-age-05,charming_to_mediocre,Liao Dynasty,1025,1,300,True,80,170,90,64,50,50,50,50,,,,0.0,74,112,90,62.96,0,0,0,0,0,30914,0.75,0.0,,,
+5,first-age-05,mediocre_to_extreme,Liao Dynasty,1025,1,300,True,50,130,80,52,10,10,95,30,257,,252,41.41,74,65,0,0,11,8,0,0,3,109797,14.25,33.1,93705,13.09,33.1
+6,first-age-06,charming_to_mediocre,Heian Japan,1025,2,300,True,80,180,100,64,50,50,50,50,,,,0.0,100,120,100,63.79,0,0,0,0,0,5625,0.0,0.0,,,
+6,first-age-06,mediocre_to_extreme,Heian Japan,1025,2,300,True,50,135,85,52,10,10,95,30,72,,279,76.92,100,77,0,0,16,10,1,0,5,29610,1.12,140.95,0,1.12,75.5
+7,first-age-07,charming_to_mediocre,Song Dynasty,1025,1,300,True,80,185,105,64,50,50,50,50,,,,0.0,82,99,105,63.77,0,0,0,0,0,8437,2.0,0.0,,,
+7,first-age-07,mediocre_to_extreme,Song Dynasty,1025,1,300,True,50,140,90,52,10,10,95,30,,,242,30.44,82,56,0,0,16,11,0,0,5,47281,0.74,35.28,,,
+8,first-age-08,charming_to_mediocre,Song Dynasty,1026,1,300,True,80,190,110,64,50,50,50,50,,,,2.55,71,71,110,63.64,0,0,0,0,0,11274,2.78,0.0,,,
+8,first-age-08,mediocre_to_extreme,Song Dynasty,1026,1,300,True,50,145,95,52,10,10,95,30,93,93,93,75.14,71,19,0,0,27,16,0,0,11,41008,9.69,81.93,24186,1.12,45.67
+9,first-age-09,charming_to_mediocre,Song Dynasty,1025,1,300,True,80,195,115,64,50,50,50,50,,,,0.0,85,99,115,62.26,0,0,0,0,0,68358,0.0,0.0,,,
+9,first-age-09,mediocre_to_extreme,Song Dynasty,1025,1,300,True,50,150,100,52,10,10,95,30,248,,248,37.27,85,66,0,0,18,14,0,0,4,5868,0.0,41.22,4750,0.0,40.42
+10,first-age-10,charming_to_mediocre,Selmere,1025,1,300,True,80,200,120,64,50,50,50,50,,,,0.0,73,82,120,62.94,0,0,0,0,0,43488,0.0,0.0,,,
+10,first-age-10,mediocre_to_extreme,Selmere,1025,1,300,True,50,155,105,52,10,10,95,30,82,141,82,90.34,73,22,0,0,21,11,0,0,10,10242,6.67,86.42,0,0.0,42.83

@@ -183,12 +183,16 @@ can support twice its starting population. A province above its new
 owner's capacity loses population gradually after a transfer.
 
 Intelligence reduces base research duration to 50–90%. Higher levels
-and a human-oriented government increase research time. Human
-orientation improves happiness.
+and a human-oriented government increase research time.
 
-Charm influences stability and peace offers. For realms with enough
-territory to split, the monthly revolt probability at a stability of
-`s` is `(100 - s) / 1200`, so 70 stability gives a 2.5% monthly chance. A
+Stability is a reserve of 0–200 points. Each month it changes by
+`(people focus − 50) / 12 + (previous happiness − 50) / 12`. Happiness
+stays within 0–100 and changes by `(charm − 50) / 12` minus the
+month's war-battle casualties as a percentage of the realm's starting
+population for that month. War-related civilian population changes, army supply
+attrition, and revolt-suppression losses are handled separately.
+At 100–200 stability, monthly revolt risk is zero. Below 100 it is
+`(100 − stability) / 1200`, so 70 points give a 2.5% monthly chance. A
 realm needs four provinces to split. The
 12-month cooldown pauses further revolts unless stability reaches zero.
 An uprising has 6–12 months to secure independence. Rebel strength is 10%
@@ -204,10 +208,11 @@ cut redirects nearby offensive troops to containment and preserves
 active defensive posts. Realm details show the current rebel headcount
 and remaining time.
 
-Intelligence improves combat odds and cushions ordinary succession.
-Sudden deaths otherwise impose a fixed succession penalty. A realm
-defending against a declared war loses zero stability directly from
-its ruler's death.
+Intelligence improves combat odds. Stability points above 100 serve as
+a reserve, and the readiness bonus reaches its maximum at 100 points.
+Succession deducts the previous ruler's charm from the stability reserve,
+whether the death is scheduled or sudden. A realm defending against an
+active war pays zero stability points for the succession.
 
 AI rulers limit simultaneous wars they voluntarily enter according to
 their warmongering and avoid opening a new front during an uprising.
@@ -325,6 +330,21 @@ campaign and check zoom, province selection, player centering, battles, and
 solid-color handover fades. Use **World chronicle** and **Back to map**. Enable a timed card and
 confirm the date holds only when its `pause` switch is on.
 Open over HTTP after editing a YAML value and confirm the data updates.
+
+## Stability succession trials
+
+`node tools/stability-study.mjs 1` replays the first paired round and
+writes JSON Lines. Pass a round number from 1 to 10. Each pair starts
+with the same Earth seed and follows the first-ranked realm at the
+first peaceful handover after month 300. The two profiles set the
+recorded ruler traits, happiness, and stability at handover. Each run
+ends after 300 months, earlier elimination, or an additional succession.
+The primary threshold is a net loss of at least one-third of inherited
+land area. The results also record net province count and losses of
+original province IDs.
+
+- [Trial summary](../analysis/stability-succession.csv)
+- [Monthly and event logs](../analysis/stability-succession.jsonl)
 
 ## Provenance
 

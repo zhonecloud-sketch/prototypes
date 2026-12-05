@@ -87,7 +87,7 @@ export class Military {
 
   revoltStrength(provinces,stability) {
     const population = provinces.reduce((sum,cell) => sum+cell.population,0);
-    return Math.round(population * .10 * (100-stability) / 100);
+    return Math.round(population * .10 * Math.max(0,100-stability) / 100);
   }
 
   cutsSupply(country,origin,provinces) {
