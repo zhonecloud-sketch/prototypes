@@ -2813,7 +2813,10 @@ class MapView {
     this.labelSerial = 0;
     this.labels = group('labels');
     this.capitals = group('capitals');
-    this.mark = group('province-mark');
+    this.selection = group('map-selection');
+    this.provinceSelection = false;
+    this.rebelSieges = group('rebel-sieges');
+    this.rebelStripes = group('rebel-stripes');
     this.frontiers = group('frontiers');
     this.armies = group('army-deployments');
     this.showArmies = true;
@@ -2875,6 +2878,7 @@ class MapView {
     this.water.style.display = earth ? '' : 'none';
     this.renderedRevision = -1;
     this.renderedWars = null;
+    this.renderedSieges = null;
     this.renderedArmies = null;
     this.renderedCapitals = null;
     this.armies.replaceChildren();
@@ -2892,7 +2896,6 @@ class MapView {
     this.baselines.replaceChildren();
     this.selected = null;
     this.selectedCell = null;
-    this.mark.setAttribute('hidden','');
     this.reset();
     this.update();
   }
@@ -2903,6 +2906,7 @@ class MapView {
     if (changed || this.renderedPlayer !== this.world.playerId) {
       const dirty = changed ? this.drawHandover() : new Set();
       this.drawTerritories(dirty);
+      this.drawSelection();
       this.renderedRevision = this.world.revision;
       this.renderedPlayer = this.world.playerId;
       if (this.cameraTarget) this.queueCamera();
@@ -2913,6 +2917,7 @@ class MapView {
       this.drawWars();
       this.renderedWars = signature;
     }
+    this.drawRebelSieges();
     this.drawCapitals();
     this.drawArmies();
     if (this.world.lastEventId !== this.lastBattleEvent) {
@@ -3221,22 +3226,34 @@ class MapView {
     this.warPath = d;
   }
 
-  highlight(countryId, cellId) {
-    if (countryId !== this.selected) {
-      this.realmShapes.get(this.selected)?.shape.classList.remove('selected');
-      this.selected = countryId;
-      const path = this.realmShapes.get(countryId)?.shape;
-      if (path) {
-        this.territories.append(path);
-        path.classList.add('selected');
-      }
-      if (this.followControl.checked) this.queueCamera();
-    }
-    if (cellId === this.selectedCell) return;
+  drawRebelSieges() {
+    const provinces = [...this.world.revolts.values()].flatMap(revolt => [...revolt.provinces]);
+    const key = provinces.join(',');
+    if (key === this.renderedSieges) return;
+    this.renderedSieges = key;
+    this.rebelSieges.setAttribute('d',provinces.map(id => outline([this.world.cells[id]],() => false,true)).join(''));
+  }
+
+  setProvinceSelection(enabled) {
+    this.provinceSelection = enabled;
+    this.drawSelection();
+  }
+
+  highlight(countryId, cellId = null) {
+    if (countryId === this.selected && cellId === this.selectedCell) return;
+    if (countryId !== this.selected && this.followControl.checked) this.queueCamera();
+    this.selected = countryId;
     this.selectedCell = cellId;
-    const cell = this.world?.cells[cellId];
-    if (cell) this.mark.setAttribute('d',cell.rings.map(ring => `M${ring.map(point => point.join(',')).join('L')}Z`).join(''));
-    this.mark.toggleAttribute('hidden',!cell);
+    this.drawSelection();
+  }
+
+  drawSelection() {
+    const cell = this.world?.cells[this.selectedCell];
+    const path = this.provinceSelection
+      ? cell && outline([cell],() => false,true)
+      : this.realmShapes.get(this.selected)?.shape.getAttribute('d');
+    this.selection.setAttribute('d',path ?? '');
+    this.selection.toggleAttribute('hidden',!path);
   }
 
   get cameraTarget() {
@@ -3326,6 +3343,7 @@ class MapView {
       this.provinceLines.setAttribute('d',this.boundaries.tiles.flatMap(tile => tile.pairs.map(pair => pair.path)).join(''));
     }
     this.provinceLines.toggleAttribute('hidden',!showProvinces);
+    if (scale !== this.scale) this.rebelStripes.setAttribute('patternTransform',`scale(${1/scale}) rotate(45)`);
     this.scale = scale;
     this.drawCapitals();
     this.drawArmies();
@@ -3412,8 +3430,8 @@ class MapView {
     const cell = point && cellAt(this.world.cells,point.x,point.y);
     // The painted outline can differ from the underlying province geometry.
     const country = this.world.countries.get(pointer.countryId);
-    if (country?.alive) this.onSelect(country.id,cell?.owner === country.id ? cell.id : undefined);
-    else if (cell) this.onSelect(cell.owner,cell.id);
+    if (cell && (this.provinceSelection || !country?.alive)) this.onSelect(cell.owner,cell.id);
+    else if (country?.alive) this.onSelect(country.id,cell?.owner === country.id ? cell.id : undefined);
   }
 }
 
@@ -3421,6 +3439,7 @@ class MapView {
 const $ = id => document.getElementById(id);
 const form = $('settings'), presentation = $('presentation'), court = $('court'), panel = $('campaign-panel');
 const menu = $('atlas-menu'), menuToggle = $('menu-toggle'), rules = $('rules'), armyView = $('army-view');
+const selectionMode = $('selection-mode');
 const esc = text => String(text ?? '').replace(/[&<>"']/g, char =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
 const icon = name => `<svg class="icon" aria-hidden="true"><use href="#icon-${name}"/></svg>`;
@@ -3730,7 +3749,8 @@ function renderProfile(country, detailed = false) {
     <section class="subsection"><h3>${esc(leader.name)}</h3><p>Ruler lifespan · ${yearsOf(leader)}</p>
     <dl class="traits">${traits.map(([label,value]) => `<div class="trait"><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl></section>
     <section class="subsection"><h3>Technology</h3><p>Economy <b>${tech.economy}</b> · Military <b>${tech.military}</b> · Farming <b>${tech.farming}</b></p>
-    ${detailed ? `<p>Military might ${integer.format(world.militaryMight(country))} · Economic might ${integer.format(world.economyMight(country))}</p>
+    ${detailed ? `<p>Military might ${integer.format(world.militaryMight(country))}</p>
+    <p>Economic might ${integer.format(world.economyMight(country))}</p>
     <p>Population capacity ${integer.format(world.populationCapacity(country))}</p><p>${project ? `${titleCase(project.field)} research · ${project.remaining} months left` : 'No active research'}</p>` : ''}</section>
     ${relations.length ? `<section class="subsection"><h3>Diplomacy</h3>${relations.map(relation => `<p>${relation}</p>`).join('')}</section>` : ''}
     <section class="subsection"><h3>Workforce</h3><p>Army ${percentage(shares.army)} · Farmers ${percentage(shares.farmers)} · Craftsmen ${percentage(shares.craftsmen)} · Trade ${percentage(shares.businessmen)}</p>
@@ -4190,6 +4210,10 @@ $('follow-country').addEventListener('change',() => {
   map.queueCamera();
 });
 armyView.addEventListener('click',() => showArmies(!map.showArmies));
+selectionMode.addEventListener('click',() => {
+  map.setProvinceSelection(!map.provinceSelection);
+  selectionMode.textContent = map.provinceSelection ? 'Province' : 'Nation';
+});
 $('event-filter').addEventListener('change',() => { if (world) updateChronicle(); });
 document.addEventListener('pointerdown',event => {
   if (menu.open && !menu.contains(event.target)) menu.open = false;

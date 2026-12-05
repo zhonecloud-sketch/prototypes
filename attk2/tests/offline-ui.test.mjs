@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import yaml from '../assets/js-yaml.js';
-import {landAreaInView} from '../assets/geography.mjs';
+import {landAreaInView, outline} from '../assets/geography.mjs';
 
 const read = path => readFileSync(new URL(path,import.meta.url),'utf8');
 
@@ -198,6 +198,52 @@ test('map focus follows the painted territory when the pointer lookup lands acro
   while (frames.length) frames.shift()();
   assert.ok(get('court-title').innerHTML.includes(east.name));
   assert.notDeepEqual(readMapBounds(get),before);
+});
+
+test('map clicks highlight the nation by default and one province in Province mode', () => {
+  const {get,currentWorld} = launch({...timed,settlement:'divided'});
+  get('settings').send('submit');
+  get('court').send('submit',get('choose-role'));
+  const sim = currentWorld(), country = sim.countries.get(1);
+  const [first,second] = country.cells;
+  const territory = get('territories').children.find(path => path.getAttribute('data-country') === country.id);
+  const selection = get('map-selection'), toggle = get('selection-mode');
+  tapTerritory(get,country.id,first);
+  assert.equal(selection.getAttribute('d'),territory.getAttribute('d'));
+  assert.equal(selection.hasAttribute('hidden'),false);
+  assert.match(get('court-profile').innerHTML,/Military might [^<]+<\/p>\s*<p>Economic might /);
+
+  toggle.send('click');
+  assert.equal(toggle.textContent,'Province');
+  assert.equal(selection.getAttribute('d'),outline([first],() => false,true));
+  tapTerritory(get,country.id,second);
+  assert.equal(selection.getAttribute('d'),outline([second],() => false,true));
+
+  toggle.send('click');
+  assert.equal(toggle.textContent,'Nation');
+  assert.equal(selection.getAttribute('d'),territory.getAttribute('d'));
+});
+
+test('the siege overlay follows every active revolt province and clears without a border change', () => {
+  const {get,currentWorld} = launch({...timed,settlement:'divided'});
+  get('settings').send('submit');
+  get('court').send('submit',get('choose-role'));
+  const sim = currentWorld(), country = sim.countries.get(1), overlay = get('rebel-sieges');
+  assert.equal(overlay.getAttribute('d'),'');
+
+  assert.ok(sim.revolt(country));
+  const revolt = sim.revolts.get(country.id), revision = sim.revision;
+  selectRealm(get,country.id);
+  assert.ok(revolt.provinces.size > 1);
+  assert.equal(overlay.getAttribute('d'),[...revolt.provinces]
+    .map(id => outline([sim.cells[id]],() => false,true)).join(''));
+  get('army-view').send('click');
+  assert.ok(overlay.getAttribute('d'));
+
+  sim.clearRevolt(country,revolt);
+  selectRealm(get,country.id);
+  assert.equal(sim.revision,revision);
+  assert.equal(overlay.getAttribute('d'),'');
 });
 
 test('uniform capital circles stay sparse on the overview and reveal nearby capitals when zoomed in', () => {

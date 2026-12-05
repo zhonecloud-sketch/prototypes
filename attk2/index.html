@@ -78,7 +78,10 @@
                 <div class="legend-keys">
                   <span><i class="capital-key" aria-hidden="true"></i>Capital</span>
                   <span><i class="front-key" aria-hidden="true"></i>War Front</span>
-                  <button id="army-view" class="quiet" type="button" aria-pressed="true"><i class="army-key" aria-hidden="true"></i>Army</button>
+                  <span>
+                    <button id="army-view" class="quiet" type="button" aria-pressed="true"><i class="army-key" aria-hidden="true"></i>Army</button>
+                    <button id="selection-mode" class="quiet" type="button" title="Switch between nation and province selection">Nation</button>
+                  </span>
                 </div>
               </div>
             </div>
@@ -110,6 +113,11 @@
                     <stop stop-color="#fff3cd" stop-opacity=".10"/><stop offset=".57" stop-color="#fff3cd" stop-opacity="0"/>
                     <stop offset="1" stop-color="#0b1214" stop-opacity=".23"/>
                   </linearGradient>
+                  <pattern id="rebel-stripes" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <rect width="5" height="5" fill="#a63927" fill-opacity=".24"/>
+                    <rect width="2" height="5" fill="#301b21" fill-opacity=".83"/>
+                    <rect x="2" width="1" height="5" fill="#ffc38d" fill-opacity=".9"/>
+                  </pattern>
                   <path id="battle-shield" d="M-5,-6H5V0Q5,4 0,6Q-5,4 -5,0Z"/>
                   <marker id="march-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#ffe2a0"/></marker>
                   <path id="battle-swords" d="M-5-5l8 8m-2 1 3-3m-1 2 2 2m0-10-8 8m-1-2 3 3m-2-1-2 2"/>
@@ -134,12 +142,13 @@
                   <image id="relief" width="1200" height="630" preserveAspectRatio="none" aria-hidden="true"/>
                   <rect class="engraving" width="1200" height="630" fill="url(#land-light)"/>
                 </g>
+                <path id="rebel-sieges" fill="url(#rebel-stripes)" fill-rule="evenodd" pointer-events="none" aria-hidden="true"/>
                 <g id="capitals" aria-hidden="true"></g>
                 <path id="province-lines" aria-hidden="true" hidden/>
                 <g id="borders" aria-hidden="true"></g>
                 <path id="frontiers"/>
+                <path id="map-selection" fill-rule="evenodd" aria-hidden="true" hidden/>
                 <g id="labels" aria-hidden="true"></g>
-                <path id="province-mark" clip-path="url(#land-clip)" hidden/>
                 <g id="army-deployments" aria-hidden="true"></g>
               </svg>
               <svg id="map-effects" class="map-effects" viewBox="0 0 1200 630" aria-hidden="true">
@@ -220,7 +229,7 @@
       <div><dt>Victory</dt><dd>The time limit awards victory to the largest realm, with population breaking ties. Conquest requires every playable province. Dominance ends at the chosen share of land.</dd></div>
       <div><dt>Ruling</dt><dd>Spectate or take the helm. Set a research focus and foreign policy, declare war on neighbors, or negotiate peace. Geography and sea crossings both determine neighbors.</dd></div>
       <div><dt>Historical data</dt><dd>Earth uses dated YAML entries where available. Generated worlds use procedural names, leaders, provinces, and events. Both use the same era and technology rules.</dd></div>
-      <div><dt>Map</dt><dd>Select land to inspect a province or an army marker to inspect its orders. Open Menu to toggle Army deployments or turn on Focus country to frame the selected realm’s capital region and nearby provinces. Scroll or pinch to zoom and drag to pan.</dd></div>
+      <div><dt>Map</dt><dd>Click land to inspect it. In Menu, switch between Nation and Province to choose what the map highlights. Diagonal stripes mark provinces under rebel siege. Toggle Army to show deployments, and select an army marker to inspect its orders. Turn on Focus country to frame the selected realm’s capital region and nearby provinces. Scroll or pinch to zoom and drag to pan.</dd></div>
     </dl>
   </dialog>
   <noscript><p class="no-script">This simulation requires JavaScript.</p></noscript>

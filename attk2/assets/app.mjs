@@ -6,6 +6,7 @@ import {eventSettings, eventTitles, validatePresentation} from './event-display.
 const $ = id => document.getElementById(id);
 const form = $('settings'), presentation = $('presentation'), court = $('court'), panel = $('campaign-panel');
 const menu = $('atlas-menu'), menuToggle = $('menu-toggle'), rules = $('rules'), armyView = $('army-view');
+const selectionMode = $('selection-mode');
 const esc = text => String(text ?? '').replace(/[&<>"']/g, char =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
 const icon = name => `<svg class="icon" aria-hidden="true"><use href="#icon-${name}"/></svg>`;
@@ -315,7 +316,8 @@ function renderProfile(country, detailed = false) {
     <section class="subsection"><h3>${esc(leader.name)}</h3><p>Ruler lifespan · ${yearsOf(leader)}</p>
     <dl class="traits">${traits.map(([label,value]) => `<div class="trait"><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl></section>
     <section class="subsection"><h3>Technology</h3><p>Economy <b>${tech.economy}</b> · Military <b>${tech.military}</b> · Farming <b>${tech.farming}</b></p>
-    ${detailed ? `<p>Military might ${integer.format(world.militaryMight(country))} · Economic might ${integer.format(world.economyMight(country))}</p>
+    ${detailed ? `<p>Military might ${integer.format(world.militaryMight(country))}</p>
+    <p>Economic might ${integer.format(world.economyMight(country))}</p>
     <p>Population capacity ${integer.format(world.populationCapacity(country))}</p><p>${project ? `${titleCase(project.field)} research · ${project.remaining} months left` : 'No active research'}</p>` : ''}</section>
     ${relations.length ? `<section class="subsection"><h3>Diplomacy</h3>${relations.map(relation => `<p>${relation}</p>`).join('')}</section>` : ''}
     <section class="subsection"><h3>Workforce</h3><p>Army ${percentage(shares.army)} · Farmers ${percentage(shares.farmers)} · Craftsmen ${percentage(shares.craftsmen)} · Trade ${percentage(shares.businessmen)}</p>
@@ -775,6 +777,10 @@ $('follow-country').addEventListener('change',() => {
   map.queueCamera();
 });
 armyView.addEventListener('click',() => showArmies(!map.showArmies));
+selectionMode.addEventListener('click',() => {
+  map.setProvinceSelection(!map.provinceSelection);
+  selectionMode.textContent = map.provinceSelection ? 'Province' : 'Nation';
+});
 $('event-filter').addEventListener('change',() => { if (world) updateChronicle(); });
 document.addEventListener('pointerdown',event => {
   if (menu.open && !menu.contains(event.target)) menu.open = false;
