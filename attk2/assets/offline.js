@@ -48,11 +48,13 @@ function seededRandom(key) {
   };
 }
 
-function valueNoise(x,y,seed) {
+function valueNoise(x,y,seed,smooth = true) {
   const ix = Math.floor(x), iy = Math.floor(y);
   let tx = x - ix, ty = y - iy;
-  tx *= tx * (3 - 2 * tx);
-  ty *= ty * (3 - 2 * ty);
+  if (smooth) {
+    tx *= tx * (3 - 2 * tx);
+    ty *= ty * (3 - 2 * ty);
+  }
   const value = (a,b) => {
     const n = Math.imul(a ^ seed, 374761393) + Math.imul(b, 668265263) | 0;
     return ((Math.imul(n ^ (n >>> 13), 1274126177) >>> 0) / 4294967296);
@@ -99,13 +101,15 @@ function shorelineElevation(mainland, seed) {
     const elevation = mainland(x,y) - Math.max(0,40-margin)**2/17;
     if (margin <= 5 || Math.abs(elevation) > 50) return Math.min(elevation,margin-5);
 
-    // Rotate and warp the noise so bays and headlands carry smaller coves
-    // without following the orientation of the surface mesh.
+    // Broad headlands set the shape. Warped, angular noise cuts smaller
+    // coves and narrow inlets without following the terrain mesh.
     const u = .87*x + .5*y, v = .87*y - .5*x;
     const headlands = valueNoise(u/54,v/57,noiseSeed) - .5;
-    const bays = valueNoise((u+24*headlands)/23,(v-17*headlands)/27,noiseSeed+1) - .5;
-    const coves = valueNoise((v+11*bays)/11,u/13,noiseSeed+2) - .5;
-    return Math.min(elevation+47*headlands+31*bays+17*coves,margin-5);
+    const bays = valueNoise((u+28*headlands)/23,(v-21*headlands)/27,noiseSeed+1,false) - .5;
+    const coves = valueNoise((v+16*bays)/12,(u-19*bays)/18,noiseSeed+2,false) - .5;
+    const inlets = Math.abs(valueNoise((u+24*coves)/17,(v-23*coves)/11,noiseSeed+3,false)-.5) - .17;
+    const coastline = elevation + 47*headlands + 40*bays + 36*coves + 22*inlets;
+    return Math.min(coastline,margin-5);
   };
 }
 

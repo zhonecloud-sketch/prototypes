@@ -714,6 +714,7 @@ test('ordinary instability can trigger revolt and the cooldown suppresses repeat
   const sim = start(fresh('generated',{count:1},quietRules));
   const [parent] = sim.ranking;
   parent.stability = 70;
+  parent.leader.people = parent.happiness = 50;
   sim.random = () => .024;
   assert.equal(sim.monthlyRevoltRisk(parent),.025);
   assert.ok(sim.tick());
