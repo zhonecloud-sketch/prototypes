@@ -52,7 +52,7 @@ export function resourceCount(weights, roll) {
   return weights.length;
 }
 
-export function validateConfig(data) {
+export function validateConfig(data, earthProvinceIds) {
   const requireRows = (name) => {
     if (!Array.isArray(data[name])) throw new Error(`${name} must be a YAML list.`);
   };
@@ -96,6 +96,28 @@ export function validateConfig(data) {
       throw new Error('Invalid country record or founding provinces.');
     }
   }
+  const territories = data.historicalTerritories ?? [];
+  if (!Array.isArray(territories) || territories.some(row => !row || typeof row.id !== 'string' || !row.id ||
+      typeof row.name !== 'string' || !row.name || !validPeriod(row.period) || !Array.isArray(row.provinces) ||
+      !row.provinces.length || new Set(row.provinces).size !== row.provinces.length ||
+      row.provinces.some(id => typeof id !== 'string' || !id.startsWith('E-')))) {
+    throw new Error('Invalid historical territory record. Provide a realm ID, name, period and distinct Earth province IDs.');
+  }
+  const claims = new Map();
+  for (const row of territories) {
+    const period = periodBounds(row.period);
+    for (const id of row.provinces) {
+      if (earthProvinceIds && !earthProvinceIds.has(id)) throw new Error(`Unknown historical province ${id}.`);
+      if (!claims.has(id)) claims.set(id,[]);
+      claims.get(id).push(period);
+    }
+  }
+  for (const [id,years] of claims) {
+    years.sort((a,b) => a[0]-b[0]);
+    if (years.some(([start],index) => index > 0 && start <= years[index-1][1])) {
+      throw new Error(`Overlapping historical claims for ${id}.`);
+    }
+  }
   for (const row of data.provinces) {
     if (!row.name || !(typeof row.id === 'string' && row.id.trim() || coordinates(row))) {
       throw new Error('A province record needs an ID or legacy Earth coordinates.');
@@ -111,8 +133,6 @@ export function validateConfig(data) {
     }
   }
   if (!(data.monthlyChance >= 0 && data.monthlyChance <= 1)) throw new Error('Invalid monthly event chance.');
-  const foundingChance = data.neutralFoundingChance ?? 0;
-  if (!(foundingChance >= 0 && foundingChance <= 1)) throw new Error('Invalid neutral founding chance.');
   const effects = ['death','maimed','charm','technology','epidemic','revolt','tide','happiness','treasury','stability'];
   for (const row of [...data.random, ...data.historical]) {
     if (!row?.id || !row.title || !effects.includes(row.effect) ||
@@ -269,6 +289,7 @@ export class Simulation {
     this.map = map;
     this.cells = map.cells;
     this.options = {settlement:'isolated',...options, count: clamp(Math.trunc(options.count), 1, this.cells.length)};
+    if (map.kind !== 'earth' && this.options.settlement === 'historical') this.options.settlement = 'isolated';
     this.config = config;
     this.random = seededRandom(`simulation:${options.seed}`);
     this.year = options.year;
@@ -312,18 +333,51 @@ export class Simulation {
     }
 
     for (const cell of this.cells) this.createProvince(cell);
-    const seeds = foundingSites(this, this.historicalCountries());
-    const founders = seeds.map(({cell}) => {
+    const founders = this.options.settlement === 'historical' ? this.foundHistoricalRealms() : this.foundStartingRealms();
+    this.refreshTerritory();
+    for (const country of founders) this.financeFounding(country);
+    this.spawns.push(...founders.map(country => country.id));
+  }
+
+  foundStartingRealms() {
+    const founders = foundingSites(this,this.historicalCountries()).map(({cell}) => {
       const leader = this.foundingLeader([cell]);
       const records = this.availableFoundings([cell]);
       const country = this.createCountry(cell,records[0]?.record,undefined,leader);
       this.registerFounding(country,records);
       return country;
     });
-    assignHomeProvinces(this.cells, founders, this.options.settlement === 'divided');
-    this.refreshTerritory();
-    for (const country of founders) this.financeFounding(country);
-    this.spawns.push(...founders.map(country => country.id));
+    assignHomeProvinces(this.cells,founders,this.options.settlement === 'divided');
+    return founders;
+  }
+
+  foundHistoricalRealms() {
+    const catalog = this.historicalCountries();
+    const holdings = new Map();
+    const claimed = new Set();
+    for (const row of this.config.historicalTerritories ?? []) {
+      if (!periodContains(row.period,this.year)) continue;
+      for (const id of row.provinces) {
+        const cell = this.byProvinceId.get(id);
+        if (!cell) throw new Error(`Unknown historical province ${id} for ${row.name}.`);
+        if (claimed.has(id)) throw new Error(`Multiple historical claims for ${id} in ${this.year}.`);
+        if (!holdings.has(row.id)) holdings.set(row.id,{name:row.name,cells:[]});
+        holdings.get(row.id).cells.push(cell);
+        claimed.add(id);
+      }
+    }
+    const founders = [];
+    for (const [id,{name,cells}] of holdings) {
+      const record = catalog.find(row => row.id === id);
+      const seat = record && this.foundingSeats(record).find(cell => cells.includes(cell));
+      const capital = seat ?? cells.reduce((best,cell) => cell.area > best.area ? cell : best);
+      const country = this.createCountry(capital,{id,name:record?.name ?? name});
+      if (record) this.assignHistoricalName(country,record,seat);
+      else this.usedCountryIds.set(id,country.id);
+      for (const cell of cells) cell.owner = country.id;
+      founders.push(country);
+    }
+    return founders;
   }
 
   get ranking() {
@@ -398,35 +452,6 @@ export class Simulation {
       this.leaderAvailable(row));
   }
 
-  findHistoricalFounding() {
-    const seats = new Set();
-    for (const record of this.historicalCountries()) {
-      for (const seat of this.foundingSeats(record)) if (!seat.owner) seats.add(seat);
-    }
-    for (const candidate of this.availableFoundings([...seats])) {
-      const leader = this.matchingFoundingLeader([candidate]);
-      if (leader) return {candidate,leader};
-    }
-  }
-
-  tryNeutralFounding() {
-    const chance = this.config.neutralFoundingChance ?? 0;
-    if (!this.unclaimed || chance <= 0 || this.random() >= chance) return;
-    const historical = this.map.kind === 'earth' ? this.findHistoricalFounding() : null;
-    const candidate = historical?.candidate;
-    const seat = candidate?.seat ?? randomItem(this.cells.filter(cell => !cell.owner),this.random);
-    if (!seat) return;
-    const country = this.createCountry(seat,candidate?.record,undefined,historical?.leader);
-    if (candidate) this.registerFounding(country,[candidate]);
-    seat.owner = country.id;
-    country.settlementAfter = this.elapsed + 1;
-    this.refreshTerritory();
-    this.financeFounding(country);
-    this.spawns.push(country.id);
-    this.log('realm',`${country.leader.name} founds ${country.name} at ${country.capital}.`,
-      {countryId:country.id,leader:country.leader.name,eventId:'neutral-founding'});
-  }
-
   registerFounding(country, records, parent) {
     if (records.length) {
       const {record,seat} = records[0];
@@ -483,7 +508,7 @@ export class Simulation {
 
   dateProvince(cell) {
     const matching = this.provinceRecords.get(cell.id)?.find(row => periodContains(row.period, this.year));
-    cell.name = matching?.name ?? cell.randomName;
+    cell.name = matching?.name ?? (this.options.settlement === 'historical' ? cell.geographicName : null) ?? cell.randomName;
     cell.period = matching?.period ?? null;
     const listed = matching && (matching.resources ?? [matching.resource1,matching.resource2,matching.resource3,matching.resource4]);
     cell.resources = listed?.filter(Boolean).slice(0,4);
@@ -546,7 +571,8 @@ export class Simulation {
 
   newLeader(country) {
     const historical = this.map.kind === 'earth' && country.key && this.config.leaders.find(row =>
-      row.country === country.key && this.leaderAvailable(row) && periodContains(row.reign ?? row.period,this.year));
+      row.country === country.key && this.leaderAvailable(row) &&
+      periodContains(row.reign ?? (this.options.settlement !== 'historical' ? row.period : null),this.year));
     if (historical) return this.registerLeader(historical);
     const random = this.random;
     const lifespan = normal(random, 64, 12, 25, 100);
@@ -1226,7 +1252,7 @@ export class Simulation {
   }
 
   updateHistoricalCountry(country) {
-    if (!country.key || periodContains(country.period,this.year)) return;
+    if (!country.period || periodContains(country.period,this.year)) return;
     const replacement = this.historicalCountries().find(row => row.id === country.key &&
       !this.identityIsHeld(this.usedCountryNames.get(row.name.toLowerCase()),country.id));
     if (replacement) {
@@ -1264,7 +1290,6 @@ export class Simulation {
     if (this.spawns.length || this.started) return;
     this.started = true;
     this.log('realm', `${this.ranking.length} realms begin the campaign.`);
-    this.tryNeutralFounding();
     if (this.assessWinner()) return;
     this.runEvents();
     this.updateBorderAlliance();
@@ -1318,7 +1343,6 @@ export class Simulation {
       }
     }
     finishHappiness();
-    this.tryNeutralFounding();
     this.runEvents();
     if (this.unclaimed) {
       let changed = false;

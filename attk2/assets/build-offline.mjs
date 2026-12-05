@@ -3,7 +3,7 @@
 import {readFileSync, writeFileSync} from 'node:fs';
 
 const read = name => readFileSync(new URL(name,import.meta.url),'utf8').replace(/\r\n/g,'\n');
-const files = ['countries','leaders','provinces','eras','events','presentation'];
+const files = ['countries','leaders','provinces','territories','eras','events','presentation'];
 const bundled = {
   earth: JSON.parse(read('./earth-provinces.json')),
   attributes: Object.fromEntries(files.map(file => [file,read(`../attributes/${file}.yaml`)])),

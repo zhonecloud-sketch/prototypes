@@ -1,7 +1,5 @@
 # Chance of drawing one random event per world month. Eligible effects are weighted.
 monthlyChance: 0.065
-# Independent chance of founding one realm on unclaimed land per month.
-neutralFoundingChance: 0.15
 random:
   - {id: plague, title: Epidemic, weight: 16, scope: severalCountries, count: 3, effect: epidemic, factor: 0.92}
   - {id: heir, title: Sudden death, weight: 13, scope: leader, effect: death}

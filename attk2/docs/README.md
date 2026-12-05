@@ -22,6 +22,7 @@ node assets/build-offline.mjs
    realms, a start year, a starting layout, and a victory rule. A generated map uses a fresh seed
    when the seed field is blank. Select **Regenerate map** to try a new
    preview, or enter a seed to reproduce a world.
+   On Earth, **Historical starts** uses the selected year to determine the roster and its territories.
 2. Select **Found the realms** to start the new campaign. Close the setup
    panel to return to the current campaign. Role selection opens immediately
    with the default presentation settings.
@@ -53,9 +54,11 @@ node assets/build-offline.mjs
 | --- | --- |
 | Isolated starts (default) | One founding province per realm. Other land is unclaimed. |
 | Divide all land | Every province is assigned. Connected regions grow with priority given to the realm with the least land. |
+| Historical starts (Earth only) | Dated historical boundaries assign whole playable provinces to documented realms. The year determines the starting roster and land without a recorded owner stays unclaimed. |
 
 AI realms claim adjoining neutral provinces automatically, including across
-sea routes. The player chooses where to expand. Isolated Earth campaigns
+sea routes. The player chooses where to expand. After campaign setup, only a
+successful revolt creates a new realm. Isolated Earth campaigns
 with at least two initial realms reserve one procedural founder for mainland
 North America and one for mainland South America. Larger rosters also
 reserve founders for large landmasses outside the historical starting
@@ -121,6 +124,10 @@ historical borders immediately.
   An alternate `resources` list is supported. The catalog and weights
   govern procedural resources.
   [provinces.yaml](../attributes/provinces.yaml)
+- Historical territory `id`, `name`, `period`, and `provinces` (playable Earth IDs).
+  Each province has at most one owner per year. A matching country ID in the
+  country catalog supplies the dated name, capital and ruler association.
+  [territories.yaml](../attributes/territories.yaml)
 - Era `period`, baseline population per province, starting tech levels,
   workforce shares, and technology cost, rates, gains and duration.
   [eras.yaml](../attributes/eras.yaml)
@@ -140,13 +147,11 @@ realm IDs remain reserved while the realm that claimed them survives.
 Historical leaders can appear once per campaign. A founding without an
 eligible historical name gets a procedural name.
 
-On both maps, the `neutralFoundingChance` in `events.yaml` sets the chance
-of founding one realm on unclaimed land at campaign opening and each
-month before ordinary settlement. The default is 15%. On Earth a successful
-roll gives priority to a dated founding seat with an eligible historical
-name and a matching living, unused leader. Other founding rolls choose an
-unclaimed province and generate a realm. These new realms can bring the
-roster above the selected starting count.
+Historical starts uses dated territorial records from [Cliopatria](https://github.com/Seshat-Global-History-Databank/cliopatria).
+Coverage runs from 3400 BCE to 2024 CE and varies by year and region. The
+conversion maps approximate historical boundaries onto whole playable
+provinces. Named rulers in this layout require a matching reign in the leader
+YAML. Ordinary simulation rules take over once the campaign begins.
 
 A historical succession also checks the ruler's reign period when supplied.
 Generated maps use procedural identities and the shared era rules.

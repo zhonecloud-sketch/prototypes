@@ -445,6 +445,35 @@ test('regenerating a procedural map changes its seed and the campaign uses the d
   assert.equal(get('coast').attributes.get('d'),nextCoast);
 });
 
+test('Historical starts launches the Earth roster and resets to Isolated starts on a generated map', () => {
+  const fields = {...conquest,settlement:'historical',condition:'years'};
+  const {get,currentWorld,timeouts} = launch(fields);
+  assert.equal(get('historical-starts').hidden,false);
+  assert.equal(get('realm-count').disabled,true);
+  const preview = currentWorld().ranking.map(country => country.key);
+  assert.ok(preview.includes('byzantium') && preview.includes('song'));
+  get('settings').send('submit');
+  assert.match(get('court').innerHTML,/Choose your role/);
+  assert.deepEqual(currentWorld().ranking.map(country => country.key),preview);
+  get('court').send('submit',get('choose-role'));
+  get('campaign-button').send('click');
+  fields.map = 'generated';
+  get('settings').send('change');
+  assert.equal(get('historical-starts').disabled,true);
+  assert.equal(get('historical-starts').hidden,true);
+  assert.equal(get('realm-count').disabled,false);
+  assert.equal(get('settlement').value,'isolated');
+  [...timeouts.values()].at(-1).callback();
+  assert.equal(currentWorld().options.settlement,'isolated');
+});
+
+test('Historical starts explains years with no data and leaves founding disabled', () => {
+  const {get,currentWorld} = launch({...conquest,settlement:'historical',year:'9999'});
+  assert.equal(get('found').disabled,true);
+  assert.match(get('setup-note').textContent,/No historical territories/);
+  assert.equal(currentWorld().countries.size,0);
+});
+
 test('spectators see army markers before any battle and can toggle the layer', () => {
   const {get} = launch(timed);
   get('settings').send('submit');
@@ -548,7 +577,7 @@ test('accelerated simulation yields between frames and discards the batch when p
   assert.match(get('progress-label').textContent,/Victory/);
 });
 
-test('the HTTP loader reads all six YAML files and uses edited eras and presentation settings', async () => {
+test('the HTTP loader reads the YAML files and uses edited eras and presentation settings', async () => {
   const {get,ready,requested,timeouts} = launch(conquest,{edits:{
     'eras.yaml':text => text.replace('population: 16400','population: 400'),
     'presentation.yaml':withPresentation({spawn:{display:true,pause:true,seconds:2.5}}),
@@ -557,7 +586,7 @@ test('the HTTP loader reads all six YAML files and uses edited eras and presenta
   assert.equal(get('found').disabled,false);
   assert.deepEqual(requested,[
     './assets/earth-provinces.json','./attributes/countries.yaml','./attributes/leaders.yaml',
-    './attributes/provinces.yaml','./attributes/eras.yaml','./attributes/events.yaml',
+    './attributes/provinces.yaml','./attributes/territories.yaml','./attributes/eras.yaml','./attributes/events.yaml',
     './attributes/presentation.yaml',
   ]);
   get('settings').send('submit');

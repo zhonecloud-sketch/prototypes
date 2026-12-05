@@ -11,7 +11,7 @@ import {Simulation, validateConfig, workforce, researchMonths,
 
 const read = path => readFileSync(new URL(path,import.meta.url),'utf8');
 const earth = JSON.parse(read('../assets/earth-provinces.json'));
-const config = validateConfig(Object.assign({},...['countries','leaders','provinces','eras','events'].map(file =>
+const config = validateConfig(Object.assign({},...['countries','leaders','provinces','territories','eras','events'].map(file =>
   yaml.load(read(`../attributes/${file}.yaml`)))));
 const settings = {settlement:'divided',seed:'first-age', year:1000, count:12, condition:'years', years:1000, dominance:65};
 const fresh = (map = 'earth', options = {}, rules = config) => {
@@ -23,7 +23,7 @@ const start = sim => {
   sim.start();
   return sim;
 };
-const quietRules = {...config,monthlyChance:0,neutralFoundingChance:0,historical:[]};
+const quietRules = {...config,monthlyChance:0,historical:[]};
 
 function lineMap(xs, kind = 'generated') {
   const cells = xs.map((x,id) => {
@@ -615,78 +615,72 @@ test('campaign founders use matching dated province IDs and keep active names un
   assert.equal(sim.availableFoundings([heldSeat]).find(({record}) => record.name === 'Shared Banner').reused,true);
 });
 
-test('a successful opening founding roll prefers a historical realm with a free seat and eligible leader', () => {
-  const map = lineMap([0,100,200,300,400],'earth');
-  const row = (id,name,seats) => ({id,name,period:'1000-1050',lon:0,lat:0,
-    foundingProvinces:seats.map(id => map.cells[id].key)});
-  const leader = (id,country,period = '0980-1040') => ({
-    id,name:id,country,period,lifespan:60,charm:63,intelligence:59,warmongering:50,people:52,
-  });
-  const countries = [{...row('starter','Starting Realm',[0]),featured:true},row('missing','Realm Without a Leader',[1]),
-    row('new','New Realm',[0,1,2]),row('blocked','Occupied Realm',[0]),row('retired','Retired Leader Realm',[3]),
-    row('used','Used Leader Realm',[4])];
-  const leaders = [leader('Leader of the starter','starter'),leader('Founder of the occupied realm','blocked'),
-    leader('Expired founder','new','0900-0999'),leader('Matching founder','new'),leader('Second founder','new'),
-    leader('Retired founder','retired','0900-0999'),leader('Already used founder','used')];
-  const sim = new Simulation(map,{...quietRules,countries,leaders,provinces:[],neutralFoundingChance:.5},{...settings,settlement:'isolated',count:1});
-  sim.usedLeaders.add('Already used founder');
-  const [starter] = sim.ranking;
-  sim.random = () => .25;
-  start(sim);
-  assert.equal(sim.spawns.length,1);
-  const realm = sim.countries.get(sim.spawns[0]);
-  assert.equal(realm.key,'new');
-  assert.equal(realm.name,'New Realm');
-  assert.equal(realm.leader.id,'Matching founder');
-  assert.deepEqual(realm.cells.map(cell => cell.id),[1]);
-  assert.equal(realm.army,sim.armyCapacity(realm));
-  assert.ok(sim.history.some(row => row.type === 'realm' && row.details?.countryId === realm.id));
-  assert.equal(map.cells[0].owner,starter.id);
-  assert.ok(map.cells.slice(2).every(cell => !cell.owner));
-  sim.spawns.length = 0;
-  sim.takeControl(starter.id);
-  sim.random = () => .75;
-  assert.ok(sim.tick());
-  assert.deepEqual(sim.spawns,[]);
+test('Historical starts uses dated province holdings and the historical rulers for 1000 CE', () => {
+  const historical = {settlement:'historical',count:1};
+  const sim = fresh('earth',historical,quietRules);
+  const get = key => sim.ranking.find(country => country.key === key);
+  const song = get('song'), liao = get('liao'), byzantium = get('byzantium'), england = get('england');
+  assert.ok(sim.ranking.length > 50);
+  assert.equal(song.leader.name,'Emperor Zhenzong');
+  assert.equal(byzantium.leader.name,'Basil II');
+  assert.equal(england.capital,'Winchester');
+  assert.equal(sim.byProvinceId.get('E-CN-8052').owner,song.id);
+  assert.equal(sim.byProvinceId.get('E-CN-4458').owner,liao.id);
+  assert.equal(sim.byProvinceId.get('E-TR-5854').owner,byzantium.id);
+  assert.ok(song.cells.length > 10 && byzantium.cells.length > 10);
+  assert.ok(sim.unclaimed > 0);
+  const other = fresh('earth',{...historical,count:100,seed:'other'},quietRules);
+  assert.deepEqual(other.cells.map(cell => cell.owner),sim.cells.map(cell => cell.owner));
 });
 
-test('an independent founding roll can spawn a historically dated realm once its period opens', () => {
-  const map = lineMap([0,100,200],'earth');
-  const countries = [{id:'starter',name:'Starter',period:'1000-1100',lon:0,lat:0,foundingProvinces:[map.cells[0].key]},
-    {id:'later',name:'Later Realm',period:'1001-1100',lon:0,lat:0,foundingProvinces:[map.cells[1].key]}];
-  const leaders = [{id:'later-founder',name:'Later Founder',country:'later',period:'0980-1040',
-    lifespan:60,charm:63,intelligence:59,warmongering:50,people:52}];
-  const sim = start(new Simulation(map,{...quietRules,countries,leaders,provinces:[]},{...settings,settlement:'isolated',count:1}));
-  sim.takeControl(sim.ranking[0].id);
-  for (let i = 0; i < 11; i++) assert.ok(sim.tick());
-  assert.equal(map.cells[1].owner,0);
-  sim.config.neutralFoundingChance = .5;
-  sim.random = () => .25;
-  assert.ok(sim.tick());
-  assert.equal(sim.year,1001);
-  const realm = sim.countries.get(map.cells[1].owner);
-  assert.equal(realm.key,'later');
-  assert.equal(realm.leader.id,'later-founder');
-  assert.deepEqual(realm.cells.map(cell => cell.id),[1]);
-  assert.deepEqual(sim.spawns,[realm.id]);
+test('historical Qin owns multiple provinces in 221 BCE and is absent a century later', () => {
+  const options = {year:1-221,settlement:'historical'};
+  const sim = fresh('earth',options,quietRules);
+  const qin = sim.ranking.find(country => country.key === 'qin');
+  assert.equal(qin.leader.name,'Qin Shi Huang');
+  assert.equal(qin.capital,'Xianyang');
+  assert.ok(qin.cells.length > 10);
+  const han = fresh('earth',{...options,year:1-121},quietRules);
+  assert.ok(!han.ranking.some(country => country.key === 'qin'));
+  assert.ok(han.ranking.some(country => country.key === 'western-han'));
 });
 
-test('a failed neutral founding roll leaves land empty and success creates a realm without revolt', () => {
-  const sim = fresh('generated',{count:1,settlement:'isolated'}, {...quietRules,neutralFoundingChance:.15});
-  const [founder] = sim.ranking;
-  sim.random = () => .15;
-  start(sim);
-  assert.equal(sim.countries.size,1);
-  const before = sim.unclaimed;
-  sim.takeControl(founder.id);
-  sim.random = () => .14;
-  assert.ok(sim.tick());
-  assert.equal(sim.unclaimed,before-1);
-  assert.equal(founder.cells.length,1);
-  assert.equal(sim.spawns.length,1);
-  assert.equal(sim.countries.get(sim.spawns[0]).cells.length,1);
-  assert.ok(sim.history.some(row => row.details?.eventId === 'neutral-founding'));
-  assert.ok(!sim.history.some(row => row.type === 'revolt'));
+test('the Morea remains distinct after Constantinople falls and changes hands in 1460', () => {
+  const options = {settlement:'historical'};
+  const aftermath = fresh('earth',{...options,year:1453},quietRules);
+  const owner = (sim,key) => sim.countries.get(sim.byProvinceId.get(key).owner);
+  assert.equal(owner(aftermath,'E-TR-5854').key,'ottoman');
+  assert.equal(owner(aftermath,'E-GR-3409').key,'morea');
+  assert.ok(!aftermath.ranking.some(country => country.key === 'byzantium'));
+  assert.equal(owner(fresh('earth',{...options,year:1460},quietRules),'E-GR-3409').key,'ottoman');
+});
+
+test('only revolts can add a realm after setup, regardless of the legacy neutral founding setting', () => {
+  for (const [map,settlement] of [['earth','isolated'],['earth','divided'],['earth','historical'],
+    ['generated','isolated'],['generated','divided']]) {
+    const sim = fresh(map,{settlement,count:1},{...quietRules,neutralFoundingChance:1});
+    const initial = sim.countries.size, provinces = sim.unclaimed;
+    assert.ok(initial);
+    start(sim);
+    assert.equal(sim.countries.size,initial);
+    if (settlement === 'isolated') sim.takeControl(sim.ranking[0].id);
+    for (let i = 0; i < 12; i++) {
+      for (const country of sim.ranking) country.stability = 200;
+      assert.ok(sim.tick());
+      assert.equal(sim.countries.size,initial);
+      assert.deepEqual(sim.spawns,[]);
+    }
+    if (settlement === 'isolated') assert.equal(sim.unclaimed,provinces);
+  }
+});
+
+test('historical territory data rejects unknown provinces and overlapping dates', () => {
+  const territories = [{id:'test',name:'Test',period:'-0010-0001',provinces:['E-test-0']}];
+  const keys = new Set(['E-test-0']);
+  assert.doesNotThrow(() => validateConfig({...quietRules,historicalTerritories:territories},keys));
+  assert.throws(() => validateConfig({...quietRules,historicalTerritories:territories},new Set()),/Unknown historical province/);
+  const overlap = {...territories[0],id:'second',period:'0001-0002'};
+  assert.throws(() => validateConfig({...quietRules,historicalTerritories:[...territories,overlap]},keys),/Overlapping historical claims/);
 });
 
 test('a revolt reuses a fallen historical name on its founding province', () => {

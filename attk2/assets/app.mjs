@@ -7,6 +7,7 @@ const $ = id => document.getElementById(id);
 const form = $('settings'), presentation = $('presentation'), court = $('court'), panel = $('campaign-panel');
 const menu = $('atlas-menu'), menuToggle = $('menu-toggle'), rules = $('rules'), armyView = $('army-view');
 const selectionMode = $('selection-mode');
+const attributeFiles = ['countries','leaders','provinces','territories','eras','events','presentation'];
 const esc = text => String(text ?? '').replace(/[&<>"']/g, char =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
 const icon = name => `<svg class="icon" aria-hidden="true"><use href="#icon-${name}"/></svg>`;
@@ -50,9 +51,11 @@ function settings() {
   const values = new FormData(form);
   const startYear = Number(values.get('year'));
   const kind = values.get('map');
+  const layout = values.get('settlement');
   const seed = values.get('seed')?.trim() || (kind === 'generated' ? (previewMapSeed ??= freshSeed()) : 'first-age');
   return {
-    map:kind, settlement:values.get('settlement') || 'isolated', count:Number(values.get('count')),
+    map:kind, settlement:kind !== 'earth' && layout === 'historical' ? 'isolated' : layout || 'isolated',
+    count:Number(values.get('count')),
     year:values.get('calendar-era') === 'bce' ? 1-startYear : startYear,
     seed, condition:values.get('condition'),
     years:Number(values.get('years')) || Number($('years').value) || 1000,
@@ -65,11 +68,32 @@ function createWorld() {
   return new Simulation(makeMap(options.map,options.seed,geo),config,options);
 }
 
+function syncStartingLayouts() {
+  const values = new FormData(form);
+  const earth = values.get('map') === 'earth';
+  $('historical-starts').disabled = $('historical-starts').hidden = !earth;
+  $('regenerate-map').hidden = earth;
+  const historical = values.get('settlement') === 'historical';
+  if (!earth && historical) $('settlement').value = 'isolated';
+  $('realm-count').disabled = earth && historical;
+}
+
 function updatePreview() {
   if (stage !== 'setup') return;
-  $('regenerate-map').hidden = new FormData(form).get('map') !== 'generated';
+  syncStartingLayouts();
   if (!config || !form.checkValidity()) return;
-  world = createWorld();
+  showPreview(createWorld());
+}
+
+function showPreview(preview) {
+  world = preview;
+  const founder = eventSettings(config,'spawn');
+  const message = !world.countries.size ? 'No historical territories are available for this year.' :
+    founder.pause ? `Each new realm pauses for ${founder.seconds} seconds.` : '';
+  const note = $('setup-note');
+  note.textContent = message;
+  note.hidden = !message;
+  $('found').disabled = !world.countries.size;
   $('seed').placeholder = world.options.seed;
   observedEvent = 0;
   inspected = province = null;
@@ -80,23 +104,17 @@ function updatePreview() {
 export async function load(bundled) {
   try {
     if (!window.jsyaml) throw new Error('The bundled YAML parser failed to load.');
-    const files = ['countries','leaders','provinces','eras','events','presentation'];
-    const source = bundled ? [bundled.earth, ...files.map(name => window.jsyaml.load(
+    const source = bundled ? [bundled.earth, ...attributeFiles.map(name => window.jsyaml.load(
       bundled.attributes[name], {filename:`${name}.yaml`}))] : await Promise.all([
       fetchRequired('./assets/earth-provinces.json').then(file => file.json()),
-      ...files.map(name => fetchRequired(`./attributes/${name}.yaml`)
+      ...attributeFiles.map(name => fetchRequired(`./attributes/${name}.yaml`)
         .then(file => file.text())
         .then(text => window.jsyaml.load(text,{filename:`${name}.yaml`}))),
     ]);
     const [earth,...data] = source;
     geo = earth;
-    config = validateConfig(Object.assign({},...data));
+    config = validateConfig(Object.assign({},...data),new Set(geo.provinces.map(([id]) => id)));
     validatePresentation(config);
-    $('found').disabled = false;
-    const founder = eventSettings(config,'spawn');
-    $('setup-note').textContent = founder.pause
-      ? `Each new realm pauses for ${founder.seconds} seconds.` : '';
-    $('setup-note').hidden = !founder.pause;
     updatePreview();
   } catch (error) {
     $('setup-note').textContent = `Atlas could not load. ${error.message} Serve this folder over HTTP.`;
@@ -610,7 +628,7 @@ function openCampaignSetup() {
   }
   jumpTo('world-page');
   openPanel();
-  $('realm-count').focus({preventScroll:true});
+  ($('realm-count').disabled ? $('start-year') : $('realm-count')).focus({preventScroll:true});
 }
 
 function restoreCampaign() {
@@ -640,6 +658,7 @@ function clearCampaignPresentation() {
 }
 
 form.addEventListener('change',event => {
+  syncStartingLayouts();
   if (event.target.id === 'condition') {
     const value = $('condition').value;
     $('years-field').hidden = $('years').disabled = value !== 'years';
@@ -657,9 +676,14 @@ $('regenerate-map').addEventListener('click',() => {
 form.addEventListener('submit',event => {
   event.preventDefault();
   if (!config || stage !== 'setup' || !form.checkValidity()) return;
+  const nextWorld = createWorld();
+  if (!nextWorld.countries.size) {
+    showPreview(nextWorld);
+    return;
+  }
   previousCampaign = null;
   clearCampaignPresentation();
-  world = createWorld();
+  world = nextWorld;
   map.setWorld(world);
   stage = 'founding';
   running = false;

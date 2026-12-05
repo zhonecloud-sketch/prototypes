@@ -1,7 +1,8 @@
 # Earth founding catalog. First eligible row wins. Periods are inclusive.
 # foundingProvinces contains playable Earth province IDs. See docs/HISTORICAL-SOURCES.md.
 countries:
-  - {id: "byzantium", name: "Byzantine Empire", capital: "Constantinople", period: "0330-1453", lon: 28.98, lat: 41.01, foundingProvinces: ["E-TR-5854"], featured: true}
+  - {id: "byzantium", name: "Byzantine Empire", capital: "Constantinople", period: "0330-1452", lon: 28.98, lat: 41.01, foundingProvinces: ["E-TR-5854"], featured: true}
+  - {id: "morea", name: "Despotate of the Morea", capital: "Mistra", period: "1453-1459", lon: 22.37, lat: 37.07, foundingProvinces: ["E-GR-3409"]}
   - {id: "song", name: "Song Dynasty", capital: "Bianjing", period: "0960-1126", lon: 114.31, lat: 34.8, foundingProvinces: ["E-CN-8052"], featured: true}
   - {id: "song", name: "Southern Song", capital: "Lin'an", period: "1127-1279", lon: 120.15, lat: 30.27, foundingProvinces: ["E-CN-2721"], featured: true}
   - {id: "chola", name: "Chola Empire", capital: "Thanjavur", period: "0848-1070", lon: 79.14, lat: 10.79, foundingProvinces: ["E-IN-5826"], featured: true}
@@ -122,7 +123,7 @@ countries:
   - {id: "sikh", name: "Sikh Empire", capital: "Lahore", period: "1799-1849", lon: 74.36, lat: 31.55, foundingProvinces: ["E-PK-7768"]}
   - {id: "durrani", name: "Durrani Empire", capital: "Kandahar", period: "1747-1826", lon: 65.71, lat: 31.63, foundingProvinces: ["E-AF-7938"]}
   - {id: "qin", name: "Qin Dynasty", capital: "Xianyang", period: "-0221--0206", lon: 108.71, lat: 34.33, foundingProvinces: ["E-CN-8049"]}
-  - {id: "western-han", name: "Western Han Dynasty", capital: "Chang'an", period: "-0202-0009", lon: 108.94, lat: 34.27, foundingProvinces: ["E-CN-8049"]}
+  - {id: "western-han", name: "Western Han Dynasty", capital: "Chang'an", period: "-0202-0008", lon: 108.94, lat: 34.27, foundingProvinces: ["E-CN-8049"]}
   - {id: "xin", name: "Xin Dynasty", capital: "Chang'an", period: "0009-0023", lon: 108.94, lat: 34.27, foundingProvinces: ["E-CN-8049"]}
   - {id: "eastern-han", name: "Eastern Han Dynasty", capital: "Luoyang", period: "0025-0220", lon: 112.45, lat: 34.62, foundingProvinces: ["E-CN-8052"]}
   - {id: "cao-wei", name: "Cao Wei", capital: "Luoyang", period: "0220-0266", lon: 112.45, lat: 34.62, foundingProvinces: ["E-CN-8052"]}
@@ -145,10 +146,12 @@ countries:
   - {id: "later-jin", name: "Later Jin of China", capital: "Kaifeng", period: "0936-0947", lon: 114.31, lat: 34.8, foundingProvinces: ["E-CN-8052"]}
   - {id: "later-han", name: "Later Han", capital: "Kaifeng", period: "0947-0951", lon: 114.31, lat: 34.8, foundingProvinces: ["E-CN-8052"]}
   - {id: "later-zhou", name: "Later Zhou", capital: "Kaifeng", period: "0951-0960", lon: 114.31, lat: 34.8, foundingProvinces: ["E-CN-8052"]}
+  - {id: "western-xia", name: "Tangut Xia", period: "0990-1037", lon: 106.23, lat: 38.49, foundingProvinces: ["E-CN-8048"]}
   - {id: "western-xia", name: "Western Xia", capital: "Xingqing", period: "1038-1227", lon: 106.23, lat: 38.49, foundingProvinces: ["E-CN-8048"]}
   - {id: "jin-jurchen", name: "Jin Dynasty", capital: "Huining", period: "1115-1234", lon: 126.96, lat: 45.53, foundingProvinces: ["E-CN-7855"]}
   - {id: "yuan", name: "Yuan Dynasty", capital: "Dadu", period: "1271-1368", lon: 116.4, lat: 39.9, foundingProvinces: ["E-CN-6643"]}
-  - {id: "qing", name: "Qing Dynasty", capital: "Mukden", period: "1636-1912", lon: 123.43, lat: 41.8, foundingProvinces: ["E-CN-1578"]}
+  - {id: "qing", name: "Qing Dynasty", capital: "Mukden", period: "1636-1643", lon: 123.43, lat: 41.8, foundingProvinces: ["E-CN-1578"]}
+  - {id: "qing", name: "Qing Dynasty", capital: "Beijing", period: "1644-1912", lon: 116.41, lat: 39.9, foundingProvinces: ["E-CN-6643"]}
   - {id: "goryeo", name: "Goryeo", capital: "Gaegyeong", period: "0918-1392", lon: 126.55, lat: 37.97, foundingProvinces: ["E-KP-4427"]}
   - {id: "joseon", name: "Joseon", capital: "Hanseong", period: "1392-1897", lon: 126.98, lat: 37.57, foundingProvinces: ["E-KR-8091"]}
   - {id: "balhae", name: "Balhae", capital: "Dongmo Mountain", period: "0698-0926", lon: 128.22, lat: 43.35, foundingProvinces: ["E-CN-7856"]}
@@ -304,7 +307,10 @@ countries:
   - {id: "q215443", name: "Swedish Empire", period: "1611-1721", lon: 25.2314, lat: 63.5943, foundingProvinces: ["E-FI-6984"], source: "whenatlas", wikidata: "Q215443"}
   - {id: "q762084", name: "Bamana Empire", period: "1712-1861", lon: -6.266666666666667, lat: 13.45, foundingProvinces: ["E-ML-5213"], source: "whenatlas", wikidata: "Q762084"}
   - {id: "q17557", name: "California Republic", period: "1846-1846", lon: -122.45611111111111, lat: 38.29388888888889, foundingProvinces: ["E-US-1777"], source: "whenatlas", wikidata: "Q17557"}
-  - {id: "q30", name: "United States", period: "1776-9999", lon: -75.1636, lat: 39.9528, foundingProvinces: ["E-US-5252"], source: "whenatlas", wikidata: "Q30"}
+  - {id: "q30", name: "United States", period: "1776-1784", lon: -75.1636, lat: 39.9528, foundingProvinces: ["E-US-5252"], source: "whenatlas", wikidata: "Q30"}
+  - {id: "q30", name: "United States", capital: "New York City", period: "1785-1789", lon: -74.002, lat: 40.71, foundingProvinces: ["E-US-18"], wikidata: "Q30"}
+  - {id: "q30", name: "United States", capital: "Philadelphia", period: "1790-1799", lon: -75.1636, lat: 39.9528, foundingProvinces: ["E-US-5252"], wikidata: "Q30"}
+  - {id: "q30", name: "United States", capital: "Washington, D.C.", period: "1800-9999", lon: -77.035, lat: 38.89, foundingProvinces: ["E-US-5703"], wikidata: "Q30"}
   - {id: "q170588", name: "Republic of Texas", period: "1836-1846", lon: -95.3425, lat: 30.8862, foundingProvinces: ["E-US-1240"], source: "whenatlas", wikidata: "Q170588"}
   - {id: "q550374", name: "South African Republic", period: "1852-1902", lon: 28.23333333, lat: -25.71666667, foundingProvinces: ["E-ZA-6405"], source: "whenatlas", wikidata: "Q550374"}
   - {id: "q218023", name: "Orange Free State", period: "1854-1902", lon: 26, lat: -29, foundingProvinces: ["E-ZA-5142"], source: "whenatlas", wikidata: "Q218023"}
@@ -1865,7 +1871,7 @@ countries:
   - {id: "clio-palestinians", name: "Palestinians", period: "1948-1948", lon: 35.3441, lat: 31.8934, foundingProvinces: ["E-PS-4412"], source: "cliopatria-0.2.2", wikidata: "Q201190"}
   - {id: "clio-stateofisrael", name: "State of Israel", period: "1948-2024", lon: 34.9697, lat: 31.0156, foundingProvinces: ["E-IL-4409"], source: "cliopatria-0.2.2", wikidata: "Q801"}
   - {id: "clio-germandemocraticrepublic", name: "German Democratic Republic", period: "1949-1990", lon: 12.4603, lat: 51.2817, foundingProvinces: ["E-DE-4463"], source: "cliopatria-0.2.2", wikidata: "Q16957"}
-  - {id: "clio-peoplesrepublicofchina", name: "People's Republic of China", period: "1950-2024", lon: 102.653, lat: 41.5363, foundingProvinces: ["E-CN-4458"], source: "cliopatria-0.2.2", wikidata: "Q148"}
+  - {id: "clio-peoplesrepublicofchina", name: "People's Republic of China", capital: "Beijing", period: "1949-2024", lon: 116.4, lat: 39.9, foundingProvinces: ["E-CN-6643"], source: "cliopatria-0.2.2", wikidata: "Q148"}
   - {id: "clio-federalrepublicofgermany", name: "Federal Republic of Germany", period: "1950-1990", lon: 10.4546, lat: 49.0714, foundingProvinces: ["E-DE-7791"], source: "cliopatria-0.2.2", wikidata: "Q713750"}
   - {id: "clio-hungarianpeoplesrepublic", name: "Hungarian People's Republic", period: "1950-1955", lon: 19.3393, lat: 47.5696, foundingProvinces: ["E-HU-4981"], source: "cliopatria-0.2.2", wikidata: "Q16410"}
   - {id: "clio-hungarianpeoplesrepublic", name: "Hungarian People's Republic", period: "1958-1989", lon: 19.3393, lat: 47.5696, foundingProvinces: ["E-HU-4981"], source: "cliopatria-0.2.2", wikidata: "Q16410"}
@@ -1919,7 +1925,7 @@ countries:
   - {id: "clio-republicoftrinidadandtobago", name: "Republic of Trinidad and Tobago", period: "1963-2024", lon: -61.2701, lat: 10.2348, foundingProvinces: ["E-TT-590"], source: "cliopatria-0.2.2", wikidata: "Q754"}
   - {id: "clio-peoplesdemocraticrepublicofalgeria", name: "People's Democratic Republic of Algeria", period: "1963-2024", lon: 0.6029, lat: 28.2081, foundingProvinces: ["E-DZ-1271"], source: "cliopatria-0.2.2", wikidata: "Q262"}
   - {id: "clio-syrianarabrepublic", name: "Syrian Arab Republic", period: "1963-2024", lon: 38.6777, lat: 35.4712, foundingProvinces: ["E-SY-392"], source: "cliopatria-0.2.2", wikidata: "Q131404661"}
-  - {id: "clio-malaysia", name: "Malaysia", period: "1963-2024", lon: 112.9844, lat: 2.2837, foundingProvinces: ["E-MY-1525"], source: "cliopatria-0.2.2", wikidata: "Q833"}
+  - {id: "clio-malaysia", name: "Malaysia", capital: "Kuala Lumpur", period: "1963-2024", lon: 101.69, lat: 3.14, foundingProvinces: ["E-MY-8024"], source: "cliopatria-0.2.2", wikidata: "Q833"}
   - {id: "clio-republicofuganda", name: "Republic of Uganda", period: "1963-2024", lon: 32.0749, lat: 0.7061, foundingProvinces: ["E-UG-6475"], source: "cliopatria-0.2.2", wikidata: "Q1036"}
   - {id: "clio-republicofburundi", name: "Republic of Burundi", period: "1963-2024", lon: 29.9296, lat: -3.0907, foundingProvinces: ["E-BI-6994"], source: "cliopatria-0.2.2", wikidata: "Q967"}
   - {id: "clio-malawi", name: "Malawi", period: "1967-2024", lon: 35.0958, lat: -15.3767, foundingProvinces: ["E-MW-461"], source: "cliopatria-0.2.2", wikidata: "Q1020"}
