@@ -6,6 +6,13 @@ fills its templates with the chosen realm's campaign events when you open
 campaign. Every scene keeps the original chronicle entry so a reviewer can
 check the fiction against the event.
 
+Use **Export story** to download the full book in the selected narration
+style as a UTF-8 text file named `[nation]_story.txt`. The export includes
+chapters, dates, epigraphs, interludes, and reign epitaphs. It uses the
+nation's starting name for the filename and uppercase title. The filename
+uses underscores between words. Headings use literal double asterisks, and
+the remaining text uses letters, numbers, and whitespace.
+
 | YAML location | Review here |
 | --- | --- |
 | `story.eras` | Year boundaries, gathering places, diplomatic venues, sensory details, chapter epigraphs, and family trades |

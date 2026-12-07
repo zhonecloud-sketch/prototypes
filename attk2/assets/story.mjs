@@ -1,4 +1,5 @@
 import {seededRandom} from './geography.mjs';
+import {monthNames} from './simulation.mjs';
 
 const storyEraFields = ['name','room','light','message','records','news','soldiers','travel','atmosphere','gathering','venue'];
 const domesticRoles = ['keeper','envoy','marshal','chancellor','rival'];
@@ -484,6 +485,60 @@ export function readStoryScene(scene, style, story) {
   return [renderStoryText(story,`styles.${style}.heading`,facts),openings[index % openings.length],
     ...(truce ? [renderStoryText(story,'styles.truce',facts),truce.aftermath] : []),
     renderStoryText(story,`styles.${style}.reflection`,facts)];
+}
+
+function alphanumericStoryText(value) {
+  return value.normalize('NFC')
+    .replace(/[’'ʼ]/gu,'')
+    .replace(/(?<=\d),(?=\d{3}\b)/g,'')
+    .replace(/(?<=\d)\.(?=\d)/g,' point ')
+    .replace(/(?<=\d)\s*%/g,' percent')
+    .replace(/[^\p{L}\p{N}]+/gu,' ')
+    .trim();
+}
+
+export function exportStoryText(novel, style = 'novel') {
+  novel.update();
+  const {events} = novel.archive;
+  const opening = events.find(({entry}) => entry.details.eventId === 'campaign-start');
+  const realm = alphanumericStoryText(opening?.realm ?? events[0]?.realm ?? '') || 'Realm';
+  const blocks = [];
+  const heading = value => blocks.push(`**${alphanumericStoryText(value)}**`);
+  const paragraph = value => {
+    const prose = alphanumericStoryText(value);
+    if (prose) blocks.push(prose);
+  };
+  heading(realm.toUpperCase());
+  let previousDate;
+  for (const page of novel.pages) {
+    if (page.part === 1) {
+      heading(`Chapter ${page.chapter} ${page.title}`);
+      paragraph(page.epigraph);
+      paragraph(page.attribution);
+      previousDate = undefined;
+    }
+    for (const scene of page.scenes) {
+      const {year,month} = scene.entry;
+      const date = `${monthNames[month]} ${year > 0 ? `${year} CE` : `${1 - year} BCE`}`;
+      if (date !== previousDate) heading(date);
+      previousDate = date;
+      if (scene.bridge) paragraph(scene.bridge);
+      const prose = readStoryScene(scene,style,novel.story);
+      if (style === 'court' || style === 'witness') {
+        heading(prose[0]);
+        prose.slice(1).forEach(paragraph);
+      } else prose.forEach(paragraph);
+      if (scene.interlude) {
+        heading(scene.interlude.heading);
+        paragraph(scene.interlude.text);
+      }
+      if (scene.epitaph) {
+        heading('Reign epitaph');
+        scene.epitaph.forEach(paragraph);
+      }
+    }
+  }
+  return {filename:`${realm.replaceAll(' ','_')}_story.txt`,text:blocks.join('\n\n') + '\n'};
 }
 
 const scenesPerPage = 16;

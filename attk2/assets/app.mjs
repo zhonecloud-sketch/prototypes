@@ -2,7 +2,7 @@ import {makeMap} from './geography.mjs';
 import {MapView} from './map-view.mjs';
 import {clamp, historicalScenario, minimumRebelArmy, monthNames, Simulation, stabilityLimit, validateConfig, workforce} from './simulation.mjs';
 import {eventSettings, eventTitles, validatePresentation} from './event-display.mjs';
-import {readStoryScene, RealmNovel, validateStoryCatalog} from './story.mjs';
+import {exportStoryText, readStoryScene, RealmNovel, validateStoryCatalog} from './story.mjs';
 
 const $ = id => document.getElementById(id);
 const form = $('settings'), presentation = $('presentation'), court = $('court'), panel = $('campaign-panel');
@@ -255,6 +255,18 @@ function canReadStory() {
 
 function currentNovel() {
   return novels.get(world.allegiance);
+}
+
+function downloadStory() {
+  const {filename,text} = exportStoryText(currentNovel(),storyStyle.value);
+  const url = URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
 }
 
 function selectStoryView(view) {
@@ -930,6 +942,7 @@ storyStyle.addEventListener('change',() => {
   storyPages.scrollTop = scroll;
 });
 $('story-reading').addEventListener('click',() => showStoryPage(currentNovel().pageIndex));
+$('story-export').addEventListener('click',downloadStory);
 $('story-cast').addEventListener('click',showStoryCast);
 $('story-index').addEventListener('click',() => {
   selectStoryView('index');

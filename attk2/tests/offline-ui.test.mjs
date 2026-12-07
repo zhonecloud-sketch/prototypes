@@ -69,15 +69,29 @@ function launch(fields,{edits, viewport} = {}) {
     return elements.get(id);
   };
   const document = Object.assign(new Element('document'), {
-    activeElement:null, getElementById:get, createElement:tag => new Element(tag),
+    activeElement:null, getElementById:get,
     createElementNS:(_,tag) => new Element(tag),
     createDocumentFragment:() => new Element('fragment'),
+    body:new Element('body'),
   });
+  const downloads = [], downloadUrls = new Map();
+  let downloadId = 0;
+  document.createElement = tag => {
+    const element = new Element(tag);
+    if (tag === 'a') element.click = () => downloads.push({name:element.download,blob:downloadUrls.get(element.href)});
+    return element;
+  };
   let timerId = 0;
   const timeouts = new Map(), intervals = [], frames = [];
   let now = 0, resized;
   const context = {
     document, window:{jsyaml:yaml}, location:{protocol:'file:'},
+    Blob,
+    URL:{createObjectURL:blob => {
+      const url = `blob:test/${++downloadId}`;
+      downloadUrls.set(url,blob);
+      return url;
+    }, revokeObjectURL:url => { downloadUrls.delete(url); }},
     DOMPoint:class {
       constructor(x,y) { this.x = x; this.y = y; }
       matrixTransform({scale,left,top}) { return {x:left+this.x/scale,y:top+this.y/scale}; }
@@ -136,7 +150,7 @@ function launch(fields,{edits, viewport} = {}) {
       .replace(/;\n$/, '\n');
     ready = runInNewContext(source,context,{filename:'app-live.mjs'});
   } else runInNewContext(read('../assets/boot.js'),context,{filename:'boot.js'});
-  return {get, timeouts, intervals, ready, requested, frames, resizeMap, currentWorld:() => context.window.testWorld(),
+  return {get, timeouts, intervals, ready, requested, frames, resizeMap, downloads, currentWorld:() => context.window.testWorld(),
     setClock: clock => { context.performance.now = clock; }};
 }
 
@@ -556,8 +570,8 @@ test('spectator mode starts without introductions and ends at the time limit', (
   assert.match(get('court-title').innerHTML,/REALM DETAILS/);
 });
 
-test('the offline story opens on pause, shows chronicle sources, and stays available after a fall', () => {
-  const {get,intervals,currentWorld} = launch({...timed,settlement:'divided',years:'1000'});
+test('the offline story opens on pause, shows chronicle sources, and exports after a fall', async () => {
+  const {get,intervals,currentWorld,downloads} = launch({...timed,settlement:'divided',years:'1000'});
   const button = get('story-button');
   get('settings').send('submit');
   assert.equal(button.hidden,true);
@@ -602,6 +616,7 @@ test('the offline story opens on pause, shows chronicle sources, and stays avail
   assert.doesNotMatch(get('chronicle-entries').innerHTML,/declares war on/);
   get('chronicle-up').send('click');
 
+  assert.equal(world.takeControl(realm.id,'Later House'),true);
   world.succession(realm,false);
   for (const cell of realm.cells) cell.owner = rival.id;
   world.refreshTerritory();
@@ -623,7 +638,7 @@ test('the offline story opens on pause, shows chronicle sources, and stays avail
   assert.match(get('story-pages').innerHTML,/As recalled by/);
   get('story-next').send('click');
   assert.match(get('story-status').textContent,/realm has fallen/);
-  assert.match(get('story-pages').innerHTML,/&lt;House of Amber&gt; falls to/);
+  assert.match(get('story-pages').innerHTML,/Later House falls to/);
   assert.match(get('story-pages').innerHTML,/Reign epitaph/);
   assert.equal(get('story-next').disabled,true);
   get('story-cast').send('click');
@@ -631,6 +646,18 @@ test('the offline story opens on pause, shows chronicle sources, and stays avail
   assert.match(get('story-pages').innerHTML,/Court dissolved/);
   get('story-index').send('click');
   assert.match(get('story-pages').innerHTML,/Chronicle index/);
+  get('story-export').send('click');
+  assert.equal(downloads.length,1);
+  const [{name,blob}] = downloads;
+  assert.equal(name,'House_of_Amber_story.txt');
+  assert.equal(blob.type,'text/plain;charset=utf-8');
+  const exported = await blob.text();
+  assert.match(exported,/^\*\*HOUSE OF AMBER\*\*\n/);
+  assert.match(exported,/^\*\*Chapter 1 The Price of a Crown\*\*$/m);
+  assert.match(exported,/^\*\*As recalled by [\p{L} ]+\*\*$/mu);
+  assert.match(exported,/^\*\*Reign epitaph\*\*$/m);
+  assert.ok(exported.includes('Later House falls to'));
+  assert.ok(exported.trim().split('\n').every(line => /^(?:\*\*[\p{L}\p{N} ]+\*\*|[\p{L}\p{N} ]*)$/u.test(line)));
   get('story-chapter').value = '0';
   get('story-chapter').send('change');
   assert.equal(get('story-prev').disabled,true);
