@@ -8,8 +8,12 @@ check the fiction against the event.
 
 | YAML location | Review here |
 | --- | --- |
-| `story.eras` | Year boundaries, gathering places, diplomatic venues, soldiers, routes, and sensory details |
+| `story.eras` | Year boundaries, gathering places, diplomatic venues, sensory details, chapter epigraphs, and family trades |
 | `story.cast` | Name pools for the fictional keeper, envoy, marshal, chancellor, rival, and foreign envoy |
+| `story.book.titles` | Chapter titles for founding, accession, era shifts, war provocations, truces, and decade changes |
+| `story.book.voices` and `story.book.epitaph` | Ruler dialogue by temperament and the two accounts of a reign at succession |
+| `story.book.interludes` and `story.book.bonds` | Letters from opposing courts, the marshal’s friendship, and the recurring artisan family |
+| `story.book.weather`, `story.book.terrain`, and `story.book.montage` | Season and geography cues and shorter scenes for routine events |
 | `story.scenes` | Novel scenes, organized by event or shared event family |
 | `story.scenes.battle` | Four outcomes, casualty wording, and combinations of openings, clashes, and endings for recurring battles |
 | `story.scenes.war-ended` | Reasons for ending the war, each ruler's motives, and the consequences |
@@ -27,13 +31,17 @@ scene at `story.scenes.battle.variants[2]`.
 
 Founding, war, battle, revolt, truces, a realm's fall, and victory can
 take three paragraphs to move through the setting, the decision or clash,
-and its human cost. Smaller changes can finish in a paragraph. Recurring
-battles draw their own scenes from `story.scenes.battle.recurring`.
+and its human cost. The first battle in a war, heavy losses, the capture
+of a capital, and the payoff of an ongoing plot get a full scene.
+Routine battles and repeated civil updates can take one paragraph. Each
+still has its own date, chronicle entry, and index link. Each war opening
+must include `{{provocation}}`, `{{declaration}}`, and `{{reflection}}`.
 
 The city, court, and army can disagree about what an event meant. War
 openings use different provocations for outgoing and incoming
-declarations. The ruler's tone is consistent within a reign, while
-battle and revolt endings respond to the actual outcome.
+declarations. A ruler starts with one temperament. Repeated defeat can
+make them suspicious, and suppressing a revolt can make them ruthless.
+Battle and revolt endings respond to the actual outcome.
 
 Placeholders such as `{{ruler}}`, `{{realm}}`, `{{keeper}}`, and
 `{{era.room}}` carry names and settings into the prose. Some are local to a
@@ -66,9 +74,18 @@ Scandals can follow the court into the next crisis or the next reign.
 If the campaign ends before a matching event, the thread stays open.
 
 Bridge paragraphs appear at a succession, a new war, an era change, or a
-gap of at least two years between entries. Political conversations, cast
-members, and their private actions are fictional. The attached chronicle
-records the campaign result.
+gap of at least two years between entries. The reader opens a chapter at
+founding, succession, an era or decade change, a declaration of war, or
+the end of a war. Longer chapters continue in parts. The epigraph appears
+at the start of the chapter. A private letter appears at the declaration
+of each war, with special wording when an oath breaks. At succession,
+the official epitaph and the nickname heard in public close out the reign.
+
+Political conversations, fictional cast members, and their private actions
+are part of the novel. Weather is imagined from the recorded month and
+latitude. Shoreline and sea-crossing cues come from the map. Use **Cast**
+to find each character’s role and recorded story fate and **Chronicle index**
+to jump to any source event for the realm.
 
 [story.mjs](../assets/story.mjs) matches events to template groups and
 fills their placeholders from campaign snapshots. [events.yaml](../attributes/events.yaml)

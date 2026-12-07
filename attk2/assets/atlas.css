@@ -471,6 +471,14 @@ dialog::backdrop { background: #0a100eb5; }
   overflow-wrap: anywhere;
 }
 .story-scene > .story-bridge { color: #65482f; font-style: italic; }
+.story-reference { display: flex; flex-wrap: wrap; gap: 6px; }
+.realm-story .story-reference .quiet { font-size: .85rem; }
+.realm-story .story-reference .quiet[aria-pressed="true"] { background: #e7d2a7; color: #312015; border-color: #927141; }
+.story-chapter-heading > p { color: #65482f; margin-bottom: 4px; font-size: .8rem; font-weight: 650; }
+.story-chapter-heading blockquote, .story-inset { margin: 12px 0; border-inline-start: 2px solid #a2845c; padding: 6px 12px; color: #553b28; }
+.story-chapter-heading cite { display: block; margin-top: 5px; font-size: .8rem; }
+.story-inset h4 { margin: 0; }
+.story-inset p { margin: 5px 0 0; }
 .story-source { margin-top: 9px; color: #66472f; font-size: .85rem; }
 .story-source summary { width: fit-content; padding-block: 6px; cursor: pointer; }
 .story-source p { padding: 6px 10px; border-inline-start: 2px solid #a2845c; overflow-wrap: anywhere; }

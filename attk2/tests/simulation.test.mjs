@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import yaml from '../assets/js-yaml.js';
 import {cellAt, equalEarth, makeMap, nearestCell, outline, seededRandom, territorialLabel} from '../assets/geography.mjs';
 import {eventSettings, validatePresentation} from '../assets/event-display.mjs';
-import {readStoryScene, RealmNovel, storyEraAt, validateStoryCatalog} from '../assets/story.mjs';
+import {readStoryScene, RealmNovel, storyEraAt, storySeason, validateStoryCatalog} from '../assets/story.mjs';
 import {historicalScenario, Simulation, validateConfig, workforce, researchMonths,
   resourceCount, periodContains, normal, revoltChance} from '../assets/simulation.mjs';
 
@@ -1276,6 +1276,39 @@ test('story catalog validation points to missing copy and misspelled placeholder
   assert.throws(() => validateStoryCatalog(invalid),/scenes\.war-ended\.decisions\.negotiated.*Unknown placeholder.*proposerRuler/);
   delete invalid.scenes['war-ended'].decisions.negotiated;
   assert.throws(() => validateStoryCatalog(invalid),/scenes\.war-ended\.decisions\.negotiated.*nonempty string/);
+  const omission = structuredClone(story);
+  omission.scenes['war-declared'].variants[2] = omission.scenes['war-declared'].variants[2].map(
+    paragraph => paragraph.replace('{{reflection}}',''));
+  assert.throws(() => validateStoryCatalog(omission),/scenes\.war-declared\.variants\[3\].*Missing .*reflection/);
+});
+
+test('Allegiance separates chapters by wars and narrates every variant of an oath-breaking declaration', () => {
+  const sim = fresh('generated',{year:1500,count:3},quietRules);
+  const [realm,rival,neighbor] = sim.ranking;
+  sim.takeControl(realm.id);
+  start(sim);
+  const book = new RealmNovel(sim.allegiance,sim.options.seed,story);
+  for (const outgoing of [true,false]) {
+    for (let i = 0; i < 4; i++) {
+      const opponent = i % 2 ? neighbor : rival;
+      sim.log('war','War is declared and an oath is broken.',{
+        eventId:'war-declared',realmIds:[opponent.id,realm.id],attacker:outgoing ? realm.id : opponent.id,
+        warId:i + (outgoing ? 1 : 5),brokenOath:true,
+      });
+    }
+  }
+  book.update();
+  const declarations = book.scenes.filter(scene => scene.entry.type === 'war');
+  assert.equal(new Set(declarations.map(scene => scene.paragraphs[0])).size,8);
+  assert.ok(declarations.every(scene => scene.paragraphs.join(' ').includes('I want the person who breaks it standing beside me')));
+  assert.ok(declarations.every(scene => scene.interlude?.text.includes('The oath is broken')));
+  assert.ok(declarations.every(scene => book.pages[scene.pageIndex].title.includes(scene.entry.details.realmIds[0] === rival.id ? rival.name : neighbor.name)));
+  assert.equal(new Set(declarations.map(scene => book.pages[scene.pageIndex].title)).size,8);
+  assert.ok(book.pages.every(page => page.epigraph && page.attribution));
+  assert.equal(storySeason(0,51),'winter');
+  assert.equal(storySeason(0,-51),'summer');
+  assert.equal(storySeason(0,5),'tropical');
+  assert.equal(storySeason(0,undefined),'unknown');
 });
 
 test('the Allegiance novel keeps its original sources, rulers, and ending beyond the world chronicle limit', () => {
@@ -1324,10 +1357,14 @@ test('the Allegiance novel keeps its original sources, rulers, and ending beyond
   assert.equal(battles.length,1220);
   assert.equal(new Set(battles.map(scene => scene.paragraphs.join('\n'))).size,battles.length);
   assert.ok(battles.every(scene => scene.entry.text === text && scene.backdrop === 'Early modern world'));
-  assert.ok(battles.every(scene => scene.paragraphs.length === 3 && scene.paragraphs[1].includes('without a wound')));
+  assert.equal(battles.filter(scene => scene.spotlight).length,1);
+  assert.ok(battles.slice(1).every(scene => scene.paragraphs.length === 1));
+  assert.ok(battles.every(scene => scene.paragraphs.join(' ').includes('without a wound')));
   const accession = novel.pages.find(page => page.ruler === successor);
   assert.equal(accession.scenes[0].entry.id,successorId);
   assert.ok(accession.scenes[0].paragraphs[0].includes(founder));
+  assert.ok(accession.scenes[0].epitaph[0].includes(founder));
+  assert.ok(accession.scenes[0].epitaph[1].includes(storyEraAt(1500,story).gathering));
   assert.ok(accession.scenes[1].paragraphs[0].includes(founder));
   const ending = scenes.at(-1);
   assert.equal(ending.entry.id,fallId);
@@ -1426,6 +1463,7 @@ test('Allegiance connects political plots across battles, scandals, revolts and 
   assert.equal(secondBattle.chancellor,opening.chancellor);
   const thirdBattle = battle(false);
   assert.ok(prose(thirdBattle).includes(`dismissed ${war.marshal}`));
+  assert.equal(thirdBattle.mood,'suspicious');
   const nextBattle = battle(true);
   assert.notEqual(nextBattle.marshal,war.marshal);
   assert.ok(prose(thirdBattle).includes(nextBattle.marshal));
@@ -1458,6 +1496,9 @@ test('Allegiance connects political plots across battles, scandals, revolts and 
   assert.match(prose(renewal),/when the truce ran out/);
   assert.equal(renewal.foreignEnvoy,war.foreignEnvoy);
   assert.equal(renewal.marshal,nextBattle.marshal);
+  assert.equal(novel.people.find(person => person.name === war.marshal && person.role === 'marshal').status,'Dismissed');
+  assert.ok(novel.people.find(person => person.role === 'chancellor').note);
+  assert.ok(novel.people.some(person => person.role === 'family'));
 
   const replay = new RealmNovel(sim.allegiance,sim.options.seed,story);
   replay.update();

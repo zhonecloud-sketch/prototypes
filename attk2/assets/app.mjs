@@ -38,6 +38,7 @@ const pendingPauses = [];
 const novels = new WeakMap();
 const eventPageSize = 50;
 let storyMatchLimit = eventPageSize;
+let storyView = 'reading';
 let chronicleLimit = eventPageSize;
 let nextCard = null;
 let courtKey = '';
@@ -256,21 +257,36 @@ function currentNovel() {
   return novels.get(world.allegiance);
 }
 
+function selectStoryView(view) {
+  storyView = view;
+  for (const id of ['reading','cast','index']) $(`story-${id}`).setAttribute('aria-pressed',String(id === view));
+}
+
 function showStoryPage(index, eventId) {
   const novel = currentNovel();
   const page = novel?.pages[index];
   if (!page) return;
+  selectStoryView('reading');
   storySearch.value = '';
   novel.pageIndex = index;
   $('story-chapter').value = String(index);
   $('story-prev').disabled = index === 0;
   $('story-next').disabled = index === novel.pages.length - 1;
-  storyPages.innerHTML = `<h3>${esc(page.ruler)}</h3>` + page.scenes.map(scene => {
-    const {entry,backdrop,bridge} = scene;
+  storyPages.innerHTML = `<header class="story-chapter-heading">
+    <p>Chapter ${page.chapter}${page.part > 1 ? ` · Part ${page.part}` : ''}</p>
+    <h3>${esc(page.title)}</h3>
+    ${page.part === 1 ? `<blockquote>${esc(page.epigraph)}<cite>${esc(page.attribution)}</cite></blockquote>` : ''}
+    </header>` + page.scenes.map(scene => {
+    const {entry,backdrop,bridge,interlude,epitaph,spotlight} = scene;
+    const style = storyStyle.value;
+    const memo = spotlight && style !== 'court' && style !== 'witness' ? readStoryScene(scene,'court',config.story).at(-1) : '';
     return `<article class="story-scene" id="story-event-${entry.id}" data-event-id="${entry.id}" tabindex="-1">
       <div class="story-date"><time>${eventDate(entry)}</time><span>${esc(backdrop)}</span></div>
       ${bridge ? `<p class="story-bridge">${esc(bridge)}</p>` : ''}
-      ${readStoryScene(scene,storyStyle.value,config.story).map(paragraph => `<p>${esc(paragraph)}</p>`).join('')}
+      ${readStoryScene(scene,style,config.story).map(paragraph => `<p>${esc(paragraph)}</p>`).join('')}
+      ${interlude ? `<aside class="story-inset"><h4>${esc(interlude.heading)}</h4><p>${esc(interlude.text)}</p></aside>` : ''}
+      ${epitaph ? `<aside class="story-inset"><h4>Reign epitaph</h4>${epitaph.map(line => `<p>${esc(line)}</p>`).join('')}</aside>` : ''}
+      ${memo ? `<details class="story-source"><summary>Court reflection</summary><p>${esc(memo)}</p></details>` : ''}
       <details class="story-source"><summary>Chronicle entry</summary><p>${esc(entry.text)}</p></details>
     </article>`;
   }).join('');
@@ -285,17 +301,30 @@ function showStoryPage(index, eventId) {
 function showStoryMatches() {
   const novel = currentNovel();
   const terms = storySearch.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  if (!terms.length) {
-    showStoryPage(novel.pageIndex);
-    return;
-  }
   const matches = novel.scenes.filter(scene => terms.every(term => scene.searchText.includes(term))).reverse();
   const results = matches.slice(0,storyMatchLimit).map(({entry}) =>
     `<li><button type="button" data-story-jump="${entry.id}"><time>${eventDate(entry)}</time><span>${esc(entry.text)}</span></button></li>`).join('');
-  storyPages.innerHTML = results ? `<h3>${integer.format(matches.length)} ${matches.length === 1 ? 'event' : 'events'}</h3>
+  storyPages.innerHTML = results ? `<h3>${terms.length ? `${integer.format(matches.length)} ${matches.length === 1 ? 'event' : 'events'}` : 'Chronicle index'}</h3>
     <ul class="story-matches">${results}</ul>` +
     (matches.length > storyMatchLimit ? '<button type="button" class="quiet story-more" data-more-story>Show more events</button>' : '')
     : '<p>No matching events in this realm’s story.</p>';
+}
+
+function showStoryCast() {
+  selectStoryView('cast');
+  storySearch.value = '';
+  const roles = {ruler:'Ruler',keeper:'Record keeper',envoy:'Envoy',marshal:'Marshal',chancellor:'Chancellor',
+    rival:'Court rival',foreignEnvoy:'Foreign envoy',family:'Merchant and artisan household'};
+  storyPages.innerHTML = '<h3>Cast of Characters</h3><ul class="story-matches">' +
+    [...currentNovel().people].reverse().map(person => {
+      const status = person.status ? ` · ${esc(person.status)}` : '';
+      const note = person.note ? `<small>${esc(person.note.text)} · ${eventDate(person.note.entry)}</small>` : '';
+      return `<li><button type="button" data-story-jump="${person.last.id}">
+        <strong>${esc(person.name)}</strong><span>${roles[person.role]} · ${esc(person.realm)}${status}</span>
+        <time>${eventDate(person.first)} – ${eventDate(person.last)}</time>${note}
+        </button></li>`;
+    }).join('') + '</ul>';
+  storyPages.scrollTop = 0;
 }
 
 function openStory() {
@@ -313,8 +342,8 @@ function openStory() {
   novel.update();
   $('story-title').textContent = archive.events.at(-1).realm;
   $('story-status').textContent = archive.ended ? 'Campaign fiction · The realm has fallen' : 'Campaign fiction';
-  $('story-chapter').innerHTML = novel.pages.map(({ruler,reign,part,scenes},index) =>
-    `<option value="${index}">${reign}. ${esc(ruler)}${part > 1 ? ` · Part ${part}` : ''} · ${eventDate(scenes[0].entry)}</option>`).join('');
+  $('story-chapter').innerHTML = novel.pages.map(({title,chapter,part,scenes},index) =>
+    `<option value="${index}">${chapter}. ${esc(title)}${part > 1 ? ` · Part ${part}` : ''} · ${eventDate(scenes[0].entry)}</option>`).join('');
   showStoryPage(novel.pageIndex);
   storyDialog.showModal();
   timeline(world.ranking);
@@ -886,14 +915,28 @@ storyButton.addEventListener('click',openStory);
 storyDialog.addEventListener('close',() => storyButton.focus({preventScroll:true}));
 storySearch.addEventListener('input',() => {
   storyMatchLimit = eventPageSize;
+  if (!storySearch.value.trim() && storyView === 'reading') {
+    showStoryPage(currentNovel().pageIndex);
+    return;
+  }
+  selectStoryView('index');
   showStoryMatches();
   storyPages.scrollTop = 0;
 });
 storyStyle.addEventListener('change',() => {
-  if (storySearch.value.trim()) return;
+  if (storyView !== 'reading') return;
   const scroll = storyPages.scrollTop;
   showStoryPage(currentNovel().pageIndex);
   storyPages.scrollTop = scroll;
+});
+$('story-reading').addEventListener('click',() => showStoryPage(currentNovel().pageIndex));
+$('story-cast').addEventListener('click',showStoryCast);
+$('story-index').addEventListener('click',() => {
+  selectStoryView('index');
+  storySearch.value = '';
+  storyMatchLimit = eventPageSize;
+  showStoryMatches();
+  storyPages.scrollTop = 0;
 });
 storyPages.addEventListener('click',event => {
   const button = event.target.closest('button');

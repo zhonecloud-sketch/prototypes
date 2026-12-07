@@ -16,6 +16,9 @@ story:
       atmosphere: woodsmoke and warm dust
       gathering: the wine shop
       venue: the treaty court
+      epigraph: 'The boundary was marked twice. The first stone had named only one household.'
+      epigraphSource: 'Cut into a boundary stone'
+      trade: potters
     - fromYear: 500
       name: Early medieval world
       room: the audience hall
@@ -28,6 +31,9 @@ story:
       atmosphere: smoke from damp firewood
       gathering: the roadside inn
       venue: the great hall
+      epigraph: 'A name scratched at the edge of the old table read, “I waited here for an answer.”'
+      epigraphSource: 'Inscription on a hall bench'
+      trade: weavers
     - fromYear: 1000
       name: Medieval world
       room: the council chamber
@@ -40,6 +46,9 @@ story:
       atmosphere: horse sweat and hearth smoke
       gathering: the tavern by the gate
       venue: the banquet hall
+      epigraph: 'Ask who lights the lamp at the end of the song. Ask who buys the oil.'
+      epigraphSource: 'Refrain from a tavern ballad'
+      trade: bookbinders
     - fromYear: 1500
       name: Early modern world
       room: the map room
@@ -52,6 +61,9 @@ story:
       atmosphere: tallow smoke and street dust
       gathering: the coffeehouse
       venue: the chancery
+      epigraph: 'The order was printed on one side. The price of obeying it was written on the other.'
+      epigraphSource: 'From a suppressed broadsheet'
+      trade: printers
     - fromYear: 1750
       name: Industrial age
       room: the ministry antechamber
@@ -64,6 +76,9 @@ story:
       atmosphere: coal smoke and grit
       gathering: the railway hotel
       venue: the assembly hall
+      epigraph: 'I have left room for corrections. Send them before the morning edition.'
+      epigraphSource: 'From a subeditor''s note'
+      trade: compositors
     - fromYear: 1900
       name: Twentieth century
       room: the cabinet office
@@ -76,6 +91,9 @@ story:
       atmosphere: exhaust fumes and rainwater
       gathering: the press club
       venue: the conference chamber
+      epigraph: 'The message is received. We are still waiting for someone to accept responsibility.'
+      epigraphSource: 'From a cable released after the war'
+      trade: station café owners
     - fromYear: 2000
       name: Contemporary world
       room: the cabinet briefing room
@@ -88,6 +106,9 @@ story:
       atmosphere: diesel and wet concrete
       gathering: the station café
       venue: the summit hall
+      epigraph: 'One name was redacted. The people who needed it already knew what it was.'
+      epigraphSource: 'From a released briefing note'
+      trade: repair shop owners
   cast:
     firstNames:
       - Aren
@@ -118,12 +139,140 @@ story:
       - Tarin
       - Valen
       - Zari
+  book:
+    titles:
+      opening: The Price of a Crown
+      reign: The Accession of {{ruler}}
+      era: The New Age of {{realm}}
+      war:
+        outgoing:
+          - The Double Toll on Trade with {{other}}
+          - The Price of the Road to {{other}}
+          - The Long Wait for {{other}}
+          - The Houses That Marched on {{other}}
+        incoming:
+          - The Armed Escort from {{other}}
+          - The Answer That Never Reached {{other}}
+          - The Letter That Reached {{other}}
+          - The Last Assurance from {{other}}
+      truce: What the Quiet Cost
+      decade: The Next Reckoning of {{realm}}
+    voices:
+      ambitious:
+        - “Make me a list of the people who will claim this was their idea,” said {{ruler}}. “I want to know whom to invite.”
+        - “There is a family that will hear this as an invitation,” said {{ruler}}. “Who will they bring with them?”
+        - “Listen for whoever says we have done enough,” said {{ruler}}. “I would like to hear what they think we could do next.”
+      cautious:
+        - “Leave one promise unsigned,” said {{ruler}}. “The people who ask about it first will tell us what it is worth.”
+        - “Who has to speak first when we leave this room?” asked {{ruler}}. “Send someone they trust to hear what they say.”
+        - “I want a name and a way to reach them,” said {{ruler}}. “I have had enough of promises made on behalf of absent people.”
+      proud:
+        - “Put my name on it,” said {{ruler}}. “If they mean to complain, let them come to me.”
+        - “I will be there when they hear it,” said {{ruler}}. “Leave room for the people who waited outside last time.”
+        - “I gave my word in front of their children,” said {{ruler}}. “I should like to be able to look those children in the eye.”
+      pragmatic:
+        - “Tell me who has to carry this out,” said {{ruler}}. “Then ask what they need from us.”
+        - “Find me the person who supplies the kitchens,” said {{ruler}}. “Everyone else is talking as though they fill themselves.”
+        - “We can spare a morning to hear them,” said {{ruler}}. “How many afternoons have they already spent waiting for us?”
+      suspicious:
+        - “Bring me the person who carried the order,” said {{ruler}}. “I have already heard from everyone who wrote it.”
+        - “Who stood nearest the door?” asked {{ruler}}. “I want their account before they have supper with the others.”
+        - “The last two men came in separately and used the same words,” said {{ruler}}. “Ask who taught them.”
+      ruthless:
+        - “Give the wavering houses until morning,” said {{ruler}}. “After that they can ask for the same terms in public.”
+        - “By sundown I want to know which of them will put a name to the demand,” said {{ruler}}. “Their friends have had long enough to speak for them.”
+        - “Leave the door open while they make up their minds,” said {{ruler}}. “I want the next people in line to hear what they choose.”
+    epitaph:
+      public:
+        - 'The court engraved “{{previousRuler}}, who held the realm in trust.”'
+        - 'The court engraved “{{previousRuler}}, defender of the gates and keeper of the peace.”'
+        - 'The court engraved “{{previousRuler}}, in whose reign every house found its place.”'
+      streets:
+        ambitious: At {{era.gathering}}, they called the old ruler “the one who always set another place.”
+        cautious: At {{era.gathering}}, they called the old ruler “the one who kept a door open.”
+        proud: At {{era.gathering}}, they called the old ruler “the one who signed in full.”
+        pragmatic: At {{era.gathering}}, they called the old ruler “the one who asked the price twice.”
+        suspicious: At {{era.gathering}}, they called the old ruler “the one who listened at the door.”
+        ruthless: At {{era.gathering}}, they called the old ruler “the one who locked the door at dawn.”
+    interludes:
+      heading: 'A private letter from {{foreignEnvoy}} of {{other}}'
+      oath: >-
+        To {{foreignCourt}}. The oath is broken. Here they are already arguing over whose copy should
+        be shown to the crowd. I ask leave to bring ours home. I was a witness before I was your envoy,
+        and I remember who asked to have both copies signed at once.
+      incoming:
+        - >-
+          To {{foreignCourt}}. Our friends here had expected another audience. They now ask whether
+          they may be seen speaking to me at all. I can find our supporters by the things they are
+          afraid to send home. Please consider whether you can still afford to lose them.
+        - >-
+          To {{foreignCourt}}. The people saying we will be welcomed here have given me no names.
+          I know the woman who keeps our correspondence. She asked today whether we meant to leave
+          her neighbors enough to pay the toll. Nobody has sent me an answer for her.
+      outgoing:
+        - >-
+          To {{foreignCourt}}. They say the war is the work of one loud man. I watched a quiet one
+          carry the orders out while everybody looked at the speaker. Find out who employs the
+          messenger before believing what they tell us about the man at the table.
+        - >-
+          To {{foreignCourt}}. I have spent the morning asking how many people we can get home
+          before the gates close. A clerk offered to take my name off the list so there would be
+          room for a child. I accepted. It is easier to tell you this here than at the border.
+    bonds:
+      marshal: >-
+        Long before any of these officers knew them, {{marshal}} had carried {{ruler}} away from
+        an overturned riverboat. The ruler still handed the marshal the better chair when they
+        met alone.
+      censure: >-
+        When the other officers left, {{ruler}} moved the marshal's chair back to its old place.
+        {{marshal}} saw the gesture in the doorway and went home without sitting down.
+      restored: >-
+        After the appointments were read out, {{marshal}} took the better chair without waiting
+        to be asked. {{ruler}} asked how bad the wound from the riverboat had really been.
+      dismissed: >-
+        {{ruler}} waited until {{oldMarshal}} was out of sight before asking someone to take
+        away the better chair. By then {{newMarshal}} was already standing beside it.
+      family: >-
+        In {{capital}}, the {{family}} family made their living as {{trade}}. They kept the tally
+        of what the court owed them on the back of the same account they used for neighbors.
+      descendants: >-
+        Descendants of the old {{family}} household now worked as {{trade}}. One of them
+        had inherited a debt from the court and was trying to find somebody who remembered what
+        the family had supplied.
+      familyLoss: >-
+        The {{family}} family carried the key to their lost workplace past the frontier.
+        It still felt sensible to keep it somewhere they could find it without looking.
+    weather:
+      winter: The cold stiffened the hands of the people waiting for orders.
+      spring: A spring shower left the churned earth slick.
+      summer: Heat gathered under the equipment well before noon.
+      autumn: Damp leaves clung to hems and wheels.
+      tropical: Humid air kept the sweat from drying even while people stood still.
+      unknown: A low haze made the far end of the line hard to distinguish.
+    terrain:
+      crossing: Along the landing, people had to shout over the sound of water.
+      shore: Near the shoreline there was little shelter from the wind.
+      inland: Away from the shore, the sound of the march carried over the ground.
+      unknown: People closer to the front could hear orders that never reached the rear.
+    montage:
+      battle:
+        - '{{dispatch}} {{tally}} That was report {{count}} from this series of engagements.'
+        - '{{weather}} {{dispatch}} {{tally}} {{keeper}} counted it as report {{count}}.'
+        - '{{dispatch}} {{tally}} The people waiting on news stopped {{keeper}} before report {{count}} reached the court.'
+        - '{{ground}} {{dispatch}} {{tally}} Report {{count}} was still being repeated at supper.'
+      civil:
+        - '{{entry.text}} {{chancellor}} marked this as matter {{count}} for the officers to settle.'
+        - '{{entry.text}} It was number {{count}} in the series {{keeper}} had been asked to keep together.'
+        - '{{entry.text}} By item {{count}}, {{rival}} was asking whose instructions had governed the first one.'
   scenes:
     campaign-start:
       rulerMoods:
-        calculating: “Tell me what it will cost them to change sides,” the ruler said. “That is the price of their loyalty.”
-        proud: “Set my chair where they can see it,” the ruler said. “I'll hear their terms from there.”
-        cornered: “Give each faction something to lose if the other walks out,” the ruler said. “We need one day in which they all want me here.”
+        pragmatic: “Tell me what it will cost them to change sides,” said {{ruler}}. “That is the price of their loyalty.”
+        proud: “Set my chair where they can see it,” said {{ruler}}. “I'll hear their terms from there.”
+        cautious: “Give each faction something to lose if the other walks out,” said {{ruler}}. “We need one day in which they all want me here.”
+        ambitious: “Invite the houses that are waiting to be asked twice,” said {{ruler}}. “I want them to see who comes first.”
+        suspicious: “Leave the list where it is,” said {{ruler}}. “I want to see who asks to have a name removed.”
+        ruthless: “Send the signatories home with their copies,” said {{ruler}}. “We may need to read them back.”
       variants:
         - - >-
             On the first morning of {{realm}}'s campaign, the doors of {{era.venue}} in {{capital}}
@@ -165,9 +314,12 @@ story:
           ruler had already walked through it. The keeper took the bundle and went after them.
     war-declared:
       rulerMoods:
-        calculating: “Tell them it is a matter of honor,” said {{ruler}}. “Keep the revenue estimates here.”
+        pragmatic: “Tell them it is a matter of honor,” said {{ruler}}. “Keep the revenue estimates here.”
         proud: “Say whose decision it was,” said {{ruler}}. “I intend to hear my own name when the shouting starts.”
-        cornered: “If I send you back with one more apology, my own officers will stop asking before they act,” said {{ruler}}.
+        cautious: “If I send you back with one more apology, my own officers will stop asking before they act,” said {{ruler}}.
+        ambitious: “Have them hang the proclamation high enough for the other court to hear it read aloud,” said {{ruler}}.
+        suspicious: “Send two messengers,” said {{ruler}}. “Give each the route the other was meant to take.”
+        ruthless: “Send the declaration under my own seal,” said {{ruler}}. “The people who wanted this can explain it to their households.”
       phrases:
         adversary: '{{otherRuler}} of {{other}}'
         outgoing: '{{ruler}} sent a declaration of war to {{adversary}}.'
@@ -228,7 +380,7 @@ story:
             the money the troops were about to take. Three people gave her three different names.
         - - '{{provocation}}'
           - >-
-            {{declaration}} {{keeper}} saw {{chancellor}} turn over the revenue figures
+            {{declaration}} {{reflection}} {{keeper}} saw {{chancellor}} turn over the revenue figures
             just as {{marshal}} came in. {{rulerVoice}}
           - >-
             In the treasury, two of the houses that had opposed the war asked to supply it.
@@ -236,7 +388,7 @@ story:
         - - '{{provocation}}'
           - >-
             At {{era.room}}, {{envoy}} told {{ruler}} what could still be salvaged from the
-            conversation with {{foreignEnvoy}}. {{declaration}} {{rulerVoice}}
+            conversation with {{foreignEnvoy}}. {{declaration}} {{reflection}} {{rulerVoice}}
           - >-
             {{keeper}} watched {{rival}} go down to the customs house. Merchants waiting on
             cargo from {{other}} were demanding a guarantee from {{realm}}. The first person
@@ -245,7 +397,7 @@ story:
             {{provocation}} On the ridge the wind carried orders and the rattle of equipment
             from the line of {{era.soldiers}}.
           - >-
-            {{declaration}} {{envoy}} asked {{ruler}} who would speak for the recruits.
+            {{declaration}} {{reflection}} {{envoy}} asked {{ruler}} who would speak for the recruits.
             {{rulerVoice}} {{marshal}} had that answer ready and stepped forward.
           - >-
             {{keeper}} put the proclamation away and heard two frontier delegates asking one
@@ -255,34 +407,40 @@ story:
         shift: The front between {{realm}} and {{other}} shifted to {{details.originName}} and {{place}}.
       variants:
         - - >-
-            {{shift}} The news caught a family halfway down {{era.travel}}, with all they could
-            carry balanced on a single cart.
+            {{shift}} On {{era.travel}}, recruits were still trying to catch the column that had
+            left for the old position. {{marshal}} wanted every officer who knew the new road to stay
+            with the troops until the civilians had found another.
           - >-
-            {{keeper}} stopped to show them which road still led home. {{envoy}} caught the old
-            messenger before he could take the ruler’s orders down the road now full of troops.
+            {{keeper}} had the orders redirected. {{envoy}} kept back one messenger whose satchel
+            held instructions from {{chancellor}} giving the granaries on that road a different priority.
+            The marshal wanted to know which order they had seen first.
         - - >-
-            From {{era.room}}, {{ruler}} heard the traders calling for directions in the street.
-            {{shift}} {{keeper}} led them up where they could see the road. When an officer said
-            only the armies would be using it, {{envoy}} asked where the officer's family lived.
+            {{shift}} In {{era.room}}, {{ruler}} heard who would now have to provision the troops.
+            Two delegates asked how the line had been chosen. Only one represented a district the
+            army would pass through.
+          - >-
+            {{keeper}} read back the districts that had been excused. {{envoy}} watched {{rival}}
+            wait for their own to be named before asking who was supposed to pay for the march.
     war-ended-fall:
       phrases:
         ending: The war between {{realm}} and {{other}} ended when {{fallen}} fell elsewhere.
       variants:
         - - >-
-            {{ending}} A commander had to repeat the order at every bend in {{era.travel}}.
-            Beyond the road the people who had lived between the armies came out to see who was
-            leaving.
+            {{ending}} Along {{era.travel}}, {{marshal}} tried to call the detachments home before
+            the people who now controlled the other side could claim them as prisoners. Some of the
+            same officers had been asking for another month of war.
           - >-
-            “Who answers for our missing now?” someone asked {{envoy}}. Back with {{ruler}},
-            {{keeper}} started to ask how to address the old court, then gave the name of the
-            town instead. Somebody there might still be waiting for news.
+            {{envoy}} asked {{ruler}} who would honor the promises made to the people still across
+            the line. {{keeper}} had names for them. {{chancellor}} asked how many of those names
+            could still bring a claim before a court.
         - - >-
-            The other army disappeared before anyone thought to bring word to the farthest posts.
-            {{ending}} An officer at the crossing ordered the same watch for one more night.
+            {{ending}} The camps beyond the crossing had gone quiet. {{marshal}} ordered the watch
+            kept while the people at the toll house tried to find out who would answer for the
+            soldiers that had disappeared.
           - >-
-            At {{era.room}}, {{envoy}} found {{keeper}} trying to send messages across the old front.
-            A tired courier offered to carry them in daylight. “Tell them I used to work both
-            banks,” she said. “Someone there will remember me.”
+            At {{era.room}}, {{envoy}} asked for permission to send {{keeper}} to learn who was still
+            taking messages. {{rival}} offered to supply a name on the other side. They had known it
+            before the people who had been fighting were told to come home.
     battle:
       outcomes:
         capture: took {{place}} from {{other}}
@@ -649,17 +807,19 @@ story:
         supply-loss: “Who goes back to tell their families?”
       variants:
         - - >-
-            {{change}} At the edge of the square, {{envoy}} heard someone ask, {{question}}
-            {{keeper}} turned to {{ruler}}. The ruler moved closer so the person could ask it again.
+            {{change}} When {{envoy}} raised the question in front of the people who had already
+            made arrangements, a clerk asked, {{question}} {{keeper}} waited while {{ruler}} decided
+            whether to answer before {{chancellor}} had spoken.
         - - >-
-            By the time {{keeper}} found the news in {{era.records}}, a crowd had formed by the
-            street stalls. {{change}} {{envoy}} listened long enough to bring back one question.
-            {{question}}
+            {{keeper}} found the result already entered in {{era.records}}. {{change}} At the
+            meeting afterward, {{rival}} made sure {{envoy}} heard one question before the person
+            responsible for the decision left. {{question}}
         - - >-
-            {{ruler}} heard the news from the people under the steps of {{era.room}}. {{change}}
+            {{change}} In {{era.room}}, {{ruler}} heard a delegate ask, {{question}} A second
+            delegate began to answer as if the matter had already been settled in private.
           - >-
-            {{keeper}} and {{envoy}} were about to leave when someone called after them. {{question}}
-            The ruler waited on the steps. So did everyone who needed to hear the answer.
+            {{keeper}} glanced at {{envoy}}. Neither interrupted while the delegate named the
+            people who had supposedly agreed.
     world-event:
       effects:
         death:
@@ -673,12 +833,13 @@ story:
             “Leave that for tomorrow,” the envoy said. A woman at the gate asked, “Can you?”
         maimed:
           - >-
-            When word came that {{affectedRuler}} had been wounded in battle, there were people
-            outside who had already been waiting half a day for news of their own.
+            When {{affectedRuler}} was wounded in battle, {{marshal}} had to send orders under a name
+            the rank and file had just been told to pray for. The officers all read the same words.
+            They disagreed about how much authority the signature still carried.
           - >-
-            {{envoy}} came out to speak. Before the envoy could finish, a man held up a sleeve
-            torn from his child's coat. “Does anyone know how many came back?” {{keeper}}
-            stepped past the guards to ask what the rest of the coat looked like.
+            {{envoy}} asked {{keeper}} to take down what the guard had actually seen. Before they
+            could speak, a man at the gate asked whether his daughter was coming home. Nobody
+            standing there had asked for her name yet.
         charm:
           - >-
             At {{era.gathering}}, a man quoted {{affectedRuler}} promising the same appointment
@@ -703,36 +864,37 @@ story:
             The keeper left the list open and went to take one of the jars.
         technology:
           - >-
-            When {{ruler}} heard of an advance in {{details.field}}, people at {{era.news}}
-            were already arguing over who could afford it. A worker wanted to try it without
-            paying for the right to ask.
+            The advance in {{details.field}} came to {{ruler}} with two bills attached. One was
+            submitted by the people at {{era.news}} who had done the work. The other came from the
+            person who claimed to own the right to use it.
           - >-
-            At {{era.room}}, {{keeper}} heard the people who had done the work explain what
-            it could change. {{envoy}} looked outside and saw the worker still waiting.
-            “Ask her to come in,” the envoy said. “She'll know which part you left out.”
+            At {{era.room}}, {{chancellor}} asked who had paid the first bill. {{keeper}} found
+            {{envoy}} outside with a worker whose name appeared on neither. She offered to show the
+            court what would happen if her crew stopped turning up.
         revolt:
           - >-
-            Word of {{eventTitle}} reached {{realm}} as a cluster of new voices at the market
-            entrance. {{ruler}} went far enough out to hear what made the visitors shout.
+            News of {{eventTitle}} put {{realm}}'s officers to an awkward test. Two districts
+            sent envoys who said they could keep their people off the roads if {{ruler}} would
+            recognize them as the districts' representatives.
           - >-
-            {{envoy}} knew one of them. While the officers asked for quiet, {{keeper}} called
-            the visitor by name. Everyone moved just far enough to let the person through.
+            {{envoy}} knew one of the men from before the unrest. {{keeper}} asked whose names
+            should go down as witnesses. {{rival}} was the first person to offer a seat to both.
         stability:
           - >-
-            The news of {{eventTitle}} {{stabilityChange}} the government of {{realm}}. By the
-            time {{ruler}} came down the steps, people were saying out loud what they had
-            been telling each other at home.
+            The news of {{eventTitle}} {{stabilityChange}} the government of {{realm}}. {{ruler}}
+            asked {{chancellor}} to call the houses to account while their public pledges were
+            still fresh. Two sent people said to have no authority to offer anything.
           - >-
-            {{keeper}} tried to catch the first voice. {{envoy}} was looking at the people
-            who normally spoke first and were still waiting to see what it might cost them.
+            {{keeper}} recorded who had come. {{envoy}} listened for which of the houses asked
+            for {{rival}} before it asked to see the ruler.
         tide:
           - >-
-            The war swung in favor of {{realm}}. {{envoy}} saw troops coming down the road
-            at twice yesterday's pace. In the town someone began shouting that the danger
-            had passed. A field worker kept bringing in the buckets.
+            The war swung in favor of {{realm}}. {{envoy}} watched people who had been asking for
+            a truce line up for a chance to congratulate {{marshal}} on their foresight.
           - >-
-            Outside {{era.room}}, {{keeper}} asked {{ruler}} who would tell the people to go
-            back to their homes. “Find out which homes they can go back to first,” the ruler said.
+            At {{era.room}}, {{ruler}} asked {{keeper}} to keep their earlier petitions on the desk
+            until the new ones came in. Someone in the hall was already asking if the old petitions
+            could be sent back to the people who had signed them.
         happiness:
           - >-
             When word of {{eventTitle}} spread through {{realm}}, someone set a table across
@@ -744,12 +906,13 @@ story:
             would remember who asked.
         treasury:
           - >-
-            Word of {{eventTitle}} meant more money in the treasury of {{realm}}. A tradeswoman
-            came straight to the gate to ask how long the court meant to keep owing her wages.
+            Word of {{eventTitle}} meant more money in the treasury of {{realm}}. {{chancellor}}
+            asked the clerks to admit no creditors before the first audit. A tradeswoman who had
+            supplied the court for years was already at the gate.
           - >-
-            Beneath {{era.light}}, {{keeper}} found the debt. {{envoy}} saw that someone with more
-            influence had already asked for the same money. “Bring them both out here,” the envoy
-            said. “They can decide which of them is prepared to tell her to wait.”
+            Beneath {{era.light}}, {{keeper}} found the debt in two places. {{envoy}} took one of
+            the accounts to the tradeswoman. She recognized the name of the person who had been
+            collecting payments in her place.
       phrases:
         stabilityFell: shook
         stabilityRose: steadied
@@ -851,49 +1014,41 @@ story:
         dispatch: '{{opening}} {{dispatch}} {{tally}}'
       openings:
         - >-
-          A courier caught up with {{envoy}} at {{era.news}}. The courier put both hands on a
-          stall to make the next words carry over the crowd.
+          At {{era.news}}, {{envoy}} heard two people claim to have been the first to advise the
+          court. Both had given the opposite advice the last time they spoke in public.
         - >-
-          {{keeper}} heard the news from a kitchen worker who had run out with wet hands.
-          A neighbor threw her a cloth and asked her to start again.
+          {{keeper}} had orders to file this account under an earlier decision. {{chancellor}}
+          asked why the two instructions had been issued under different names.
         - >-
-          A man met {{ruler}} on the way to {{era.room}}. He had been up since before light,
-          trying to catch up with family who had left before him.
+          Before {{ruler}} got to {{era.room}}, {{rival}} found a reason to be seen walking in the
+          same direction. A watcher outside sent the news ahead of both of them.
         - >-
           Wind drove {{era.atmosphere}} across the crossing as a runner brought {{era.message}}
-          to {{envoy}}. People leaned over the rail to see whether the runner would keep going.
+          to {{envoy}}. Two officers were waiting to see which instructions the runner delivered.
         - >-
-          {{keeper}} had brought part of {{era.records}} to the market gate so people could
-          come and ask about their own families. The news reached the back of the line first.
+          In {{era.records}}, {{keeper}} had left a line for objections. The person who filled it
+          in asked to have another person's name entered as a witness.
         - >-
-          The person who brought the news made {{ruler}} come out to the road. They wanted
-          {{envoy}} there too. “You were here the last time people had to ask for this.”
-        - >-
-          Outside {{era.room}}, a woman started telling it over people's heads. {{keeper}}
-          came down the steps to hear what the people around her had been trying to say.
-        - >-
-          Further along {{era.travel}}, a vendor made people wait while {{ruler}} heard what
-          had happened. When they started to shout, she shouted back. “Give them a minute.”
+          {{marshal}} asked who was taking the government's orders out along {{era.travel}}. The
+          first person to answer said they had already been given a shorter version to repeat.
       replies:
         - >-
-          A neighbor put a pot down where the people who had stopped to listen could eat.
-          The first bowl went to the person who had come farthest on foot.
+          {{rival}} backed the decision once the other houses had heard who could afford to oppose it.
         - >-
-          A woman called across the road to ask someone to watch her stall. Then she went to
-          find the people she had promised to tell in person.
+          {{chancellor}} asked to keep the question open. A creditor waiting outside wanted to know
+          how much more an open question would cost.
         - >-
-          Two people from the same street had heard different things. One reached for the
-          other before the crowd could carry them apart. “Come and ask with me.”
+          At {{era.gathering}}, someone asked when the court would answer for the version everyone
+          had been told on the way in.
         - >-
-          A child ran ahead with the news and got a name wrong. The person who heard it stepped
-          out to take the child back to the people who knew what to say.
+          {{marshal}} sent two officers to ask the same question in different places. They came back
+          with different names.
         - >-
-          At the edge of the crowd a porter lowered a load so someone shorter could see.
-          “Stand here,” he said. They traded places without looking at each other.
+          {{keeper}} noticed whose witnesses had been left waiting. The answer would travel home
+          with the people who had been given a seat.
         - >-
-          A stranger waited until the noise died down to speak. Someone had to make a space
-          for her in the middle of the road. Once she had it, she called for the one person
-          she thought would listen.
+          {{envoy}} took the answer out in person. A tradeswoman asked where she would have to go to
+          hear it said the same way twice.
     continuity:
       bridges:
         time: >-

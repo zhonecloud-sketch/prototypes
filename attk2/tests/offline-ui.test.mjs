@@ -614,6 +614,7 @@ test('the offline story opens on pause, shows chronicle sources, and stays avail
   get('story-pages').send('click',result);
   assert.ok(get(`story-event-${warEvent}`).focused);
   assert.equal(get('story-search').value,'');
+  assert.match(get('story-pages').innerHTML,/A private letter from/);
   get('story-style').value = 'court';
   get('story-style').send('change');
   assert.match(get('story-pages').innerHTML,/From the private papers of/);
@@ -623,8 +624,15 @@ test('the offline story opens on pause, shows chronicle sources, and stays avail
   get('story-next').send('click');
   assert.match(get('story-status').textContent,/realm has fallen/);
   assert.match(get('story-pages').innerHTML,/&lt;House of Amber&gt; falls to/);
+  assert.match(get('story-pages').innerHTML,/Reign epitaph/);
   assert.equal(get('story-next').disabled,true);
-  get('story-prev').send('click');
+  get('story-cast').send('click');
+  assert.match(get('story-pages').innerHTML,/Cast of Characters/);
+  assert.match(get('story-pages').innerHTML,/Court dissolved/);
+  get('story-index').send('click');
+  assert.match(get('story-pages').innerHTML,/Chronicle index/);
+  get('story-chapter').value = '0';
+  get('story-chapter').send('change');
   assert.equal(get('story-prev').disabled,true);
 });
 

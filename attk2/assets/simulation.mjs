@@ -1,4 +1,4 @@
-import {cellAt, equalEarth, nearestCell, seededRandom} from './geography.mjs';
+import {cellAt, earthUnitVector, equalEarth, HEIGHT, nearestCell, seededRandom} from './geography.mjs';
 import {Military} from './military.mjs';
 
 export const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
@@ -771,9 +771,16 @@ export class Simulation {
     const rivalId = details.rivalId && details.rivalId !== id ? details.rivalId : realmIds.find(other => other && other !== id);
     const rival = this.countries.get(rivalId);
     const place = this.cells[details.provinceId ?? details.destination];
+    const origin = this.cells[details.origin ?? details.attackerPost];
+    const latitude = place && (this.map.kind === 'earth'
+      ? Math.asin(earthUnitVector(place.x,place.y)[2]) * 180 / Math.PI : 90 - 180 * place.y / HEIGHT);
+    const terrain = place && (origin?.sea?.includes(place.id) ? 'crossing' :
+      place.edges?.some(edge => edge.neighbor < 0) ? 'shore' : 'inland');
+    const capitalFell = details.territoryChanges?.some(move => this.countries.get(move.from)?.capitalCell === move.provinceId);
     archive.events.push({
       entry, realm:country.name, capital:country.capital, ruler:country.leader.name,
       reign:country.reign, other:rival?.name, otherRuler:rival?.leader.name, place:place?.name,
+      latitude, terrain, capitalFell,
       names:realmIds.map(realmId => this.countries.get(realmId)?.name).filter(Boolean),
     });
     if (details.eventId === 'realm-fallen' && details.countryId === id) archive.ended = true;
@@ -1179,7 +1186,7 @@ export class Simulation {
     const origin = this.cells[edge.attackerPost].name;
     Object.assign(war,edge,{contactAt:undefined,shortSince:undefined});
     this.log('war',`The front between ${a.name} and ${b.name} shifts to ${origin} and ${moved}.`,{
-      eventId:'front-moved',warId:war.id,realmIds:[a.id,b.id],provinceId:edge.defenderPost,originName:origin,
+      eventId:'front-moved',warId:war.id,realmIds:[a.id,b.id],provinceId:edge.defenderPost,originName:origin,origin:edge.attackerPost,
     });
     return true;
   }
