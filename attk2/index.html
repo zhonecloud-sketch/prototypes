@@ -46,6 +46,9 @@
       </div>
       <div class="date-box"><strong id="date">Jan 1000</strong><span class="visually-hidden"> campaign date</span></div>
       <div class="mast-actions">
+        <button id="story-button" class="quiet story-button" type="button" aria-haspopup="dialog" aria-controls="realm-story" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#icon-book"/></svg>Story telling
+        </button>
         <button id="play" class="play" type="button" aria-label="Play simulation" disabled>▶</button>
         <details id="atlas-menu" class="atlas-menu">
           <summary id="menu-toggle" class="quiet">Menu</summary>
@@ -222,6 +225,26 @@
         <ul id="chronicle-entries" tabindex="0" aria-label="Event entries"><li class="empty">Campaign events will appear here.</li></ul>
       </section>
   </main>
+
+  <dialog id="realm-story" class="realm-story" aria-labelledby="story-title" aria-describedby="story-status">
+    <div class="story-shell">
+      <div class="story-header">
+        <div class="dialog-head">
+          <div>
+            <p id="story-status">Campaign fiction</p>
+            <h2 id="story-title"></h2>
+          </div>
+          <form method="dialog"><button class="quiet" type="submit" aria-label="Close story" autofocus>×</button></form>
+        </div>
+        <nav class="story-navigation" aria-label="Story chapters">
+          <button id="story-prev" class="quiet" type="button" aria-label="Previous chapter">←</button>
+          <label><span class="visually-hidden">Choose a chapter</span><select id="story-chapter"></select></label>
+          <button id="story-next" class="quiet" type="button" aria-label="Next chapter">→</button>
+        </nav>
+      </div>
+      <div id="story-pages" class="story-pages" tabindex="0" role="region" aria-label="Chapter text"></div>
+    </div>
+  </dialog>
 
   <dialog id="rules" class="rules" aria-labelledby="rules-title">
     <div class="dialog-head"><h2 id="rules-title">Campaign rules</h2><form method="dialog"><button class="quiet" aria-label="Close rules">×</button></form></div>

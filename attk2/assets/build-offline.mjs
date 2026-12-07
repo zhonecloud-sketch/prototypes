@@ -9,7 +9,7 @@ const bundled = {
   historical: JSON.parse(read('./earth-historical.json')),
   attributes: Object.fromEntries(files.map(file => [file,read(`../attributes/${file}.yaml`)])),
 };
-const modules = ['geography','military','simulation','relief','event-display','map-view','app'];
+const modules = ['geography','military','simulation','relief','event-display','map-view','story','app'];
 const js = modules.map(name => read(`./${name}.mjs`)
   .replace(/^import .*;\r?\n/gm,'')
   .replace(/^export /gm,'')).join('\n');

@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import yaml from '../assets/js-yaml.js';
 import {cellAt, equalEarth, makeMap, nearestCell, outline, seededRandom, territorialLabel} from '../assets/geography.mjs';
 import {eventSettings, validatePresentation} from '../assets/event-display.mjs';
+import {RealmNovel, storyEraAt} from '../assets/story.mjs';
 import {historicalScenario, Simulation, validateConfig, workforce, researchMonths,
   resourceCount, periodContains, normal, revoltChance} from '../assets/simulation.mjs';
 
@@ -1266,6 +1267,61 @@ test('role selection renames only the selected country and supports spectators',
   sim.takeControl(0,'Ignored');
   assert.equal(sim.playerId,null);
   assert.equal(a.name,'House of Amber');
+});
+
+test('the Allegiance novel keeps its original sources, rulers, and ending beyond the world chronicle limit', () => {
+  const sim = fresh('generated',{year:1499,count:3},quietRules);
+  const [realm,rival,bystander] = [...sim.countries.values()];
+  sim.takeControl(realm.id,'House of Amber');
+  start(sim);
+  const founder = realm.leader.name;
+  const {allegiance} = sim;
+  const novel = new RealmNovel(allegiance,sim.options.seed);
+  novel.update();
+  const opening = novel.pages[0].scenes[1];
+  assert.equal(opening.entry.details.eventId,'campaign-start');
+  assert.equal(opening.backdrop,'Medieval world');
+  assert.match(opening.paragraphs.join(' '),/House of Amber/);
+  assert.equal(storyEraAt(0).name,'Ancient world');
+
+  sim.year = 1500;
+  const place = sim.cells[rival.capitalCell];
+  const details = {realmIds:[rival.id,realm.id],attacker:rival.id,winner:realm.id,destination:place.id,
+    winnerCasualties:0};
+  const text = `${realm.name} defeats ${rival.name} at ${place.name} and holds the province.`;
+  for (let index = 0; index < 1220; index++) sim.log('battle',text,details);
+  sim.log('settle','A different realm claims a province.',{countryId:bystander.id});
+  sim.eventTargets = () => [realm];
+  sim.applyEvent({id:'heir',title:'Sudden death',effect:'death'});
+  const successor = realm.leader.name;
+  const successorId = sim.lastEventId - 1;
+  const priorCapital = sim.cells[realm.capitalCell];
+  for (const cell of realm.cells) cell.owner = rival.id;
+  sim.refreshTerritory();
+  const fallId = sim.lastEventId;
+  sim.applyEvent({id:'guilds',title:'Guild charter',effect:'treasury',amount:.35});
+
+  assert.equal(sim.playerId,null);
+  assert.equal(sim.history.length,1200);
+  assert.equal(allegiance.ended,true);
+  novel.update();
+  assert.strictEqual(novel.pages[0].scenes[1],opening);
+  const scenes = novel.pages.flatMap(page => page.scenes);
+  assert.deepEqual(scenes.map(scene => scene.entry.id),allegiance.events.map(({entry}) => entry.id));
+  assert.equal(scenes.length,1225);
+  const battles = scenes.filter(({entry}) => entry.type === 'battle');
+  assert.equal(battles.length,1220);
+  assert.equal(new Set(battles.map(scene => scene.paragraphs.join('\n'))).size,battles.length);
+  assert.ok(battles.every(scene => scene.entry.text === text && scene.backdrop === 'Early modern world'));
+  const accession = novel.pages.find(page => page.ruler === successor);
+  assert.equal(accession.scenes[0].entry.id,successorId);
+  assert.ok(accession.scenes[0].paragraphs[0].includes(founder));
+  assert.ok(accession.scenes[1].paragraphs[0].includes(founder));
+  const ending = scenes.at(-1);
+  assert.equal(ending.entry.id,fallId);
+  assert.equal(ending.entry.details.eventId,'realm-fallen');
+  assert.ok(ending.paragraphs.join(' ').includes(priorCapital.name));
+  assert.ok(ending.paragraphs.join(' ').includes(rival.name));
 });
 
 test('time, conquest, and dominance check exact thresholds and guard the final state', () => {

@@ -2,10 +2,12 @@ import {makeMap} from './geography.mjs';
 import {MapView} from './map-view.mjs';
 import {clamp, historicalScenario, minimumRebelArmy, monthNames, Simulation, stabilityLimit, validateConfig, workforce} from './simulation.mjs';
 import {eventSettings, eventTitles, validatePresentation} from './event-display.mjs';
+import {RealmNovel} from './story.mjs';
 
 const $ = id => document.getElementById(id);
 const form = $('settings'), presentation = $('presentation'), court = $('court'), panel = $('campaign-panel');
 const menu = $('atlas-menu'), menuToggle = $('menu-toggle'), rules = $('rules'), armyView = $('army-view');
+const storyButton = $('story-button'), storyDialog = $('realm-story');
 const selectionMode = $('selection-mode');
 const attributeFiles = ['countries','leaders','provinces','territories','scenarios','eras','events','presentation'];
 const esc = text => String(text ?? '').replace(/[&<>"']/g, char =>
@@ -31,6 +33,7 @@ let previewTimer, presentationTimer;
 let observedEvent = 0;
 let detailsVisible = false;
 const pendingPauses = [];
+const novels = new WeakMap();
 let nextCard = null;
 let courtKey = '';
 let victoryDisplayed = false;
@@ -229,9 +232,59 @@ function presentationBlocks() {
   return Boolean(currentPresentation?.pause || pendingPauses.length);
 }
 
+function canReadStory() {
+  return stage === 'running' && world.elapsed > 0 && world.allegiance?.events.length > 0 &&
+    (!running || presentationBlocks());
+}
+
+function currentNovel() {
+  return novels.get(world.allegiance);
+}
+
+function showStoryPage(index) {
+  const novel = currentNovel();
+  const page = novel?.pages[index];
+  if (!page) return;
+  novel.pageIndex = index;
+  $('story-chapter').value = String(index);
+  $('story-prev').disabled = index === 0;
+  $('story-next').disabled = index === novel.pages.length - 1;
+  const pages = $('story-pages');
+  pages.innerHTML = `<h3>${esc(page.ruler)}</h3>` + page.scenes.map(({entry,backdrop,paragraphs}) =>
+    `<article class="story-scene" data-event-id="${entry.id}">
+      <div class="story-date"><time>${monthNames[entry.month]} ${yearLabel(entry.year)}</time><span>${esc(backdrop)}</span></div>
+      ${paragraphs.map(paragraph => `<p>${esc(paragraph)}</p>`).join('')}
+      <details class="story-source"><summary>Chronicle entry</summary><p>${esc(entry.text)}</p></details>
+    </article>`).join('');
+  pages.scrollTop = 0;
+}
+
+function openStory() {
+  if (!canReadStory() || storyDialog.open) return;
+  const archive = world.allegiance;
+  // A presentation timer may finish while the book is open.
+  running = false;
+  activeBatch = null;
+  dismissMenu();
+  let novel = currentNovel();
+  if (!novel) {
+    novel = new RealmNovel(archive,world.options.seed);
+    novels.set(archive,novel);
+  }
+  novel.update();
+  $('story-title').textContent = archive.events.at(-1).realm;
+  $('story-status').textContent = archive.ended ? 'Campaign fiction · The realm has fallen' : 'Campaign fiction';
+  $('story-chapter').innerHTML = novel.pages.map(({ruler,reign,part},index) =>
+    `<option value="${index}">${reign}. ${esc(ruler)}${part > 1 ? ` · Part ${part}` : ''}</option>`).join('');
+  showStoryPage(novel.pageIndex);
+  storyDialog.showModal();
+  timeline(world.ranking);
+}
+
 function timeline(ranking) {
   $('date').textContent = `${monthNames[world.month]} ${yearLabel(world.year)}`;
   const blocked = stage !== 'setup' && presentationBlocks();
+  storyButton.hidden = !canReadStory();
   const enabled = stage === 'running' && !world.winner && !blocked;
   for (const id of ['play','step','speed']) $(id).disabled = !enabled || id === 'step' && running;
   $('play').textContent = running && enabled ? 'Ⅱ' : '▶';
@@ -787,6 +840,11 @@ $('play').addEventListener('click',() => {
   } else update();
 });
 $('step').addEventListener('click',() => advance(1));
+storyButton.addEventListener('click',openStory);
+storyDialog.addEventListener('close',() => storyButton.focus({preventScroll:true}));
+$('story-chapter').addEventListener('change',() => showStoryPage(Number($('story-chapter').value)));
+$('story-prev').addEventListener('click',() => showStoryPage(currentNovel().pageIndex - 1));
+$('story-next').addEventListener('click',() => showStoryPage(currentNovel().pageIndex + 1));
 for (const [id,action] of [
   ['zoom-in',() => map.resizeBy(1.32)],
   ['zoom-out',() => map.resizeBy(1/1.32)],

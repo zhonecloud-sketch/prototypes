@@ -350,6 +350,7 @@ export class Simulation {
     this.month = 0;
     this.countries = new Map();
     this.playerId = null;
+    this.allegiance = null;
     this.usedLeaders = new Set();
     this.usedCountryIds = new Map();
     this.usedCountryNames = new Map();
@@ -532,7 +533,8 @@ export class Simulation {
     if (parent) {
       const province = this.cells[country.capitalCell];
       this.log('revolt',`${country.leader.name} leads ${country.name} in breaking away from ${parent.name} at ${province.name}.`,
-        {eventId:'revolt-independence',countryId:country.id,parentId:parent.id,leader:country.leader.name});
+        {eventId:'revolt-independence',realmIds:[country.id,parent.id],countryId:country.id,parentId:parent.id,
+          provinceId:province.id,leader:country.leader.name});
     }
     const preferredId = country.leader.preferredCountry ?? country.leader.country;
     const preferredName = country.leader.preferredCountryName;
@@ -601,7 +603,7 @@ export class Simulation {
     const id = this.countries.size + 1;
     const era = eraAt(this.config.eras, this.year);
     const country = {
-      id, alive: true, born: this.year, key: record?.id, period: record?.period,
+      id, alive: true, reign: 1, born: this.year, key: record?.id, period: record?.period,
       name: record?.name ?? this.uniqueName(), renamed: false,
       capital: record?.capital ?? capital.name, capitalCell: capital.id,
       color: palette[id - 1] ?? `hsl(${Math.round(id * 137.508) % 360} ${57 + id % 19}% ${46 + id % 16}%)`,
@@ -661,6 +663,7 @@ export class Simulation {
 
   refreshTerritory() {
     this.military.invalidate();
+    const fallen = [];
     for (const country of this.countries.values()) {
       country.cells = [];
       country.landArea = 0;
@@ -675,6 +678,7 @@ export class Simulation {
     }
     for (const country of this.countries.values()) {
       if (!country.cells.length) {
+        if (country.alive) fallen.push(country);
         country.alive = false;
         country.forces.length = 0;
         country.supplyShortages = undefined;
@@ -686,7 +690,8 @@ export class Simulation {
         const capital = country.cells.reduce((a,b) => a.population >= b.population ? a : b);
         country.capitalCell = capital.id;
         country.capital = capital.name;
-        this.log('realm', `${country.name} moves its court to ${country.capital}.`);
+        this.log('realm', `${country.name} moves its court to ${country.capital}.`,
+          {eventId:'capital-moved',countryId:country.id,provinceId:capital.id});
       }
       this.military.retreat(country);
       this.refreshPopulation(country);
@@ -695,6 +700,12 @@ export class Simulation {
       if (country.liegeId && !this.countries.get(country.liegeId)?.alive) country.liegeId = null;
     }
     this.refreshRevolts();
+    for (const country of fallen) {
+      const conqueror = this.countries.get(this.cells[country.capitalCell].owner);
+      this.log('war', conqueror ? `${country.name} falls to ${conqueror.name}.` : `${country.name} falls.`,
+        {eventId:'realm-fallen',countryId:country.id,realmIds:conqueror ? [country.id,conqueror.id] : [country.id],
+          provinceId:country.capitalCell});
+    }
     this.revision++;
   }
 
@@ -709,32 +720,63 @@ export class Simulation {
   takeControl(id, customName) {
     const selected = this.countries.get(id);
     const country = selected?.alive ? selected : null;
-    if (country && customName?.trim()) {
-      const name = customName.trim().slice(0,40), key = name.toLowerCase();
-      if (this.identityIsHeld(this.usedCountryNames.get(key),id)) return false;
+    const name = country && customName?.trim().slice(0,40);
+    if (name && this.identityIsHeld(this.usedCountryNames.get(name.toLowerCase()),id)) return false;
+    if (!this.started) {
+      this.allegiance = country ? {id:country.id, events:[], ended:false} : null;
+      if (country) {
+        for (const entry of [...this.history].reverse()) this.recordAllegianceEvent(entry);
+      }
+    }
+    if (name) {
+      const previousName = country.name;
       country.name = name;
       country.renamed = true;
-      this.usedCountryNames.set(key,country.id);
+      this.usedCountryNames.set(name.toLowerCase(),country.id);
       this.revision++;
+      if (name !== previousName) this.log('rename',`${country.leader.name} renames ${previousName} to ${name}.`,
+        {countryId:country.id,previousName,newName:name});
     }
     this.playerId = country?.id ?? null;
     return true;
   }
 
   log(type, text, details) {
-    this.history.unshift({id:++this.lastEventId, type, text, details, year:this.year, month:this.month});
+    const entry = {id:++this.lastEventId, type, text, details, year:this.year, month:this.month};
+    this.history.unshift(entry);
     if (this.history.length > 1200) this.history.pop();
+    this.recordAllegianceEvent(entry);
+  }
+
+  recordAllegianceEvent(entry) {
+    const archive = this.allegiance;
+    const details = entry.details;
+    if (!archive || archive.ended || !details) return;
+    const {id} = archive;
+    const realmIds = details.realmIds ?? [details.countryId];
+    if (!realmIds.includes(id) && !details.campaign) return;
+    const country = this.countries.get(id);
+    const rivalId = details.rivalId && details.rivalId !== id ? details.rivalId : realmIds.find(other => other && other !== id);
+    const rival = this.countries.get(rivalId);
+    const place = this.cells[details.provinceId ?? details.destination];
+    archive.events.push({
+      entry, realm:country.name, capital:country.capital, ruler:country.leader.name,
+      reign:country.reign, other:rival?.name, otherRuler:rival?.leader.name, place:place?.name,
+    });
+    if (details.eventId === 'realm-fallen' && details.countryId === id) archive.ended = true;
   }
 
   succession(country, sudden) {
     const previous = country.leader;
     country.leader = this.newLeader(country);
+    country.reign++;
     const defending = this.wars.some(war => war.defender === country.id);
     const stabilityBefore = country.stability;
     const stabilityLoss = defending ? 0 : previous.charm;
     country.stability = clamp(stabilityBefore - stabilityLoss,0,stabilityLimit);
     this.log('court', `${previous.name} ${sudden ? 'dies suddenly' : 'dies'}. ${country.leader.name} inherits ${country.name}.`,
-      {eventId:'succession',countryId:country.id,sudden,defending,stabilityBefore,stabilityAfter:country.stability});
+      {eventId:'succession',countryId:country.id,previousLeader:previous.name,sudden,defending,
+        stabilityBefore,stabilityAfter:country.stability});
   }
 
   advance(country, field, amount = 1) {
@@ -750,7 +792,8 @@ export class Simulation {
         this.advance(country, research.field);
         country.research = null;
         if (country.id === this.playerId || country.tech[research.field] % 10 === 0) {
-          this.log('research', `${country.name} reaches ${research.field} level ${country.tech[research.field]}.`);
+          this.log('research', `${country.name} reaches ${research.field} level ${country.tech[research.field]}.`,
+            {countryId:country.id,field:research.field,level:country.tech[research.field]});
         }
       }
       return;
@@ -847,12 +890,13 @@ export class Simulation {
     this.vassalOffers.set(this.truceKey(liege.id,vassal.id),this.elapsed+12);
     const chance = .10 + liege.leader.charm * .007;
     if (this.random() >= chance) {
-      this.log('court',`${liege.name} and ${vassal.name} fail to agree on vassalage.`);
+      this.log('court',`${liege.name} and ${vassal.name} fail to agree on vassalage.`,
+        {eventId:'vassalage-refused',realmIds:[vassal.id,liege.id]});
       return false;
     }
     vassal.liegeId = liege.id;
     this.log('court',`${vassal.name} becomes a vassal of ${liege.name} and owes one fifth of its income.`,
-      {eventId:'vassalage',countryId:vassal.id,liegeId:liege.id});
+      {eventId:'vassalage',countryId:vassal.id,liegeId:liege.id,realmIds:[vassal.id,liege.id]});
     return true;
   }
 
@@ -899,7 +943,7 @@ export class Simulation {
     if (!this.canSettle(country,cell)) return false;
     cell.owner = country.id;
     country.settlementAfter = this.elapsed + (country.posture === 'expand' ? 1 : 3);
-    this.log('settle',`${country.name} claims ${cell.name}.`);
+    this.log('settle',`${country.name} claims ${cell.name}.`,{countryId:country.id,provinceId:cell.id});
     if (refresh) {
       this.refreshTerritory();
       this.updateBorderAlliance();
@@ -924,13 +968,15 @@ export class Simulation {
   declare(attacker, defender) {
     if (!this.canDeclare(attacker,defender)) return false;
     const edge = this.military.front(attacker,defender);
+    const brokenOath = attacker.liegeId === defender.id || defender.liegeId === attacker.id;
     if (attacker.liegeId === defender.id) attacker.liegeId = null;
     if (defender.liegeId === attacker.id) defender.liegeId = null;
     this.wars.push({attacker:attacker.id, defender:defender.id, ...edge, started:this.elapsed, balance:0, battles:0});
     this.military.deploy(attacker);
     this.military.deploy(defender);
     this.warsFought++;
-    this.log('war', `${attacker.name} declares war on ${defender.name}.`);
+    this.log('war', `${attacker.name} declares war on ${defender.name}.`,
+      {eventId:'war-declared',realmIds:[attacker.id,defender.id],attacker:attacker.id,brokenOath});
     return true;
   }
 
@@ -954,7 +1000,8 @@ export class Simulation {
     war.lastOffers.set(country.id,this.elapsed);
     const rival = this.countries.get(this.rival(war,country.id));
     if (this.random() < this.peaceChance(country,war)) this.endWar(war, 'reach a negotiated peace');
-    else this.log('court', `${rival.name} rejects the peace offer from ${country.name}.`);
+    else this.log('court', `${rival.name} rejects the peace offer from ${country.name}.`,
+      {eventId:'peace-rejected',countryId:country.id,realmIds:[country.id,rival.id]});
     return true;
   }
 
@@ -986,8 +1033,8 @@ export class Simulation {
     a.truceUntil = b.truceUntil = this.elapsed + 3;
     this.military.deploy(a);
     this.military.deploy(b);
-    if (a.alive && b.alive) this.log('truce', `${a.name} and ${b.name} ${conclusion}.`);
-    else if (a.alive || b.alive) this.log('war', `${a.alive ? b.name : a.name} falls to ${a.alive ? a.name : b.name}.`);
+    if (a.alive && b.alive) this.log('truce', `${a.name} and ${b.name} ${conclusion}.`,
+      {realmIds:[a.id,b.id],conclusion});
   }
 
   rival(war, id) {
@@ -1027,8 +1074,10 @@ export class Simulation {
     }
     if (this.borderAlliance && this.borderAlliance.target !== leader?.id) {
       const former = this.countries.get(this.borderAlliance.target);
+      const {members} = this.borderAlliance;
       this.borderAlliance = null;
-      this.log('court',`The border alliance against ${former.name} dissolves as it loses its military lead.`);
+      this.log('court',`The border alliance against ${former.name} dissolves as it loses its military lead.`,
+        {eventId:'alliance-dissolved',countryId:former.id,rivalId:former.id,realmIds:[former.id,...members]});
     }
     if (!leader || !this.borderAlliance && strongest <= 2*second) return;
 
@@ -1037,7 +1086,8 @@ export class Simulation {
     if (!previous && members.size < 2) return;
     if (previous?.size === members.size && [...members].every(id => previous.has(id))) return;
     this.borderAlliance = {target:leader.id,members};
-    if (!previous) this.log('court',`${members.size} neighboring realms form a border alliance against ${leader.name}.`);
+    if (!previous) this.log('court',`${members.size} neighboring realms form a border alliance against ${leader.name}.`,
+      {eventId:'alliance-formed',countryId:leader.id,rivalId:leader.id,realmIds:[leader.id,...members]});
     for (const war of [...this.wars]) {
       if (members.has(war.attacker) && members.has(war.defender)) this.endWar(war,'make peace under the border alliance');
     }
@@ -1128,7 +1178,8 @@ export class Simulation {
     const result = win ? 'and takes the province' : 'and holds the province';
     this.log('battle',`${victor.name} defeats ${loser.name} at ${edge.name} ${result}.`,{
       origin:origin.id,destination:edge.id,winner:victor.id,loser:loser.id,
-      attacker:a.id,defender:b.id,attackSize,defenseSize,winnerCasualties,loserCasualties,eliminated:lostRealm ? loser.capitalCell : null,
+      realmIds:[a.id,b.id],attacker:a.id,defender:b.id,attackSize,defenseSize,winnerCasualties,loserCasualties,
+      eliminated:lostRealm ? loser.capitalCell : null,
     });
     const decisive = Math.abs(war.balance) >= 5;
     if (win) {
@@ -1179,7 +1230,7 @@ export class Simulation {
       if (origin.owner !== id) {
         this.clearRevolt(country,revolt);
         this.log('revolt',`The revolt at ${origin.name} ends after the province changes hands.`,
-          {eventId:'revolt-displaced',countryId:id,provinceId:origin.id});
+          {eventId:'revolt-displaced',countryId:id,realmIds:[id,origin.owner],provinceId:origin.id});
         continue;
       }
       const connected = new Set([origin.id]);
@@ -1300,7 +1351,10 @@ export class Simulation {
         case 'treasury': country.treasury = Math.max(0,country.treasury + country.population * amount); break;
       }
     }
-    this.log(historical ? 'history' : 'event', `${event.title} · ${names.join(', ')}`, {eventId:event.id});
+    this.log(historical ? 'history' : 'event', `${event.title} · ${names.join(', ')}`, {
+      eventId:event.id, eventTitle:event.title, effect:event.effect, field:event.field,
+      realmIds:countries.map(c => c.id), leaders:leaderEvent ? names : undefined,
+    });
     return true;
   }
 
@@ -1325,14 +1379,12 @@ export class Simulation {
 
   updateHistoricalCountry(country) {
     if (!country.period || periodContains(country.period,this.year)) return;
+    const previousName = country.name, previousCapital = country.capital;
     const replacement = this.historicalCountries().find(row => row.id === country.key &&
       !this.identityIsHeld(this.usedCountryNames.get(row.name.toLowerCase()),country.id));
     if (replacement) {
       const seat = this.foundingSeats(replacement).find(cell => cell.owner === country.id);
-      const previousName = country.name;
       this.assignHistoricalName(country,replacement,seat);
-      if (country.name !== previousName) this.log('rename',`${previousName} takes the name ${country.name}.`,
-        {countryId:country.id,previousName,newName:country.name});
     } else {
       country.key = country.period = undefined;
       if (!country.renamed) {
@@ -1340,6 +1392,10 @@ export class Simulation {
         this.usedCountryNames.set(country.name.toLowerCase(),country.id);
       }
     }
+    if (country.name !== previousName) this.log('rename',`${previousName} takes the name ${country.name}.`,
+      {countryId:country.id,previousName,newName:country.name});
+    if (country.capital !== previousCapital) this.log('realm',`${country.name} moves its court to ${country.capital}.`,
+      {eventId:'capital-moved',countryId:country.id,provinceId:country.capitalCell});
     this.revision++;
   }
 
@@ -1353,7 +1409,8 @@ export class Simulation {
         (condition === 'conquest' && first.cells.length === this.cells.length) ||
         (condition === 'dominance' && share + 1e-10 >= dominance)) {
       this.winner = {id:first.id, name:first.name, share, condition, year:this.year, month:this.month};
-      this.log('victory', `${first.name} wins the campaign with ${share.toFixed(2)}% of all land.`);
+      this.log('victory', `${first.name} wins the campaign with ${share.toFixed(2)}% of all land.`,
+        {campaign:true,countryId:first.id,share});
     }
     return this.winner;
   }
@@ -1361,7 +1418,7 @@ export class Simulation {
   start() {
     if (this.spawns.length || this.started) return;
     this.started = true;
-    this.log('realm', `${this.ranking.length} realms begin the campaign.`);
+    this.log('realm', `${this.ranking.length} realms begin the campaign.`, {campaign:true,eventId:'campaign-start'});
     if (this.assessWinner()) return;
     this.runEvents();
     this.updateBorderAlliance();

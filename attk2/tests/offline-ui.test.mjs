@@ -544,14 +544,61 @@ test('direct-file mode opens role selection immediately and keeps victory in the
 test('spectator mode starts without introductions and ends at the time limit', () => {
   const {get,timeouts,intervals} = launch(timed);
   get('settings').send('submit');
+  assert.equal(get('story-button').hidden,true);
   assert.equal(timeouts.size,0);
   assert.equal(get('presentation').hidden,true);
   get('court').send('submit',get('choose-role'));
   intervals[0]();
+  assert.equal(get('story-button').hidden,true);
   assert.equal(get('date').textContent,'Jan 1501');
   assert.match(get('progress-label').textContent,/Victory/);
   selectRealm(get);
   assert.match(get('court-title').innerHTML,/REALM DETAILS/);
+});
+
+test('the offline story opens on pause, shows chronicle sources, and stays available after a fall', () => {
+  const {get,intervals,currentWorld} = launch({...timed,settlement:'divided',years:'1000'});
+  const button = get('story-button');
+  get('settings').send('submit');
+  assert.equal(button.hidden,true);
+  get('take-realm').value = '1';
+  get('rename').value = '<House of Amber>';
+  get('court').send('submit',get('choose-role'));
+  get('play').send('click');
+  assert.equal(button.hidden,true);
+  get('step').send('click');
+  assert.equal(button.hidden,false);
+  get('play').send('click');
+  assert.equal(button.hidden,true);
+  get('play').send('click');
+  button.send('click');
+  assert.equal(get('realm-story').open,true);
+  assert.equal(get('story-title').textContent,'<House of Amber>');
+  assert.match(get('story-pages').innerHTML,/data-event-id="\d+"/);
+  assert.match(get('story-pages').innerHTML,/Chronicle entry/);
+  assert.match(get('story-pages').innerHTML,/&lt;House of Amber&gt;/);
+  assert.doesNotMatch(get('story-pages').innerHTML,/<House of Amber>/);
+
+  const world = currentWorld();
+  const elapsed = world.elapsed;
+  intervals[0]();
+  assert.equal(world.elapsed,elapsed);
+  get('realm-story').close();
+  get('realm-story').send('close');
+  assert.equal(button.focused,true);
+
+  const realm = world.countries.get(1), rival = world.countries.get(2);
+  world.succession(realm,false);
+  for (const cell of realm.cells) cell.owner = rival.id;
+  world.refreshTerritory();
+  assert.equal(world.playerId,null);
+  button.send('click');
+  get('story-next').send('click');
+  assert.match(get('story-status').textContent,/realm has fallen/);
+  assert.match(get('story-pages').innerHTML,/&lt;House of Amber&gt; falls to/);
+  assert.equal(get('story-next').disabled,true);
+  get('story-prev').send('click');
+  assert.equal(get('story-prev').disabled,true);
 });
 
 test('the BCE setup and chronicle roll over to CE without displaying year zero', () => {
