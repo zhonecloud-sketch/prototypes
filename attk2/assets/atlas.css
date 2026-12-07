@@ -470,6 +470,7 @@ dialog::backdrop { background: #0a100eb5; }
   font: clamp(1rem, 2vw, 1.15rem)/1.65 Georgia, serif;
   overflow-wrap: anywhere;
 }
+.story-scene > .story-bridge { color: #65482f; font-style: italic; }
 .story-source { margin-top: 9px; color: #66472f; font-size: .85rem; }
 .story-source summary { width: fit-content; padding-block: 6px; cursor: pointer; }
 .story-source p { padding: 6px 10px; border-inline-start: 2px solid #a2845c; overflow-wrap: anywhere; }

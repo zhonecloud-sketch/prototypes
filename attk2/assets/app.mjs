@@ -266,9 +266,10 @@ function showStoryPage(index, eventId) {
   $('story-prev').disabled = index === 0;
   $('story-next').disabled = index === novel.pages.length - 1;
   storyPages.innerHTML = `<h3>${esc(page.ruler)}</h3>` + page.scenes.map(scene => {
-    const {entry,backdrop} = scene;
+    const {entry,backdrop,bridge} = scene;
     return `<article class="story-scene" id="story-event-${entry.id}" data-event-id="${entry.id}" tabindex="-1">
       <div class="story-date"><time>${eventDate(entry)}</time><span>${esc(backdrop)}</span></div>
+      ${bridge ? `<p class="story-bridge">${esc(bridge)}</p>` : ''}
       ${readStoryScene(scene,storyStyle.value,config.story).map(paragraph => `<p>${esc(paragraph)}</p>`).join('')}
       <details class="story-source"><summary>Chronicle entry</summary><p>${esc(entry.text)}</p></details>
     </article>`;

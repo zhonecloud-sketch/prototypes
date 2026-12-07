@@ -1,6 +1,8 @@
 import {seededRandom} from './geography.mjs';
 
-const storyEraFields = ['name','room','light','message','records','news','soldiers','travel','atmosphere'];
+const storyEraFields = ['name','room','light','message','records','news','soldiers','travel','atmosphere','gathering','venue'];
+const domesticRoles = ['keeper','envoy','marshal','chancellor','rival'];
+const rulerMoods = ['calculating','proud','cornered'];
 const storyPlaceholder = /\{\{([a-zA-Z][a-zA-Z0-9]*(?:\.[a-zA-Z][a-zA-Z0-9]*)*)\}\}/g;
 const storyPlaceholders = new Set([
   'realm','ruler','other','otherRuler','capital','place','keeper','envoy','formerKeeper','affectedRuler',
@@ -12,6 +14,8 @@ const storyPlaceholders = new Set([
   'allianceTarget','casualties','released','releaseList','provinceNames','reasons','aftermath','rebelTroops','rising',
   'lostTroops','change','question','eventTitle','stabilityChange','defeat','opening','dispatch','count','priorCount',
   'repetition','stamp','official','personal','truce.decision','truce.reasons',
+  ...domesticRoles,'foreignEnvoy','provocation','rulerVoice','battleAftermath','stakes','fallout',
+  'formerMarshal','newMarshal','formerChancellor','grudgePlace','elapsedTime','formerEra',
 ]);
 
 function storyPath(value, path) {
@@ -41,6 +45,7 @@ const storyTemplateLists = [
   'scenes.world-event.fallback','scenes.realm-fallen.player','scenes.realm-fallen.opponent','scenes.victory.player',
   'scenes.victory.otherWinner','scenes.recurring.openings','scenes.recurring.replies','styles.court.openings','styles.witness.openings',
   'scenes.world-event.revisit.epidemic','scenes.battle.recurring.openings','scenes.battle.recurring.clashes','scenes.battle.recurring.replies',
+  'scenes.war-declared.sparks.outgoing','scenes.war-declared.sparks.incoming',
 ];
 const storyVariantGroups = ['campaign-start','war-declared','front-moved','war-ended-fall','battle','diplomacy',
   'war-ended','truce-expired','revolt','civil','world-event'];
@@ -63,6 +68,15 @@ const storyPhraseGroups = {
   'realm-fallen.phrases': ['conquered','lostLastProvince'],
   'recurring.phrases': ['oathBroken','repeatTally','newTally','dispatch'],
   'continuity.phrases': ['succession','keepSecret'],
+  'continuity.plots': ['censure','restored','dismissed','levyGranted','contractsEnd','contractsCollapse',
+    'grudgeBegins','grudgeRevolt','grudgePeace','expiredPeace','renewedWar'],
+  'continuity.bridges': ['time','era','reign','war'],
+  'campaign-start.rulerMoods': rulerMoods,
+  'war-declared.rulerMoods': rulerMoods,
+  'battle.aftermath': ['win','loss'],
+  'diplomacy.pressure': ['tribute','refusal','alliance'],
+  'diplomacy.fallout': ['tribute','refusal','alliance'],
+  'revolt.fallout': ['revolt-started','revolt-displaced','revolt-dispersed','contained','rebelVictory','independence','secession'],
 };
 
 export function validateStoryCatalog(story) {
@@ -94,6 +108,9 @@ export function validateStoryCatalog(story) {
     for (const key of storyEraFields) plain(era[key],`${path}.${key}`);
   });
   for (const key of ['firstNames','familyNames']) list(story.cast?.[key],`cast.${key}`,plain);
+  if (new Set(story.cast.firstNames).size * new Set(story.cast.familyNames).size < domesticRoles.length + 2) {
+    storyError('cast','Provide enough distinct names for the court, a replacement marshal, and a foreign envoy.');
+  }
   for (const group of storyVariantGroups) {
     const path = `scenes.${group}.variants`;
     list(storyPath(story,path),path,templates);
@@ -119,15 +136,22 @@ export function validateStoryCatalog(story) {
 
 export const storyEraAt = (year, story) => story.eras.findLast(era => era.fromYear === null || year >= era.fromYear);
 
-function storyCast(seed, reign, {firstNames,familyNames}) {
+function storyName(seed, {firstNames,familyNames}, taken = []) {
   const random = seededRandom(`novel:${seed}`);
   const nameCount = firstNames.length * familyNames.length;
   const offset = Math.floor(random() * nameCount);
-  const nameAt = position => {
-    const index = (offset + position * 17) % nameCount;
-    return `${firstNames[index % firstNames.length]} ${familyNames[Math.floor(index / firstNames.length)]}`;
-  };
-  return {keeper:nameAt(2 * reign - 2), envoy:nameAt(2 * reign - 1)};
+  for (let step = 0; step < nameCount; step++) {
+    const index = (offset + step) % nameCount;
+    const name = `${firstNames[index % firstNames.length]} ${familyNames[Math.floor(index / firstNames.length)]}`;
+    if (!taken.includes(name)) return name;
+  }
+  storyError('cast','No distinct name is available.');
+}
+
+function storyCast(seed, reign, names) {
+  const cast = {};
+  for (const role of domesticRoles) cast[role] = storyName(`${seed}:${reign}:${role}`,names,Object.values(cast));
+  return cast;
 }
 
 function successionScene(story, facts) {
@@ -143,7 +167,12 @@ function warScenes(story, facts) {
   const direction = details.attacker === id ? 'outgoing' : 'incoming';
   const declaration = words(direction,{...facts,adversary}) + (details.brokenOath ? ' ' + words('oathBroken') : '');
   const reflection = words(details.brokenOath ? 'oathRecalled' : 'tiesAcrossBorder');
-  return renderStoryText(story,'scenes.war-declared.variants',{...facts,declaration,reflection});
+  const sparks = renderStoryText(story,`scenes.war-declared.sparks.${direction}`,facts);
+  const rulerVoice = renderStoryText(story,`scenes.war-declared.rulerMoods.${facts.mood}`,facts);
+  return story.scenes['war-declared'].variants.map((_,index) =>
+    renderStoryText(story,`scenes.war-declared.variants.${index}`,{
+      ...facts,declaration,reflection,rulerVoice,provocation:sparks[index % sparks.length],
+    }));
 }
 
 function battleOutcome(story, facts) {
@@ -161,7 +190,8 @@ function battleContext(story, facts) {
     ...facts,losses:losses?.toLocaleString('en-US'),
   });
   const outcome = battleOutcome(story,facts);
-  return {...facts,army,tally,outcome};
+  const battleAftermath = renderStoryText(story,`scenes.battle.aftermath.${details.winner === id ? 'win' : 'loss'}`,facts);
+  return {...facts,army,tally,outcome,battleAftermath};
 }
 
 function diplomacyScenes(story, facts) {
@@ -185,7 +215,11 @@ function diplomacyScenes(story, facts) {
     if (details.joined) decision += ' ' + words('joined');
     if (details.left) decision += ' ' + words('left');
   }
-  return renderStoryText(story,'scenes.diplomacy.variants',{...facts,decision});
+  const issue = details.eventId.startsWith('alliance-') ? 'alliance' :
+    details.eventId.endsWith('refused') || details.eventId === 'peace-rejected' ? 'refusal' : 'tribute';
+  const stakes = renderStoryText(story,`scenes.diplomacy.pressure.${issue}`,facts);
+  const fallout = renderStoryText(story,`scenes.diplomacy.fallout.${issue}`,facts);
+  return renderStoryText(story,'scenes.diplomacy.variants',{...facts,decision,stakes,fallout});
 }
 
 function peaceMotive(story, facts, side) {
@@ -238,7 +272,8 @@ function revoltScenes(story, facts) {
     const provinceNames = details.territoryChanges.map(change => change.name).filter(name => name !== place).join(', ');
     rising += ' ' + words('moreTerritory',{provinceNames});
   }
-  return renderStoryText(story,'scenes.revolt.variants',{...facts,rising});
+  const fallout = renderStoryText(story,`scenes.revolt.fallout.${key}`,facts);
+  return renderStoryText(story,'scenes.revolt.variants',{...facts,rising,fallout});
 }
 
 function civilScenes(story, facts) {
@@ -268,7 +303,9 @@ function storyVariants(story, facts) {
   const {details, type, id, realm, other} = facts;
   const words = (key, values = {}) => renderStoryText(story,`scenes.${key}`,{...facts,...values});
   switch (details.eventId) {
-    case 'campaign-start': return words('campaign-start.variants');
+    case 'campaign-start': return words('campaign-start.variants',{
+      rulerVoice:words(`campaign-start.rulerMoods.${facts.mood}`),
+    });
     case 'succession': return [successionScene(story,facts)];
     case 'realm-fallen': {
       if (details.countryId !== id) return [words('realm-fallen.opponent')];
@@ -307,11 +344,12 @@ function continuingScenes(story, facts, variants, count, repetition) {
     const dispatch = renderStoryText(story,'scenes.battle.phrases.dispatch',context);
     const lines = key => renderStoryText(story,`scenes.battle.recurring.${key}`,{...context,dispatch});
     const openings = lines('openings'), clashes = lines('clashes'), replies = lines('replies');
+    const reply = replies[Math.floor(offset / (openings.length * clashes.length)) % replies.length];
     return [openings[offset % openings.length],clashes[Math.floor(offset / openings.length) % clashes.length],
-      `${replies[Math.floor(offset / (openings.length * clashes.length)) % replies.length]} ${recurrence}`];
+      `${reply} ${context.battleAftermath} ${recurrence}`];
   }
   const keepSceneArc = facts.truce || type === 'revolt' || details.effect === 'epidemic' ||
-    ['war-declared','realm-fallen'].includes(details.eventId);
+    ['war-declared','realm-fallen','truce-expired'].includes(details.eventId) || type === 'court' && variants?.length;
   if (keepSceneArc && variants?.length) {
     const paragraphs = [...variants[offset % variants.length]];
     paragraphs[paragraphs.length - 1] += ' ' + recurrence;
@@ -339,6 +377,23 @@ function storySubject({type,details}) {
     research:'knowledge', victory:'ending'})[type] ?? 'court';
 }
 
+function storyBridge(story, facts, previous) {
+  if (!previous) return null;
+  const {entry, era} = facts;
+  const months = (entry.year - previous.entry.year) * 12 + entry.month - previous.entry.month;
+  const words = (key, extra) => renderStoryText(story,`scenes.continuity.bridges.${key}`,{...facts,...extra});
+  if (era !== previous.era) return words('era',{formerEra:previous.era.name});
+  if (months >= 24) {
+    const number = new Intl.NumberFormat('en-US');
+    const years = Math.floor(months / 12), remainder = months % 12;
+    const elapsedTime = `${number.format(years)} years${remainder ? ` and ${remainder} month${remainder === 1 ? '' : 's'}` : ''}`;
+    return words('time',{elapsedTime});
+  }
+  if (entry.details.eventId === 'succession') return words('reign');
+  if (entry.details.eventId === 'war-declared') return words('war');
+  return null;
+}
+
 export function readStoryScene(scene, style, story) {
   if (style !== 'court' && style !== 'witness') return scene.paragraphs;
   const {subject, count, repetition, truce} = scene;
@@ -363,6 +418,12 @@ export class RealmNovel {
     this.length = 0;
     this.counts = new Map();
     this.repetitions = new Map();
+    this.reign = null;
+    this.cast = {};
+    this.foreignEnvoys = new Map();
+    this.grudges = new Map();
+    this.provisioning = new Map();
+    this.truces = new Map();
     this.courtSecret = null;
     this.pageIndex = 0;
   }
@@ -372,6 +433,99 @@ export class RealmNovel {
       this.addScene(this.archive.events[this.length]);
       this.length++;
     }
+  }
+
+  roles(reign, otherId) {
+    if (this.reign !== reign) {
+      this.reign = reign;
+      this.cast = storyCast(this.seed,reign,this.story.cast);
+      this.replacementMarshal = storyName(`${this.seed}:${reign}:relief`,this.story.cast,Object.values(this.cast));
+      this.foreignEnvoys.clear();
+      this.censure = null;
+      this.mood = rulerMoods[Math.floor(seededRandom(`${this.seed}:${reign}:ruler`)() * rulerMoods.length)];
+    }
+    let foreignEnvoy = this.foreignEnvoys.get(otherId);
+    if (otherId && !foreignEnvoy) {
+      const courtNames = [...Object.values(this.cast),this.replacementMarshal];
+      foreignEnvoy = storyName(`${this.seed}:${reign}:foreign:${otherId}`,this.story.cast,courtNames);
+      this.foreignEnvoys.set(otherId,foreignEnvoy);
+    }
+    return {...this.cast,foreignEnvoy,mood:this.mood};
+  }
+
+  advancePlots(facts, otherId, count) {
+    const {type, details, id} = facts;
+    const {eventId, warId} = details;
+    const beats = [];
+    const beat = (key, extra) => beats.push(renderStoryText(this.story,`scenes.continuity.plots.${key}`,{...facts,...extra}));
+
+    if (this.courtSecret && (type === 'truce' || type === 'war' || type === 'revolt' || eventId === 'succession')) {
+      const path = eventId === 'succession' ? 'succession' : 'keepSecret';
+      beats.push(renderStoryText(this.story,`scenes.continuity.phrases.${path}`,{...facts,...this.courtSecret}));
+      this.courtSecret = null;
+    }
+    if (details.effect === 'charm' && count === 1) {
+      this.courtSecret = {keeper:facts.keeper,envoy:facts.envoy,rival:facts.rival};
+    }
+
+    if (type === 'battle') {
+      const won = details.winner === id;
+      if (!won && this.censure === null) {
+        this.censure = 2;
+        beat('censure');
+      } else if (this.censure > 0 && --this.censure === 0) {
+        if (won) beat('restored');
+        else {
+          const formerMarshal = this.cast.marshal;
+          const newMarshal = this.replacementMarshal;
+          beat('dismissed',{formerMarshal,newMarshal});
+          this.cast.marshal = newMarshal;
+        }
+      }
+      const lost = details.territoryChanges?.find(change => change.from === id && change.name);
+      if (lost && otherId && !this.grudges.has(otherId)) {
+        this.grudges.set(otherId,lost.name);
+        beat('grudgeBegins',{grudgePlace:lost.name});
+      }
+      if (warId != null) {
+        const supply = this.provisioning.get(warId) ?? {battles:0,otherId};
+        supply.battles++;
+        if (supply.battles === 2) {
+          supply.sponsor = facts.chancellor;
+          beat('levyGranted');
+        }
+        this.provisioning.set(warId,supply);
+      }
+    }
+
+    if (eventId === 'revolt-started' && this.grudges.size) {
+      const [enemy,grudgePlace] = this.grudges.entries().next().value;
+      beat('grudgeRevolt',{grudgePlace});
+      this.grudges.delete(enemy);
+    } else if (eventId === 'war-ended' && this.grudges.has(otherId)) {
+      beat('grudgePeace',{grudgePlace:this.grudges.get(otherId)});
+      this.grudges.delete(otherId);
+    }
+    if (eventId === 'war-ended' || eventId === 'war-ended-fall' || eventId === 'realm-fallen') {
+      for (const [war,supply] of this.provisioning) {
+        const ended = eventId === 'realm-fallen' ? details.countryId === id || supply.otherId === otherId : war === warId;
+        if (!ended) continue;
+        if (supply.sponsor) beat(eventId === 'war-ended' ? 'contractsEnd' : 'contractsCollapse',{
+          formerChancellor:supply.sponsor,
+        });
+        this.provisioning.delete(war);
+      }
+    }
+    if (eventId === 'war-ended' && otherId) this.truces.set(otherId,false);
+    if (eventId === 'truce-expired' && this.truces.has(otherId)) {
+      beat('expiredPeace');
+      this.truces.set(otherId,true);
+    }
+    if (eventId === 'war-declared' && this.truces.get(otherId)) {
+      beat('renewedWar');
+      this.truces.delete(otherId);
+    }
+    return beats;
   }
 
   addScene(snapshot) {
@@ -385,14 +539,17 @@ export class RealmNovel {
       page = {ruler, reign, part, scenes:[]};
       this.pages.push(page);
     }
-    const cast = storyCast(this.seed,reign,story.cast);
+    const otherId = details.rivalId && details.rivalId !== this.archive.id ? details.rivalId :
+      details.realmIds?.find(id => id !== this.archive.id);
+    const formerKeeper = this.cast.keeper;
+    const cast = this.roles(reign,otherId);
     const facts = {...snapshot, ...cast, details, type, era, id:this.archive.id};
     if (type === 'truce' && details.sides) facts.truce = truceReport(story,facts);
-    if (details.eventId === 'succession') facts.formerKeeper = storyCast(this.seed,reign - 1,story.cast).keeper;
+    if (details.eventId === 'succession') facts.formerKeeper = formerKeeper ?? storyCast(this.seed,reign - 1,story.cast).keeper;
     const subject = storySubject(facts);
-    const otherId = details.realmIds?.find(id => id !== facts.id);
     const focus = otherId && (type === 'war' || type === 'battle' || type === 'truce') ? otherId : '';
-    const kind = `${type}:${type === 'event' || type === 'history' ? details.effect : details.eventId ?? ''}:${focus}`;
+    const direction = details.eventId === 'war-declared' ? details.attacker === facts.id ? 'outgoing' : 'incoming' : '';
+    const kind = `${type}:${type === 'event' || type === 'history' ? details.effect : details.eventId ?? ''}:${focus}:${direction}`;
     const count = (this.counts.get(kind) ?? 0) + 1;
     const match = `${kind}:${entry.text}`;
     const repetition = (this.repetitions.get(match) ?? 0) + 1;
@@ -402,15 +559,11 @@ export class RealmNovel {
     const decisive = details.eventId === 'succession' || details.eventId === 'realm-fallen' && details.countryId === facts.id;
     const paragraphs = decisive ? [...variants[0]] : count <= (variants?.length ?? 0) ? [...variants[count - 1]]
       : continuingScenes(story,facts,variants,count,repetition);
-    if (this.courtSecret && (type === 'truce' || type === 'war' || details.eventId === 'succession')) {
-      const beat = details.eventId === 'succession' ? 'succession' : 'keepSecret';
-      paragraphs.push(renderStoryText(story,`scenes.continuity.phrases.${beat}`,{ruler,...this.courtSecret}));
-      this.courtSecret = null;
-    }
-    if (details.effect === 'charm' && count === 1) this.courtSecret = cast;
+    const bridge = storyBridge(story,facts,this.scenes.at(-1));
+    paragraphs.push(...this.advancePlots(facts,otherId,count));
     const moves = details.territoryChanges ?? [];
     const movement = moves.length ? moves[0].from === facts.id ? 'territory lost' : 'territory gained' : '';
-    const scene = {entry, backdrop:era.name, paragraphs, ...cast, era, subject, count, repetition, truce:facts.truce,
+    const scene = {entry, backdrop:era.name, bridge, paragraphs, ...cast, era, subject, count, repetition, truce:facts.truce,
       pageIndex:this.pages.length - 1, searchText:[entry.text, type, subject, details.warId && 'war', details.eventId?.replaceAll('-',' '), movement,
         snapshot.place, ruler, snapshot.otherRuler, entry.year, ...(snapshot.names ?? []), ...moves.map(move => move.name)].join(' ').toLowerCase()};
     page.scenes.push(scene);

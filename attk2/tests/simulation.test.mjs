@@ -1389,6 +1389,81 @@ test('the 1000 CE Song novel accounts for each opponent and each change of owner
   }
 });
 
+test('Allegiance connects political plots across battles, scandals, revolts and renewed wars', () => {
+  const sim = fresh('generated',{year:1500,count:3},quietRules);
+  const [realm, rival] = sim.ranking;
+  const border = sim.cells[realm.capitalCell];
+  sim.takeControl(realm.id);
+  start(sim);
+  const novel = new RealmNovel(sim.allegiance,sim.options.seed,story);
+  novel.update();
+  const opening = novel.scenes[0];
+  const log = (type,text,details) => {
+    sim.log(type,text,details);
+    novel.update();
+    return novel.scenes.at(-1);
+  };
+  const realmIds = [rival.id,realm.id];
+  const declaration = (warId, attacker = rival.id) => log('war','A declaration reaches the other court.',{
+    eventId:'war-declared',realmIds,attacker,warId,provinceId:border.id,
+  });
+  const battle = (won, lost = false) => log('battle','The battle ends.',{
+    realmIds,attacker:rival.id,winner:won ? realm.id : rival.id,destination:border.id,warId:1,
+    winnerCasualties:4,loserCasualties:24,territoryChanges:lost ? [{name:border.name,from:realm.id,to:rival.id}] : [],
+  });
+  const prose = scene => scene.paragraphs.join(' ');
+  const war = declaration(1);
+  assert.match(war.paragraphs[0],/border inspector/);
+  assert.ok(war.bridge.includes(rival.name));
+  assert.equal(war.marshal,opening.marshal);
+  assert.equal(new Set([war.keeper,war.envoy,war.marshal,war.chancellor,war.rival,war.foreignEnvoy]).size,6);
+
+  const defeat = battle(false,true);
+  assert.match(prose(defeat),/right to appoint field officers/);
+  assert.ok(prose(defeat).includes(border.name));
+  const secondBattle = battle(true);
+  assert.match(prose(secondBattle),/secured a supply guarantee/);
+  assert.equal(secondBattle.chancellor,opening.chancellor);
+  const thirdBattle = battle(false);
+  assert.ok(prose(thirdBattle).includes(`dismissed ${war.marshal}`));
+  const nextBattle = battle(true);
+  assert.notEqual(nextBattle.marshal,war.marshal);
+  assert.ok(prose(thirdBattle).includes(nextBattle.marshal));
+  assert.equal(nextBattle.foreignEnvoy,war.foreignEnvoy);
+
+  sim.eventTargets = () => [realm];
+  sim.applyEvent(config.random.find(event => event.effect === 'charm'));
+  novel.update();
+  const scandal = novel.scenes.at(-1);
+  assert.ok(prose(scandal).includes(war.rival));
+  const revolt = log('revolt','The province rises against the court.',{
+    eventId:'revolt-started',countryId:realm.id,provinceId:border.id,
+  });
+  assert.ok(prose(revolt).includes(`family driven out of ${border.name}`));
+  assert.ok(prose(revolt).includes(`make ${war.rival} dangerous`));
+
+  const peace = log('truce','The two courts accepted peace.',{
+    eventId:'war-ended',realmIds,warId:1,reason:'negotiated',proposer:realm.id,months:13,battles:4,
+    territoryTaken:[border.name],sides:[rival,realm].map(country => ({
+      id:country.id,name:country.name,ruler:country.leader.name,otherWars:0,revolt:false,losses:28,released:100,balance:0,
+    })),
+  });
+  assert.ok(prose(peace).includes(`contracts through ${opening.chancellor}`));
+  sim.year += 3;
+  const expiry = log('truce','The truce expires.',{eventId:'truce-expired',realmIds});
+  assert.match(expiry.bridge,/3 years later/);
+  assert.ok(prose(expiry).includes(`${war.foreignEnvoy} asked one last time`));
+  const renewal = declaration(2,realm.id);
+  assert.match(renewal.paragraphs[0],/Traders from/);
+  assert.match(prose(renewal),/when the truce ran out/);
+  assert.equal(renewal.foreignEnvoy,war.foreignEnvoy);
+  assert.equal(renewal.marshal,nextBattle.marshal);
+
+  const replay = new RealmNovel(sim.allegiance,sim.options.seed,story);
+  replay.update();
+  assert.deepEqual(replay.scenes,novel.scenes);
+});
+
 test('accepted peace records both rulers’ circumstances, casualties, and the later expiry', () => {
   const sim = fresh('generated',{count:4},quietRules);
   const attacker = sim.ranking[0];
