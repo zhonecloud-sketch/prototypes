@@ -36,7 +36,8 @@ export function periodContains(period, year) {
 }
 
 export const historicalScenario = (config,year) =>
-  config.historicalScenarios?.find(scenario => calendarYear(scenario.year) === year);
+  config.historicalScenarios?.find(scenario => calendarYear(scenario.year) === year) ??
+  config.historicalScenarios?.find(scenario => periodContains(scenario.period,year));
 
 const randomItem = (values, random) => values[Math.floor(random() * values.length)];
 const name = (random) => randomItem(roots, random) + randomItem(ends, random);
@@ -121,7 +122,7 @@ export function validateConfig(data, earthProvinceIds, historicalGeometry) {
       throw new Error(`Overlapping historical claims for ${id}.`);
     }
   }
-  validateHistoricalScenarios(data,earthProvinceIds,historicalGeometry);
+  validateHistoricalScenarios(data,earthProvinceIds,historicalGeometry,validPeriod);
   for (const row of data.provinces) {
     if (!row.name || !(typeof row.id === 'string' && row.id.trim() || coordinates(row))) {
       throw new Error('A province record needs an ID or legacy Earth coordinates.');
@@ -156,13 +157,20 @@ export function validateConfig(data, earthProvinceIds, historicalGeometry) {
   return data;
 }
 
-function validateHistoricalScenarios(data,baseIds,geometry) {
+function validateHistoricalScenarios(data,baseIds,geometry,validPeriod) {
   const scenarios = data.historicalScenarios ?? [];
   if (!Array.isArray(scenarios)) throw new Error('historicalScenarios must be a YAML list.');
   const years = new Set();
-  for (const {year,divisions = [],claims = {},vassals = {}} of scenarios) {
+  const ranges = [];
+  for (const {year,period,divisions = [],claims = {},vassals = {}} of scenarios) {
     if (!Number.isInteger(year) || !year || years.has(year)) throw new Error(`Invalid historical scenario year ${year}.`);
     years.add(year);
+    if (period !== undefined) {
+      if (!validPeriod(period) || !periodContains(period,calendarYear(year))) throw new Error(`Invalid historical scenario period ${period}.`);
+      const [first,last] = periodBounds(period);
+      if (ranges.some(([start,end]) => start <= last && first <= end)) throw new Error(`Overlapping historical scenario period ${period}.`);
+      ranges.push([first,last]);
+    }
     const added = new Set(), claimed = new Set();
     const known = new Set(data.countries.filter(row => periodContains(row.period,calendarYear(year))).map(row => row.id));
     for (const {id,parent,name,realm,boundary} of divisions) {

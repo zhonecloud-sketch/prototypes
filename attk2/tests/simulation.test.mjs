@@ -712,6 +712,67 @@ test('historical Qin owns multiple provinces in 221 BCE and is absent a century 
   assert.ok(han.ranking.some(country => country.key === 'western-han'));
 });
 
+test('China historical starts assign documented centers across dynastic transitions', () => {
+  const sites = {
+    Erlitou:[112.69,34.70], Zhengzhou:[113.63,34.75], Anyang:[114.31,36.12],
+    Luoyang:[112.45,34.62], Handan:[114.49,36.61], Xinzheng:[113.72,34.41],
+    Linzi:[118.34,36.86], Ying:[112.17,30.42], Pingcheng:[113.30,40.08],
+    Kaifeng:[114.31,34.80], XiAn:[108.94,34.27], Chengdu:[104.07,30.67],
+    Nanjing:[118.80,32.06], Hangzhou:[120.15,30.27], Guangzhou:[113.26,23.13],
+    Lingzhou:[106.35,38.10], Xingqing:[106.23,38.49], Yingtian:[115.66,34.43],
+    Beijing:[116.41,39.90], Mukden:[123.43,41.80], Fuzhou:[119.30,26.08],
+    Chongqing:[106.55,29.56], Dali:[100.16,25.69], Tainan:[120.22,23.00],
+  };
+  const openings = [
+    [-1851,{Erlitou:undefined}], [-1850,{Erlitou:'xia'}], [-1600,{Zhengzhou:'shang'}],
+    [-1250,{Anyang:'shang'}], [-1046,{Luoyang:'q35216'}],
+    [-350,{Luoyang:'q35216',Handan:'q197430',Kaifeng:'q912052',Xinzheng:'q1574130',
+      Beijing:'q1055713',XiAn:'q34756',Linzi:'q837855',Ying:'q504759'}],
+    [-221,{Kaifeng:'qin'}], [-112,{Guangzhou:'q827040'}], [-111,{Guangzhou:'western-han'}],
+    [8,{XiAn:'western-han'}], [9,{XiAn:'xin'}], [24,{XiAn:'gengshi-han'}],
+    [25,{Luoyang:'eastern-han',XiAn:'red-eyebrows'}],
+    [220,{Luoyang:'cao-wei'}], [221,{Chengdu:'shu-han',Nanjing:'sun-clan'}],
+    [222,{Chengdu:'shu-han',Nanjing:'eastern-wu',Guangzhou:'eastern-wu'}],
+    [265,{Luoyang:'western-jin',Nanjing:'eastern-wu'}], [280,{Nanjing:'western-jin'}],
+    [313,{XiAn:'western-jin'}], [317,{Nanjing:'eastern-jin'}], [398,{Pingcheng:'northern-wei'}],
+    [420,{Nanjing:'liu-song'}], [479,{Nanjing:'southern-qi'}],
+    [494,{Luoyang:'northern-wei'}], [502,{Nanjing:'liang'}],
+    [535,{XiAn:'q1143164',Handan:'q307069'}], [550,{Handan:'northern-qi'}],
+    [557,{XiAn:'northern-zhou',Nanjing:'chen'}],
+    [581,{XiAn:'sui',Nanjing:'chen'}], [589,{Nanjing:'sui'}], [618,{XiAn:'tang'}],
+    [690,{Luoyang:'wu-zhou'}], [705,{XiAn:'tang'}], [756,{Beijing:'yan-rebellion'}],
+    [907,{Kaifeng:'later-liang'}],
+    [923,{Luoyang:'later-tang'}], [936,{XiAn:'later-jin'}],
+    [947,{Kaifeng:'later-han',Nanjing:'q1326742'}], [951,{Kaifeng:'later-zhou'}],
+    [960,{Kaifeng:'song',Nanjing:'q1326742',Hangzhou:'q1193822',Guangzhou:'q1198071'}],
+    [965,{Chengdu:'song'}], [971,{Guangzhou:'song'}], [975,{Nanjing:'q1326742'}],
+    [976,{Nanjing:'song'}], [978,{Hangzhou:'song'}],
+    [1002,{Lingzhou:'western-xia'}], [1038,{Xingqing:'western-xia',Dali:'dali'}],
+    [1127,{Kaifeng:'jin-jurchen',Yingtian:'song',Hangzhou:'song'}],
+    [1226,{Xingqing:'western-xia'}], [1227,{Xingqing:'mongol'}],
+    [1271,{Beijing:'yuan',Hangzhou:'song'}], [1276,{Hangzhou:'yuan',Guangzhou:'song'}],
+    [1279,{Guangzhou:'yuan'}], [1368,{Beijing:'ming',Dali:'yuan-yunnan',Chongqing:'ming-xia'}],
+    [1369,{Beijing:'ming',XiAn:'ming',Nanjing:'ming',Chongqing:'ming-xia'}],
+    [1371,{Chongqing:'ming',Beijing:'ming',Dali:'yuan-yunnan'}], [1382,{Dali:'ming'}],
+    [1636,{Mukden:'qing',Beijing:'ming'}],
+    [1644,{Beijing:'qing',Nanjing:'q1198163',XiAn:'shun',Chengdu:'great-xi'}],
+    [1645,{Nanjing:'qing',Fuzhou:'q1198163'}], [1662,{Tainan:'tungning'}],
+    [1683,{Tainan:'qing'}], [1912,{Beijing:'q13426199'}],
+  ];
+  for (const [date,positions] of openings) {
+    const sim = fresh('earth',{year:date < 0 ? date+1 : date,settlement:'historical'},quietRules);
+    for (const [site,realm] of Object.entries(positions)) {
+      const cell = cellAt(sim.cells,...equalEarth(...sites[site]));
+      assert.ok(cell,`${date} ${site} is on the map`);
+      assert.equal(sim.countries.get(cell.owner)?.key,realm,`${date} ${site}`);
+    }
+  }
+  const southernSong = year => fresh('earth',{year,settlement:'historical'},quietRules)
+    .ranking.find(country => country.key === 'song').capital;
+  assert.equal(southernSong(1127),'Yingtian');
+  assert.equal(southernSong(1138),"Lin'an");
+});
+
 test('the Morea remains distinct after Constantinople falls and changes hands in 1460', () => {
   const options = {settlement:'historical'};
   const aftermath = fresh('earth',{...options,year:1453},quietRules);

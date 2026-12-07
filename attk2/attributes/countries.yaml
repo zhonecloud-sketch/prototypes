@@ -4,7 +4,11 @@ countries:
   - {id: "byzantium", name: "Byzantine Empire", capital: "Constantinople", period: "0330-1452", lon: 28.98, lat: 41.01, foundingProvinces: ["E-TR-5854"], featured: true}
   - {id: "morea", name: "Despotate of the Morea", capital: "Mistra", period: "1453-1459", lon: 22.37, lat: 37.07, foundingProvinces: ["E-GR-3409"]}
   - {id: "song", name: "Song Dynasty", capital: "Bianjing", period: "0960-1126", lon: 114.31, lat: 34.8, foundingProvinces: ["E-CN-8052"], featured: true}
-  - {id: "song", name: "Southern Song", capital: "Lin'an", period: "1127-1279", lon: 120.15, lat: 30.27, foundingProvinces: ["E-CN-2721"], featured: true}
+  - {id: "song", name: "Southern Song", capital: "Yingtian", period: "1127-1127", lon: 115.66, lat: 34.43, foundingProvinces: ["E-CN-8052"], featured: true}
+  - {id: "song", name: "Southern Song", capital: "Yangzhou", period: "1128-1128", lon: 119.42, lat: 32.39, foundingProvinces: ["E-CN-2749"], featured: true}
+  - {id: "song", name: "Southern Song", capital: "Lin'an (temporary court)", period: "1129-1137", lon: 120.15, lat: 30.27, foundingProvinces: ["E-CN-2721"], featured: true}
+  - {id: "song", name: "Southern Song", capital: "Lin'an", period: "1138-1275", lon: 120.15, lat: 30.27, foundingProvinces: ["E-CN-2721"], featured: true}
+  - {id: "song", name: "Southern Song", period: "1276-1278", lon: 119.30, lat: 26.08, foundingProvinces: ["E-CN-1254", "E-CN-1250"], featured: true}
   - {id: "chola", name: "Chola Empire", capital: "Thanjavur", period: "0848-1070", lon: 79.14, lat: 10.79, foundingProvinces: ["E-IN-5826"], featured: true}
   - {id: "chola", name: "Chola Empire", capital: "Gangaikonda Cholapuram", period: "1071-1279", lon: 79.45, lat: 11.2, foundingProvinces: ["E-IN-5826"], featured: true}
   - {id: "srivijaya", name: "Srivijaya", capital: "Palembang", period: "0683-1288", lon: 104.75, lat: -2.98, foundingProvinces: ["E-ID-7416"], featured: true}
@@ -42,7 +46,7 @@ countries:
   - {id: "ottoman", name: "Ottoman Empire", capital: "Constantinople", period: "1453-1922", lon: 28.98, lat: 41.01, foundingProvinces: ["E-TR-5854"], featured: true}
   - {id: "malacca", name: "Malacca Sultanate", capital: "Malacca", period: "1400-1511", lon: 102.25, lat: 2.19, foundingProvinces: ["E-MY-5780"], featured: true}
   - {id: "ming", name: "Ming Dynasty", capital: "Nanjing", period: "1368-1420", lon: 118.8, lat: 32.06, foundingProvinces: ["E-CN-2749"], featured: true}
-  - {id: "ming", name: "Ming Dynasty", capital: "Beijing", period: "1421-1644", lon: 116.41, lat: 39.9, foundingProvinces: ["E-CN-6643"], featured: true}
+  - {id: "ming", name: "Ming Dynasty", capital: "Beijing", period: "1421-1643", lon: 116.41, lat: 39.9, foundingProvinces: ["E-CN-6643"], featured: true}
   - {id: "mughal", name: "Mughal Empire", capital: "Agra", period: "1526-1539", lon: 78.01, lat: 27.18, foundingProvinces: ["E-IN-5092"], featured: true}
   - {id: "mughal", name: "Mughal Empire", capital: "Agra", period: "1555-1658", lon: 78.01, lat: 27.18, foundingProvinces: ["E-IN-5092"], featured: true}
   - {id: "mughal", name: "Mughal Empire", capital: "Delhi", period: "1659-1857", lon: 77.22, lat: 28.65, foundingProvinces: ["E-IN-6328"], featured: true}
@@ -122,37 +126,61 @@ countries:
   - {id: "maratha", name: "Maratha Kingdom", capital: "Raigad", period: "1674-1818", lon: 73.44, lat: 18.23, foundingProvinces: ["E-IN-5820"]}
   - {id: "sikh", name: "Sikh Empire", capital: "Lahore", period: "1799-1849", lon: 74.36, lat: 31.55, foundingProvinces: ["E-PK-7768"]}
   - {id: "durrani", name: "Durrani Empire", capital: "Kandahar", period: "1747-1826", lon: 65.71, lat: 31.63, foundingProvinces: ["E-AF-7938"]}
-  - {id: "qin", name: "Qin Dynasty", capital: "Xianyang", period: "-0221--0206", lon: 108.71, lat: 34.33, foundingProvinces: ["E-CN-8049"]}
+  - {id: "gengshi-han", name: "Gengshi Restoration", capital: "Chang'an", period: "0023-0024", lon: 108.94, lat: 34.27, foundingProvinces: ["E-CN-8049"]}
+  - {id: "red-eyebrows", name: "Red Eyebrows", capital: "Chang'an", period: "0025-0026", lon: 108.94, lat: 34.27, foundingProvinces: ["E-CN-8049"]}
+  - {id: "sun-clan", name: "Sun Clan of Jiangdong", period: "0200-0221", lon: 118.8, lat: 32.06, foundingProvinces: ["E-CN-2749"]}
+  - {id: "cao-clan", name: "Cao Cao's Domain", capital: "Xu", period: "0196-0219", lon: 113.85, lat: 34.04, foundingProvinces: ["E-CN-8052"]}
+  - {id: "northern-yuan", name: "Northern Yuan", capital: "Karakorum", period: "1368-1388", lon: 102.84, lat: 47.2, foundingProvinces: ["E-MN-6896"]}
+  - {id: "ming-xia", name: "Great Xia of Sichuan", capital: "Chongqing", period: "1362-1370", lon: 106.55, lat: 29.56, foundingProvinces: ["E-CN-8043"]}
+  - {id: "yuan-yunnan", name: "Yuan Holdouts in Yunnan", capital: "Zhongqing", period: "1368-1381", lon: 102.71, lat: 25.04, foundingProvinces: ["E-CN-4547"]}
+  - {id: "shun", name: "Shun Dynasty", capital: "Xi'an", period: "1644-1645", lon: 108.94, lat: 34.27, foundingProvinces: ["E-CN-8049"]}
+  - {id: "great-xi", name: "Great Xi", capital: "Chengdu", period: "1644-1646", lon: 104.07, lat: 30.67, foundingProvinces: ["E-CN-8044"]}
+  - {id: "yan-rebellion", name: "Yan (An Lushan)", capital: "Fanyang", period: "0756-0762", lon: 116.4, lat: 39.9, foundingProvinces: ["E-CN-6643"]}
+  - {id: "tungning", name: "Zheng Taiwan (Tungning)", capital: "Tainan", period: "1662-1682", lon: 120.22, lat: 23, foundingProvinces: ["E-TW-5690"]}
+  - {id: "qin", name: "Qin Dynasty", capital: "Xianyang", period: "-0221--0207", lon: 108.71, lat: 34.33, foundingProvinces: ["E-CN-8049"]}
+  - {id: "western-han", name: "Han (Chu–Han Contention)", capital: "Nanzheng", period: "-0206--0203", lon: 106.99, lat: 33.07, foundingProvinces: ["E-CN-8049"]}
   - {id: "western-han", name: "Western Han Dynasty", capital: "Chang'an", period: "-0202-0008", lon: 108.94, lat: 34.27, foundingProvinces: ["E-CN-8049"]}
   - {id: "xin", name: "Xin Dynasty", capital: "Chang'an", period: "0009-0023", lon: 108.94, lat: 34.27, foundingProvinces: ["E-CN-8049"]}
   - {id: "eastern-han", name: "Eastern Han Dynasty", capital: "Luoyang", period: "0025-0220", lon: 112.45, lat: 34.62, foundingProvinces: ["E-CN-8052"]}
-  - {id: "cao-wei", name: "Cao Wei", capital: "Luoyang", period: "0220-0266", lon: 112.45, lat: 34.62, foundingProvinces: ["E-CN-8052"]}
-  - {id: "shu-han", name: "Shu Han", capital: "Chengdu", period: "0221-0263", lon: 104.07, lat: 30.67, foundingProvinces: ["E-CN-8044"]}
-  - {id: "eastern-wu", name: "Eastern Wu", capital: "Jianye", period: "0229-0280", lon: 118.8, lat: 32.06, foundingProvinces: ["E-CN-2749"]}
-  - {id: "western-jin", name: "Western Jin Dynasty", capital: "Luoyang", period: "0266-0316", lon: 112.45, lat: 34.62, foundingProvinces: ["E-CN-8052"]}
-  - {id: "eastern-jin", name: "Eastern Jin Dynasty", capital: "Jiankang", period: "0317-0420", lon: 118.8, lat: 32.06, foundingProvinces: ["E-CN-2749"]}
-  - {id: "liu-song", name: "Liu Song Dynasty", capital: "Jiankang", period: "0420-0479", lon: 118.8, lat: 32.06, foundingProvinces: ["E-CN-2749"]}
-  - {id: "southern-qi", name: "Southern Qi Dynasty", capital: "Jiankang", period: "0479-0502", lon: 118.8, lat: 32.06, foundingProvinces: ["E-CN-2749"]}
-  - {id: "liang", name: "Liang Dynasty", capital: "Jiankang", period: "0502-0557", lon: 118.8, lat: 32.06, foundingProvinces: ["E-CN-2749"]}
-  - {id: "chen", name: "Chen Dynasty", capital: "Jiankang", period: "0557-0589", lon: 118.8, lat: 32.06, foundingProvinces: ["E-CN-2749"]}
-  - {id: "northern-wei", name: "Northern Wei Dynasty", capital: "Shengle", period: "0386-0535", lon: 111.84, lat: 40.38, foundingProvinces: ["E-CN-4458"]}
-  - {id: "northern-qi", name: "Northern Qi Dynasty", capital: "Ye", period: "0550-0577", lon: 114.59, lat: 36.28, foundingProvinces: ["E-CN-3078"]}
-  - {id: "northern-zhou", name: "Northern Zhou Dynasty", capital: "Chang'an", period: "0557-0581", lon: 108.94, lat: 34.27, foundingProvinces: ["E-CN-8049"]}
-  - {id: "sui", name: "Sui Dynasty", capital: "Daxing", period: "0581-0618", lon: 108.94, lat: 34.27, foundingProvinces: ["E-CN-8049"]}
-  - {id: "tang", name: "Tang Dynasty", capital: "Chang'an", period: "0618-0907", lon: 108.94, lat: 34.27, foundingProvinces: ["E-CN-8049"]}
-  - {id: "wu-zhou", name: "Wu Zhou Dynasty", capital: "Luoyang", period: "0690-0705", lon: 112.45, lat: 34.62, foundingProvinces: ["E-CN-8052"]}
-  - {id: "later-liang", name: "Later Liang", capital: "Kaifeng", period: "0907-0923", lon: 114.31, lat: 34.8, foundingProvinces: ["E-CN-8052"]}
-  - {id: "later-tang", name: "Later Tang", capital: "Luoyang", period: "0923-0936", lon: 112.45, lat: 34.62, foundingProvinces: ["E-CN-8052"]}
-  - {id: "later-jin", name: "Later Jin of China", capital: "Kaifeng", period: "0936-0947", lon: 114.31, lat: 34.8, foundingProvinces: ["E-CN-8052"]}
-  - {id: "later-han", name: "Later Han", capital: "Kaifeng", period: "0947-0951", lon: 114.31, lat: 34.8, foundingProvinces: ["E-CN-8052"]}
-  - {id: "later-zhou", name: "Later Zhou", capital: "Kaifeng", period: "0951-0960", lon: 114.31, lat: 34.8, foundingProvinces: ["E-CN-8052"]}
+  - {id: "cao-wei", name: "Cao Wei", capital: "Luoyang", period: "0220-0264", lon: 112.45, lat: 34.62, foundingProvinces: ["E-CN-8052"]}
+  - {id: "shu-han", name: "Shu Han", capital: "Chengdu", period: "0221-0262", lon: 104.07, lat: 30.67, foundingProvinces: ["E-CN-8044"]}
+  - {id: "eastern-wu", name: "Eastern Wu", capital: "Wuchang", period: "0222-0228", lon: 114.88, lat: 30.4, foundingProvinces: ["E-CN-8045"]}
+  - {id: "eastern-wu", name: "Eastern Wu", capital: "Jianye", period: "0229-0264", lon: 118.8, lat: 32.06, foundingProvinces: ["E-CN-2749"]}
+  - {id: "eastern-wu", name: "Eastern Wu", capital: "Wuchang", period: "0265-0265", lon: 114.88, lat: 30.4, foundingProvinces: ["E-CN-8045"]}
+  - {id: "eastern-wu", name: "Eastern Wu", capital: "Jianye", period: "0266-0279", lon: 118.8, lat: 32.06, foundingProvinces: ["E-CN-2749"]}
+  - {id: "western-jin", name: "Western Jin Dynasty", capital: "Luoyang", period: "0265-0310", lon: 112.45, lat: 34.62, foundingProvinces: ["E-CN-8052"]}
+  - {id: "western-jin", name: "Western Jin Dynasty", period: "0311-0312", lon: 108.94, lat: 34.27, foundingProvinces: ["E-CN-8049"]}
+  - {id: "western-jin", name: "Western Jin Dynasty", capital: "Chang'an", period: "0313-0316", lon: 108.94, lat: 34.27, foundingProvinces: ["E-CN-8049"]}
+  - {id: "eastern-jin", name: "Eastern Jin Dynasty", capital: "Jiankang", period: "0317-0419", lon: 118.8, lat: 32.06, foundingProvinces: ["E-CN-2749"]}
+  - {id: "liu-song", name: "Liu Song Dynasty", capital: "Jiankang", period: "0420-0478", lon: 118.8, lat: 32.06, foundingProvinces: ["E-CN-2749"]}
+  - {id: "southern-qi", name: "Southern Qi Dynasty", capital: "Jiankang", period: "0479-0501", lon: 118.8, lat: 32.06, foundingProvinces: ["E-CN-2749"]}
+  - {id: "liang", name: "Liang Dynasty", capital: "Jiankang", period: "0502-0556", lon: 118.8, lat: 32.06, foundingProvinces: ["E-CN-2749"]}
+  - {id: "chen", name: "Chen Dynasty", capital: "Jiankang", period: "0557-0588", lon: 118.8, lat: 32.06, foundingProvinces: ["E-CN-2749"]}
+  - {id: "northern-wei", name: "Northern Wei Dynasty", capital: "Shengle", period: "0386-0397", lon: 111.84, lat: 40.38, foundingProvinces: ["E-CN-4458"]}
+  - {id: "northern-wei", name: "Northern Wei Dynasty", capital: "Pingcheng", period: "0398-0493", lon: 113.3, lat: 40.08, foundingProvinces: ["E-CN-8050"]}
+  - {id: "northern-wei", name: "Northern Wei Dynasty", capital: "Luoyang", period: "0494-0534", lon: 112.45, lat: 34.62, foundingProvinces: ["E-CN-8052"]}
+  - {id: "northern-qi", name: "Northern Qi Dynasty", capital: "Ye", period: "0550-0576", lon: 114.59, lat: 36.28, foundingProvinces: ["E-CN-3078"]}
+  - {id: "northern-zhou", name: "Northern Zhou Dynasty", capital: "Chang'an", period: "0557-0580", lon: 108.94, lat: 34.27, foundingProvinces: ["E-CN-8049"]}
+  - {id: "sui", name: "Sui Dynasty", capital: "Daxing", period: "0581-0604", lon: 108.94, lat: 34.27, foundingProvinces: ["E-CN-8049"]}
+  - {id: "sui", name: "Sui Dynasty", capital: "Dongdu (Luoyang)", period: "0605-0618", lon: 112.45, lat: 34.62, foundingProvinces: ["E-CN-8052"]}
+  - {id: "tang", name: "Tang Dynasty", capital: "Chang'an", period: "0618-0689", lon: 108.94, lat: 34.27, foundingProvinces: ["E-CN-8049"]}
+  - {id: "tang", name: "Tang Dynasty", capital: "Chang'an", period: "0705-0903", lon: 108.94, lat: 34.27, foundingProvinces: ["E-CN-8049"]}
+  - {id: "tang", name: "Tang Dynasty", capital: "Luoyang", period: "0904-0906", lon: 112.45, lat: 34.62, foundingProvinces: ["E-CN-8052"]}
+  - {id: "wu-zhou", name: "Wu Zhou Dynasty", capital: "Luoyang", period: "0690-0704", lon: 112.45, lat: 34.62, foundingProvinces: ["E-CN-8052"]}
+  - {id: "later-liang", name: "Later Liang", capital: "Kaifeng", period: "0907-0922", lon: 114.31, lat: 34.8, foundingProvinces: ["E-CN-8052"]}
+  - {id: "later-tang", name: "Later Tang", capital: "Luoyang", period: "0923-0935", lon: 112.45, lat: 34.62, foundingProvinces: ["E-CN-8052"]}
+  - {id: "later-jin", name: "Later Jin of China", capital: "Kaifeng", period: "0936-0946", lon: 114.31, lat: 34.8, foundingProvinces: ["E-CN-8052"]}
+  - {id: "later-han", name: "Later Han", capital: "Kaifeng", period: "0947-0950", lon: 114.31, lat: 34.8, foundingProvinces: ["E-CN-8052"]}
+  - {id: "later-zhou", name: "Later Zhou", capital: "Kaifeng", period: "0951-0959", lon: 114.31, lat: 34.8, foundingProvinces: ["E-CN-8052"]}
   - {id: "western-xia", name: "Tangut Xia", capital: "Xiazhou", period: "0990-1001", lon: 108.858, lat: 37.986, foundingProvinces: ["E-CN-4458"]}
   - {id: "western-xia", name: "Tangut Xia", capital: "Lingzhou", period: "1002-1037", lon: 106.35, lat: 38.1, foundingProvinces: ["E-CN-8048"]}
   - {id: "western-xia", name: "Western Xia", capital: "Xingqing", period: "1038-1227", lon: 106.23, lat: 38.49, foundingProvinces: ["E-CN-8048"]}
-  - {id: "jin-jurchen", name: "Jin Dynasty", capital: "Huining", period: "1115-1234", lon: 126.96, lat: 45.53, foundingProvinces: ["E-CN-7855"]}
-  - {id: "yuan", name: "Yuan Dynasty", capital: "Dadu", period: "1271-1368", lon: 116.4, lat: 39.9, foundingProvinces: ["E-CN-6643"]}
+  - {id: "jin-jurchen", name: "Jurchen Jin", capital: "Huining", period: "1115-1152", lon: 126.96, lat: 45.53, foundingProvinces: ["E-CN-7855"]}
+  - {id: "jin-jurchen", name: "Jurchen Jin", capital: "Zhongdu", period: "1153-1213", lon: 116.41, lat: 39.9, foundingProvinces: ["E-CN-6643"]}
+  - {id: "jin-jurchen", name: "Jurchen Jin", capital: "Kaifeng", period: "1214-1233", lon: 114.31, lat: 34.8, foundingProvinces: ["E-CN-8052"]}
+  - {id: "yuan", name: "Yuan Dynasty", capital: "Dadu", period: "1271-1367", lon: 116.4, lat: 39.9, foundingProvinces: ["E-CN-6643"]}
   - {id: "qing", name: "Qing Dynasty", capital: "Mukden", period: "1636-1643", lon: 123.43, lat: 41.8, foundingProvinces: ["E-CN-1578"]}
-  - {id: "qing", name: "Qing Dynasty", capital: "Beijing", period: "1644-1912", lon: 116.41, lat: 39.9, foundingProvinces: ["E-CN-6643"]}
+  - {id: "qing", name: "Qing Dynasty", capital: "Beijing", period: "1644-1911", lon: 116.41, lat: 39.9, foundingProvinces: ["E-CN-6643"]}
   - {id: "goryeo", name: "Goryeo", capital: "Gaegyeong", period: "0918-1392", lon: 126.55, lat: 37.97, foundingProvinces: ["E-KP-4427"]}
   - {id: "joseon", name: "Joseon", capital: "Hanseong", period: "1392-1897", lon: 126.98, lat: 37.57, foundingProvinces: ["E-KR-8091"]}
   - {id: "balhae", name: "Balhae", capital: "Dongmo Mountain", period: "0698-0926", lon: 128.22, lat: 43.35, foundingProvinces: ["E-CN-7856"]}
@@ -251,7 +279,8 @@ countries:
   - {id: "ho-vietnam", name: "Hồ Dynasty", capital: "Tây Đô", period: "1400-1407", lon: 105.6, lat: 20.08, foundingProvinces: ["E-VN-393"]}
   - {id: "tay-son", name: "Tây Sơn Dynasty", capital: "Phú Xuân", period: "1778-1802", lon: 107.59, lat: 16.46, foundingProvinces: ["E-VN-5137"]}
   - {id: "thai-nguyen", name: "Đàng Trong", capital: "Ái Tử", period: "1558-1777", lon: 107.14, lat: 16.8, foundingProvinces: ["E-VN-5135"]}
-  - {id: "shang", name: "Shang Dynasty", capital: "Bo", period: "-1600--1046", lon: 112.79, lat: 34.71, foundingProvinces: ["E-CN-8052"]}
+  - {id: "shang", name: "Early Shang (Erligang)", capital: "Zhengzhou", period: "-1600--1251", lon: 113.65, lat: 34.75, foundingProvinces: ["E-CN-8052"]}
+  - {id: "shang", name: "Late Shang (Yin)", capital: "Yin (Anyang)", period: "-1250--1047", lon: 114.31, lat: 36.12, foundingProvinces: ["E-CN-8052"]}
   - {id: "western-zhou", name: "Western Zhou Dynasty", capital: "Haojing", period: "-1046--0771", lon: 108.77, lat: 34.2, foundingProvinces: ["E-CN-8049"]}
   - {id: "eastern-zhou", name: "Eastern Zhou Dynasty", capital: "Luoyi", period: "-0770--0256", lon: 112.45, lat: 34.62, foundingProvinces: ["E-CN-8052"]}
   - {id: "nanzhao", name: "Nanzhao Kingdom", capital: "Taihe", period: "0738-0902", lon: 100.16, lat: 25.63, foundingProvinces: ["E-CN-4547"]}
@@ -279,7 +308,8 @@ countries:
   - {id: "iron-age-carchemish", name: "Carchemish", capital: "Carchemish", period: "-1150--0717", lon: 38.013, lat: 36.829, foundingProvinces: ["E-SY-5078"]}
   - {id: "iron-age-melid", name: "Melid", capital: "Arslantepe", period: "-1100--0712", lon: 38.379, lat: 38.382, foundingProvinces: ["E-TR-6823"]}
   - {id: "palistin", name: "Palistin", capital: "Tell Tayinat", period: "-1095--0980", lon: 36.38, lat: 36.24, foundingProvinces: ["E-TR-5971"]}
-  - {id: "xia", name: "Xia Dynasty", capital: "Erlitou", period: "-2070--1600", lon: 112.69, lat: 34.7, foundingProvinces: ["E-CN-8052"]}
+  - {id: "xia", name: "Xia (traditional)", period: "-2070--1851", lon: 112.69, lat: 34.7, foundingProvinces: ["E-CN-8052"]}
+  - {id: "xia", name: "Erlitou (traditionally Xia)", capital: "Erlitou", period: "-1850--1601", lon: 112.69, lat: 34.7, foundingProvinces: ["E-CN-8052"]}
   - {id: "q8680", name: "British Empire", period: "1583-1945", lon: -0.13, lat: 51.5, foundingProvinces: ["E-GB-6749"], source: "whenatlas", wikidata: "Q8680"}
   - {id: "q209217", name: "Great Zimbabwe", period: "1100-1450", lon: 30.93, lat: -20.27, foundingProvinces: ["E-ZW-7882"], source: "whenatlas", wikidata: "Q209217"}
   - {id: "q153136", name: "Habsburg Monarchy", period: "1526-1918", lon: 16.37, lat: 48.21, foundingProvinces: ["E-AT-8060"], source: "whenatlas", wikidata: "Q153136"}
@@ -319,7 +349,7 @@ countries:
   - {id: "q13590051", name: "Kingdom of the Burgundians", period: "0411-0534", lon: 6, lat: 45, foundingProvinces: ["E-FR-7075"], source: "whenatlas", wikidata: "Q13590051"}
   - {id: "q1539360", name: "Northern Liang", period: "0397-0439", lon: 97.4375, lat: 40.1375, foundingProvinces: ["E-CN-4460"], source: "whenatlas", wikidata: "Q1539360"}
   - {id: "q34", name: "Sweden", period: "0900-9999", lon: 15, lat: 61, foundingProvinces: ["E-SE-4496"], source: "whenatlas", wikidata: "Q34"}
-  - {id: "q1193822", name: "Wuyue", period: "0907-0978", lon: 120.153, lat: 30.267, foundingProvinces: ["E-CN-2721"], source: "whenatlas", wikidata: "Q1193822"}
+  - {id: "q1193822", name: "Wuyue", capital: "Hangzhou", period: "0907-0977", lon: 120.153, lat: 30.267, foundingProvinces: ["E-CN-2721"], source: "whenatlas", wikidata: "Q1193822"}
   - {id: "q2662180", name: "Qocho", capital: "Qocho", period: "0850-1335", lon: 89.528, lat: 42.855, foundingProvinces: ["E-CN-4461"], source: "whenatlas", wikidata: "Q2662180"}
   - {id: "q170174", name: "Papal States", period: "0754-1870", lon: 12.4875, lat: 41.9, foundingProvinces: ["E-IT-6018"], source: "whenatlas", wikidata: "Q170174"}
   - {id: "q175211", name: "Kingdom of Germany", period: "0843-1806", lon: 9.528352, lat: 50.454636, foundingProvinces: ["E-DE-8038"], source: "whenatlas", wikidata: "Q175211"}
@@ -379,7 +409,10 @@ countries:
   - {id: "q577867", name: "Kingdom of Poland", period: "1025-1795", lon: 17.6, lat: 52.5333, foundingProvinces: ["E-PL-6873"], source: "whenatlas", wikidata: "Q577867"}
   - {id: "q205466", name: "Eastern Göktürks", period: "0552-0657", lon: 102.6594, lat: 47.4311, foundingProvinces: ["E-MN-6896"], source: "whenatlas", wikidata: "Q205466"}
   - {id: "q155361", name: "Rouran Khaganate", period: "0330-0555", lon: 102.8314, lat: 47.5567, foundingProvinces: ["E-MN-8105"], source: "whenatlas", wikidata: "Q155361"}
-  - {id: "q1198163", name: "Southern Ming", period: "1644-1662", lon: 118.7789, lat: 32.0608, foundingProvinces: ["E-CN-2749"], source: "whenatlas", wikidata: "Q1198163"}
+  - {id: "q1198163", name: "Southern Ming", capital: "Nanjing", period: "1644-1644", lon: 118.7789, lat: 32.0608, foundingProvinces: ["E-CN-2749"], source: "whenatlas", wikidata: "Q1198163"}
+  - {id: "q1198163", name: "Southern Ming", capital: "Fuzhou", period: "1645-1645", lon: 119.30, lat: 26.08, foundingProvinces: ["E-CN-1254"], source: "whenatlas", wikidata: "Q1198163"}
+  - {id: "q1198163", name: "Southern Ming", capital: "Zhaoqing", period: "1646-1646", lon: 112.47, lat: 23.05, foundingProvinces: ["E-CN-1250"], source: "whenatlas", wikidata: "Q1198163"}
+  - {id: "q1198163", name: "Southern Ming", period: "1647-1661", lon: 102.71, lat: 25.04, foundingProvinces: ["E-CN-4547", "E-CN-1237"], source: "whenatlas", wikidata: "Q1198163"}
   - {id: "q1255614", name: "Indo-Parthian Kingdom", period: "-0019-0226", lon: 72.7875, lat: 33.7458, foundingProvinces: ["E-PK-7768"], source: "whenatlas", wikidata: "Q1255614"}
   - {id: "q63134381", name: "Khwarezmid Empire", period: "1077-1231", lon: 59.152, lat: 42.3257, foundingProvinces: ["E-TM-7862"], source: "whenatlas", wikidata: "Q63134381"}
   - {id: "q282428", name: "Mamluk Sultanate of Egypt", period: "1250-1517", lon: 31.3667, lat: 30.0833, foundingProvinces: ["E-EG-981"], source: "whenatlas", wikidata: "Q282428"}
@@ -911,7 +944,7 @@ countries:
   - {id: "q16084290", name: "Illyrian Kingdom", period: "-0400--0168", lon: 19.488733, lat: 42.04246, foundingProvinces: ["E-AL-4997"], source: "whenatlas", wikidata: "Q16084290"}
   - {id: "q1322662", name: "Principality of Chernigov", period: "0988-1402", lon: 31.294722222222223, lat: 51.49388888888889, foundingProvinces: ["E-UA-7774"], source: "whenatlas", wikidata: "Q1322662"}
   - {id: "q1137403", name: "Yue", period: "-1100--0222", lon: 120.58333333333, lat: 30, foundingProvinces: ["E-CN-2721"], source: "whenatlas", wikidata: "Q1137403"}
-  - {id: "q1198071", name: "Southern Han", period: "0917-0971", lon: 113.26, lat: 23.13, foundingProvinces: ["E-CN-1250"], source: "whenatlas", wikidata: "Q1198071"}
+  - {id: "q1198071", name: "Southern Han", capital: "Xingwang", period: "0917-0970", lon: 113.26, lat: 23.13, foundingProvinces: ["E-CN-1250"], source: "whenatlas", wikidata: "Q1198071"}
   - {id: "q1407718", name: "Confederate Ireland", period: "1642-1652", lon: -7.251388888888889, lat: 52.650555555555556, foundingProvinces: ["E-IE-558"], source: "whenatlas", wikidata: "Q1407718"}
   - {id: "q642314", name: "Free County of Burgundy", period: "0982-1678", lon: 5.489722, lat: 47.092222, foundingProvinces: ["E-FR-4930"], source: "whenatlas", wikidata: "Q642314"}
   - {id: "q756895", name: "Kediri Kingdom", period: "1045-1222", lon: 112.004722, lat: -7.811111, foundingProvinces: ["E-ID-2260"], source: "whenatlas", wikidata: "Q756895"}
@@ -939,7 +972,7 @@ countries:
   - {id: "q836676", name: "Kingdom of Majorca", period: "1276-1349", lon: 2.649722, lat: 39.566667, foundingProvinces: ["E-ES-3966"], source: "whenatlas", wikidata: "Q836676"}
   - {id: "q213638", name: "Kingdom of Cyprus", period: "1192-1489", lon: 33.365, lat: 35.1725, foundingProvinces: ["E--1-472"], source: "whenatlas", wikidata: "Q213638"}
   - {id: "q28025", name: "Ryukyu Kingdom", period: "1429-1879", lon: 127.719422, lat: 26.217006, foundingProvinces: ["E-JP-165"], source: "whenatlas", wikidata: "Q28025"}
-  - {id: "q526507", name: "Later Shu", period: "0934-0965", lon: 104.063333, lat: 30.66, foundingProvinces: ["E-CN-8044"], source: "whenatlas", wikidata: "Q526507"}
+  - {id: "q526507", name: "Later Shu", capital: "Chengdu", period: "0934-0964", lon: 104.063333, lat: 30.66, foundingProvinces: ["E-CN-8044"], source: "whenatlas", wikidata: "Q526507"}
   - {id: "q1143164", name: "Western Wei", period: "0535-0557", lon: 108.858333, lat: 34.308333, foundingProvinces: ["E-CN-8049"], source: "whenatlas", wikidata: "Q1143164"}
   - {id: "q762943", name: "County of Holland", period: "0880-1795", lon: 4.31, lat: 52.08, foundingProvinces: ["E-NL-6057"], source: "whenatlas", wikidata: "Q762943"}
   - {id: "q701969", name: "Principality of Regensburg", period: "1803-1810", lon: 12.083333, lat: 49.016667, foundingProvinces: ["E-DE-7791"], source: "whenatlas", wikidata: "Q701969"}
@@ -1369,7 +1402,7 @@ countries:
   - {id: "q1967380", name: "Principality of Beloozero", period: "1238-1485", lon: 37.78333, lat: 60.03333, foundingProvinces: ["E-RU-7821"], source: "whenatlas", wikidata: "Q1967380"}
   - {id: "q2029317", name: "Samtskhe atabegate", period: "1268-1628", lon: 42.98611, lat: 41.63889, foundingProvinces: ["E-GE-264"], source: "whenatlas", wikidata: "Q2029317"}
   - {id: "q1141471", name: "Northern Han", period: "0951-0979", lon: 112.54245, lat: 37.87326, foundingProvinces: ["E-CN-8050"], source: "whenatlas", wikidata: "Q1141471"}
-  - {id: "q1326742", name: "Southern Tang", period: "0937-0976", lon: 118.77889, lat: 32.06083, foundingProvinces: ["E-CN-2749"], source: "whenatlas", wikidata: "Q1326742"}
+  - {id: "q1326742", name: "Southern Tang", capital: "Jinling", period: "0937-0975", lon: 118.77889, lat: 32.06083, foundingProvinces: ["E-CN-2749"], source: "whenatlas", wikidata: "Q1326742"}
   - {id: "q307069", name: "Eastern Wei", period: "0534-0550", lon: 114.4002, lat: 36.2748, foundingProvinces: ["E-CN-3078"], source: "whenatlas", wikidata: "Q307069"}
   - {id: "q2564694", name: "Powys Fadog", period: "1160-1277", lon: -3.15957, lat: 52.97922, foundingProvinces: ["E-GB-5902"], source: "whenatlas", wikidata: "Q2564694"}
   - {id: "q1386189", name: "Eshrefids", period: "1284-1326", lon: 31.72611, lat: 37.67639, foundingProvinces: ["E-TR-6810"], source: "whenatlas", wikidata: "Q1386189"}

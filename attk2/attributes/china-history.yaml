@@ -1,0 +1,252 @@
+# Dated corrections applied after the Cliopatria import. Ranges are inclusive.
+# A transition year represents the documented change during that year at province scale.
+# See docs/CHINA-HISTORY.md for the chronology and limits of the reviewed footprints.
+historicalReviews:
+  - period: '-1046--1001'
+    claims:
+      q35216: [E-CN-8049, E-CN-8052]
+  - period: '-0999--0771'
+    claims:
+      q35216: [E-CN-8049]
+  - period: '-0770--0222'
+    rename: {atlas-qin: q34756}
+  - period: '-0770--0222'
+    claims:
+      q34756: [E-CN-8049]
+  - period: '-0221--0221'
+    claims:
+      qin: [E-CN-75, E-CN-2721, E-CN-2737]
+  - period: '-0207--0207'
+    claims:
+      qin: [E-CN-8049]
+  - period: '-0206--0203'
+    rename: {atlas-han: western-han}
+    claims:
+      western-han: [E-CN-8043, E-CN-8044]
+  - period: '-0204--0112'
+    rename: {atlas-nanyue: q827040}
+    claims:
+      q827040: [E-CN-1250]
+  - period: '-0111--0111'
+    claims:
+      western-han: [E-CN-1250]
+  - period: '0008-0008'
+    rename: {atlas-xindynasty: western-han}
+  - period: '0023-0024'
+    claims:
+      gengshi-han: [E-CN-8049, E-CN-8052]
+  - period: '0024-0025'
+    rename: {atlas-xindynasty: unclaimed}
+  - period: '0025-0025'
+    claims:
+      eastern-han: [E-CN-8052]
+      red-eyebrows: [E-CN-8049]
+
+  - period: '0207-0219'
+    rename: {atlas-caocao: cao-clan, atlas-easternwu: sun-clan}
+    # Jianye was held by the Sun clan, even where the source awards its whole province to Cao Cao.
+    claims: {sun-clan: [E-CN-2749]}
+  - period: '0220-0221'
+    rename: {atlas-caocao: cao-wei, atlas-easternwu: sun-clan}
+    claims: {sun-clan: [E-CN-2749]}
+  - period: '0221-0223'
+    only: [E-CN-8043, E-CN-8044, E-CN-8046]
+    rename: {atlas-handynasty: shu-han}
+  - period: '0222-0228'
+    rename: {atlas-easternwu: eastern-wu}
+    claims:
+      eastern-wu: [E-CN-2749, E-CN-8045, E-CN-1250]
+      shu-han: [E-CN-8044]
+  - period: '0222-0223'
+    rename: {atlas-caocao: cao-wei}
+  - period: '0222-0237'
+    rename: {atlas-handynasty: eastern-wu}
+  - period: '0221-0221'
+    rename: {atlas-handynasty: sun-clan}
+  - period: '0265-0316'
+    rename: {atlas-westernjin: western-jin}
+  - period: '0280-0282'
+    rename: {eastern-wu: western-jin, atlas-easternwu: western-jin}
+    claims: {western-jin: [E-CN-2749]}
+  - period: '0304-0346'
+    claims: {q1069905: [E-CN-8044]}
+  - period: '0304-0310'
+    claims: {q1574107: [E-CN-8050]}
+  - period: '0313-0315'
+    claims: {western-jin: [E-CN-8049]}
+  - period: '0317-0419'
+    rename: {atlas-westernjin: eastern-jin}
+    only: [E-CN-1237, E-CN-1250, E-CN-1254, E-CN-2721, E-CN-2737, E-CN-2749, E-CN-6646,
+      E-CN-7440, E-CN-8043, E-CN-8044, E-CN-8045, E-CN-8046, E-CN-8047, E-CN-8051]
+    claims: {eastern-jin: [E-CN-2749]}
+  - period: '0410-0419'
+    only: [E-CN-75, E-CN-8049, E-CN-8052]
+    rename: {atlas-westernjin: eastern-jin}
+  - period: '0317-0419'
+    rename: {atlas-westernjin: unclaimed}
+  - period: '0320-0375'
+    claims: {q943392: [E-CN-4460]}
+  - period: '0386-0397'
+    claims: {northern-wei: [E-CN-4458]}
+  - period: '0395-0533'
+    rename: {atlas-northernwei: northern-wei}
+  - period: '0398-0493'
+    claims: {northern-wei: [E-CN-8050]}
+  - period: '0420-0425'
+    rename: {atlas-westernjin: liu-song}
+    claims: {liu-song: [E-CN-2749]}
+  - period: '0479-0501'
+    rename: {atlas-southernqi: southern-qi, liu-song: southern-qi}
+  - period: '0502-0509'
+    rename: {atlas-southernqi: liang, southern-qi: liang}
+  - period: '0534-0534'
+    only: [E-CN-8049, E-CN-4460, E-CN-8048]
+    rename: {atlas-westernwei: northern-wei}
+  - period: '0550-0556'
+    rename: {atlas-northernqi: northern-qi, q307069: northern-qi}
+  - period: '0557-0576'
+    rename: {atlas-northernqi: northern-qi, atlas-northernzhou: northern-zhou, q1143164: northern-zhou}
+  - period: '0557-0559'
+    rename: {liang: chen}
+    claims: {chen: [E-CN-2749]}
+  - period: '0577-0580'
+    rename: {atlas-northernzhou: northern-zhou, atlas-northernqi: northern-zhou}
+  - period: '0581-0589'
+    rename: {atlas-northernzhou: sui, northern-zhou: sui}
+  - period: '0589-0595'
+    rename: {chen: sui}
+    claims: {sui: [E-CN-2749]}
+
+  - period: '0618-0618'
+    rename: {sui: unclaimed}
+    claims: {tang: [E-CN-8049, E-CN-8050], sui: [E-CN-8052]}
+  - period: '0619-0625'
+    rename: {atlas-suidynasty: unclaimed}
+  - period: '0624-0625'
+    claims: {tang: [E-CN-1250, E-CN-2721, E-CN-2749, E-CN-8052]}
+  - period: '0690-0704'
+    rename: {tang: wu-zhou}
+    claims: {wu-zhou: [E-CN-8052]}
+  - period: '0756-0762'
+    claims: {yan-rebellion: [E-CN-6643]}
+  - period: '0756-0756'
+    claims: {yan-rebellion: [E-CN-8049, E-CN-8052]}
+  - period: '0738-0901'
+    rename: {atlas-nanzhao: nanzhao}
+  - period: '0907-0907'
+    only: [E-CN-75, E-CN-8050, E-CN-8052]
+    rename: {tang: later-liang}
+  - period: '0907-0907'
+    rename: {tang: unclaimed}
+  - period: '0907-0922'
+    rename: {q783489: later-liang}
+    claims: {later-liang: [E-CN-75, E-CN-8052]}
+  - period: '0923-0923'
+    rename: {q783489: later-tang}
+  - period: '0936-0946'
+    rename: {atlas-laterjin: later-jin}
+  - period: '0937-0957'
+    rename: {clio-southernwu: q1326742}
+  - period: '0937-0975'
+    claims: {q1326742: [E-CN-2749]}
+  - period: '0951-0959'
+    rename: {atlas-laterhan: later-zhou, later-han: later-zhou, q1154556: later-zhou}
+    claims: {later-zhou: [E-CN-8052], q1141471: [E-CN-8050]}
+  - period: '0960-0960'
+    rename: {later-zhou: song, q1154556: song}
+    claims: {song: [E-CN-8052], q1141471: [E-CN-8050]}
+  - period: '0961-0978'
+    claims: {q1141471: [E-CN-8050]}
+  - period: '0965-0965'
+    rename: {q526507: song}
+  - period: '0971-0979'
+    rename: {q1198071: song, atlas-southernhan: song}
+  - period: '0976-0979'
+    rename: {q1326742: song, atlas-southerntang: song}
+  - period: '0978-0979'
+    rename: {q1193822: song, atlas-wuyue: song}
+  - period: '0979-0979'
+    rename: {q1141471: song}
+    claims: {song: [E-CN-8050, E-CN-1250, E-CN-2721, E-CN-2749]}
+
+  - period: '0937-1252'
+    rename: {atlas-kingdomofdali: dali}
+    claims: {dali: [E-CN-4547]}
+  - period: '1115-1125'
+    claims: {jin-jurchen: [E-CN-7855]}
+  - period: '1125-1125'
+    only: [E-CN-1578, E-CN-3078, E-CN-5811, E-CN-6643, E-CN-7856]
+    rename: {liao: jin-jurchen}
+  - period: '1126-1233'
+    rename: {q5066: jin-jurchen}
+  - period: '1127-1138'
+    claims: {jin-jurchen: [E-CN-8052], song: [E-CN-2721]}
+  - period: '1215-1215'
+    claims: {mongol: [E-CN-6643]}
+  - period: '1227-1235'
+    claims: {mongol: [E-CN-8048]}
+  - period: '1234-1234'
+    rename: {q5066: mongol, jin-jurchen: mongol}
+  - period: '1253-1269'
+    claims: {mongol: [E-CN-4547]}
+  - period: '1271-1293'
+    only: [E-CN-1237, E-CN-1250, E-CN-1254, E-CN-1578, E-CN-2721, E-CN-2737, E-CN-2749,
+      E-CN-3078, E-CN-4458, E-CN-4460, E-CN-4547, E-CN-5811, E-CN-6643, E-CN-6646, E-CN-7440,
+      E-CN-75, E-CN-7749, E-CN-7855, E-CN-7856, E-CN-8043, E-CN-8044, E-CN-8045, E-CN-8046,
+      E-CN-8047, E-CN-8048, E-CN-8049, E-CN-8050, E-CN-8051, E-CN-8052]
+    rename: {mongol: yuan}
+    claims: {yuan: [E-CN-4547, E-CN-6643]}
+  - period: '1276-1278'
+    claims: {yuan: [E-CN-2721, E-CN-2749]}
+  - period: '1279-1279'
+    rename: {song: yuan}
+    claims: {yuan: [E-CN-1250]}
+  - period: '1368-1374'
+    only: [E-MN-6896, E-MN-5058, E-MN-6894]
+    rename: {yuan: northern-yuan, mongol: northern-yuan, atlas-yuandynasty: northern-yuan}
+    claims: {northern-yuan: [E-MN-6896]}
+  - period: '1368-1374'
+    claims:
+      ming: [E-CN-1250, E-CN-1254, E-CN-2721, E-CN-2737, E-CN-2749, E-CN-3078, E-CN-5811,
+        E-CN-6643, E-CN-6646, E-CN-7440, E-CN-75, E-CN-8045, E-CN-8047, E-CN-8050, E-CN-8051, E-CN-8052]
+  - period: '1369-1374'
+    claims: {ming: [E-CN-8049]}
+  - period: '1370-1374'
+    claims: {ming: [E-CN-4460, E-CN-8048]}
+  - period: '1371-1374'
+    claims: {ming: [E-CN-1578, E-CN-8043, E-CN-8044]}
+  - period: '1368-1374'
+    rename: {yuan: northern-yuan, atlas-yuandynasty: northern-yuan}
+  - period: '1368-1381'
+    claims: {yuan-yunnan: [E-CN-4547]}
+  - period: '1362-1370'
+    claims: {ming-xia: [E-CN-8043, E-CN-8044]}
+  - period: '1382-1383'
+    claims: {ming: [E-CN-4547]}
+
+  - period: '1636-1644'
+    only: [E-KP-1584, E-KP-3079, E-KR-3083, E-KR-8091]
+    rename: {atlas-laterjindynasty: joseon, q1062546: joseon}
+  - period: '1636-1644'
+    rename: {atlas-laterjindynasty: qing, q1062546: qing}
+    claims: {qing: [E-CN-1578]}
+  - period: '1644-1644'
+    rename: {ming: q1198163, atlas-lizicheng: shun}
+    claims:
+      qing: [E-CN-6643, E-CN-3078, E-CN-5811]
+      great-xi: [E-CN-8044]
+      shun: [E-CN-8049]
+      q1198163: [E-CN-2749]
+  - period: '1645-1646'
+    claims: {great-xi: [E-CN-8044], qing: [E-CN-2749]}
+  - period: '1645-1645'
+    claims: {q1198163: [E-CN-1254]}
+  - period: '1646-1646'
+    claims: {q1198163: [E-CN-1250], qing: [E-CN-1254]}
+  - period: '1662-1682'
+    claims:
+      tungning: [E-TW-2630, E-TW-4345, E-TW-5686, E-TW-5687, E-TW-5688, E-TW-5690, E-TW-5691, E-TW-8014]
+  - period: '1662-1662'
+    rename: {q1198163: unclaimed}
+  - period: '1912-1948'
+    rename: {atlas-republicofchina: q13426199}

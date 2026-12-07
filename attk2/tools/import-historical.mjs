@@ -1,9 +1,10 @@
-import {readFileSync,writeFileSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import yaml from '../assets/js-yaml.js';
 import {cellAt,equalEarth,makeMap} from '../assets/geography.mjs';
 import {periodContains} from '../assets/simulation.mjs';
+import {readHistoricalReviews,reviewHistoricalTerritories,writeHistoricalTerritories} from './review-historical.mjs';
 
 // Convert the Cliopatria index and geometry shards to dated ATTK2 province holdings.
 const read = file => readFileSync(new URL(file,import.meta.url),'utf8');
@@ -184,6 +185,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   const catalog = yaml.load(read('../attributes/countries.yaml')).countries;
   const periods = buildHistoricalTerritories(cells,rows,footprints,catalog);
-  writeFileSync(output,'# Cliopatria borders adapted to ATTK2 provinces (CC BY 4.0). See docs/HISTORICAL-SOURCES.md.\n' +
-    'historicalTerritories:\n' + periods.map(row => `  - ${JSON.stringify(row)}\n`).join(''));
+  writeHistoricalTerritories(output,reviewHistoricalTerritories(periods,cells.map(cell => cell.key),catalog,readHistoricalReviews()));
 }

@@ -10,6 +10,8 @@ geometry shards](https://github.com/stfn3000/world-history/tree/main/public/bord
 The source covers 3400 BCE–2024 CE. Coverage varies by period and region.
 Historical borders, especially for ancient and poorly documented societies,
 are approximate. A small state may lack a playable province at this scale.
+The [China historical-start review](CHINA-HISTORY.md) documents the audited
+dynastic transitions, regional seats and remaining gaps.
 
 To regenerate the YAML from a local copy of the index and geometry shards, run
 `node tools/import-historical.mjs <shards-directory> attributes/territories.yaml`
