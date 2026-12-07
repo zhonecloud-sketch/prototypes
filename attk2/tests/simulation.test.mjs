@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import yaml from '../assets/js-yaml.js';
 import {cellAt, equalEarth, makeMap, nearestCell, outline, seededRandom, territorialLabel} from '../assets/geography.mjs';
 import {eventSettings, validatePresentation} from '../assets/event-display.mjs';
-import {RealmNovel, storyEraAt} from '../assets/story.mjs';
+import {readStoryScene, RealmNovel, storyEraAt} from '../assets/story.mjs';
 import {historicalScenario, Simulation, validateConfig, workforce, researchMonths,
   resourceCount, periodContains, normal, revoltChance} from '../assets/simulation.mjs';
 
@@ -1322,6 +1322,117 @@ test('the Allegiance novel keeps its original sources, rulers, and ending beyond
   assert.equal(ending.entry.details.eventId,'realm-fallen');
   assert.ok(ending.paragraphs.join(' ').includes(priorCapital.name));
   assert.ok(ending.paragraphs.join(' ').includes(rival.name));
+});
+
+test('the 1000 CE Song novel accounts for each opponent and each change of ownership through the fall', () => {
+  const sim = fresh('earth',{settlement:'historical'});
+  const song = [...sim.countries.values()].find(country => country.key === 'song');
+  const japan = [...sim.countries.values()].find(country => country.name === 'Heian Japan');
+  sim.takeControl(song.id);
+  start(sim);
+  const opposingRealms = new Set();
+  const japanLosses = new Set();
+  for (let step = 0; step < 480 && song.alive; step++) {
+    const owners = sim.cells.map(cell => cell.owner);
+    const startIndex = sim.allegiance.events.length;
+    sim.spawns.length = 0;
+    sim.tick();
+    const recent = sim.allegiance.events.slice(startIndex);
+    const events = recent.map(({entry}) => entry);
+    for (const war of sim.activeWars(song.id)) opposingRealms.add(sim.rival(war,song.id));
+    const moves = events.flatMap(entry => entry.details.territoryChanges ?? []);
+    for (const cell of sim.cells) {
+      const prior = owners[cell.id];
+      if (prior === cell.owner || prior !== song.id && cell.owner !== song.id) continue;
+      const recorded = moves.filter(move => move.provinceId === cell.id);
+      assert.ok(recorded.length,`Missing transfer for ${cell.name} in ${sim.year}`);
+      assert.equal(recorded[0].from,prior);
+      assert.equal(recorded.at(-1).to,cell.owner);
+      if (prior === song.id && cell.owner === japan.id) japanLosses.add(cell.name);
+    }
+  }
+  assert.equal(sim.allegiance.ended,true);
+  assert.ok(opposingRealms.size >= 5);
+  assert.ok(japanLosses.has('Fujian') && japanLosses.has('Zhejiang'));
+
+  const novel = new RealmNovel(sim.allegiance,sim.options.seed);
+  novel.update();
+  const declarations = novel.scenes.filter(({entry}) => entry.details.eventId === 'war-declared');
+  assert.deepEqual(new Set(declarations.map(({entry}) => entry.details.realmIds.find(id => id !== song.id))),opposingRealms);
+  assert.ok(declarations.some(scene => !sim.history.includes(scene.entry)));
+  for (const province of japanLosses) {
+    const scene = novel.scenes.find(({entry}) => entry.details.territoryChanges?.some(move =>
+      move.from === song.id && move.to === japan.id && move.name === province));
+    assert.ok(scene?.searchText.includes('heian japan') && scene.searchText.includes('territory lost'));
+    for (const style of ['novel','court','witness']) {
+      const prose = readStoryScene(scene,style).join(' ');
+      assert.ok(prose.includes(province) && prose.includes('Heian Japan'),`Missing capture in ${style} style`);
+    }
+  }
+  assert.equal(novel.scenes.length,sim.allegiance.events.length);
+  for (const scene of novel.scenes) {
+    const styles = ['novel','court','witness'].map(style => readStoryScene(scene,style).join(' '));
+    assert.equal(new Set(styles).size,3);
+    assert.ok(styles.every(prose => !/\bundefined\b|\bNaN\b/.test(prose)),scene.entry.text);
+  }
+});
+
+test('accepted peace records both rulers’ circumstances, casualties, and the later expiry', () => {
+  const sim = fresh('generated',{count:4},quietRules);
+  const attacker = sim.ranking[0];
+  sim.takeControl(attacker.id);
+  start(sim);
+  const defender = sim.ranking.find(country => sim.canDeclare(attacker,country));
+  assert.ok(sim.declare(attacker,defender));
+  const war = sim.activeWar(attacker.id);
+  const disputed = sim.cells[war.defenderPost].name;
+  Object.assign(war,{balance:3,battles:5,losses:[16,190],territoryTaken:[disputed]});
+  sim.random = () => 0;
+  assert.ok(sim.negotiate(attacker,defender.id));
+  const treaty = sim.history[0];
+  assert.equal(treaty.details.reason,'negotiated');
+  assert.equal(treaty.details.proposer,attacker.id);
+  assert.deepEqual(treaty.details.sides.map(({balance,losses}) => [balance,losses]),[[3,16],[-3,190]]);
+  sim.elapsed += 12;
+  sim.expireTruces();
+  assert.equal(sim.history[0],treaty);
+  sim.elapsed++;
+  sim.expireTruces();
+  assert.equal(sim.history[0].details.eventId,'truce-expired');
+  const novel = new RealmNovel(sim.allegiance,sim.options.seed);
+  novel.update();
+  const scene = novel.scenes.find(({entry}) => entry === treaty);
+  for (const style of ['novel','court','witness']) {
+    const prose = readStoryScene(scene,style).join(' ');
+    assert.ok(prose.includes(`${attacker.leader.name} sent the offer`));
+    assert.ok(prose.includes(`${defender.leader.name} accepted it`));
+    assert.match(prose,/position of strength/);
+    assert.match(prose,/lost more battles/);
+    assert.match(prose,/190 casualties/);
+    assert.ok(prose.includes(disputed) && prose.includes('13 months'));
+  }
+  assert.match(novel.scenes.at(-1).paragraphs.join(' '),/expired/);
+});
+
+test('each supported world event effect has three narrative styles with a linked source', () => {
+  const sim = fresh('generated',{count:3},quietRules);
+  const realm = sim.ranking[0];
+  sim.takeControl(realm.id);
+  start(sim);
+  sim.eventTargets = () => [realm];
+  const extra = [{effect:'revolt',id:'local-petition',title:'Discontent'}, {effect:'stability',id:'lost-trust',title:'Lost trust',amount:-10}];
+  const events = [...config.random,...config.historical,...extra];
+  for (const event of events) assert.equal(sim.applyEvent(event,Boolean(event.year)),true);
+  const novel = new RealmNovel(sim.allegiance,sim.options.seed);
+  novel.update();
+  const scenes = novel.scenes.filter(({entry}) => ['event','history'].includes(entry.type));
+  assert.deepEqual(scenes.map(({entry}) => entry.details.eventId),events.map(({id}) => id));
+  for (const scene of scenes) {
+    const styles = ['novel','court','witness'].map(style => readStoryScene(scene,style).join(' '));
+    assert.equal(new Set(styles).size,3);
+    assert.ok(styles.every(prose => !/\bundefined\b|\bNaN\b/.test(prose)),scene.entry.text);
+    assert.ok(styles.slice(1).every(prose => prose.includes(scene.entry.text)));
+  }
 });
 
 test('time, conquest, and dominance check exact thresholds and guard the final state', () => {

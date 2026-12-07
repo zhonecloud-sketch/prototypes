@@ -1260,6 +1260,13 @@ const ends = ['ara','ath','avia','dane','dem','dora','essa','gard','ham','haven'
 const personStarts = ['Al','An','Ar','Bel','Cas','Ead','El','Em','Is','Ka','Li','Ma','Na','Os','Ra','Se','Si','Ta','Ve','Ya'];
 const personEnds = ['ara','eth','frid','gwin','ian','imir','ira','mund','ona','orin','os','ric','ta','uel','win','yra'];
 const researchFields = ['economy','military','farming'];
+const warEndings = {
+  negotiated:'reach a negotiated peace',
+  alliance:'make peace under the border alliance',
+  frontier:'withdraw from the frontier',
+  shortage:'withdraw for lack of troops',
+  battles:'sign a truce',
+};
 const jobs = ['army','farmers','craftsmen','businessmen'];
 const technologyMultiplier = level => 1 + level / 100;
 const minimumRebelArmy = 1000;
@@ -1771,7 +1778,7 @@ class Simulation {
       this.leaderAvailable(row));
   }
 
-  registerFounding(country, records, parent) {
+  registerFounding(country, records, parent, territoryChanges) {
     if (records.length) {
       const {record,seat} = records[0];
       this.assignHistoricalName(country,record,seat);
@@ -1780,7 +1787,7 @@ class Simulation {
       const province = this.cells[country.capitalCell];
       this.log('revolt',`${country.leader.name} leads ${country.name} in breaking away from ${parent.name} at ${province.name}.`,
         {eventId:'revolt-independence',realmIds:[country.id,parent.id],countryId:country.id,parentId:parent.id,
-          provinceId:province.id,leader:country.leader.name});
+          provinceId:province.id,leader:country.leader.name,territoryChanges});
     }
     const preferredId = country.leader.preferredCountry ?? country.leader.country;
     const preferredName = country.leader.preferredCountryName;
@@ -1943,7 +1950,12 @@ class Simulation {
       this.refreshPopulation(country);
     }
     for (const country of this.countries.values()) {
-      if (country.liegeId && !this.countries.get(country.liegeId)?.alive) country.liegeId = null;
+      const liege = this.countries.get(country.liegeId);
+      if (!country.liegeId || liege?.alive) continue;
+      country.liegeId = null;
+      if (!liege) continue;
+      this.log('court',`With the fall of ${liege.name}, ${country.name} no longer owes it tribute.`,
+        {eventId:'vassalage-ended',countryId:country.id,realmIds:[country.id,liege.id]});
     }
     this.refreshRevolts();
     for (const country of fallen) {
@@ -2008,6 +2020,7 @@ class Simulation {
     archive.events.push({
       entry, realm:country.name, capital:country.capital, ruler:country.leader.name,
       reign:country.reign, other:rival?.name, otherRuler:rival?.leader.name, place:place?.name,
+      names:realmIds.map(realmId => this.countries.get(realmId)?.name).filter(Boolean),
     });
     if (details.eventId === 'realm-fallen' && details.countryId === id) archive.ended = true;
   }
@@ -2185,11 +2198,18 @@ class Simulation {
       cell.links.some(id => this.cells[id].owner === country.id));
   }
 
+  transferProvince(cell,newOwner) {
+    const change = {provinceId:cell.id, name:cell.name, from:cell.owner, to:newOwner};
+    cell.owner = newOwner;
+    return change;
+  }
+
   settle(country,cell,refresh = true) {
     if (!this.canSettle(country,cell)) return false;
-    cell.owner = country.id;
+    const transfer = this.transferProvince(cell,country.id);
     country.settlementAfter = this.elapsed + (country.posture === 'expand' ? 1 : 3);
-    this.log('settle',`${country.name} claims ${cell.name}.`,{countryId:country.id,provinceId:cell.id});
+    this.log('settle',`${country.name} claims ${cell.name}.`,
+      {countryId:country.id,provinceId:cell.id,territoryChanges:[transfer]});
     if (refresh) {
       this.refreshTerritory();
       this.updateBorderAlliance();
@@ -2217,12 +2237,14 @@ class Simulation {
     const brokenOath = attacker.liegeId === defender.id || defender.liegeId === attacker.id;
     if (attacker.liegeId === defender.id) attacker.liegeId = null;
     if (defender.liegeId === attacker.id) defender.liegeId = null;
-    this.wars.push({attacker:attacker.id, defender:defender.id, ...edge, started:this.elapsed, balance:0, battles:0});
+    const warId = ++this.warsFought;
+    this.wars.push({id:warId, attacker:attacker.id, defender:defender.id, ...edge,
+      started:this.elapsed, balance:0, battles:0, losses:[0,0], territoryTaken:[]});
     this.military.deploy(attacker);
     this.military.deploy(defender);
-    this.warsFought++;
     this.log('war', `${attacker.name} declares war on ${defender.name}.`,
-      {eventId:'war-declared',realmIds:[attacker.id,defender.id],attacker:attacker.id,brokenOath});
+      {eventId:'war-declared',warId,realmIds:[attacker.id,defender.id],attacker:attacker.id,
+        provinceId:edge.defenderPost,brokenOath});
     return true;
   }
 
@@ -2245,9 +2267,9 @@ class Simulation {
     war.lastOffers ??= new Map();
     war.lastOffers.set(country.id,this.elapsed);
     const rival = this.countries.get(this.rival(war,country.id));
-    if (this.random() < this.peaceChance(country,war)) this.endWar(war, 'reach a negotiated peace');
+    if (this.random() < this.peaceChance(country,war)) this.endWar(war,'negotiated',country.id);
     else this.log('court', `${rival.name} rejects the peace offer from ${country.name}.`,
-      {eventId:'peace-rejected',countryId:country.id,realmIds:[country.id,rival.id]});
+      {eventId:'peace-rejected',warId:war.id,countryId:country.id,realmIds:[country.id,rival.id]});
     return true;
   }
 
@@ -2271,16 +2293,49 @@ class Simulation {
     return !this.revolts.has(country.id) && this.activeWars(country.id).length < limit;
   }
 
-  endWar(war, conclusion) {
+  endWar(war, reason, proposer) {
     if (!this.wars.includes(war)) return;
     this.wars.splice(this.wars.indexOf(war),1);
     const a = this.countries.get(war.attacker), b = this.countries.get(war.defender);
-    this.truces.set(this.truceKey(a.id,b.id),this.elapsed + 13);
+    const parties = [a,b];
+    const released = parties.map((country,index) => country.forces.reduce((size,force) =>
+      size + (force.enemy === parties[1-index].id ? force.size : 0),0));
+    const months = 13;
+    this.truces.set(this.truceKey(a.id,b.id),this.elapsed + months);
     a.truceUntil = b.truceUntil = this.elapsed + 3;
     this.military.deploy(a);
     this.military.deploy(b);
-    if (a.alive && b.alive) this.log('truce', `${a.name} and ${b.name} ${conclusion}.`,
-      {realmIds:[a.id,b.id],conclusion});
+    if (!a.alive || !b.alive) {
+      const survivor = a.alive ? a : b;
+      const fallen = a.alive ? b : a;
+      if (survivor.alive && this.cells[fallen.capitalCell].owner !== survivor.id) {
+        this.log('war',`${survivor.name}’s war with ${fallen.name} ends after ${fallen.name} falls.`,
+          {eventId:'war-ended-fall',warId:war.id,countryId:fallen.id,realmIds:[a.id,b.id]});
+      }
+      return;
+    }
+    const sides = parties.map((country,index) => ({
+      id:country.id, name:country.name, ruler:country.leader.name, otherWars:this.activeWars(country.id).length,
+      revolt:this.revolts.has(country.id), losses:war.losses?.[index] ?? 0, balance:index ? -war.balance : war.balance,
+      released:released[index],
+    }));
+    const conclusion = warEndings[reason];
+    this.log('truce', `${a.name} and ${b.name} ${conclusion}.`,{
+      eventId:'war-ended',warId:war.id,realmIds:[a.id,b.id],conclusion,reason,proposer,months,sides,
+      battles:war.battles, territoryTaken:war.territoryTaken?.slice() ?? [],
+      allianceTarget:reason === 'alliance' ? this.countries.get(this.borderAlliance.target).name : undefined,
+    });
+  }
+
+  expireTruces() {
+    for (const [key,until] of this.truces) {
+      if (until > this.elapsed) continue;
+      this.truces.delete(key);
+      const realmIds = key.split(':').map(Number);
+      const [a,b] = realmIds.map(id => this.countries.get(id));
+      if (!a.alive || !b.alive) continue;
+      this.log('truce',`The truce between ${a.name} and ${b.name} expires.`,{eventId:'truce-expired',realmIds});
+    }
   }
 
   rival(war, id) {
@@ -2334,8 +2389,17 @@ class Simulation {
     this.borderAlliance = {target:leader.id,members};
     if (!previous) this.log('court',`${members.size} neighboring realms form a border alliance against ${leader.name}.`,
       {eventId:'alliance-formed',countryId:leader.id,rivalId:leader.id,realmIds:[leader.id,...members]});
+    else {
+      const joined = [...members].filter(id => !previous.has(id));
+      const left = [...previous].filter(id => !members.has(id));
+      const nameList = ids => ids.map(id => this.countries.get(id).name).join(', ');
+      const changes = [joined.length && `New members: ${nameList(joined)}`,left.length && `Departures: ${nameList(left)}`].filter(Boolean);
+      this.log('court',`The border alliance against ${leader.name} changes. ${changes.join('. ')}.`,
+        {eventId:'alliance-changed',countryId:leader.id,rivalId:leader.id,realmIds:[leader.id,...new Set([...previous,...members])],
+          joined:nameList(joined),left:nameList(left)});
+    }
     for (const war of [...this.wars]) {
-      if (members.has(war.attacker) && members.has(war.defender)) this.endWar(war,'make peace under the border alliance');
+      if (members.has(war.attacker) && members.has(war.defender)) this.endWar(war,'alliance');
     }
   }
 
@@ -2354,10 +2418,15 @@ class Simulation {
     if (this.cells[war.attackerPost].owner === a.id && this.cells[war.defenderPost].owner === b.id) return true;
     const edge = a.alive && b.alive && this.military.front(a,b,previous);
     if (!edge) {
-      this.endWar(war,'withdraw from the frontier');
+      this.endWar(war,'frontier');
       return false;
     }
+    const moved = this.cells[edge.defenderPost].name;
+    const origin = this.cells[edge.attackerPost].name;
     Object.assign(war,edge,{contactAt:undefined,shortSince:undefined});
+    this.log('war',`The front between ${a.name} and ${b.name} shifts to ${origin} and ${moved}.`,{
+      eventId:'front-moved',warId:war.id,realmIds:[a.id,b.id],provinceId:edge.defenderPost,originName:origin,
+    });
     return true;
   }
 
@@ -2381,7 +2450,7 @@ class Simulation {
       if (assigned >= minimum) war.shortSince = undefined;
       else {
         war.shortSince ??= this.elapsed;
-        if (this.elapsed - war.shortSince >= 6) this.endWar(war,'withdraw for lack of troops');
+        if (this.elapsed - war.shortSince >= 6) this.endWar(war,'shortage');
       }
       return;
     }
@@ -2415,15 +2484,20 @@ class Simulation {
     };
     const winnerCasualties = defenseSize ? takeCasualties(victor,winners,.032) : 0;
     const loserCasualties = defenseSize ? takeCasualties(loser,losers,.10) : 0;
+    war.losses ??= [0,0];
+    war.losses[0] += win ? winnerCasualties : loserCasualties;
+    war.losses[1] += win ? loserCasualties : winnerCasualties;
+    const territoryChanges = [];
     if (win) {
       for (const force of winners) force.at = edge.id;
-      edge.owner = victor.id;
+      territoryChanges.push(this.transferProvince(edge,victor.id));
+      (war.territoryTaken ??= []).push(edge.name);
       edge.population *= .984;
     }
     const lostRealm = win && loser.cells.length === 1;
     const result = win ? 'and takes the province' : 'and holds the province';
     this.log('battle',`${victor.name} defeats ${loser.name} at ${edge.name} ${result}.`,{
-      origin:origin.id,destination:edge.id,winner:victor.id,loser:loser.id,
+      warId:war.id,origin:origin.id,destination:edge.id,winner:victor.id,loser:loser.id,territoryChanges,
       realmIds:[a.id,b.id],attacker:a.id,defender:b.id,attackSize,defenseSize,winnerCasualties,loserCasualties,
       eliminated:lostRealm ? loser.capitalCell : null,
     });
@@ -2432,7 +2506,7 @@ class Simulation {
       this.refreshTerritory();
       for (const active of [...this.wars]) this.prepareWar(active,active === war ? {attackerPost:edge.id,defenderPost:edge.id} : active);
     }
-    if (!lostRealm && (war.battles >= 9 || decisive)) this.endWar(war,'sign a truce');
+    if (!lostRealm && (war.battles >= 9 || decisive)) this.endWar(war,'battles');
   }
 
   revolt(country) {
@@ -2535,8 +2609,8 @@ class Simulation {
     rebel.forces = country.forces.filter(defects).map(force => ({...force,enemy:0,crossing:undefined}));
     country.forces = country.forces.filter(force => !defects(force));
     this.clearRevolt(country,revolt);
-    for (const cell of split) cell.owner = rebel.id;
-    this.registerFounding(rebel,records,country);
+    const territoryChanges = split.map(cell => this.transferProvince(cell,rebel.id));
+    this.registerFounding(rebel,records,country,territoryChanges);
     this.refreshTerritory();
     for (const war of this.activeWars(country.id)) this.prepareWar(war);
     this.financeFounding(rebel);
@@ -2598,7 +2672,7 @@ class Simulation {
       }
     }
     this.log(historical ? 'history' : 'event', `${event.title} · ${names.join(', ')}`, {
-      eventId:event.id, eventTitle:event.title, effect:event.effect, field:event.field,
+      eventId:event.id, eventTitle:event.title, effect:event.effect, field:event.field,amount:event.amount ?? 10,
       realmIds:countries.map(c => c.id), leaders:leaderEvent ? names : undefined,
     });
     return true;
@@ -2676,6 +2750,7 @@ class Simulation {
     this.elapsed++;
     this.year = this.startYear + Math.floor(this.elapsed / 12);
     this.month = this.elapsed % 12;
+    this.expireTruces();
     if (!this.month) {
       for (const cell of this.cells) if (this.provinceRecords.has(cell.id)) this.dateProvince(cell);
     }
@@ -2752,7 +2827,6 @@ class Simulation {
     }
     if (!this.month && !this.spawns.length) this.seekVassals(this.ranking);
     for (const [key,until] of this.vassalOffers) if (until <= this.elapsed) this.vassalOffers.delete(key);
-    for (const [key,until] of this.truces) if (until <= this.elapsed) this.truces.delete(key);
     this.assessWinner();
     return true;
   }
@@ -3669,6 +3743,27 @@ function warScenes(facts) {
   ];
 }
 
+function frontScenes({ruler, realm, other, place, keeper, envoy, era, details}) {
+  const shift = `The front between ${realm} and ${other} shifted to ${details.originName} and ${place}.`;
+  return [
+    [`${shift} ${keeper} had to turn the map around to follow the road the officers meant to use.`,
+      `${envoy} sent an aide after the messenger. The ruler’s last orders still named the old rendezvous.`],
+    [`Travelers had begun asking which bridges were still open when ${ruler} got the report. ${shift}`,
+      `${keeper} read the new dispatch in ${era.room}. The account mentioned the military posts first. ${envoy} wanted the names of the villages between them.`],
+  ];
+}
+
+function unfinishedWarScenes({ruler, realm, other, keeper, envoy, era, details, id}) {
+  const fallen = details.countryId === id ? realm : other;
+  const ending = `The war between ${realm} and ${other} ended when ${fallen} fell elsewhere.`;
+  return [
+    [`${ending} When ${envoy} brought the news, ${ruler} was still reading a dispatch from before the fall.`,
+      `${keeper} asked where the court should send the reply. The ruler gave the town’s name. Nobody could say who would open a letter there now.`],
+    [`The troops did not receive terms to carry back. ${ending}`,
+      `In ${era.room}, ${keeper} and ${envoy} went down the names of the men and women who could still be contacted across the old front.`],
+  ];
+}
+
 function battleOutcome(facts) {
   const {id, other, details, place} = facts;
   const won = details.winner === id;
@@ -3697,13 +3792,16 @@ function battleScenes(facts) {
 }
 
 function diplomacyScenes(facts) {
-  const {id, ruler, realm, other, keeper, envoy, era, details, type} = facts;
+  const {id, ruler, realm, other, keeper, envoy, era, details} = facts;
   let decision;
-  switch (details.eventId ?? type) {
+  switch (details.eventId) {
     case 'vassalage': decision = details.countryId === id
       ? `${realm} swore allegiance to ${other} and owed it a fifth of its income.`
       : `${other} swore allegiance to ${realm} and owed it a fifth of its income.`; break;
     case 'vassalage-refused': decision = `The talks between ${realm} and ${other} ended without an oath of allegiance.`; break;
+    case 'vassalage-ended': decision = details.countryId === id
+      ? `The fall of ${other} ended ${realm}’s tribute obligations.`
+      : `With the fall of ${realm}, ${other} no longer owed its court tribute.`; break;
     case 'peace-rejected': decision = details.countryId === id
       ? `${other} refused the peace ${ruler} had offered.`
       : `${ruler} refused the peace ${other} had offered.`; break;
@@ -3711,7 +3809,9 @@ function diplomacyScenes(facts) {
       ? `The neighboring realms formed an alliance against ${realm}.`
       : `${realm} joined a border alliance against ${other}.`; break;
     case 'alliance-dissolved': decision = `The border alliance against ${details.countryId === id ? realm : other} dissolved.`; break;
-    case 'truce': decision = `${realm} and ${other} ${details.conclusion}.`; break;
+    case 'alliance-changed': decision = `The terms of membership in the alliance against ${details.countryId === id ? realm : other} had to be read again.` +
+      (details.joined ? ` The names added to the council roll were ${details.joined}.` : '') +
+      (details.left ? ` The names removed were ${details.left}.` : ''); break;
   }
   if (!decision) return null;
   return [
@@ -3723,6 +3823,75 @@ function diplomacyScenes(facts) {
       `By the time ${ruler} sent for the public announcement, ${keeper} and ${envoy} had heard three versions of the bargain. The envoy wanted the cruelest one denied first. The keeper pointed out that the cruelest one was true in every telling.`],
     [`${keeper} brought ${era.message} to the table. ${decision}`,
       `“What do we owe the people who heard our first promise?” asked ${envoy}. The ruler pushed the report back across the table. “Write down their names while we still remember them.” The keeper had done so already.`],
+  ];
+}
+
+function peaceMotive(side) {
+  if (side.revolt) return `${side.ruler} needed troops back to deal with a revolt at home.`;
+  if (side.otherWars) return `${side.ruler} still had ${side.otherWars === 1 ? 'another war' : `${side.otherWars} other wars`} to fight and needed troops for those fronts.`;
+  if (side.balance < 0) return `${side.ruler} had lost more battles than won and needed time to shore up the defenses.`;
+  if (side.balance > 0) return `${side.ruler} could end the war from a position of strength and consolidate the gains.`;
+  return `With no advantage on the battlefield, ${side.ruler} stood to gain more from a pause than from another campaign.`;
+}
+
+function truceReport(facts) {
+  const {details, ruler, otherRuler, realm, other} = facts;
+  const [attacker, defender] = details.sides;
+  const proposer = details.sides.find(side => side.id === details.proposer);
+  let decision;
+  switch (details.reason) {
+    case 'negotiated':
+      decision = `${proposer.ruler} sent the offer. ${details.sides.find(side => side !== proposer).ruler} accepted it.`;
+      break;
+    case 'alliance':
+      decision = `${ruler} and ${otherRuler} made peace so their border alliance could turn against ${details.allianceTarget}.`;
+      break;
+    case 'frontier':
+      decision = `The armies no longer had a usable front. ${realm} and ${other} withdrew from the fighting.`;
+      break;
+    case 'shortage':
+      decision = `${attacker.ruler} had been unable to field enough troops for six months and abandoned the offensive. ${defender.ruler} let the retreat end the fighting.`;
+      break;
+    case 'battles':
+      decision = `After ${details.battles} engagements, ${ruler} and ${otherRuler} signed a truce.`;
+      break;
+  }
+  const balance = details.sides.map(peaceMotive).join(' ');
+  const casualties = details.sides.filter(side => side.losses > 0)
+    .map(side => `${side.name} counted ${side.losses.toLocaleString('en-US')} casualties`).join(' and ');
+  const redeployments = details.sides.map(side => {
+    const releases = side.released
+      ? `${side.name} released ${side.released.toLocaleString('en-US')} troops from this front. ` : '';
+    const priority = side.revolt ? `${side.name} could turn to its revolt.` :
+      side.otherWars ? `${side.name} could reinforce its other fronts.` : '';
+    return releases + priority;
+  }).filter(Boolean).join(' ');
+  const border = 'The terms transferred no land.' + (details.territoryTaken.length
+    ? ` During the war, ${details.territoryTaken.join(', ')} changed hands.` : '');
+  return {
+    decision,
+    reasons:`${balance}${casualties ? ` The rolls recorded the price. ${casualties}.` : ''}`,
+    aftermath:[redeployments,border,`The two realms could not declare war on each other for ${details.months} months.`].filter(Boolean).join(' '),
+  };
+}
+
+function truceScenes(facts) {
+  const {details, realm, other, ruler, keeper, envoy, era} = facts;
+  if (details.eventId === 'truce-expired') return [
+    [`The truce between ${realm} and ${other} expired. ${keeper} moved its copy out of the active files. ${envoy} asked for the original to stay within reach.`,
+      `At ${era.news}, a trader asked whether the border would close again. The two advisers had received the same reports. Only one of them was willing to make a prediction.`],
+    [`On the day the truce with ${other} expired, ${ruler} asked when the frontier had last been quiet enough to hear a market open.`,
+      `The first message from the border asked whether the court would send troops. ${envoy} sent back a question of their own. How long had the people there been waiting for an answer?`],
+  ];
+  if (!facts.truce) return null;
+  const {decision,reasons,aftermath} = facts.truce;
+  return [
+    [`${decision} In ${era.room}, ${envoy} asked the rulers’ representatives what each court thought it had bought. ${reasons}`,
+      `${aftermath} ${keeper} made a second copy for the people still waiting to learn which court would hear their petitions.`],
+    [`In ${era.news}, everyone said they had known how the war would end. ${decision} The accounts ${keeper} had collected told a more anxious story. ${reasons}`,
+      `${aftermath} The first person to ask ${envoy} what came next was getting a wagon ready and wanted to know which road would be safe in the morning.`],
+    [`The last reports of the war arrived in the same hour as the terms. ${ruler} asked ${keeper} to read them together. ${decision} ${reasons}`,
+      `${aftermath} When the commanders left ${era.room}, ${envoy} stayed to ask who would answer the letters from the families.`],
   ];
 }
 
@@ -3741,6 +3910,7 @@ function revoltScenes(facts) {
       : `${details.leader} led ${other} to independence from ${realm} at ${place}.`; break;
     default: return null;
   }
+  if (details.territoryChanges?.length > 1) rising += ` The break also took in ${details.territoryChanges.map(change => change.name).filter(name => name !== place).join(', ')}.`;
   return [
     [rising, `${keeper} knew one of the signatures on an old petition. It belonged to someone who had shared a roof with the keeper when they were young. ${envoy} advised rubbing out the name. ${ruler} asked why there was a reason to be ashamed of knowing it.`],
     [`The first report from ${place} arrived folded around a private letter. ${rising}`,
@@ -3757,7 +3927,7 @@ function civilScenes(facts) {
     case 'realm': change = `The court of ${realm} moved to ${capital}.`; break;
     case 'research': change = `The council marked a new milestone in ${details.field} for ${realm}.`; break;
     case 'settle': change = `${realm} laid claim to ${place}.`; break;
-    case 'war': change = `Overstretched supplies near ${place} had cost ${realm} ${details.lost.toLocaleString('en-US')} troops.`; break;
+    case 'war': if (details.eventId === 'supply-loss') change = `Overstretched supplies near ${place} had cost ${realm} ${details.lost.toLocaleString('en-US')} troops.`; break;
   }
   if (!change) return null;
   const question = {
@@ -3785,6 +3955,8 @@ function worldEventScenes(facts) {
     charm:[`A scandal reached ${affectedRuler} before the doors of ${era.room} had opened. A confidential exchange was being quoted by people who had never been allowed inside.`, `${keeper} found the missing copy clipped to a packet the envoy had signed out. ${envoy} said who had requested it and asked for time to warn a friend. The keeper gave them until the next knock at the door.`],
     epidemic:[`An epidemic reached ${realm}. The briefings grew shorter as the list of people who could still give them grew shorter too.`, `${ruler} found ${keeper} checking the addresses of the absent. ${envoy} came in with news of the outer districts and took a seat beside the keeper. They worked down the list until one of them found a name they knew.`],
     technology:[`Word reached ${ruler} of an advance in ${details.field}. In ${era.news}, people were already selling promises on the strength of it.`, `${keeper} brought the people responsible into ${era.room} one by one. ${envoy} had expected them to ask for a reward. They asked first to be allowed to finish the work.`],
+    revolt:[`The report of ${details.eventTitle.toLowerCase()} brought word of unrest in ${realm}. ${ruler} asked how often the council had heard from those towns before.`, `${envoy} recognized a name in the report. ${keeper} found an earlier petition from the same household and left it where the ruler would see it.`],
+    stability:[`The news of ${details.eventTitle.toLowerCase()} ${details.amount < 0 ? 'shook' : 'steadied'} the government of ${realm}. ${ruler} started the next meeting by asking who had changed their mind.`, `${keeper} counted the people willing to speak. ${envoy} was watching the ones who let their neighbors speak for them.`],
     tide:[`The war’s fortunes shifted in favor of ${realm}. ${envoy} heard the officers start to use the word inevitable about a position they had argued against a week before.`, `“Keep their earlier letters,” ${ruler} told ${keeper}. The envoy volunteered to carry the packet to ${era.room}. The keeper insisted on going along.`],
     happiness:[`News of ${details.eventTitle.toLowerCase()} passed from house to house in ${realm}. For an afternoon the usual petitioners had something else to talk about.`, `${envoy} found ${keeper} among the crowd in ${era.news}. They could hear a neighbor retelling an old grudge and laughing halfway through. They stayed out a little longer than they meant to.`],
     treasury:[`The news of ${details.eventTitle.toLowerCase()} meant more money in the treasury of ${realm}. Within a day there were more claims on it than there was money.`, `Under ${era.light}, ${keeper} laid the smallest petitions on top. ${envoy} moved one back down the pile. It was signed by someone who had once done the envoy a favor.`],
@@ -3826,8 +3998,11 @@ function storyVariants(facts) {
   if (ending) return [ending];
   if (type === 'battle') return battleScenes(facts);
   if (details.eventId === 'war-declared') return warScenes(facts);
+  if (details.eventId === 'front-moved') return frontScenes(facts);
+  if (details.eventId === 'war-ended-fall') return unfinishedWarScenes(facts);
   if (type === 'revolt') return revoltScenes(facts);
-  if (type === 'court' || type === 'truce') return diplomacyScenes(facts);
+  if (type === 'truce') return truceScenes(facts);
+  if (type === 'court') return diplomacyScenes(facts);
   if (type === 'event' || type === 'history') return worldEventScenes(facts) ?? [[
     `Word of ${details.eventTitle} reached ${ruler} in ${era.room}. ${envoy} brought in the first people willing to say what they had seen.`,
     `${keeper} gave everyone the same amount of time to speak. The attempt pleased nobody until ${ruler} agreed to the same rule.`,
@@ -3837,8 +4012,8 @@ function storyVariants(facts) {
 
 function continuingScenes(facts, count, repetition, offset) {
   const {entry, type, ruler, keeper, envoy, era} = facts;
-  const dispatch = type === 'battle' ? `The army ${battleOutcome(facts)}.` :
-    entry.text + (facts.details.brokenOath ? ' The old oath of allegiance had been broken.' : '');
+  const dispatch = facts.truce?.decision ?? (type === 'battle' ? `The army ${battleOutcome(facts)}.` :
+    entry.text + (facts.details.brokenOath ? ' The old oath of allegiance had been broken.' : ''));
   const openings = [
     `A courier with a hurt foot caught up with ${envoy} at ${era.news}. The dispatch could wait, the envoy said, until they had found somewhere to sit.`,
     `${keeper} heard the news from a kitchen worker who knew the words by heart. They had heard their father practicing what to tell the court and wanted to go in his place.`,
@@ -3862,7 +4037,65 @@ function continuingScenes(facts, count, repetition, offset) {
   const tally = repetition > 1
     ? `It sounded like an older dispatch. ${keeper} knew which one without looking. There were ${count.toLocaleString('en-US')} of that kind in the records now.`
     : `${keeper} added it to the records alongside the ${(count - 1).toLocaleString('en-US')} already there.`;
-  return [`${opening} ${dispatch} ${tally}`, reply];
+  const paragraphs = [`${opening} ${dispatch} ${tally}`, reply];
+  if (facts.truce) paragraphs.push(facts.truce.reasons, facts.truce.aftermath);
+  return paragraphs;
+}
+
+const voices = {
+  founding:['the sworn names and the place from which orders would go out','who had been let into the room and who was still waiting outside'],
+  succession:['the inheritance and the first orders issued in the new reign','the sound of the old ruler’s chair being taken away'],
+  territory:['the province, the court that now held it, and who would answer for the levies','which sign would be on the door when families next came with their petitions'],
+  war:['the opposing courts and the officers who would answer for the front','who would be leaving home when the orders went out'],
+  battle:['the field, the verdict, and the reports from the soldiers who returned','the faces at the gate searching the soldiers for someone they knew'],
+  truce:['the terms by which fighting ended and the orders that followed','the first hour the frontier was quiet enough to hear a wagon'],
+  diplomacy:['the commitments made between the courts and who could enforce them','what the visitors could say in public after the doors opened'],
+  revolt:['the districts named in the report and the orders sent to them','the names of the houses everyone now pretended had always stood apart'],
+  illness:['the names of those affected and what the court could still carry out','the empty seats people kept setting places for'],
+  prosperity:['the resources at the court’s disposal and who could actually receive them','the people in the queue who expected to hear their names called first'],
+  knowledge:['the change in what the realm could produce or defend','whether the people who had done the work would be invited to see it used'],
+  court:['the order in which witnesses were heard and what the ruler was told','the way one familiar face stopped greeting another'],
+  ending:['the final position of the realm and the fate of the records','the papers each household thought worth carrying away'],
+};
+
+function storySubject({type,details}) {
+  if (type === 'event' || type === 'history') return ({
+    death:'succession', maimed:'illness', charm:'court', epidemic:'illness', technology:'knowledge',
+    revolt:'revolt', tide:'war', happiness:'prosperity', stability:'court', treasury:'prosperity',
+  })[details.effect] ?? 'court';
+  switch (details.eventId) {
+    case 'campaign-start': return 'founding';
+    case 'succession': return 'succession';
+    case 'realm-fallen': return 'ending';
+    case 'capital-moved': return 'territory';
+  }
+  return ({settle:'territory', battle:'battle', war:'war', truce:'truce', court:'diplomacy', revolt:'revolt',
+    research:'knowledge', victory:'ending'})[type] ?? 'court';
+}
+
+function readStoryScene(scene, style) {
+  if (style !== 'court' && style !== 'witness') return scene.paragraphs;
+  const {entry, keeper, envoy, era, subject, count, repetition, truce} = scene;
+  const [official, personal] = voices[subject];
+  const stamp = repetition > 1 ? `Those words had now appeared ${repetition.toLocaleString('en-US')} times. ` : '';
+  let opening, reflection;
+  if (style === 'court') {
+    opening = [
+      `I filed the account with ${era.records}. The essential finding was entered in plain words. ${entry.text}`,
+      `I copied one sentence before admitting the people who wanted the wording changed. ${entry.text}`,
+      `The record I was asked to read back to the council began as follows. ${entry.text}`,
+    ][(count - 1) % 3];
+    reflection = `${stamp}I kept a separate note on ${official}. Anyone taking my place would need that much to understand the orders left on the table.`;
+  } else {
+    opening = [
+      `I heard it first at ${era.news}. People passed the news down the line until someone who could read told us what the notice actually said. ${entry.text}`,
+      `When the word came, I thought first of the people who would have to hear it from a stranger. The news was this. ${entry.text}`,
+      `I remember the pause before anyone in the room spoke. The words were ordinary enough on paper. ${entry.text}`,
+    ][(count - 1) % 3];
+    reflection = `${stamp}I remember ${personal}. That was what people asked me about afterward.`;
+  }
+  return [style === 'court' ? `From the private papers of ${keeper}` : `As recalled by ${envoy}`,
+    opening, ...(truce ? [`${truce.decision} ${truce.reasons}`,truce.aftermath] : []), reflection];
 }
 
 const scenesPerPage = 16;
@@ -3872,6 +4105,7 @@ class RealmNovel {
     this.archive = archive;
     this.seed = `${seed}:${archive.id}`;
     this.pages = [];
+    this.scenes = [];
     this.length = 0;
     this.counts = new Map();
     this.repetitions = new Map();
@@ -3898,8 +4132,12 @@ class RealmNovel {
     }
     const cast = storyCast(this.seed,reign);
     const facts = {...snapshot, ...cast, details, type, era, id:this.archive.id};
+    if (type === 'truce' && details.sides) facts.truce = truceReport(facts);
     if (details.eventId === 'succession') facts.formerKeeper = storyCast(this.seed,reign - 1).keeper;
-    const kind = `${type}:${type === 'event' || type === 'history' ? details.effect : details.eventId ?? ''}`;
+    const subject = storySubject(facts);
+    const otherId = details.realmIds?.find(id => id !== facts.id);
+    const focus = otherId && (type === 'war' || type === 'battle' || type === 'truce') ? otherId : '';
+    const kind = `${type}:${type === 'event' || type === 'history' ? details.effect : details.eventId ?? ''}:${focus}`;
     const count = (this.counts.get(kind) ?? 0) + 1;
     const match = `${kind}:${entry.text}`;
     const repetition = (this.repetitions.get(match) ?? 0) + 1;
@@ -3917,7 +4155,13 @@ class RealmNovel {
       this.courtSecret = null;
     }
     if (details.effect === 'charm' && count === 1) this.courtSecret = cast;
-    page.scenes.push({entry, backdrop:era.name, paragraphs});
+    const moves = details.territoryChanges ?? [];
+    const movement = moves.length ? moves[0].from === facts.id ? 'territory lost' : 'territory gained' : '';
+    const scene = {entry, backdrop:era.name, paragraphs, ...cast, era, subject, count, repetition, truce:facts.truce,
+      pageIndex:this.pages.length - 1, searchText:[entry.text, type, subject, details.warId && 'war', details.eventId?.replaceAll('-',' '), movement,
+        snapshot.place, ruler, snapshot.otherRuler, entry.year, ...(snapshot.names ?? []), ...moves.map(move => move.name)].join(' ').toLowerCase()};
+    page.scenes.push(scene);
+    this.scenes.push(scene);
   }
 }
 
@@ -3926,6 +4170,7 @@ const $ = id => document.getElementById(id);
 const form = $('settings'), presentation = $('presentation'), court = $('court'), panel = $('campaign-panel');
 const menu = $('atlas-menu'), menuToggle = $('menu-toggle'), rules = $('rules'), armyView = $('army-view');
 const storyButton = $('story-button'), storyDialog = $('realm-story');
+const storySearch = $('story-search'), storyStyle = $('story-style'), storyPages = $('story-pages');
 const selectionMode = $('selection-mode');
 const attributeFiles = ['countries','leaders','provinces','territories','scenarios','eras','events','presentation'];
 const esc = text => String(text ?? '').replace(/[&<>"']/g, char =>
@@ -3936,6 +4181,7 @@ const compact = new Intl.NumberFormat(undefined,{notation:'compact',maximumFract
 const percentage = (value, digits = 1) => `${Number(value.toFixed(digits))}%`;
 const shareOf = (country,world) => country.cells.length === world.cells.length ? 100 : country.landArea/world.map.landArea*100;
 const yearLabel = year => year > 0 ? String(year) : `${1 - year} BCE`;
+const eventDate = row => `${monthNames[row.month]} ${yearLabel(row.year)}`;
 const yearsOf = leader => `${leader.datesApproximate ? 'c. ' : ''}${yearLabel(leader.born)}–${yearLabel(leader.deathYear)}`;
 const titleCase = text => text[0].toUpperCase() + text.slice(1);
 const freshSeed = () => Math.random().toString(36).slice(2,11);
@@ -3952,6 +4198,9 @@ let observedEvent = 0;
 let detailsVisible = false;
 const pendingPauses = [];
 const novels = new WeakMap();
+const eventPageSize = 50;
+let storyMatchLimit = eventPageSize;
+let chronicleLimit = eventPageSize;
 let nextCard = null;
 let courtKey = '';
 let victoryDisplayed = false;
@@ -4118,7 +4367,7 @@ function updateRankings(ranking) {
 
 function updateChronicle() {
   const formatEntry = row =>
-    `<li><time>${monthNames[row.month]} ${yearLabel(row.year)}</time><span>${esc(row.text)}</span></li>`;
+    `<li><time>${eventDate(row)}</time><span>${esc(row.text)}</span></li>`;
   const preview = $('chronicle-preview-entries');
   const last = world.history[0];
   if (preview.lastEntry !== last) {
@@ -4128,20 +4377,28 @@ function updateChronicle() {
   }
   if (!detailsVisible) return;
   const filter = $('event-filter').value;
+  const archive = $('chronicle-scope').value === 'realm' ? world.allegiance : null;
   const list = $('chronicle-entries');
-  if (list.lastEntry === last && list.lastFilter === filter) return;
-  const keepScroll = Number(list.scrollTop) > 24 && list.lastFilter === filter && last;
+  const latest = archive ? archive.events.at(-1)?.entry : last;
+  const viewChanged = list.lastFilter !== filter || list.lastArchive !== archive;
+  if (!viewChanged && list.lastEntry === latest && list.lastLimit === chronicleLimit) return;
+  const keepScroll = Number(list.scrollTop) > 24 && !viewChanged && list.lastEntry !== latest && latest;
   const oldHeight = list.scrollHeight;
   const oldTop = list.scrollTop;
-  list.lastEntry = last;
+  list.lastEntry = latest;
   list.lastFilter = filter;
-  const entries = world.history.filter(row => {
+  list.lastArchive = archive;
+  list.lastLimit = chronicleLimit;
+  const source = archive ? archive.events.map(({entry}) => entry).reverse() : world.history;
+  const entries = source.filter(row => {
     if (filter === 'all') return true;
     if (filter === 'war') return ['war','battle','truce'].includes(row.type);
     if (filter === 'court') return ['court','event','history','realm','rename','revolt','settle'].includes(row.type);
     return row.type === filter;
   });
-  list.innerHTML = entries.length ? entries.map(formatEntry).join('')
+  const older = archive && entries.length > chronicleLimit
+    ? '<li class="empty"><button type="button" class="quiet" data-older-events>Show older events</button></li>' : '';
+  list.innerHTML = entries.length ? (archive ? entries.slice(0,chronicleLimit) : entries).map(formatEntry).join('') + older
     : `<li class="empty">${filter === 'all' ? 'Campaign events will appear here.' : 'No matching entries yet.'}</li>`;
   if (keepScroll) list.scrollTop = oldTop + list.scrollHeight - oldHeight;
 }
@@ -4159,22 +4416,45 @@ function currentNovel() {
   return novels.get(world.allegiance);
 }
 
-function showStoryPage(index) {
+function showStoryPage(index, eventId) {
   const novel = currentNovel();
   const page = novel?.pages[index];
   if (!page) return;
+  storySearch.value = '';
   novel.pageIndex = index;
   $('story-chapter').value = String(index);
   $('story-prev').disabled = index === 0;
   $('story-next').disabled = index === novel.pages.length - 1;
-  const pages = $('story-pages');
-  pages.innerHTML = `<h3>${esc(page.ruler)}</h3>` + page.scenes.map(({entry,backdrop,paragraphs}) =>
-    `<article class="story-scene" data-event-id="${entry.id}">
-      <div class="story-date"><time>${monthNames[entry.month]} ${yearLabel(entry.year)}</time><span>${esc(backdrop)}</span></div>
-      ${paragraphs.map(paragraph => `<p>${esc(paragraph)}</p>`).join('')}
+  storyPages.innerHTML = `<h3>${esc(page.ruler)}</h3>` + page.scenes.map(scene => {
+    const {entry,backdrop} = scene;
+    return `<article class="story-scene" id="story-event-${entry.id}" data-event-id="${entry.id}" tabindex="-1">
+      <div class="story-date"><time>${eventDate(entry)}</time><span>${esc(backdrop)}</span></div>
+      ${readStoryScene(scene,storyStyle.value).map(paragraph => `<p>${esc(paragraph)}</p>`).join('')}
       <details class="story-source"><summary>Chronicle entry</summary><p>${esc(entry.text)}</p></details>
-    </article>`).join('');
-  pages.scrollTop = 0;
+    </article>`;
+  }).join('');
+  storyPages.scrollTop = 0;
+  if (eventId !== undefined) {
+    const event = $(`story-event-${eventId}`);
+    event.scrollIntoView({block:'start'});
+    event.focus({preventScroll:true});
+  }
+}
+
+function showStoryMatches() {
+  const novel = currentNovel();
+  const terms = storySearch.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  if (!terms.length) {
+    showStoryPage(novel.pageIndex);
+    return;
+  }
+  const matches = novel.scenes.filter(scene => terms.every(term => scene.searchText.includes(term))).reverse();
+  const results = matches.slice(0,storyMatchLimit).map(({entry}) =>
+    `<li><button type="button" data-story-jump="${entry.id}"><time>${eventDate(entry)}</time><span>${esc(entry.text)}</span></button></li>`).join('');
+  storyPages.innerHTML = results ? `<h3>${integer.format(matches.length)} ${matches.length === 1 ? 'event' : 'events'}</h3>
+    <ul class="story-matches">${results}</ul>` +
+    (matches.length > storyMatchLimit ? '<button type="button" class="quiet story-more" data-more-story>Show more events</button>' : '')
+    : '<p>No matching events in this realm’s story.</p>';
 }
 
 function openStory() {
@@ -4192,8 +4472,8 @@ function openStory() {
   novel.update();
   $('story-title').textContent = archive.events.at(-1).realm;
   $('story-status').textContent = archive.ended ? 'Campaign fiction · The realm has fallen' : 'Campaign fiction';
-  $('story-chapter').innerHTML = novel.pages.map(({ruler,reign,part},index) =>
-    `<option value="${index}">${reign}. ${esc(ruler)}${part > 1 ? ` · Part ${part}` : ''}</option>`).join('');
+  $('story-chapter').innerHTML = novel.pages.map(({ruler,reign,part,scenes},index) =>
+    `<option value="${index}">${reign}. ${esc(ruler)}${part > 1 ? ` · Part ${part}` : ''} · ${eventDate(scenes[0].entry)}</option>`).join('');
   showStoryPage(novel.pageIndex);
   storyDialog.showModal();
   timeline(world.ranking);
@@ -4203,6 +4483,7 @@ function timeline(ranking) {
   $('date').textContent = `${monthNames[world.month]} ${yearLabel(world.year)}`;
   const blocked = stage !== 'setup' && presentationBlocks();
   storyButton.hidden = !canReadStory();
+  $('chronicle-scope-field').hidden = !world.allegiance;
   const enabled = stage === 'running' && !world.winner && !blocked;
   for (const id of ['play','step','speed']) $(id).disabled = !enabled || id === 'step' && running;
   $('play').textContent = running && enabled ? 'Ⅱ' : '▶';
@@ -4678,6 +4959,8 @@ court.addEventListener('submit',event => {
     $('rename').focus();
     return;
   }
+  $('chronicle-scope').value = world.allegiance ? 'realm' : 'world';
+  chronicleLimit = eventPageSize;
   inspected = world.playerId;
   province = null;
   stage = 'running';
@@ -4760,6 +5043,28 @@ $('play').addEventListener('click',() => {
 $('step').addEventListener('click',() => advance(1));
 storyButton.addEventListener('click',openStory);
 storyDialog.addEventListener('close',() => storyButton.focus({preventScroll:true}));
+storySearch.addEventListener('input',() => {
+  storyMatchLimit = eventPageSize;
+  showStoryMatches();
+  storyPages.scrollTop = 0;
+});
+storyStyle.addEventListener('change',() => {
+  if (storySearch.value.trim()) return;
+  const scroll = storyPages.scrollTop;
+  showStoryPage(currentNovel().pageIndex);
+  storyPages.scrollTop = scroll;
+});
+storyPages.addEventListener('click',event => {
+  const button = event.target.closest('button');
+  if (button?.hasAttribute('data-more-story')) {
+    storyMatchLimit += eventPageSize;
+    showStoryMatches();
+    return;
+  }
+  const id = Number(button?.dataset.storyJump);
+  const scene = id && currentNovel().scenes.find(candidate => candidate.entry.id === id);
+  if (scene) showStoryPage(scene.pageIndex,id);
+});
 $('story-chapter').addEventListener('change',() => showStoryPage(Number($('story-chapter').value)));
 $('story-prev').addEventListener('click',() => showStoryPage(currentNovel().pageIndex - 1));
 $('story-next').addEventListener('click',() => showStoryPage(currentNovel().pageIndex + 1));
@@ -4783,7 +5088,15 @@ selectionMode.addEventListener('click',() => {
   map.setProvinceSelection(!map.provinceSelection);
   selectionMode.textContent = map.provinceSelection ? 'Province' : 'Nation';
 });
-$('event-filter').addEventListener('change',() => { if (world) updateChronicle(); });
+for (const id of ['event-filter','chronicle-scope']) $(id).addEventListener('change',() => {
+  chronicleLimit = eventPageSize;
+  if (world) updateChronicle();
+});
+$('chronicle-entries').addEventListener('click',event => {
+  if (!event.target.closest('[data-older-events]')) return;
+  chronicleLimit += eventPageSize;
+  updateChronicle();
+});
 document.addEventListener('pointerdown',event => {
   if (menu.open && !menu.contains(event.target)) menu.open = false;
 });

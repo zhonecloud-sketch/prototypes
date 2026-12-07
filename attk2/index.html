@@ -221,7 +221,10 @@
           <div><svg class="icon"><use href="#icon-book"/></svg><h2 id="chronicle-title">World chronicle</h2></div>
           <button id="chronicle-up" class="quiet" type="button" aria-controls="world-page"><span aria-hidden="true">↑</span> Back to map</button>
         </div>
-        <label class="chronicle-filter"><span class="visually-hidden">Filter chronicle</span><select id="event-filter"><option value="all">All entries</option><option value="war">Wars &amp; battles</option><option value="court">Realm events</option><option value="revolt">Revolts</option><option value="research">Research</option></select></label>
+        <div class="chronicle-filters">
+          <label class="chronicle-filter" id="chronicle-scope-field" hidden><span class="visually-hidden">Chronicle scope</span><select id="chronicle-scope"><option value="world">World</option><option value="realm">Your realm</option></select></label>
+          <label class="chronicle-filter"><span class="visually-hidden">Filter chronicle</span><select id="event-filter"><option value="all">All entries</option><option value="war">Wars &amp; battles</option><option value="court">Realm events</option><option value="revolt">Revolts</option><option value="research">Research</option></select></label>
+        </div>
         <ul id="chronicle-entries" tabindex="0" aria-label="Event entries"><li class="empty">Campaign events will appear here.</li></ul>
       </section>
   </main>
@@ -241,6 +244,14 @@
           <label><span class="visually-hidden">Choose a chapter</span><select id="story-chapter"></select></label>
           <button id="story-next" class="quiet" type="button" aria-label="Next chapter">→</button>
         </nav>
+        <div class="story-tools">
+          <label><span class="visually-hidden">Find an event</span><input id="story-search" type="search" placeholder="Find an event"></label>
+          <label><span class="visually-hidden">Narration style</span><select id="story-style">
+            <option value="novel">Novel</option>
+            <option value="court">Court memoir</option>
+            <option value="witness">Witness account</option>
+          </select></label>
+        </div>
       </div>
       <div id="story-pages" class="story-pages" tabindex="0" role="region" aria-label="Chapter text"></div>
     </div>

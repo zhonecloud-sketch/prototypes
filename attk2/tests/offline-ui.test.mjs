@@ -588,11 +588,38 @@ test('the offline story opens on pause, shows chronicle sources, and stays avail
   assert.equal(button.focused,true);
 
   const realm = world.countries.get(1), rival = world.countries.get(2);
+  const declaration = `${rival.name} declares war on ${realm.name}.`;
+  world.log('war',declaration,{eventId:'war-declared',realmIds:[rival.id,realm.id],attacker:rival.id});
+  const warEvent = world.lastEventId;
+  for (let i = 0; i < 1200; i++) world.log('research','Research elsewhere.',{countryId:rival.id});
+  get('chronicle-down').send('click');
+  get('event-filter').value = 'war';
+  get('event-filter').send('change');
+  assert.equal(get('chronicle-scope').value,'realm');
+  assert.match(get('chronicle-entries').innerHTML,/declares war on &lt;House of Amber&gt;/);
+  get('chronicle-scope').value = 'world';
+  get('chronicle-scope').send('change');
+  assert.doesNotMatch(get('chronicle-entries').innerHTML,/declares war on/);
+  get('chronicle-up').send('click');
+
   world.succession(realm,false);
   for (const cell of realm.cells) cell.owner = rival.id;
   world.refreshTerritory();
   assert.equal(world.playerId,null);
   button.send('click');
+  get('story-search').value = rival.name + ' war';
+  get('story-search').send('input');
+  assert.match(get('story-pages').innerHTML,new RegExp(`data-story-jump="${warEvent}"`));
+  const result = {dataset:{storyJump:String(warEvent)},hasAttribute:() => false,closest:() => result};
+  get('story-pages').send('click',result);
+  assert.ok(get(`story-event-${warEvent}`).focused);
+  assert.equal(get('story-search').value,'');
+  get('story-style').value = 'court';
+  get('story-style').send('change');
+  assert.match(get('story-pages').innerHTML,/From the private papers of/);
+  get('story-style').value = 'witness';
+  get('story-style').send('change');
+  assert.match(get('story-pages').innerHTML,/As recalled by/);
   get('story-next').send('click');
   assert.match(get('story-status').textContent,/realm has fallen/);
   assert.match(get('story-pages').innerHTML,/&lt;House of Amber&gt; falls to/);

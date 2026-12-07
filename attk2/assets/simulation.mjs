@@ -14,6 +14,13 @@ const ends = ['ara','ath','avia','dane','dem','dora','essa','gard','ham','haven'
 const personStarts = ['Al','An','Ar','Bel','Cas','Ead','El','Em','Is','Ka','Li','Ma','Na','Os','Ra','Se','Si','Ta','Ve','Ya'];
 const personEnds = ['ara','eth','frid','gwin','ian','imir','ira','mund','ona','orin','os','ric','ta','uel','win','yra'];
 const researchFields = ['economy','military','farming'];
+const warEndings = {
+  negotiated:'reach a negotiated peace',
+  alliance:'make peace under the border alliance',
+  frontier:'withdraw from the frontier',
+  shortage:'withdraw for lack of troops',
+  battles:'sign a truce',
+};
 const jobs = ['army','farmers','craftsmen','businessmen'];
 const technologyMultiplier = level => 1 + level / 100;
 export const minimumRebelArmy = 1000;
@@ -525,7 +532,7 @@ export class Simulation {
       this.leaderAvailable(row));
   }
 
-  registerFounding(country, records, parent) {
+  registerFounding(country, records, parent, territoryChanges) {
     if (records.length) {
       const {record,seat} = records[0];
       this.assignHistoricalName(country,record,seat);
@@ -534,7 +541,7 @@ export class Simulation {
       const province = this.cells[country.capitalCell];
       this.log('revolt',`${country.leader.name} leads ${country.name} in breaking away from ${parent.name} at ${province.name}.`,
         {eventId:'revolt-independence',realmIds:[country.id,parent.id],countryId:country.id,parentId:parent.id,
-          provinceId:province.id,leader:country.leader.name});
+          provinceId:province.id,leader:country.leader.name,territoryChanges});
     }
     const preferredId = country.leader.preferredCountry ?? country.leader.country;
     const preferredName = country.leader.preferredCountryName;
@@ -697,7 +704,12 @@ export class Simulation {
       this.refreshPopulation(country);
     }
     for (const country of this.countries.values()) {
-      if (country.liegeId && !this.countries.get(country.liegeId)?.alive) country.liegeId = null;
+      const liege = this.countries.get(country.liegeId);
+      if (!country.liegeId || liege?.alive) continue;
+      country.liegeId = null;
+      if (!liege) continue;
+      this.log('court',`With the fall of ${liege.name}, ${country.name} no longer owes it tribute.`,
+        {eventId:'vassalage-ended',countryId:country.id,realmIds:[country.id,liege.id]});
     }
     this.refreshRevolts();
     for (const country of fallen) {
@@ -762,6 +774,7 @@ export class Simulation {
     archive.events.push({
       entry, realm:country.name, capital:country.capital, ruler:country.leader.name,
       reign:country.reign, other:rival?.name, otherRuler:rival?.leader.name, place:place?.name,
+      names:realmIds.map(realmId => this.countries.get(realmId)?.name).filter(Boolean),
     });
     if (details.eventId === 'realm-fallen' && details.countryId === id) archive.ended = true;
   }
@@ -939,11 +952,18 @@ export class Simulation {
       cell.links.some(id => this.cells[id].owner === country.id));
   }
 
+  transferProvince(cell,newOwner) {
+    const change = {provinceId:cell.id, name:cell.name, from:cell.owner, to:newOwner};
+    cell.owner = newOwner;
+    return change;
+  }
+
   settle(country,cell,refresh = true) {
     if (!this.canSettle(country,cell)) return false;
-    cell.owner = country.id;
+    const transfer = this.transferProvince(cell,country.id);
     country.settlementAfter = this.elapsed + (country.posture === 'expand' ? 1 : 3);
-    this.log('settle',`${country.name} claims ${cell.name}.`,{countryId:country.id,provinceId:cell.id});
+    this.log('settle',`${country.name} claims ${cell.name}.`,
+      {countryId:country.id,provinceId:cell.id,territoryChanges:[transfer]});
     if (refresh) {
       this.refreshTerritory();
       this.updateBorderAlliance();
@@ -971,12 +991,14 @@ export class Simulation {
     const brokenOath = attacker.liegeId === defender.id || defender.liegeId === attacker.id;
     if (attacker.liegeId === defender.id) attacker.liegeId = null;
     if (defender.liegeId === attacker.id) defender.liegeId = null;
-    this.wars.push({attacker:attacker.id, defender:defender.id, ...edge, started:this.elapsed, balance:0, battles:0});
+    const warId = ++this.warsFought;
+    this.wars.push({id:warId, attacker:attacker.id, defender:defender.id, ...edge,
+      started:this.elapsed, balance:0, battles:0, losses:[0,0], territoryTaken:[]});
     this.military.deploy(attacker);
     this.military.deploy(defender);
-    this.warsFought++;
     this.log('war', `${attacker.name} declares war on ${defender.name}.`,
-      {eventId:'war-declared',realmIds:[attacker.id,defender.id],attacker:attacker.id,brokenOath});
+      {eventId:'war-declared',warId,realmIds:[attacker.id,defender.id],attacker:attacker.id,
+        provinceId:edge.defenderPost,brokenOath});
     return true;
   }
 
@@ -999,9 +1021,9 @@ export class Simulation {
     war.lastOffers ??= new Map();
     war.lastOffers.set(country.id,this.elapsed);
     const rival = this.countries.get(this.rival(war,country.id));
-    if (this.random() < this.peaceChance(country,war)) this.endWar(war, 'reach a negotiated peace');
+    if (this.random() < this.peaceChance(country,war)) this.endWar(war,'negotiated',country.id);
     else this.log('court', `${rival.name} rejects the peace offer from ${country.name}.`,
-      {eventId:'peace-rejected',countryId:country.id,realmIds:[country.id,rival.id]});
+      {eventId:'peace-rejected',warId:war.id,countryId:country.id,realmIds:[country.id,rival.id]});
     return true;
   }
 
@@ -1025,16 +1047,49 @@ export class Simulation {
     return !this.revolts.has(country.id) && this.activeWars(country.id).length < limit;
   }
 
-  endWar(war, conclusion) {
+  endWar(war, reason, proposer) {
     if (!this.wars.includes(war)) return;
     this.wars.splice(this.wars.indexOf(war),1);
     const a = this.countries.get(war.attacker), b = this.countries.get(war.defender);
-    this.truces.set(this.truceKey(a.id,b.id),this.elapsed + 13);
+    const parties = [a,b];
+    const released = parties.map((country,index) => country.forces.reduce((size,force) =>
+      size + (force.enemy === parties[1-index].id ? force.size : 0),0));
+    const months = 13;
+    this.truces.set(this.truceKey(a.id,b.id),this.elapsed + months);
     a.truceUntil = b.truceUntil = this.elapsed + 3;
     this.military.deploy(a);
     this.military.deploy(b);
-    if (a.alive && b.alive) this.log('truce', `${a.name} and ${b.name} ${conclusion}.`,
-      {realmIds:[a.id,b.id],conclusion});
+    if (!a.alive || !b.alive) {
+      const survivor = a.alive ? a : b;
+      const fallen = a.alive ? b : a;
+      if (survivor.alive && this.cells[fallen.capitalCell].owner !== survivor.id) {
+        this.log('war',`${survivor.name}’s war with ${fallen.name} ends after ${fallen.name} falls.`,
+          {eventId:'war-ended-fall',warId:war.id,countryId:fallen.id,realmIds:[a.id,b.id]});
+      }
+      return;
+    }
+    const sides = parties.map((country,index) => ({
+      id:country.id, name:country.name, ruler:country.leader.name, otherWars:this.activeWars(country.id).length,
+      revolt:this.revolts.has(country.id), losses:war.losses?.[index] ?? 0, balance:index ? -war.balance : war.balance,
+      released:released[index],
+    }));
+    const conclusion = warEndings[reason];
+    this.log('truce', `${a.name} and ${b.name} ${conclusion}.`,{
+      eventId:'war-ended',warId:war.id,realmIds:[a.id,b.id],conclusion,reason,proposer,months,sides,
+      battles:war.battles, territoryTaken:war.territoryTaken?.slice() ?? [],
+      allianceTarget:reason === 'alliance' ? this.countries.get(this.borderAlliance.target).name : undefined,
+    });
+  }
+
+  expireTruces() {
+    for (const [key,until] of this.truces) {
+      if (until > this.elapsed) continue;
+      this.truces.delete(key);
+      const realmIds = key.split(':').map(Number);
+      const [a,b] = realmIds.map(id => this.countries.get(id));
+      if (!a.alive || !b.alive) continue;
+      this.log('truce',`The truce between ${a.name} and ${b.name} expires.`,{eventId:'truce-expired',realmIds});
+    }
   }
 
   rival(war, id) {
@@ -1088,8 +1143,17 @@ export class Simulation {
     this.borderAlliance = {target:leader.id,members};
     if (!previous) this.log('court',`${members.size} neighboring realms form a border alliance against ${leader.name}.`,
       {eventId:'alliance-formed',countryId:leader.id,rivalId:leader.id,realmIds:[leader.id,...members]});
+    else {
+      const joined = [...members].filter(id => !previous.has(id));
+      const left = [...previous].filter(id => !members.has(id));
+      const nameList = ids => ids.map(id => this.countries.get(id).name).join(', ');
+      const changes = [joined.length && `New members: ${nameList(joined)}`,left.length && `Departures: ${nameList(left)}`].filter(Boolean);
+      this.log('court',`The border alliance against ${leader.name} changes. ${changes.join('. ')}.`,
+        {eventId:'alliance-changed',countryId:leader.id,rivalId:leader.id,realmIds:[leader.id,...new Set([...previous,...members])],
+          joined:nameList(joined),left:nameList(left)});
+    }
     for (const war of [...this.wars]) {
-      if (members.has(war.attacker) && members.has(war.defender)) this.endWar(war,'make peace under the border alliance');
+      if (members.has(war.attacker) && members.has(war.defender)) this.endWar(war,'alliance');
     }
   }
 
@@ -1108,10 +1172,15 @@ export class Simulation {
     if (this.cells[war.attackerPost].owner === a.id && this.cells[war.defenderPost].owner === b.id) return true;
     const edge = a.alive && b.alive && this.military.front(a,b,previous);
     if (!edge) {
-      this.endWar(war,'withdraw from the frontier');
+      this.endWar(war,'frontier');
       return false;
     }
+    const moved = this.cells[edge.defenderPost].name;
+    const origin = this.cells[edge.attackerPost].name;
     Object.assign(war,edge,{contactAt:undefined,shortSince:undefined});
+    this.log('war',`The front between ${a.name} and ${b.name} shifts to ${origin} and ${moved}.`,{
+      eventId:'front-moved',warId:war.id,realmIds:[a.id,b.id],provinceId:edge.defenderPost,originName:origin,
+    });
     return true;
   }
 
@@ -1135,7 +1204,7 @@ export class Simulation {
       if (assigned >= minimum) war.shortSince = undefined;
       else {
         war.shortSince ??= this.elapsed;
-        if (this.elapsed - war.shortSince >= 6) this.endWar(war,'withdraw for lack of troops');
+        if (this.elapsed - war.shortSince >= 6) this.endWar(war,'shortage');
       }
       return;
     }
@@ -1169,15 +1238,20 @@ export class Simulation {
     };
     const winnerCasualties = defenseSize ? takeCasualties(victor,winners,.032) : 0;
     const loserCasualties = defenseSize ? takeCasualties(loser,losers,.10) : 0;
+    war.losses ??= [0,0];
+    war.losses[0] += win ? winnerCasualties : loserCasualties;
+    war.losses[1] += win ? loserCasualties : winnerCasualties;
+    const territoryChanges = [];
     if (win) {
       for (const force of winners) force.at = edge.id;
-      edge.owner = victor.id;
+      territoryChanges.push(this.transferProvince(edge,victor.id));
+      (war.territoryTaken ??= []).push(edge.name);
       edge.population *= .984;
     }
     const lostRealm = win && loser.cells.length === 1;
     const result = win ? 'and takes the province' : 'and holds the province';
     this.log('battle',`${victor.name} defeats ${loser.name} at ${edge.name} ${result}.`,{
-      origin:origin.id,destination:edge.id,winner:victor.id,loser:loser.id,
+      warId:war.id,origin:origin.id,destination:edge.id,winner:victor.id,loser:loser.id,territoryChanges,
       realmIds:[a.id,b.id],attacker:a.id,defender:b.id,attackSize,defenseSize,winnerCasualties,loserCasualties,
       eliminated:lostRealm ? loser.capitalCell : null,
     });
@@ -1186,7 +1260,7 @@ export class Simulation {
       this.refreshTerritory();
       for (const active of [...this.wars]) this.prepareWar(active,active === war ? {attackerPost:edge.id,defenderPost:edge.id} : active);
     }
-    if (!lostRealm && (war.battles >= 9 || decisive)) this.endWar(war,'sign a truce');
+    if (!lostRealm && (war.battles >= 9 || decisive)) this.endWar(war,'battles');
   }
 
   revolt(country) {
@@ -1289,8 +1363,8 @@ export class Simulation {
     rebel.forces = country.forces.filter(defects).map(force => ({...force,enemy:0,crossing:undefined}));
     country.forces = country.forces.filter(force => !defects(force));
     this.clearRevolt(country,revolt);
-    for (const cell of split) cell.owner = rebel.id;
-    this.registerFounding(rebel,records,country);
+    const territoryChanges = split.map(cell => this.transferProvince(cell,rebel.id));
+    this.registerFounding(rebel,records,country,territoryChanges);
     this.refreshTerritory();
     for (const war of this.activeWars(country.id)) this.prepareWar(war);
     this.financeFounding(rebel);
@@ -1352,7 +1426,7 @@ export class Simulation {
       }
     }
     this.log(historical ? 'history' : 'event', `${event.title} · ${names.join(', ')}`, {
-      eventId:event.id, eventTitle:event.title, effect:event.effect, field:event.field,
+      eventId:event.id, eventTitle:event.title, effect:event.effect, field:event.field,amount:event.amount ?? 10,
       realmIds:countries.map(c => c.id), leaders:leaderEvent ? names : undefined,
     });
     return true;
@@ -1430,6 +1504,7 @@ export class Simulation {
     this.elapsed++;
     this.year = this.startYear + Math.floor(this.elapsed / 12);
     this.month = this.elapsed % 12;
+    this.expireTruces();
     if (!this.month) {
       for (const cell of this.cells) if (this.provinceRecords.has(cell.id)) this.dateProvince(cell);
     }
@@ -1506,7 +1581,6 @@ export class Simulation {
     }
     if (!this.month && !this.spawns.length) this.seekVassals(this.ranking);
     for (const [key,until] of this.vassalOffers) if (until <= this.elapsed) this.vassalOffers.delete(key);
-    for (const [key,until] of this.truces) if (until <= this.elapsed) this.truces.delete(key);
     this.assessWinner();
     return true;
   }

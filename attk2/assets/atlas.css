@@ -365,6 +365,7 @@ legend { padding: 0; margin-bottom: 5px; }
 .chronicle-head h2 { font-size: var(--type-large); }
 .chronicle-head .icon { color: var(--gold); }
 .chronicle-filter { align-self: flex-start; }
+.chronicle-filters { display: flex; flex-wrap: wrap; gap: 6px; }
 .chronicle-filter select { font-size: var(--type-small); height: 36px; }
 .chronicle ul { margin: 0; padding: 0 6px 0 0; list-style: none; flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .chronicle li { display: grid; grid-template-columns: 80px minmax(0,1fr); padding: 9px 2px; border-top: 1px solid #77725b55; gap: 10px; font-size: var(--type-body); }
@@ -431,7 +432,8 @@ dialog::backdrop { background: #0a100eb5; }
   grid-template-columns: auto minmax(0,1fr) auto;
   gap: 6px;
 }
-.realm-story .quiet, .realm-story select {
+.story-tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); gap: 6px; }
+.realm-story .quiet, .realm-story select, .realm-story input[type="search"] {
   min-height: 42px;
   border-color: #ad9677;
   background: #f9efd9;
@@ -447,6 +449,20 @@ dialog::backdrop { background: #0a100eb5; }
 }
 .story-pages:focus-visible { outline-offset: -3px; }
 .story-pages h3 { font: 500 clamp(1.25rem, 3.5vw, 1.75rem)/1.2 Georgia, serif; overflow-wrap: anywhere; }
+.story-matches { list-style: none; margin: 10px 0 0; padding: 0; }
+.story-matches li + li { margin-top: 5px; }
+.story-matches button {
+  display: grid;
+  width: 100%;
+  padding: 7px 10px;
+  text-align: left;
+  border: 1px solid #c9b595;
+  background: #f9efd9;
+  overflow-wrap: anywhere;
+}
+.story-matches button:hover { background: #ecddbe; }
+.story-matches time { font-size: .8rem; color: #65482f; }
+.story-more { margin-top: 10px; }
 .story-scene { margin-top: 16px; padding-top: 14px; border-top: 1px solid #c9b595; }
 .story-date { display: flex; flex-wrap: wrap; gap: 0 10px; color: #65482f; font-size: .8rem; font-weight: 650; }
 .story-scene > p {

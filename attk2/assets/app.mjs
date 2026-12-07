@@ -2,12 +2,13 @@ import {makeMap} from './geography.mjs';
 import {MapView} from './map-view.mjs';
 import {clamp, historicalScenario, minimumRebelArmy, monthNames, Simulation, stabilityLimit, validateConfig, workforce} from './simulation.mjs';
 import {eventSettings, eventTitles, validatePresentation} from './event-display.mjs';
-import {RealmNovel} from './story.mjs';
+import {readStoryScene, RealmNovel} from './story.mjs';
 
 const $ = id => document.getElementById(id);
 const form = $('settings'), presentation = $('presentation'), court = $('court'), panel = $('campaign-panel');
 const menu = $('atlas-menu'), menuToggle = $('menu-toggle'), rules = $('rules'), armyView = $('army-view');
 const storyButton = $('story-button'), storyDialog = $('realm-story');
+const storySearch = $('story-search'), storyStyle = $('story-style'), storyPages = $('story-pages');
 const selectionMode = $('selection-mode');
 const attributeFiles = ['countries','leaders','provinces','territories','scenarios','eras','events','presentation'];
 const esc = text => String(text ?? '').replace(/[&<>"']/g, char =>
@@ -18,6 +19,7 @@ const compact = new Intl.NumberFormat(undefined,{notation:'compact',maximumFract
 const percentage = (value, digits = 1) => `${Number(value.toFixed(digits))}%`;
 const shareOf = (country,world) => country.cells.length === world.cells.length ? 100 : country.landArea/world.map.landArea*100;
 const yearLabel = year => year > 0 ? String(year) : `${1 - year} BCE`;
+const eventDate = row => `${monthNames[row.month]} ${yearLabel(row.year)}`;
 const yearsOf = leader => `${leader.datesApproximate ? 'c. ' : ''}${yearLabel(leader.born)}–${yearLabel(leader.deathYear)}`;
 const titleCase = text => text[0].toUpperCase() + text.slice(1);
 const freshSeed = () => Math.random().toString(36).slice(2,11);
@@ -34,6 +36,9 @@ let observedEvent = 0;
 let detailsVisible = false;
 const pendingPauses = [];
 const novels = new WeakMap();
+const eventPageSize = 50;
+let storyMatchLimit = eventPageSize;
+let chronicleLimit = eventPageSize;
 let nextCard = null;
 let courtKey = '';
 let victoryDisplayed = false;
@@ -200,7 +205,7 @@ function updateRankings(ranking) {
 
 function updateChronicle() {
   const formatEntry = row =>
-    `<li><time>${monthNames[row.month]} ${yearLabel(row.year)}</time><span>${esc(row.text)}</span></li>`;
+    `<li><time>${eventDate(row)}</time><span>${esc(row.text)}</span></li>`;
   const preview = $('chronicle-preview-entries');
   const last = world.history[0];
   if (preview.lastEntry !== last) {
@@ -210,20 +215,28 @@ function updateChronicle() {
   }
   if (!detailsVisible) return;
   const filter = $('event-filter').value;
+  const archive = $('chronicle-scope').value === 'realm' ? world.allegiance : null;
   const list = $('chronicle-entries');
-  if (list.lastEntry === last && list.lastFilter === filter) return;
-  const keepScroll = Number(list.scrollTop) > 24 && list.lastFilter === filter && last;
+  const latest = archive ? archive.events.at(-1)?.entry : last;
+  const viewChanged = list.lastFilter !== filter || list.lastArchive !== archive;
+  if (!viewChanged && list.lastEntry === latest && list.lastLimit === chronicleLimit) return;
+  const keepScroll = Number(list.scrollTop) > 24 && !viewChanged && list.lastEntry !== latest && latest;
   const oldHeight = list.scrollHeight;
   const oldTop = list.scrollTop;
-  list.lastEntry = last;
+  list.lastEntry = latest;
   list.lastFilter = filter;
-  const entries = world.history.filter(row => {
+  list.lastArchive = archive;
+  list.lastLimit = chronicleLimit;
+  const source = archive ? archive.events.map(({entry}) => entry).reverse() : world.history;
+  const entries = source.filter(row => {
     if (filter === 'all') return true;
     if (filter === 'war') return ['war','battle','truce'].includes(row.type);
     if (filter === 'court') return ['court','event','history','realm','rename','revolt','settle'].includes(row.type);
     return row.type === filter;
   });
-  list.innerHTML = entries.length ? entries.map(formatEntry).join('')
+  const older = archive && entries.length > chronicleLimit
+    ? '<li class="empty"><button type="button" class="quiet" data-older-events>Show older events</button></li>' : '';
+  list.innerHTML = entries.length ? (archive ? entries.slice(0,chronicleLimit) : entries).map(formatEntry).join('') + older
     : `<li class="empty">${filter === 'all' ? 'Campaign events will appear here.' : 'No matching entries yet.'}</li>`;
   if (keepScroll) list.scrollTop = oldTop + list.scrollHeight - oldHeight;
 }
@@ -241,22 +254,45 @@ function currentNovel() {
   return novels.get(world.allegiance);
 }
 
-function showStoryPage(index) {
+function showStoryPage(index, eventId) {
   const novel = currentNovel();
   const page = novel?.pages[index];
   if (!page) return;
+  storySearch.value = '';
   novel.pageIndex = index;
   $('story-chapter').value = String(index);
   $('story-prev').disabled = index === 0;
   $('story-next').disabled = index === novel.pages.length - 1;
-  const pages = $('story-pages');
-  pages.innerHTML = `<h3>${esc(page.ruler)}</h3>` + page.scenes.map(({entry,backdrop,paragraphs}) =>
-    `<article class="story-scene" data-event-id="${entry.id}">
-      <div class="story-date"><time>${monthNames[entry.month]} ${yearLabel(entry.year)}</time><span>${esc(backdrop)}</span></div>
-      ${paragraphs.map(paragraph => `<p>${esc(paragraph)}</p>`).join('')}
+  storyPages.innerHTML = `<h3>${esc(page.ruler)}</h3>` + page.scenes.map(scene => {
+    const {entry,backdrop} = scene;
+    return `<article class="story-scene" id="story-event-${entry.id}" data-event-id="${entry.id}" tabindex="-1">
+      <div class="story-date"><time>${eventDate(entry)}</time><span>${esc(backdrop)}</span></div>
+      ${readStoryScene(scene,storyStyle.value).map(paragraph => `<p>${esc(paragraph)}</p>`).join('')}
       <details class="story-source"><summary>Chronicle entry</summary><p>${esc(entry.text)}</p></details>
-    </article>`).join('');
-  pages.scrollTop = 0;
+    </article>`;
+  }).join('');
+  storyPages.scrollTop = 0;
+  if (eventId !== undefined) {
+    const event = $(`story-event-${eventId}`);
+    event.scrollIntoView({block:'start'});
+    event.focus({preventScroll:true});
+  }
+}
+
+function showStoryMatches() {
+  const novel = currentNovel();
+  const terms = storySearch.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  if (!terms.length) {
+    showStoryPage(novel.pageIndex);
+    return;
+  }
+  const matches = novel.scenes.filter(scene => terms.every(term => scene.searchText.includes(term))).reverse();
+  const results = matches.slice(0,storyMatchLimit).map(({entry}) =>
+    `<li><button type="button" data-story-jump="${entry.id}"><time>${eventDate(entry)}</time><span>${esc(entry.text)}</span></button></li>`).join('');
+  storyPages.innerHTML = results ? `<h3>${integer.format(matches.length)} ${matches.length === 1 ? 'event' : 'events'}</h3>
+    <ul class="story-matches">${results}</ul>` +
+    (matches.length > storyMatchLimit ? '<button type="button" class="quiet story-more" data-more-story>Show more events</button>' : '')
+    : '<p>No matching events in this realm’s story.</p>';
 }
 
 function openStory() {
@@ -274,8 +310,8 @@ function openStory() {
   novel.update();
   $('story-title').textContent = archive.events.at(-1).realm;
   $('story-status').textContent = archive.ended ? 'Campaign fiction · The realm has fallen' : 'Campaign fiction';
-  $('story-chapter').innerHTML = novel.pages.map(({ruler,reign,part},index) =>
-    `<option value="${index}">${reign}. ${esc(ruler)}${part > 1 ? ` · Part ${part}` : ''}</option>`).join('');
+  $('story-chapter').innerHTML = novel.pages.map(({ruler,reign,part,scenes},index) =>
+    `<option value="${index}">${reign}. ${esc(ruler)}${part > 1 ? ` · Part ${part}` : ''} · ${eventDate(scenes[0].entry)}</option>`).join('');
   showStoryPage(novel.pageIndex);
   storyDialog.showModal();
   timeline(world.ranking);
@@ -285,6 +321,7 @@ function timeline(ranking) {
   $('date').textContent = `${monthNames[world.month]} ${yearLabel(world.year)}`;
   const blocked = stage !== 'setup' && presentationBlocks();
   storyButton.hidden = !canReadStory();
+  $('chronicle-scope-field').hidden = !world.allegiance;
   const enabled = stage === 'running' && !world.winner && !blocked;
   for (const id of ['play','step','speed']) $(id).disabled = !enabled || id === 'step' && running;
   $('play').textContent = running && enabled ? 'Ⅱ' : '▶';
@@ -760,6 +797,8 @@ court.addEventListener('submit',event => {
     $('rename').focus();
     return;
   }
+  $('chronicle-scope').value = world.allegiance ? 'realm' : 'world';
+  chronicleLimit = eventPageSize;
   inspected = world.playerId;
   province = null;
   stage = 'running';
@@ -842,6 +881,28 @@ $('play').addEventListener('click',() => {
 $('step').addEventListener('click',() => advance(1));
 storyButton.addEventListener('click',openStory);
 storyDialog.addEventListener('close',() => storyButton.focus({preventScroll:true}));
+storySearch.addEventListener('input',() => {
+  storyMatchLimit = eventPageSize;
+  showStoryMatches();
+  storyPages.scrollTop = 0;
+});
+storyStyle.addEventListener('change',() => {
+  if (storySearch.value.trim()) return;
+  const scroll = storyPages.scrollTop;
+  showStoryPage(currentNovel().pageIndex);
+  storyPages.scrollTop = scroll;
+});
+storyPages.addEventListener('click',event => {
+  const button = event.target.closest('button');
+  if (button?.hasAttribute('data-more-story')) {
+    storyMatchLimit += eventPageSize;
+    showStoryMatches();
+    return;
+  }
+  const id = Number(button?.dataset.storyJump);
+  const scene = id && currentNovel().scenes.find(candidate => candidate.entry.id === id);
+  if (scene) showStoryPage(scene.pageIndex,id);
+});
 $('story-chapter').addEventListener('change',() => showStoryPage(Number($('story-chapter').value)));
 $('story-prev').addEventListener('click',() => showStoryPage(currentNovel().pageIndex - 1));
 $('story-next').addEventListener('click',() => showStoryPage(currentNovel().pageIndex + 1));
@@ -865,7 +926,15 @@ selectionMode.addEventListener('click',() => {
   map.setProvinceSelection(!map.provinceSelection);
   selectionMode.textContent = map.provinceSelection ? 'Province' : 'Nation';
 });
-$('event-filter').addEventListener('change',() => { if (world) updateChronicle(); });
+for (const id of ['event-filter','chronicle-scope']) $(id).addEventListener('change',() => {
+  chronicleLimit = eventPageSize;
+  if (world) updateChronicle();
+});
+$('chronicle-entries').addEventListener('click',event => {
+  if (!event.target.closest('[data-older-events]')) return;
+  chronicleLimit += eventPageSize;
+  updateChronicle();
+});
 document.addEventListener('pointerdown',event => {
   if (menu.open && !menu.contains(event.target)) menu.open = false;
 });
