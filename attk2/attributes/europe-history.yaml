@@ -1,0 +1,355 @@
+# European dates use the opening map's year-level handover convention.
+# See docs/EUROPE-AMERICAS-HISTORY.md for sources and province-scale limits.
+historicalReviews:
+  - period: '-0509--0337'
+    claims: {q17167: [E-IT-6018]}
+  - period: '-0508--0339'
+    claims: {athens-classical: [E-GR-3401], sparta: [E-GR-3409]}
+  - period: '-0031--0028'
+    rename: {atlas-romanempire: q17167}
+    claims: {q17167: [E-GR-3401, E-TR-5854]}
+
+  - period: '0395-0649'
+    rename: {atlas-easternromanempire: byzantium}
+  - period: '0402-0475'
+    claims: {western-rome: [E-IT-5993]}
+  - period: '0410-0410'
+    # The sack of Rome did not establish lasting Visigothic rule in the city.
+    claims: {western-rome: [E-IT-6018]}
+  - period: '0455-0455'
+    claims: {western-rome: [E-IT-6018]}
+  - period: '0476-0492'
+    rename: {atlas-kingdomofoodoacer: odoacer, atlas-odoacer: odoacer}
+    claims: {odoacer: [E-IT-3415, E-IT-5993, E-IT-6018, E-IT-7032, E-IT-7037, E-IT-7042]}
+  - period: '0493-0539'
+    only: [E-IT-5993, E-IT-6018, E-IT-7032, E-IT-7037, E-IT-7042]
+    rename: {clio-ostrogoths: ostrogoths}
+    claims: {ostrogoths: [E-IT-5993]}
+  - period: '0493-0535'
+    claims: {ostrogoths: [E-IT-6018]}
+  - period: '0536-0545'
+    claims: {byzantium: [E-IT-6018]}
+  - period: '0540-0750'
+    claims: {byzantium: [E-IT-5993]}
+  - period: '0553-0567'
+    claims: {byzantium: [E-IT-6018, E-IT-7032, E-IT-7037, E-IT-7042]}
+  - period: '0560-0710'
+    claims: {visigoths: [E-ES-6402]}
+  - period: '0569-0773'
+    claims: {lombards: [E-IT-7032, E-IT-7042]}
+  - period: '0572-0773'
+    claims: {lombards: [E-IT-7037]}
+  - period: '0681-0970'
+    claims: {bulgaria-first: [E-BG-1125]}
+  - period: '0711-0749'
+    claims: {umayyad: [E-ES-1195, E-ES-6402]}
+  - period: '0750-0755'
+    claims: {al-andalus: [E-ES-1195, E-ES-6402]}
+  - period: '0751-0755'
+    claims: {lombards: [E-IT-5993]}
+  - period: '0756-0767'
+    rename: {atlas-umayyadcaliphate: cordoba-emirate}
+    claims: {cordoba-emirate: [E-ES-1195, E-ES-6402]}
+  - period: '0756-0767'
+    claims: {q170174: [E-IT-5993, E-IT-6018]}
+  - period: '0774-0799'
+    claims: {franks: [E-IT-7037]}
+  - period: '0800-0842'
+    rename: {franks: carolingian, atlas-kingdomofthefranks: carolingian}
+
+  # Verdun uses the atlas’s nearest partition geometry, with Aachen on Lothair’s side.
+  - period: '0843-0849'
+    claims:
+      q46370: [E-AD-332, E-AD-4809, E-AD-4810, E-AD-4813, E-AD-4814, E-AD-4815, E-AD-7024, E-BE-350,
+        E-BE-4514, E-ES-4812, E-ES-6030, E-ES-7832, E-FR-1163, E-FR-1164, E-FR-1274, E-FR-331,
+        E-FR-3425, E-FR-3427, E-FR-3431, E-FR-4513, E-FR-4517, E-FR-4804, E-FR-4807, E-FR-4808,
+        E-FR-4811, E-FR-6027, E-FR-6028, E-FR-6029, E-FR-6048, E-FR-6051, E-FR-6053, E-FR-6054,
+        E-FR-6055, E-FR-6056, E-FR-7057, E-FR-7058, E-FR-7060, E-FR-7061, E-FR-7062, E-FR-7063,
+        E-FR-7064, E-FR-7065, E-FR-7066, E-FR-7067, E-FR-7068, E-FR-7069, E-FR-7071, E-FR-7072,
+        E-FR-7073, E-FR-7078, E-FR-7079, E-FR-7080, E-FR-7081, E-FR-7082, E-FR-7083, E-FR-7084,
+        E-FR-7085, E-FR-7086, E-FR-7087, E-FR-7088, E-FR-7089, E-FR-7090, E-FR-7091, E-FR-7092,
+        E-FR-7093, E-FR-7094, E-FR-7095, E-FR-7096, E-FR-7097, E-FR-7098, E-FR-7099, E-FR-7101,
+        E-FR-7102, E-FR-7103, E-FR-7104, E-FR-7105, E-FR-7106, E-FR-7107, E-FR-8153]
+      q153080: [E-AT-283, E-AT-314, E-AT-364, E-AT-366, E-AT-4630, E-AT-4784, E-AT-4941, E-AT-8060,
+        E-CH-353, E-CH-356, E-CH-4624, E-CH-4627, E-CH-4915, E-CH-4916, E-CH-4918, E-CH-4920,
+        E-CH-4923, E-CH-6308, E-CH-6309, E-CH-6310, E-CH-6311, E-CH-6312, E-CH-753, E-CH-754,
+        E-CH-829, E-CH-830, E-DE-4914, E-DE-5, E-DE-6060, E-DE-6061, E-DE-6600, E-DE-7791,
+        E-DE-8038, E-DE-8039, E-HR-303, E-HR-307, E-HR-4698, E-HR-4699, E-HR-4702, E-HR-4706,
+        E-HR-4710, E-HR-4713, E-HR-4959, E-HR-4960, E-HR-4965, E-HR-6629, E-HR-6630, E-HR-6631,
+        E-HU-1111, E-HU-1112, E-HU-1113, E-HU-1114, E-HU-1118, E-HU-1133, E-HU-1134, E-HU-312,
+        E-HU-4621, E-HU-4622, E-HU-4697, E-HU-4701, E-HU-6975, E-HU-6976, E-HU-8137, E-HU-8138,
+        E-HU-8139, E-HU-8140, E-HU-8141, E-HU-8142, E-HU-8143, E-HU-8144, E-IT-4629, E-LI-284,
+        E-LI-285, E-LI-288, E-LI-289, E-LI-290, E-LI-293, E-LI-294, E-LI-354, E-LI-4647,
+        E-LI-4648, E-LI-4924, E-NL-4640, E-NL-4641, E-SI-304, E-SI-305, E-SI-306, E-SI-308,
+        E-SI-309, E-SI-310, E-SI-313, E-SI-315, E-SI-363, E-SI-365, E-SI-367, E-SI-368,
+        E-SI-4703, E-SI-4704, E-SI-4705, E-SI-4707, E-SI-4708, E-SI-4709, E-SI-4711, E-SI-4712,
+        E-SI-4715, E-SI-4716, E-SI-4717, E-SI-4718, E-SI-4721, E-SI-4722, E-SI-4789, E-SI-4942,
+        E-SI-4943, E-SI-4944, E-SI-4945, E-SI-4946, E-SI-4947, E-SI-4948, E-SI-4949, E-SI-4950,
+        E-SI-4951, E-SI-4952, E-SI-4953, E-SI-4954, E-SI-6366, E-SI-6367, E-SI-6368, E-SI-6369,
+        E-SI-6370, E-SI-6371, E-SI-6372, E-SI-6373, E-SI-6374, E-SI-6375, E-SI-6376, E-SI-6377,
+        E-SI-6378, E-SI-6379, E-SI-6380, E-SI-6381, E-SI-6382, E-SI-6383, E-SI-6384, E-SI-6385,
+        E-SI-6386, E-SI-6387, E-SI-6388, E-SI-6389, E-SI-6390, E-SI-6406, E-SI-6407, E-SI-6408,
+        E-SI-6409, E-SI-6410, E-SI-6411, E-SI-6412, E-SI-6413, E-SI-6414, E-SI-6415, E-SI-6416,
+        E-SI-6417, E-SI-6418, E-SI-6436, E-SI-6437, E-SI-6438, E-SI-6439, E-SI-6440, E-SI-6441,
+        E-SI-6442, E-SI-6443, E-SI-757, E-SI-758, E-SI-759, E-SI-760, E-SI-761, E-SI-762,
+        E-SI-763, E-SI-764, E-SI-765, E-SI-766, E-SI-767, E-SI-768, E-SI-784, E-SI-785,
+        E-SI-786, E-SI-787, E-SI-788, E-SI-789, E-SI-790, E-SI-792, E-SI-793, E-SI-794,
+        E-SI-795, E-SI-796, E-SI-797, E-SI-798, E-SI-799, E-SI-800, E-SI-801, E-SI-802,
+        E-SI-803, E-SI-804, E-SI-805, E-SI-806, E-SI-807, E-SI-808, E-SI-809, E-SI-810,
+        E-SI-811, E-SI-812, E-SI-813, E-SI-814, E-SI-815, E-SI-816, E-SI-817, E-SI-818,
+        E-SI-819, E-SI-820, E-SI-821, E-SI-822, E-SI-823, E-SI-824, E-SI-825, E-SI-826,
+        E-SI-827, E-SI-828, E-SI-839, E-SI-840, E-SI-841, E-SI-845, E-SI-847, E-SI-848,
+        E-SI-849, E-SI-850, E-SI-851, E-SI-852, E-SI-853, E-SI-854, E-SI-855, E-SI-856,
+        E-SI-857, E-SI-858, E-SI-859, E-SI-860, E-SI-861, E-SI-862, E-SI-874, E-SI-875,
+        E-SI-876, E-SI-877, E-SI-878, E-SI-879, E-SI-880, E-SI-881, E-SI-882, E-SI-883,
+        E-SI-884, E-SI-885, E-SI-886, E-SI-887, E-SI-888, E-SI-889]
+      middle-francia: [E-BE-1273, E-BE-2145, E-BE-351, E-BE-4516, E-BE-4518, E-BE-4521, E-BE-4912, E-BE-5468,
+        E-BE-5469, E-CH-357, E-CH-359, E-CH-360, E-CH-361, E-CH-4623, E-CH-4928, E-CH-752,
+        E-CH-755, E-DE-4511, E-DE-4512, E-DE-4642, E-FR-1161, E-FR-1162, E-FR-3422, E-FR-4519,
+        E-FR-4520, E-FR-4543, E-FR-4657, E-FR-4659, E-FR-4660, E-FR-4662, E-FR-4663, E-FR-4921,
+        E-FR-4922, E-FR-4926, E-FR-4927, E-FR-4929, E-FR-4930, E-FR-7059, E-FR-7070, E-FR-7074,
+        E-FR-7075, E-FR-7076, E-FR-7077, E-FR-7100, E-FR-7674, E-FR-7675, E-HR-311, E-IT-1153,
+        E-IT-1154, E-IT-1155, E-IT-1156, E-IT-1157, E-IT-1158, E-IT-1159, E-IT-1160, E-IT-281,
+        E-IT-282, E-IT-320, E-IT-329, E-IT-330, E-IT-3417, E-IT-3418, E-IT-4625, E-IT-4626,
+        E-IT-4628, E-IT-4656, E-IT-4658, E-IT-4661, E-IT-4761, E-IT-4785, E-IT-4786, E-IT-584,
+        E-IT-585, E-IT-586, E-IT-5990, E-IT-5992, E-IT-5993, E-IT-5994, E-IT-5995, E-IT-5996,
+        E-IT-5997, E-IT-5998, E-IT-5999, E-IT-6022, E-IT-6023, E-IT-6024, E-IT-6025, E-IT-6026,
+        E-IT-7028, E-IT-7029, E-IT-7030, E-IT-7031, E-IT-7032, E-IT-7033, E-IT-7034, E-IT-7035,
+        E-IT-7036, E-IT-7037, E-IT-7038, E-IT-7039, E-IT-7040, E-IT-7041, E-IT-7042, E-IT-7043,
+        E-IT-7044, E-IT-7045, E-IT-7046, E-IT-7047, E-IT-7048, E-IT-7049, E-IT-7052, E-IT-7053,
+        E-IT-7055, E-IT-7056, E-LU-4509, E-LU-4510, E-LU-4522, E-NL-352, E-NL-4643, E-NL-4644,
+        E-NL-4911, E-NL-6057, E-NL-6500, E-NL-6501, E-SI-1277, E-SI-328, E-SI-4719, E-SI-4720,
+        E-SI-4788, E-SI-4790, E-SI-4791, E-SI-4792, E-SI-4793, E-SI-791, E-SI-842, E-SI-843,
+        E-SI-844, E-SI-846, E-SM-318, E-SM-319, E-SM-321, E-SM-4759, E-SM-4760, E-SM-4762,
+        E-SM-4763, E-SM-4764, E-SM-4765]
+  - period: '0843-0849'
+    rename: {atlas-kingdomofthefranks: unclaimed}
+  - period: '0850-0854'
+    rename: {clio-lotharingia: middle-francia, atlas-middlefrancia: middle-francia}
+    claims: {middle-francia: [E-DE-4642, E-DE-4512, E-DE-4511]}
+  # Prüm split Lothair’s kingdom between his sons in 855.
+  - period: '0855-0859'
+    claims:
+      lotharingia: [E-BE-1273, E-BE-2145, E-BE-351, E-BE-4516, E-BE-4518, E-BE-4521, E-BE-4912, E-BE-5468,
+        E-BE-5469, E-CH-357, E-CH-359, E-CH-360, E-CH-361, E-CH-4928, E-CH-752, E-CH-755,
+        E-DE-4511, E-DE-4512, E-DE-4642, E-FR-4519, E-FR-4520, E-FR-4543, E-FR-4921, E-FR-4922,
+        E-FR-4926, E-FR-4927, E-FR-4930, E-FR-7076, E-FR-7100, E-HR-311, E-LU-4509, E-LU-4510,
+        E-LU-4522, E-NL-352, E-NL-4643, E-NL-4644, E-NL-4911, E-NL-6057, E-NL-6500, E-NL-6501,
+        E-SI-1277, E-SI-328, E-SI-4719, E-SI-4720, E-SI-4788, E-SI-4790, E-SI-4791, E-SI-4792,
+        E-SI-4793, E-SI-791, E-SI-842, E-SI-843, E-SI-844, E-SI-846, E-SM-318, E-SM-319,
+        E-SM-321, E-SM-4759, E-SM-4760, E-SM-4762, E-SM-4763, E-SM-4764, E-SM-4765]
+      burgundy-provence: [E-CH-4623, E-FR-1161, E-FR-1162, E-FR-3422, E-FR-4657, E-FR-4659, E-FR-4660, E-FR-4662,
+        E-FR-4663, E-FR-4929, E-FR-7059, E-FR-7070, E-FR-7074, E-FR-7075, E-FR-7077, E-FR-7674,
+        E-FR-7675]
+      italy-carolingian: [E-IT-1153, E-IT-1154, E-IT-1155, E-IT-1156, E-IT-1157, E-IT-1158, E-IT-1159, E-IT-1160,
+        E-IT-281, E-IT-282, E-IT-320, E-IT-329, E-IT-330, E-IT-3417, E-IT-3418, E-IT-4625,
+        E-IT-4626, E-IT-4628, E-IT-4656, E-IT-4658, E-IT-4661, E-IT-4761, E-IT-4785, E-IT-4786,
+        E-IT-584, E-IT-585, E-IT-586, E-IT-5990, E-IT-5992, E-IT-5993, E-IT-5994, E-IT-5995,
+        E-IT-5996, E-IT-5997, E-IT-5998, E-IT-5999, E-IT-6022, E-IT-6023, E-IT-6024, E-IT-6025,
+        E-IT-6026, E-IT-7028, E-IT-7029, E-IT-7030, E-IT-7031, E-IT-7032, E-IT-7033, E-IT-7034,
+        E-IT-7035, E-IT-7036, E-IT-7037, E-IT-7038, E-IT-7039, E-IT-7040, E-IT-7041, E-IT-7042,
+        E-IT-7043, E-IT-7044, E-IT-7045, E-IT-7046, E-IT-7047, E-IT-7048, E-IT-7049, E-IT-7052,
+        E-IT-7053, E-IT-7055, E-IT-7056]
+
+  - period: '0927-0935'
+    rename: {q105313: england, atlas-kingdomofwessex: england, atlas-kingdomofengland: england}
+    claims: {england: [E-GB-5879, E-GB-6749]}
+  - period: '0962-0986'
+    only: [E-IT-5993, E-IT-7037, E-IT-7042]
+    rename: {atlas-kingdomofitaly: hre, q33242: hre}
+    claims: {hre: [E-IT-7037]}
+  - period: '0987-0999'
+    rename: {q46370: france, atlas-westfrancia: france}
+    claims: {france: [E-FR-7083]}
+  - period: '0997-1017'
+    claims: {bulgaria-first: [E-MK-4536]}
+  - period: '1018-1018'
+    rename: {bulgaria-first: byzantium, atlas-firstbulgarianempire: byzantium}
+    claims: {byzantium: [E-BG-1125, E-MK-4536]}
+  - period: '1023-1090'
+    claims: {seville-taifa: [E-ES-6036]}
+  - period: '1031-1069'
+    claims: {cordoba-taifa: [E-ES-1195]}
+  - period: '1070-1090'
+    claims: {seville-taifa: [E-ES-1195]}
+  - period: '1066-1153'
+    rename: {atlas-normanengland: england}
+    claims: {england: [E-GB-6749]}
+  - period: '1085-1087'
+    claims: {castile: [E-ES-6402]}
+  - period: '1204-1260'
+    claims: {q178897: [E-TR-5854], q181254: [E-TR-5967]}
+  - period: '1261-1261'
+    rename: {q181254: byzantium}
+    claims: {byzantium: [E-TR-5854]}
+  - period: '1236-1255'
+    claims: {q217196: [E-ES-1195]}
+  - period: '1248-1255'
+    claims: {q217196: [E-ES-6036]}
+  - period: '1492-1515'
+    claims: {q217196: [E-ES-6035]}
+
+  - period: '1707-1800'
+    rename: {england: q161885, q230791: q161885, atlas-kingdomofengland: q161885}
+    claims: {q161885: [E-GB-5859, E-GB-6749]}
+  - period: '1707-1800'
+    only: [E-IE-1261, E-IE-1456, E-IE-272, E-IE-3143, E-IE-3144, E-IE-3147, E-IE-4584, E-IE-4588,
+      E-IE-558, E-IE-5828, E-IE-5829, E-IE-5830, E-IE-5831, E-IE-5832, E-IE-5834, E-IE-5836,
+      E-IE-5837, E-IE-5839, E-IE-6577, E-IE-6578, E-IE-6579, E-IE-6580, E-IE-6581, E-IE-6582,
+      E-IE-6583, E-IE-6584, E-IE-961, E-IE-962, E-IE-963, E-IE-964, E-IE-965, E-IE-966,
+      E-IE-967, E-IE-968]
+    rename: {q161885: q215530, england: q215530, atlas-kingdomofgreatbritain: q215530}
+    claims: {q215530: [E-IE-5828]}
+  - period: '1801-1926'
+    rename: {atlas-kingdomofgreatbritain: q174193, q161885: q174193}
+  - period: '1801-1921'
+    claims: {q174193: [E-GB-6749, E-IE-5828]}
+  - period: '1927-2024'
+    rename: {atlas-kingdomofgreatbritain: q145, q174193: q145}
+  - period: '1792-1792'
+    claims: {q58296: [E-FR-7083]}
+  - period: '1804-1805'
+    rename: {clio-frenchconsulate: first-french-empire}
+    claims: {first-french-empire: [E-FR-7083]}
+  - period: '1806-1806'
+    rename: {hre: unclaimed, atlas-holyromanempire: unclaimed}
+  - period: '1822-1829'
+    claims: {first-greek-republic: [E-GR-3409]}
+  - period: '1830-1831'
+    rename: {q528546: first-greek-republic, atlas-firsthellenicrepublic: first-greek-republic}
+    claims: {first-greek-republic: [E-GR-3409, E-GR-3401]}
+  - period: '1832-1923'
+    rename: {atlas-firsthellenicrepublic: q209065, q528546: q209065}
+    claims: {q209065: [E-GR-3409, E-GR-3401]}
+  - period: '1924-1934'
+    rename: {atlas-firsthellenicrepublic: second-greek-republic, q209065: second-greek-republic}
+    claims: {second-greek-republic: [E-GR-3401]}
+  - period: '1935-1940'
+    rename: {atlas-firsthellenicrepublic: q209065}
+    claims: {q209065: [E-GR-3401]}
+  - period: '1865-1870'
+    claims: {italy-kingdom: [E-IT-1156]}
+  - period: '1866-1870'
+    claims: {italy-kingdom: [E-IT-3413]}
+  - period: '1867-1869'
+    rename: {austrian-empire: q28513, atlas-austrianempire: q28513}
+    claims: {q28513: [E-AT-8060, E-HU-1113], q150981: [E-DE-7844]}
+  - period: '1870-1871'
+    claims: {q70802: [E-FR-7083], italy-kingdom: [E-IT-6018]}
+  - period: '1918-1919'
+    claims: {q41304: [E-DE-7844], q207272: [E-PL-6870], clio-republicofaustria: [E-AT-8060], q28: [E-HU-1113]}
+  - period: '1923-1923'
+    claims: {q43: [E-TR-5854, E-TR-6818]}
+  - period: '1945-1948'
+    claims: {allied-berlin: [E-DE-7844]}
+  - period: '1945-1946'
+    claims: {clio-secondrepublicofaustria: [E-AT-8060], q28: [E-HU-1113]}
+  - period: '1945-1952'
+    claims: {q36: [E-PL-6870]}
+  - period: '1990-1990'
+    rename:
+      clio-germandemocraticrepublic: clio-federatedrepublicofgermany
+      clio-federalrepublicofgermany: clio-federatedrepublicofgermany
+    claims: {clio-federatedrepublicofgermany: [E-DE-7844]}
+
+  # November 1918 successor governments in the former empires' capitals.
+  - period: '1918-1918'
+    only: [E-DE-12, E-DE-3, E-DE-4463, E-DE-4511, E-DE-4512, E-DE-4642, E-DE-4914, E-DE-4983,
+      E-DE-5, E-DE-6060, E-DE-6061, E-DE-6600, E-DE-7791, E-DE-7844, E-DE-8038, E-DE-8039]
+    rename: {german-empire: q41304, atlas-germanempire: q41304}
+  - period: '1918-1919'
+    claims: {q33946: [E-CZ-8124]}
+  - period: '1918-1918'
+    claims: {q28: [E-HU-1113], clio-republicofaustria: [E-AT-8060]}
+  # Allied occupations and Soviet-aligned governments did not annex these countries.
+  - period: '1945-1946'
+    claims:
+      clio-secondrepublicofaustria: [E-AT-283, E-AT-314, E-AT-364, E-AT-366, E-AT-4630, E-AT-4784, E-AT-4941, E-AT-4973,
+        E-AT-8060]
+      q28: [E-HU-1111, E-HU-1112, E-HU-1113, E-HU-1114, E-HU-1115, E-HU-1116, E-HU-1117, E-HU-1118,
+        E-HU-1133, E-HU-1134, E-HU-312, E-HU-4574, E-HU-4575, E-HU-4576, E-HU-4621, E-HU-4622,
+        E-HU-4685, E-HU-4697, E-HU-4700, E-HU-4701, E-HU-4976, E-HU-4978, E-HU-4979, E-HU-4981,
+        E-HU-6974, E-HU-6975, E-HU-6976, E-HU-6977, E-HU-6978, E-HU-6979, E-HU-6980, E-HU-6981,
+        E-HU-8137, E-HU-8138, E-HU-8139, E-HU-8140, E-HU-8141, E-HU-8142, E-HU-8143, E-HU-8144,
+        E-HU-8145, E-HU-8146, E-HU-8147]
+      q218: [E-RO-1283, E-RO-376, E-RO-377, E-RO-379, E-RO-381, E-RO-384, E-RO-4573, E-RO-4684,
+        E-RO-4985, E-RO-4987, E-RO-4989, E-RO-4990, E-RO-4995, E-RO-5005, E-RO-5010, E-RO-5011,
+        E-RO-5014, E-RO-6424, E-RO-6425, E-RO-6426, E-RO-6427, E-RO-6428, E-RO-6429, E-RO-6430,
+        E-RO-6431, E-RO-6432, E-RO-6433, E-RO-6434, E-RO-6435, E-RO-6480, E-RO-6481, E-RO-6482,
+        E-RO-8132, E-RO-865, E-RO-866, E-RO-867, E-RO-868, E-RO-869, E-RO-870, E-RO-871,
+        E-RO-872, E-RO-873]
+      q33946: [E-CZ-374, E-CZ-4464, E-CZ-4465, E-CZ-4466, E-CZ-4467, E-CZ-4468, E-CZ-4590, E-CZ-4591,
+        E-CZ-4592, E-CZ-4618, E-CZ-7022, E-CZ-7023, E-CZ-7813, E-CZ-8124, E-SK-373, E-SK-4579,
+        E-SK-4603, E-SK-4972, E-SK-4974, E-SK-4975, E-SK-4977, E-SK-4980]
+  - period: '1945-1952'
+    only: [E-PL-4580, E-PL-4581, E-PL-4589, E-PL-4635, E-PL-4982, E-PL-4984, E-PL-5033, E-PL-5034,
+      E-PL-5295, E-PL-6868, E-PL-6869, E-PL-6870, E-PL-6871, E-PL-6872, E-PL-6873, E-PL-6874]
+    rename: {q15180: q36}
+  # The atlas changes the whole former union in 1992. The opening year of its dissolution is 1991.
+  - period: '1991-1991'
+    claims:
+      clio-georgia: [E-GE-263, E-GE-264, E-GE-4523, E-GE-4524, E-GE-4525, E-GE-4526, E-GE-4528, E-GE-4529,
+        E-GE-4541, E-GE-5479, E-GE-6982, E-GE-8115]
+      clio-kazakhstan: [E--1-7975, E-KZ-1959, E-KZ-1964, E-KZ-222, E-KZ-223, E-KZ-224, E-KZ-5297, E-KZ-7757,
+        E-KZ-7758, E-KZ-7780, E-KZ-7781, E-KZ-7933, E-KZ-7940, E-KZ-7944, E-KZ-7948, E-KZ-8128,
+        E-KZ-8129]
+      clio-kyrgyzstan: [E-KG-4550, E-KG-4577, E-KG-4578, E-KG-7779, E-KG-7797, E-KG-7798, E-KG-7801, E-KG-8033]
+      clio-republicofarmenia: [E-AM-1002, E-AM-1003, E-AM-1004, E-AM-1005, E-AM-265, E-AM-4561, E-AM-4562, E-AM-4567,
+        E-AM-4568, E-AM-5043, E-AM-5046, E-AZ-6457, E-AZ-6458, E-AZ-6459, E-AZ-6460, E-AZ-6461,
+        E-AZ-6463, E-AZ-8130]
+      clio-republicofazerbaijan: [E-AZ-1000, E-AZ-1001, E-AZ-1323, E-AZ-1324, E-AZ-262, E-AZ-268, E-AZ-269, E-AZ-299,
+        E-AZ-300, E-AZ-3853, E-AZ-390, E-AZ-4556, E-AZ-4557, E-AZ-4558, E-AZ-4559, E-AZ-4560,
+        E-AZ-4563, E-AZ-4564, E-AZ-4565, E-AZ-4566, E-AZ-4570, E-AZ-4571, E-AZ-4572, E-AZ-4675,
+        E-AZ-4676, E-AZ-4677, E-AZ-4678, E-AZ-4679, E-AZ-4680, E-AZ-5047, E-AZ-5048, E-AZ-5049,
+        E-AZ-5050, E-AZ-5051, E-AZ-5052, E-AZ-6142, E-AZ-6143, E-AZ-6144, E-AZ-6146, E-AZ-6462,
+        E-AZ-6464, E-AZ-6465, E-AZ-6466, E-AZ-6467, E-AZ-654, E-AZ-655, E-AZ-656, E-AZ-657,
+        E-AZ-6666, E-AZ-6667, E-AZ-6668, E-AZ-6669, E-AZ-6670, E-AZ-6671, E-AZ-6672, E-AZ-6673,
+        E-AZ-6674, E-AZ-8059, E-AZ-8148, E-AZ-8163, E-AZ-8164, E-AZ-899, E-AZ-900, E-AZ-901,
+        E-AZ-996, E-AZ-997, E-AZ-998, E-AZ-999]
+      clio-republicofbelarus: [E-BY-4439, E-BY-4450, E-BY-4451, E-BY-5032, E-BY-7782, E-BY-8057, E-BY-8125]
+      clio-republicofmoldova: [E-MD-380, E-MD-382, E-MD-385, E-MD-386, E-MD-5002, E-MD-5003, E-MD-5004, E-MD-5006,
+        E-MD-5007, E-MD-5008, E-MD-5009, E-MD-5017, E-MD-5018, E-MD-5019, E-MD-5020, E-MD-5021,
+        E-MD-5022, E-MD-5023, E-MD-5024, E-MD-5025, E-MD-5026, E-MD-5027, E-MD-5028, E-MD-5029,
+        E-MD-6318, E-MD-6319, E-MD-6320, E-MD-6321, E-MD-6322, E-MD-6323, E-MD-6507, E-MD-6508,
+        E-MD-771, E-MD-772, E-MD-773, E-MD-774, E-MD-926, E-MD-927, E-MD-928, E-MD-929]
+      clio-republicoftajikistan: [E-TJ-4593, E-TJ-5062, E-TJ-5068, E-TJ-5069, E-TJ-8155]
+      clio-republicofuzbekistan: [E-UZ-424, E-UZ-425, E-UZ-4549, E-UZ-5063, E-UZ-5065, E-UZ-5066, E-UZ-5067, E-UZ-5298,
+        E-UZ-5299, E-UZ-7802, E-UZ-7807, E-UZ-7809, E-UZ-7934, E-UZ-8127]
+      clio-russianfederation: [E-RU-1262, E-RU-1289, E-RU-1333, E-RU-1429, E-RU-1465, E-RU-1470, E-RU-1571, E-RU-1576,
+        E-RU-1963, E-RU-256, E-RU-257, E-RU-3123, E-RU-3179, E-RU-3217, E-RU-3235, E-RU-3329,
+        E-RU-3355, E-RU-388, E-RU-4380, E-RU-4462, E-RU-4527, E-RU-467, E-RU-5039, E-RU-5040,
+        E-RU-5041, E-RU-5059, E-RU-5060, E-RU-6141, E-RU-6847, E-RU-6848, E-RU-6849, E-RU-6850,
+        E-RU-6851, E-RU-6852, E-RU-6857, E-RU-6858, E-RU-6859, E-RU-6860, E-RU-6861, E-RU-6863,
+        E-RU-6864, E-RU-6865, E-RU-6866, E-RU-6867, E-RU-7166, E-RU-7187, E-RU-76, E-RU-7693,
+        E-RU-77, E-RU-7754, E-RU-7755, E-RU-7784, E-RU-7794, E-RU-7795, E-RU-7796, E-RU-7821,
+        E-RU-7847, E-RU-7849, E-RU-7851, E-RU-7853, E-RU-7939, E-RU-7943, E-RU-7945, E-RU-7946,
+        E-RU-7947, E-RU-7949, E-RU-7990, E-RU-8, E-RU-8077, E-RU-8078, E-RU-8079, E-RU-8080,
+        E-RU-8082, E-RU-8083, E-RU-8084, E-RU-8085, E-RU-8086, E-RU-8088, E-RU-8089, E-RU-8090,
+        E-RU-8096, E-RU-8097, E-RU-8099, E-RU-8100]
+      clio-turkmenistan: [E-TM-1957, E-TM-5072, E-TM-5074, E-TM-5075, E-TM-7862]
+      clio-ukraine: [E-UA-1570, E-UA-2143, E-UA-383, E-UA-4440, E-UA-4602, E-UA-5012, E-UA-5015, E-UA-5016,
+        E-UA-5035, E-UA-5457, E-UA-5849, E-UA-5850, E-UA-5851, E-UA-6301, E-UA-6302, E-UA-7188,
+        E-UA-7774, E-UA-7775, E-UA-7776, E-UA-7777, E-UA-7846, E-UA-7848, E-UA-7850, E-UA-7997,
+        E-UA-7998, E-UA-7999, E-UA-8126]
+      q191: [E-EE-1362, E-EE-233, E-EE-3233, E-EE-3234, E-EE-4062, E-EE-4469, E-EE-4479, E-EE-468,
+        E-EE-5434, E-EE-5435, E-EE-5436, E-EE-5939, E-EE-6601, E-EE-6602]
+      q211: [E-LV-1132, E-LV-1188, E-LV-1189, E-LV-1190, E-LV-1191, E-LV-1192, E-LV-1193, E-LV-234,
+        E-LV-235, E-LV-236, E-LV-237, E-LV-238, E-LV-240, E-LV-243, E-LV-4470, E-LV-4471,
+        E-LV-4474, E-LV-4475, E-LV-4476, E-LV-4477, E-LV-4478, E-LV-4480, E-LV-4481, E-LV-4482,
+        E-LV-4483, E-LV-4486, E-LV-4487, E-LV-4488, E-LV-4489, E-LV-4490, E-LV-4491, E-LV-4492,
+        E-LV-4493, E-LV-5036, E-LV-5037, E-LV-575, E-LV-576, E-LV-577, E-LV-578, E-LV-579,
+        E-LV-580, E-LV-5929, E-LV-5931, E-LV-5932, E-LV-5933, E-LV-5934, E-LV-5935, E-LV-5936,
+        E-LV-5937, E-LV-6513, E-LV-6514, E-LV-6515, E-LV-6516, E-LV-6517, E-LV-6518, E-LV-6519,
+        E-LV-6520, E-LV-6521, E-LV-6523, E-LV-6524, E-LV-6525, E-LV-6526, E-LV-6527, E-LV-6528,
+        E-LV-6529, E-LV-6530, E-LV-6531, E-LV-6532, E-LV-6533, E-LV-6534, E-LV-6535, E-LV-6536,
+        E-LV-6537, E-LV-6538, E-LV-6539, E-LV-6540, E-LV-6541, E-LV-6542, E-LV-6543, E-LV-6544,
+        E-LV-6545, E-LV-6546, E-LV-6547, E-LV-6548, E-LV-6549, E-LV-6550, E-LV-6551, E-LV-6552,
+        E-LV-6553, E-LV-6554, E-LV-6555, E-LV-6556, E-LV-6557, E-LV-6558, E-LV-7114, E-LV-7115,
+        E-LV-8133, E-LV-8134, E-LV-932, E-LV-933, E-LV-934, E-LV-935, E-LV-936, E-LV-937,
+        E-LV-938, E-LV-939, E-LV-940, E-LV-941, E-LV-942, E-LV-943, E-LV-944, E-LV-945,
+        E-LV-946, E-LV-947, E-LV-948, E-LV-949, E-LV-950, E-LV-951, E-LV-953]
+  - period: '1944-1945'
+    rename: {clio-frenchfourthrepublic: french-provisional}
+    claims: {french-provisional: [E-FR-7083]}
+  - period: '1946-1946'
+    claims: {clio-frenchfourthrepublic: [E-FR-7083]}

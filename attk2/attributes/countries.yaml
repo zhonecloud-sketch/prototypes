@@ -1,7 +1,54 @@
 # Earth founding catalog. First eligible row wins. Periods are inclusive.
 # foundingProvinces contains playable Earth province IDs. See docs/HISTORICAL-SOURCES.md.
 countries:
-  - {id: "byzantium", name: "Byzantine Empire", capital: "Constantinople", period: "0330-1452", lon: 28.98, lat: 41.01, foundingProvinces: ["E-TR-5854"], featured: true}
+  - {id: "french-santo-domingo", name: "French Santo Domingo", capital: "Santo Domingo", period: "1802-1808", lon: -69.94, lat: 18.49, foundingProvinces: ["E-DO-6129"]}
+  - {id: "spanish-haiti", name: "Independent State of Spanish Haiti", capital: "Santo Domingo", period: "1821-1821", lon: -69.94, lat: 18.49, foundingProvinces: ["E-DO-6129"]}
+  - {id: "french-provisional", name: "Provisional Government of the French Republic", capital: "Paris", period: "1944-1945", lon: 2.35, lat: 48.86, foundingProvinces: ["E-FR-7083"]}
+  - {id: "al-andalus", name: "Governorship of al-Andalus", capital: "Córdoba", period: "0750-0755", lon: -4.78, lat: 37.88, foundingProvinces: ["E-ES-1195"]}
+  - {id: "q861551", name: "Saint-Domingue", capital: "Cap-Français", period: "1659-1769", lon: -72.2, lat: 19.75, foundingProvinces: ["E-HT-6122"]}
+  - {id: "q861551", name: "Saint-Domingue", capital: "Port-au-Prince", period: "1770-1803", lon: -72.34, lat: 18.54, foundingProvinces: ["E-HT-1511"]}
+  - {id: "q658054", name: "French Louisiana", capital: "New Orleans", period: "1722-1761", lon: -90.07, lat: 29.95, foundingProvinces: ["E-US-45"]}
+  - {id: "q658054", name: "French Louisiana", capital: "New Orleans", period: "1803-1803", lon: -90.07, lat: 29.95, foundingProvinces: ["E-US-45"]}
+  - {id: "hawaii-transition", name: "Provisional Government of Hawaiʻi", capital: "Honolulu", period: "1893-1893", lon: -157.86, lat: 21.31, foundingProvinces: ["E-US-164"]}
+  - {id: "hawaii-transition", name: "Republic of Hawaiʻi", capital: "Honolulu", period: "1894-1897", lon: -157.86, lat: 21.31, foundingProvinces: ["E-US-164"]}
+  - {id: "olmec-la-venta", name: "La Venta (Olmec)", capital: "La Venta", period: "-0900--0400", lon: -94.04, lat: 18.1, foundingProvinces: ["E-MX-5264"]}
+  - {id: "monte-alban", name: "Zapotec Monte Albán", capital: "Monte Albán", period: "-0500-0749", lon: -96.77, lat: 17.04, foundingProvinces: ["E-MX-542"]}
+  - {id: "norse-vinland", name: "Norse Vinland", capital: "L’Anse aux Meadows", period: "1021-1021", lon: -55.53, lat: 51.59, foundingProvinces: ["E-CA-74"]}
+  - {id: "tlaxcala", name: "Tlaxcala Confederacy", capital: "Tlaxcallan", period: "1428-1521", lon: -98.24, lat: 19.32, foundingProvinces: ["E-MX-6907"]}
+  - {id: "spanish-peru", name: "Spanish Peru", capital: "Cusco", period: "1533-1534", lon: -71.97, lat: -13.52, foundingProvinces: ["E-PE-8027"]}
+  - {id: "spanish-peru", name: "Spanish Peru", capital: "Lima", period: "1535-1541", lon: -77.04, lat: -12.05, foundingProvinces: ["E-PE-5514"]}
+  - {id: "spanish-peru", name: "Viceroyalty of Peru", capital: "Lima", period: "1542-1820", lon: -77.04, lat: -12.05, foundingProvinces: ["E-PE-5514"]}
+  - {id: "spanish-peru", name: "Royalist Peru", capital: "Cusco", period: "1821-1823", lon: -71.97, lat: -13.52, foundingProvinces: ["E-PE-8027"]}
+  - {id: "virginia", name: "Colony of Virginia", capital: "Jamestown", period: "1607-1698", lon: -76.78, lat: 37.21, foundingProvinces: ["E-US-534"]}
+  - {id: "virginia", name: "Colony of Virginia", capital: "Williamsburg", period: "1699-1751", lon: -76.71, lat: 37.27, foundingProvinces: ["E-US-534"]}
+  - {id: "quebec-english", name: "English-occupied Québec", capital: "Québec", period: "1629-1631", lon: -71.21, lat: 46.81, foundingProvinces: ["E-CA-1736"]}
+  - {id: "spanish-louisiana", name: "Spanish Louisiana", capital: "New Orleans", period: "1762-1802", lon: -90.07, lat: 29.95, foundingProvinces: ["E-US-45"]}
+  - {id: "haiti-north", name: "State of Haiti", capital: "Cap-Henri", period: "1807-1810", lon: -72.2, lat: 19.75, foundingProvinces: ["E-HT-6122"]}
+  - {id: "haiti-north", name: "Kingdom of Haiti", capital: "Cap-Henri", period: "1811-1819", lon: -72.2, lat: 19.75, foundingProvinces: ["E-HT-6122"]}
+  - {id: "haiti-second", name: "Second Empire of Haiti", capital: "Port-au-Prince", period: "1849-1858", lon: -72.34, lat: 18.54, foundingProvinces: ["E-HT-1511"]}
+  - {id: "brazil-republic", name: "Republic of Brazil", capital: "Rio de Janeiro", period: "1889-1959", lon: -43.17, lat: -22.91, foundingProvinces: ["E-BR-2173"]}
+  - {id: "brazil-republic", name: "Republic of Brazil", capital: "Brasília", period: "1960-9999", lon: -47.88, lat: -15.79, foundingProvinces: ["E-BR-8056"]}
+  - {id: "cuba-us-admin", name: "U.S. Military Government in Cuba", capital: "Havana", period: "1899-1901", lon: -82.37, lat: 23.11, foundingProvinces: ["E-CU-6240"]}
+  - {id: "q17167", name: "Roman Republic", capital: "Rome", period: "-0509--0028", lon: 12.49, lat: 41.89, foundingProvinces: ["E-IT-6018"]}
+  - {id: "athens-classical", name: "Athens", capital: "Athens", period: "-0508--0339", lon: 23.73, lat: 37.98, foundingProvinces: ["E-GR-3401"]}
+  - {id: "sparta", name: "Sparta", capital: "Sparta", period: "-0600--0339", lon: 22.43, lat: 37.08, foundingProvinces: ["E-GR-3409"]}
+  - {id: "odoacer", name: "Kingdom of Italy under Odoacer", capital: "Ravenna", period: "0476-0492", lon: 12.2, lat: 44.42, foundingProvinces: ["E-IT-5993"]}
+  - {id: "middle-francia", name: "Middle Francia", capital: "Aachen", period: "0843-0854", lon: 6.08, lat: 50.78, foundingProvinces: ["E-DE-4642"]}
+  - {id: "lotharingia", name: "Kingdom of Lotharingia", period: "0855-0869", lon: 5.69, lat: 50.63, foundingProvinces: ["E-BE-4514"]}
+  - {id: "italy-carolingian", name: "Kingdom of Italy", capital: "Pavia", period: "0855-0961", lon: 9.16, lat: 45.18, foundingProvinces: ["E-IT-7037"]}
+  - {id: "burgundy-provence", name: "Kingdom of Provence", capital: "Arles", period: "0855-0862", lon: 4.63, lat: 43.68, foundingProvinces: ["E-FR-7070"]}
+  - {id: "cordoba-taifa", name: "Taifa of Córdoba", capital: "Córdoba", period: "1031-1069", lon: -4.78, lat: 37.88, foundingProvinces: ["E-ES-1195"]}
+  - {id: "seville-taifa", name: "Taifa of Seville", capital: "Seville", period: "1023-1090", lon: -5.99, lat: 37.39, foundingProvinces: ["E-ES-6036"]}
+  - {id: "first-greek-republic", name: "Provisional Greek State", period: "1822-1829", lon: 22.8, lat: 37.57, foundingProvinces: ["E-GR-3409"]}
+  - {id: "first-greek-republic", name: "First Hellenic Republic", capital: "Nafplio", period: "1830-1831", lon: 22.8, lat: 37.57, foundingProvinces: ["E-GR-3409"]}
+  - {id: "second-greek-republic", name: "Second Hellenic Republic", capital: "Athens", period: "1924-1934", lon: 23.73, lat: 37.98, foundingProvinces: ["E-GR-3401"]}
+  - {id: "allied-berlin", name: "Allied-occupied Berlin", capital: "Berlin", period: "1945-1948", lon: 13.4, lat: 52.52, foundingProvinces: ["E-DE-7844"]}
+  - {id: "clio-federatedrepublicofgermany", name: "Federal Republic of Germany", capital: "Bonn", period: "1990-1998", lon: 7.1, lat: 50.74, foundingProvinces: ["E-DE-4642"]}
+  - {id: "clio-federatedrepublicofgermany", name: "Federal Republic of Germany", capital: "Berlin", period: "1999-9999", lon: 13.4, lat: 52.52, foundingProvinces: ["E-DE-7844"]}
+  - {id: "clio-russianfederation", name: "Russian Federation", capital: "Moscow", period: "1991-9999", lon: 37.62, lat: 55.75, foundingProvinces: ["E-RU-1333"]}
+  - {id: "clio-ukraine", name: "Ukraine", capital: "Kyiv", period: "1991-9999", lon: 30.52, lat: 50.45, foundingProvinces: ["E-UA-8126"]}
+  - {id: "byzantium", name: "Byzantine Empire", capital: "Constantinople", period: "0395-1203", lon: 28.98, lat: 41.01, foundingProvinces: ["E-TR-5854"], featured: true}
+  - {id: "byzantium", name: "Byzantine Empire", capital: "Constantinople", period: "1261-1452", lon: 28.98, lat: 41.01, foundingProvinces: ["E-TR-5854"], featured: true}
   - {id: "morea", name: "Despotate of the Morea", capital: "Mistra", period: "1453-1459", lon: 22.37, lat: 37.07, foundingProvinces: ["E-GR-3409"]}
   - {id: "song", name: "Song Dynasty", capital: "Bianjing", period: "0960-1126", lon: 114.31, lat: 34.8, foundingProvinces: ["E-CN-8052"], featured: true}
   - {id: "song", name: "Southern Song", capital: "Yingtian", period: "1127-1127", lon: 115.66, lat: 34.43, foundingProvinces: ["E-CN-8052"], featured: true}
@@ -15,7 +62,7 @@ countries:
   - {id: "heian", name: "Heian Japan", capital: "Heian-kyō", period: "0794-1185", lon: 135.77, lat: 35.01, foundingProvinces: ["E-JP-548"], featured: true}
   - {id: "france", name: "Kingdom of France", capital: "Paris", period: "0987-1792", lon: 2.35, lat: 48.86, foundingProvinces: ["E-FR-7083"], featured: true}
   - {id: "england", name: "Kingdom of England", capital: "Winchester", period: "0927-1066", lon: -1.32, lat: 51.06, foundingProvinces: ["E-GB-5879"], featured: true}
-  - {id: "england", name: "Kingdom of England", capital: "London", period: "1067-1707", lon: -0.13, lat: 51.51, foundingProvinces: ["E-GB-6749"], featured: true}
+  - {id: "england", name: "Kingdom of England", capital: "London", period: "1067-1706", lon: -0.13, lat: 51.51, foundingProvinces: ["E-GB-6749"], featured: true}
   - {id: "rus", name: "Kyivan Rus", capital: "Kyiv", period: "0882-1240", lon: 30.52, lat: 50.45, foundingProvinces: ["E-UA-8126"], featured: true}
   - {id: "ghana", name: "Ghana Empire", capital: "Koumbi Saleh", period: "0700-1240", lon: -7.98, lat: 15.8, foundingProvinces: ["E-MR-5361"], featured: true}
   - {id: "axi", name: "Kingdom of Aksum", capital: "Aksum", period: "0100-0960", lon: 38.72, lat: 14.13, foundingProvinces: ["E-ET-5174"], featured: true}
@@ -31,7 +78,7 @@ countries:
   - {id: "greenland", name: "Norse Greenland", capital: "Brattahlíð", period: "0985-1450", lon: -45.52, lat: 61.15, foundingProvinces: ["E-GL-82"], featured: true}
   - {id: "hawaii", name: "Kingdom of Hawaiʻi", capital: "Kailua-Kona", period: "1795-1819", lon: -155.99, lat: 19.64, foundingProvinces: ["E-US-164"], featured: true}
   - {id: "hawaii", name: "Kingdom of Hawaiʻi", capital: "Lahaina", period: "1820-1844", lon: -156.68, lat: 20.87, foundingProvinces: ["E-US-164"], featured: true}
-  - {id: "hawaii", name: "Kingdom of Hawaiʻi", capital: "Honolulu", period: "1845-1893", lon: -157.85, lat: 21.31, foundingProvinces: ["E-US-164"], featured: true}
+  - {id: "hawaii", name: "Kingdom of Hawaiʻi", capital: "Honolulu", period: "1845-1892", lon: -157.85, lat: 21.31, foundingProvinces: ["E-US-164"], featured: true}
   - {id: "khmer", name: "Khmer Empire", capital: "Angkor", period: "0802-1431", lon: 103.87, lat: 13.43, foundingProvinces: ["E-KH-317"], featured: true}
   - {id: "liao", name: "Liao Dynasty", capital: "Shangjing", period: "0916-1125", lon: 119.38, lat: 43.98, foundingProvinces: ["E-CN-4458"], featured: true}
   - {id: "mongol", name: "Mongol Empire", capital: "Onon encampment", period: "1206-1234", lon: 110.73, lat: 49.09, foundingProvinces: ["E-MN-5058"], featured: true}
@@ -65,29 +112,41 @@ countries:
   - {id: "egypt-first", name: "First Dynasty of Egypt", capital: "Thinis", period: "-3100--2890", lon: 31.91, lat: 26.3, foundingProvinces: ["E-EG-1329"]}
   - {id: "kush", name: "Kingdom of Kush", capital: "Napata", period: "-1070-0350", lon: 31.82, lat: 18.54, foundingProvinces: ["E-SD-831"]}
   - {id: "macedon", name: "Macedonian Empire", capital: "Pella", period: "-0336--0323", lon: 22.53, lat: 40.76, foundingProvinces: ["E-GR-4816"]}
-  - {id: "rome", name: "Roman Empire", capital: "Rome", period: "-0027-0395", lon: 12.5, lat: 41.9, foundingProvinces: ["E-IT-6018"]}
-  - {id: "western-rome", name: "Western Roman Empire", capital: "Mediolanum", period: "0395-0476", lon: 9.19, lat: 45.46, foundingProvinces: ["E-IT-7032"]}
+  - {id: "rome", name: "Roman Empire", capital: "Rome", period: "-0027-0329", lon: 12.5, lat: 41.9, foundingProvinces: ["E-IT-6018"]}
+  - {id: "rome", name: "Roman Empire", capital: "Constantinople", period: "0330-0394", lon: 28.98, lat: 41.01, foundingProvinces: ["E-TR-5854"]}
+  - {id: "western-rome", name: "Western Roman Empire", capital: "Mediolanum", period: "0395-0401", lon: 9.19, lat: 45.46, foundingProvinces: ["E-IT-7032"]}
+  - {id: "western-rome", name: "Western Roman Empire", capital: "Ravenna", period: "0402-0475", lon: 12.2, lat: 44.42, foundingProvinces: ["E-IT-5993"]}
   - {id: "palmyra", name: "Palmyrene Empire", capital: "Palmyra", period: "0270-0273", lon: 38.27, lat: 34.55, foundingProvinces: ["E-SY-391"]}
   - {id: "ostrogoths", name: "Ostrogothic Kingdom", capital: "Ravenna", period: "0493-0553", lon: 12.2, lat: 44.42, foundingProvinces: ["E-IT-5993"]}
   - {id: "lombards", name: "Kingdom of the Lombards", capital: "Pavia", period: "0568-0774", lon: 9.16, lat: 45.18, foundingProvinces: ["E-IT-7037"]}
-  - {id: "visigoths", name: "Visigothic Kingdom", capital: "Tolosa", period: "0418-0711", lon: 1.44, lat: 43.6, foundingProvinces: ["E-FR-4807"]}
+  - {id: "visigoths", name: "Visigothic Kingdom", capital: "Tolosa", period: "0418-0506", lon: 1.44, lat: 43.6, foundingProvinces: ["E-FR-4807"]}
+  - {id: "visigoths", name: "Visigothic Kingdom", period: "0507-0559", lon: -4.03, lat: 39.86, foundingProvinces: ["E-ES-6402"]}
+  - {id: "visigoths", name: "Visigothic Kingdom", capital: "Toledo", period: "0560-0710", lon: -4.03, lat: 39.86, foundingProvinces: ["E-ES-6402"]}
   - {id: "vandal", name: "Vandal Kingdom", capital: "Carthage", period: "0439-0534", lon: 10.32, lat: 36.85, foundingProvinces: ["E-TN-5603"]}
   - {id: "franks", name: "Kingdom of the Franks", capital: "Tournai", period: "0481-0800", lon: 3.39, lat: 50.61, foundingProvinces: ["E-BE-1273"]}
-  - {id: "carolingian", name: "Carolingian Empire", capital: "Aachen", period: "0800-0888", lon: 6.08, lat: 50.78, foundingProvinces: ["E-DE-4642"]}
-  - {id: "hre", name: "Holy Roman Empire", capital: "Aachen", period: "0962-1806", lon: 6.08, lat: 50.78, foundingProvinces: ["E-DE-4642"]}
-  - {id: "bulgaria-first", name: "First Bulgarian Empire", capital: "Pliska", period: "0681-1018", lon: 27.12, lat: 43.38, foundingProvinces: ["E-BG-1125"]}
+  - {id: "carolingian", name: "Carolingian Empire", capital: "Aachen", period: "0800-0842", lon: 6.08, lat: 50.78, foundingProvinces: ["E-DE-4642"]}
+  - {id: "hre", name: "Holy Roman Empire", period: "0962-1805", lon: 6.08, lat: 50.78, foundingProvinces: ["E-DE-4642"]}
+  - {id: "bulgaria-first", name: "First Bulgarian Empire", capital: "Pliska", period: "0681-0892", lon: 27.12, lat: 43.38, foundingProvinces: ["E-BG-1125"]}
+  - {id: "bulgaria-first", name: "First Bulgarian Empire", capital: "Preslav", period: "0893-0970", lon: 26.82, lat: 43.16, foundingProvinces: ["E-BG-1125"]}
+  - {id: "bulgaria-first", name: "First Bulgarian Empire", period: "0971-0996", lon: 20.8, lat: 41.12, foundingProvinces: ["E-MK-4536"]}
+  - {id: "bulgaria-first", name: "First Bulgarian Empire", capital: "Ohrid", period: "0997-1017", lon: 20.8, lat: 41.12, foundingProvinces: ["E-MK-4536"]}
   - {id: "bulgaria-second", name: "Second Bulgarian Empire", capital: "Tarnovo", period: "1185-1396", lon: 25.64, lat: 43.08, foundingProvinces: ["E-BG-1128"]}
   - {id: "serbian-empire", name: "Serbian Empire", capital: "Skopje", period: "1346-1371", lon: 21.43, lat: 42, foundingProvinces: ["E-MK-6914"]}
   - {id: "hungary", name: "Kingdom of Hungary", capital: "Esztergom", period: "1000-1946", lon: 18.74, lat: 47.79, foundingProvinces: ["E-HU-1111"]}
   - {id: "croatia", name: "Kingdom of Croatia", capital: "Knin", period: "0925-1102", lon: 16.2, lat: 44.04, foundingProvinces: ["E-HR-10"]}
   - {id: "sicily", name: "Kingdom of Sicily", capital: "Palermo", period: "1130-1816", lon: 13.36, lat: 38.12, foundingProvinces: ["E-IT-3963"]}
-  - {id: "portugal", name: "Kingdom of Portugal", capital: "Coimbra", period: "1139-1910", lon: -8.43, lat: 40.21, foundingProvinces: ["E-PT-6042"]}
+  - {id: "portugal", name: "Kingdom of Portugal", capital: "Coimbra", period: "1139-1254", lon: -8.43, lat: 40.21, foundingProvinces: ["E-PT-6042"]}
+  - {id: "portugal", name: "Kingdom of Portugal", capital: "Lisbon", period: "1255-1807", lon: -9.14, lat: 38.72, foundingProvinces: ["E-PT-3424"]}
+  - {id: "portugal", name: "Portugal", period: "1808-1820", lon: -9.14, lat: 38.72, foundingProvinces: ["E-PT-3424"]}
+  - {id: "portugal", name: "Kingdom of Portugal", capital: "Lisbon", period: "1821-1909", lon: -9.14, lat: 38.72, foundingProvinces: ["E-PT-3424"]}
   - {id: "aragon", name: "Kingdom of Aragon", capital: "Jaca", period: "1035-1707", lon: -0.55, lat: 42.57, foundingProvinces: ["E-ES-4806"]}
   - {id: "castile", name: "Kingdom of Castile", capital: "Burgos", period: "1065-1230", lon: -3.7, lat: 42.34, foundingProvinces: ["E-ES-6404"]}
   - {id: "leon", name: "Kingdom of León", capital: "León", period: "0910-1230", lon: -5.57, lat: 42.6, foundingProvinces: ["E-ES-838"]}
   - {id: "navarre", name: "Kingdom of Pamplona", capital: "Pamplona", period: "0824-1162", lon: -1.64, lat: 42.82, foundingProvinces: ["E-ES-4805"]}
   - {id: "sardinia-savoy", name: "Kingdom of Sardinia under Savoy", capital: "Turin", period: "1720-1861", lon: 7.69, lat: 45.07, foundingProvinces: ["E-IT-4661"]}
-  - {id: "italy-kingdom", name: "Kingdom of Italy", capital: "Turin", period: "1861-1946", lon: 7.69, lat: 45.07, foundingProvinces: ["E-IT-4661"]}
+  - {id: "italy-kingdom", name: "Kingdom of Italy", capital: "Turin", period: "1861-1864", lon: 7.69, lat: 45.07, foundingProvinces: ["E-IT-4661"]}
+  - {id: "italy-kingdom", name: "Kingdom of Italy", capital: "Florence", period: "1865-1870", lon: 11.25, lat: 43.77, foundingProvinces: ["E-IT-1156"]}
+  - {id: "italy-kingdom", name: "Kingdom of Italy", capital: "Rome", period: "1871-1945", lon: 12.5, lat: 41.9, foundingProvinces: ["E-IT-6018"]}
   - {id: "german-empire", name: "German Empire", capital: "Berlin", period: "1871-1918", lon: 13.4, lat: 52.52, foundingProvinces: ["E-DE-7844"]}
   - {id: "austrian-empire", name: "Austrian Empire", capital: "Vienna", period: "1804-1867", lon: 16.37, lat: 48.21, foundingProvinces: ["E-AT-8060"]}
   - {id: "russian-tsardom", name: "Tsardom of Russia", capital: "Moscow", period: "1547-1721", lon: 37.62, lat: 55.76, foundingProvinces: ["E-RU-1333"]}
@@ -100,7 +159,7 @@ countries:
   - {id: "umayyad", name: "Umayyad Caliphate", capital: "Damascus", period: "0661-0750", lon: 36.28, lat: 33.51, foundingProvinces: ["E-SY-8131"]}
   - {id: "abbasid", name: "Abbasid Caliphate", capital: "Kufa", period: "0750-1258", lon: 44.4, lat: 32.03, foundingProvinces: ["E-IQ-6958"]}
   - {id: "cordoba-emirate", name: "Emirate of Córdoba", capital: "Córdoba", period: "0756-0929", lon: -4.78, lat: 37.88, foundingProvinces: ["E-ES-1195"]}
-  - {id: "cordoba-caliphate", name: "Caliphate of Córdoba", capital: "Córdoba", period: "0929-1031", lon: -4.78, lat: 37.88, foundingProvinces: ["E-ES-1195"]}
+  - {id: "cordoba-caliphate", name: "Caliphate of Córdoba", capital: "Córdoba", period: "0929-1030", lon: -4.78, lat: 37.88, foundingProvinces: ["E-ES-1195"]}
   - {id: "ayyubid", name: "Ayyubid Sultanate", capital: "Cairo", period: "1171-1260", lon: 31.24, lat: 30.04, foundingProvinces: ["E-EG-981"]}
   - {id: "mamluk", name: "Mamluk Sultanate", capital: "Cairo", period: "1250-1517", lon: 31.24, lat: 30.04, foundingProvinces: ["E-EG-981"]}
   - {id: "seljuk", name: "Seljuk Empire", capital: "Nishapur", period: "1037-1194", lon: 58.8, lat: 36.21, foundingProvinces: ["E-IR-7936"]}
@@ -226,10 +285,10 @@ countries:
   - {id: "texcoco", name: "Kingdom of Texcoco", capital: "Texcoco", period: "1431-1521", lon: -98.88, lat: 19.51, foundingProvinces: ["E-MX-6898"]}
   - {id: "tlatelolco", name: "Kingdom of Tlatelolco", capital: "Tlatelolco", period: "1337-1473", lon: -99.14, lat: 19.45, foundingProvinces: ["E-MX-6908"]}
   - {id: "teotihuacan", name: "Teotihuacan", capital: "Teotihuacan", period: "-0100-0550", lon: -98.84, lat: 19.69, foundingProvinces: ["E-MX-6898"]}
-  - {id: "tikal", name: "Kingdom of Tikal", capital: "Tikal", period: "0090-0900", lon: -89.62, lat: 17.22, foundingProvinces: ["E-GT-5261"]}
+  - {id: "tikal", name: "Kingdom of Tikal", capital: "Tikal", period: "0090-0899", lon: -89.62, lat: 17.22, foundingProvinces: ["E-GT-5261"]}
   - {id: "palenque", name: "Kingdom of Palenque", capital: "Palenque", period: "0431-0799", lon: -92.05, lat: 17.48, foundingProvinces: ["E-MX-415"]}
   - {id: "copan", name: "Kingdom of Copán", capital: "Copán", period: "0426-0822", lon: -89.142, lat: 14.84, foundingProvinces: ["E-HN-5270"]}
-  - {id: "chichen-itza", name: "Chichén Itzá", capital: "Chichén Itzá", period: "1000-1200", lon: -88.57, lat: 20.68, foundingProvinces: ["E-MX-7453"]}
+  - {id: "chichen-itza", name: "Chichén Itzá", capital: "Chichén Itzá", period: "1000-1199", lon: -88.57, lat: 20.68, foundingProvinces: ["E-MX-7453"]}
   - {id: "mayapan", name: "Mayapán", capital: "Mayapán", period: "1200-1441", lon: -89.46, lat: 20.63, foundingProvinces: ["E-MX-7453"]}
   - {id: "kiche", name: "K’iche’ Kingdom", period: "1200-1524", lon: -91.171, lat: 14.943, foundingProvinces: ["E-GT-5265"]}
   - {id: "powhatan", name: "Powhatan Chiefdom", capital: "Werowocomoco", period: "1570-1646", lon: -76.616, lat: 37.413, foundingProvinces: ["E-US-534"]}
@@ -238,10 +297,10 @@ countries:
   - {id: "chincha", name: "Chincha Kingdom", capital: "La Centinela", period: "1150-1476", lon: -76.14, lat: -13.43, foundingProvinces: ["E-PE-2455"]}
   - {id: "mapuche", name: "Mapuche Confederation", capital: "Araucanía", period: "1541-1883", lon: -72.59, lat: -38.74, foundingProvinces: ["E-CL-1288"]}
   - {id: "haiti", name: "Empire of Haiti", capital: "Port-au-Prince", period: "1804-1806", lon: -72.34, lat: 18.54, foundingProvinces: ["E-HT-1511"]}
-  - {id: "mexico-first", name: "First Mexican Empire", capital: "Mexico City", period: "1821-1823", lon: -99.13, lat: 19.43, foundingProvinces: ["E-MX-6908"]}
-  - {id: "mexico-second", name: "Second Mexican Empire", capital: "Mexico City", period: "1864-1867", lon: -99.13, lat: 19.43, foundingProvinces: ["E-MX-6908"]}
-  - {id: "brazil-empire", name: "Empire of Brazil", capital: "Rio de Janeiro", period: "1822-1889", lon: -43.17, lat: -22.91, foundingProvinces: ["E-BR-2173"]}
-  - {id: "gran-colombia", name: "Gran Colombia", capital: "Bogotá", period: "1819-1831", lon: -74.07, lat: 4.71, foundingProvinces: ["E-CO-6637"]}
+  - {id: "mexico-first", name: "First Mexican Empire", capital: "Mexico City", period: "1821-1822", lon: -99.13, lat: 19.43, foundingProvinces: ["E-MX-6908"]}
+  - {id: "mexico-second", name: "Second Mexican Empire", capital: "Mexico City", period: "1864-1866", lon: -99.13, lat: 19.43, foundingProvinces: ["E-MX-6908"]}
+  - {id: "brazil-empire", name: "Empire of Brazil", capital: "Rio de Janeiro", period: "1822-1888", lon: -43.17, lat: -22.91, foundingProvinces: ["E-BR-2173"]}
+  - {id: "gran-colombia", name: "Gran Colombia", capital: "Bogotá", period: "1819-1830", lon: -74.07, lat: 4.71, foundingProvinces: ["E-CO-6637"]}
   - {id: "tonga", name: "Tuʻi Tonga Empire", capital: "Muʻa", period: "0950-1865", lon: -175.11, lat: -21.18, foundingProvinces: ["E-TO-186"]}
   - {id: "fiji", name: "Kingdom of Fiji", capital: "Levuka", period: "1871-1874", lon: 178.84, lat: -17.68, foundingProvinces: ["E-FJ-4282"]}
   - {id: "maori-king", name: "Māori King Movement", capital: "Ngāruawāhia", period: "1858-9999", lon: 175.15, lat: -37.67, foundingProvinces: ["E-NZ-748"]}
@@ -351,7 +410,7 @@ countries:
   - {id: "q34", name: "Sweden", period: "0900-9999", lon: 15, lat: 61, foundingProvinces: ["E-SE-4496"], source: "whenatlas", wikidata: "Q34"}
   - {id: "q1193822", name: "Wuyue", capital: "Hangzhou", period: "0907-0977", lon: 120.153, lat: 30.267, foundingProvinces: ["E-CN-2721"], source: "whenatlas", wikidata: "Q1193822"}
   - {id: "q2662180", name: "Qocho", capital: "Qocho", period: "0850-1335", lon: 89.528, lat: 42.855, foundingProvinces: ["E-CN-4461"], source: "whenatlas", wikidata: "Q2662180"}
-  - {id: "q170174", name: "Papal States", period: "0754-1870", lon: 12.4875, lat: 41.9, foundingProvinces: ["E-IT-6018"], source: "whenatlas", wikidata: "Q170174"}
+  - {id: "q170174", name: "Papal States", capital: "Rome", period: "0756-1869", lon: 12.49, lat: 41.9, foundingProvinces: ["E-IT-6018"]}
   - {id: "q175211", name: "Kingdom of Germany", period: "0843-1806", lon: 9.528352, lat: 50.454636, foundingProvinces: ["E-DE-8038"], source: "whenatlas", wikidata: "Q175211"}
   - {id: "q783489", name: "Later Liang dynasty", period: "0907-0923", lon: 115.215, lat: 36.12, foundingProvinces: ["E-CN-8052"], source: "whenatlas", wikidata: "Q783489"}
   - {id: "q157605", name: "Livonian Brothers of the Sword", period: "1000-1249", lon: 24.8329, lat: 62.2686, foundingProvinces: ["E-FI-6984"], source: "whenatlas", wikidata: "Q157605"}
@@ -369,7 +428,7 @@ countries:
   - {id: "q30", name: "United States", capital: "New York City", period: "1785-1789", lon: -74.002, lat: 40.71, foundingProvinces: ["E-US-18"], wikidata: "Q30"}
   - {id: "q30", name: "United States", capital: "Philadelphia", period: "1790-1799", lon: -75.1636, lat: 39.9528, foundingProvinces: ["E-US-5252"], wikidata: "Q30"}
   - {id: "q30", name: "United States", capital: "Washington, D.C.", period: "1800-9999", lon: -77.035, lat: 38.89, foundingProvinces: ["E-US-5703"], wikidata: "Q30"}
-  - {id: "q170588", name: "Republic of Texas", period: "1836-1846", lon: -95.3425, lat: 30.8862, foundingProvinces: ["E-US-1240"], source: "whenatlas", wikidata: "Q170588"}
+  - {id: "q170588", name: "Republic of Texas", period: "1836-1845", lon: -97.74, lat: 30.27, foundingProvinces: ["E-US-1240"], source: "whenatlas", wikidata: "Q170588"}
   - {id: "q550374", name: "South African Republic", period: "1852-1902", lon: 28.23333333, lat: -25.71666667, foundingProvinces: ["E-ZA-6405"], source: "whenatlas", wikidata: "Q550374"}
   - {id: "q218023", name: "Orange Free State", period: "1854-1902", lon: 26, lat: -29, foundingProvinces: ["E-ZA-5142"], source: "whenatlas", wikidata: "Q218023"}
   - {id: "q1796223", name: "Kingdom of Lunda", period: "1665-1884", lon: 24, lat: -10, foundingProvinces: ["E-CD-214"], source: "whenatlas", wikidata: "Q1796223"}
@@ -427,7 +486,7 @@ countries:
   - {id: "q435583", name: "Old Swiss Confederacy", period: "1291-1798", lon: 7.920113, lat: 47.056806, foundingProvinces: ["E-CH-6308"], source: "whenatlas", wikidata: "Q435583"}
   - {id: "q521263", name: "Tibet", period: "1642-1951", lon: 91.1408186, lat: 29.6457567, foundingProvinces: ["E-CN-4437"], source: "whenatlas", wikidata: "Q521263"}
   - {id: "q27306", name: "Kingdom of Prussia", period: "1701-1918", lon: 13.383333333333, lat: 52.516666666667, foundingProvinces: ["E-DE-7844"], source: "whenatlas", wikidata: "Q27306"}
-  - {id: "q170604", name: "New France", capital: "Québec", period: "1608-1763", lon: -71.2, lat: 46.81666667, foundingProvinces: ["E-CA-1736"], source: "whenatlas", wikidata: "Q170604"}
+  - {id: "q170604", name: "New France", capital: "Québec", period: "1608-1762", lon: -71.2, lat: 46.81666667, foundingProvinces: ["E-CA-1736"], source: "whenatlas", wikidata: "Q170604"}
   - {id: "q47261", name: "Duchy of Bavaria", period: "0907-1871", lon: 11.575, lat: 48.1375, foundingProvinces: ["E-DE-7791"], source: "whenatlas", wikidata: "Q47261"}
   - {id: "q188161", name: "Dutch East Indies", period: "1800-1949", lon: 106.813222, lat: -6.134836, foundingProvinces: ["E-ID-5501"], source: "whenatlas", wikidata: "Q188161"}
   - {id: "q217196", name: "Crown of Castile", period: "1230-1715", lon: -3.715, lat: 40.4175, foundingProvinces: ["E-ES-1197"], source: "whenatlas", wikidata: "Q217196"}
@@ -471,7 +530,7 @@ countries:
   - {id: "q30751596", name: "Kingdom of Mexico", period: "1548-1821", lon: -99.1456, lat: 19.4194, foundingProvinces: ["E-MX-6908"], source: "whenatlas", wikidata: "Q30751596"}
   - {id: "q3045696", name: "Regency of Algiers", period: "1516-1830", lon: 3.0625, lat: 36.785, foundingProvinces: ["E-DZ-5611"], source: "whenatlas", wikidata: "Q3045696"}
   - {id: "q153529", name: "Duchy of Milan", period: "1395-1797", lon: 9.1666694444444, lat: 45.466669444444, foundingProvinces: ["E-IT-7032"], source: "whenatlas", wikidata: "Q153529"}
-  - {id: "q230791", name: "Kingdom of Scotland", period: "0843-1707", lon: -5, lat: 57, foundingProvinces: ["E-GB-3165"], source: "whenatlas", wikidata: "Q230791"}
+  - {id: "q230791", name: "Kingdom of Scotland", period: "0843-1706", lon: -5, lat: 57, foundingProvinces: ["E-GB-3165"], source: "whenatlas", wikidata: "Q230791"}
   - {id: "q430309", name: "Dai Viet", period: "1054-1839", lon: 105.84, lat: 21.0375, foundingProvinces: ["E-VN-6280"], source: "whenatlas", wikidata: "Q430309"}
   - {id: "q696241", name: "Khanate of Kokand", period: "1709-1876", lon: 70.9425, lat: 40.528611, foundingProvinces: ["E-UZ-4549"], source: "whenatlas", wikidata: "Q696241"}
   - {id: "q646374", name: "French India", period: "1668-1954", lon: 79.8061, lat: 11.9359, foundingProvinces: ["E-IN-5826"], source: "whenatlas", wikidata: "Q646374"}
@@ -582,7 +641,9 @@ countries:
   - {id: "q661980", name: "Duchy of Opole", period: "1172-1532", lon: 17.916667, lat: 50.666667, foundingProvinces: ["E-PL-6872"], source: "whenatlas", wikidata: "Q661980"}
   - {id: "q2622868", name: "Bagratid Armenia", period: "0884-1045", lon: 43.721908, lat: 40.715707, foundingProvinces: ["E-TR-5044"], source: "whenatlas", wikidata: "Q2622868"}
   - {id: "q190513", name: "Khanate of Sibir", period: "1468-1582", lon: 65.515556, lat: 57.153333, foundingProvinces: ["E-RU-6849"], source: "whenatlas", wikidata: "Q190513"}
-  - {id: "q209065", name: "Kingdom of Greece", period: "1832-1973", lon: 23.728056, lat: 37.984167, foundingProvinces: ["E-GR-3401"], source: "whenatlas", wikidata: "Q209065"}
+  - {id: "q209065", name: "Kingdom of Greece", capital: "Nafplio", period: "1832-1833", lon: 22.8, lat: 37.57, foundingProvinces: ["E-GR-3409"]}
+  - {id: "q209065", name: "Kingdom of Greece", capital: "Athens", period: "1834-1923", lon: 23.73, lat: 37.98, foundingProvinces: ["E-GR-3401"]}
+  - {id: "q209065", name: "Kingdom of Greece", capital: "Athens", period: "1935-1972", lon: 23.73, lat: 37.98, foundingProvinces: ["E-GR-3401"]}
   - {id: "q706018", name: "Electorate of Hanover", period: "1692-1814", lon: 9.738611, lat: 52.374444, foundingProvinces: ["E-DE-5"], source: "whenatlas", wikidata: "Q706018"}
   - {id: "q14624218", name: "Western Chalukya Empire", period: "0973-1189", lon: 77.160833, lat: 17.195, foundingProvinces: ["E-IN-7521"], source: "whenatlas", wikidata: "Q14624218"}
   - {id: "q33242", name: "Lower Burgundy", period: "0879-0933", lon: 4.874722, lat: 45.525556, foundingProvinces: ["E-FR-7075"], source: "whenatlas", wikidata: "Q33242"}
@@ -637,7 +698,7 @@ countries:
   - {id: "q307697", name: "Zayyanid dynasty", period: "1236-1556", lon: -1.316667, lat: 34.882778, foundingProvinces: ["E-DZ-5443"], source: "whenatlas", wikidata: "Q307697"}
   - {id: "q153080", name: "East Francia", period: "0843-0962", lon: 8.682222222222222, lat: 50.11055555555556, foundingProvinces: ["E-DE-8038"], source: "whenatlas", wikidata: "Q153080"}
   - {id: "q200262", name: "Kingdom of Navarre", period: "0824-1841", lon: -1.65, lat: 42.816666666667, foundingProvinces: ["E-ES-4805"], source: "whenatlas", wikidata: "Q200262"}
-  - {id: "q161885", name: "Kingdom of Great Britain", period: "1707-1801", lon: -0.1275, lat: 51.507222222222, foundingProvinces: ["E-GB-6749"], source: "whenatlas", wikidata: "Q161885"}
+  - {id: "q161885", name: "Kingdom of Great Britain", capital: "London", period: "1707-1800", lon: -0.1275, lat: 51.5072, foundingProvinces: ["E-GB-6749"]}
   - {id: "q157734", name: "Muscat and Oman", period: "1820-1970", lon: 58.592222222222, lat: 23.613888888889, foundingProvinces: ["E-OM-5675"], source: "whenatlas", wikidata: "Q157734"}
   - {id: "q676745", name: "County of Armagnac", period: "0960-1607", lon: 0.58861111111111, lat: 43.645277777778, foundingProvinces: ["E-FR-7057"], source: "whenatlas", wikidata: "Q676745"}
   - {id: "q2039087", name: "Chandelas of Jejakabhukti", period: "0831-1311", lon: 79.9254938888889, lat: 24.85279611111111, foundingProvinces: ["E-IN-7747"], source: "whenatlas", wikidata: "Q2039087"}
@@ -758,7 +819,7 @@ countries:
   - {id: "q28233", name: "Korean Empire", period: "1897-1910", lon: 127, lat: 37.5833, foundingProvinces: ["E-KR-8091"], source: "whenatlas", wikidata: "Q28233"}
   - {id: "q715257", name: "Unified Silla", period: "0668-0935", lon: 129.2167, lat: 35.85, foundingProvinces: ["E-KR-557"], source: "whenatlas", wikidata: "Q715257"}
   - {id: "q13474305", name: "Francoist Spain", period: "1939-1975", lon: -3.7033, lat: 40.4169, foundingProvinces: ["E-ES-1197"], source: "whenatlas", wikidata: "Q13474305"}
-  - {id: "q174193", name: "United Kingdom of Great Britain and Ireland", period: "1801-1927", lon: -0.1275, lat: 51.5072, foundingProvinces: ["E-GB-6749"], source: "whenatlas", wikidata: "Q174193"}
+  - {id: "q174193", name: "United Kingdom of Great Britain and Ireland", capital: "London", period: "1801-1926", lon: -0.1275, lat: 51.5072, foundingProvinces: ["E-GB-6749"], source: "whenatlas", wikidata: "Q174193"}
   - {id: "q8272919", name: "Republic of Lithuania", period: "1918-1940", lon: 23.9333, lat: 54.9, foundingProvinces: ["E-LT-6453"], source: "whenatlas", wikidata: "Q8272919"}
   - {id: "q15102440", name: "Kingdom of Serbs, Croats and Slovenes", period: "1918-1929", lon: 20.4569, lat: 44.8178, foundingProvinces: ["E-RS-5477"], source: "whenatlas", wikidata: "Q15102440"}
   - {id: "q139319", name: "Russian Republic", period: "1917-1917", lon: 30.3167, lat: 59.95, foundingProvinces: ["E-RU-3235"], source: "whenatlas", wikidata: "Q139319"}
@@ -802,13 +863,13 @@ countries:
   - {id: "q222", name: "Albania", period: "1912-9999", lon: 19.8181, lat: 41.3283, foundingProvinces: ["E-AL-5982"], source: "whenatlas", wikidata: "Q222"}
   - {id: "q783", name: "Honduras", period: "1821-9999", lon: -87.2047, lat: 14.1058, foundingProvinces: ["E-HN-6587"], source: "whenatlas", wikidata: "Q783"}
   - {id: "q191", name: "Estonia", period: "1918-9999", lon: 24.745, lat: 59.4372, foundingProvinces: ["E-EE-3234"], source: "whenatlas", wikidata: "Q191"}
-  - {id: "q786", name: "Dominican Republic", period: "1844-9999", lon: -69.9361, lat: 18.4625, foundingProvinces: ["E-DO-6129"], source: "whenatlas", wikidata: "Q786"}
+  - {id: "q786", name: "Dominican Republic", capital: "Santo Domingo", period: "1844-9999", lon: -69.9361, lat: 18.4625, foundingProvinces: ["E-DO-6129"], source: "whenatlas", wikidata: "Q786"}
   - {id: "q55", name: "Netherlands", period: "1795-9999", lon: 4.8833, lat: 52.3667, foundingProvinces: ["E-NL-3432"], source: "whenatlas", wikidata: "Q55"}
-  - {id: "q145", name: "United Kingdom", period: "1921-9999", lon: -0.1275, lat: 51.5072, foundingProvinces: ["E-GB-6749"], source: "whenatlas", wikidata: "Q145"}
+  - {id: "q145", name: "United Kingdom", capital: "London", period: "1927-9999", lon: -0.1275, lat: 51.5072, foundingProvinces: ["E-GB-6749"], source: "whenatlas", wikidata: "Q145"}
   - {id: "q258", name: "South Africa", period: "1910-9999", lon: 28.1881, lat: -25.7464, foundingProvinces: ["E-ZA-6405"], source: "whenatlas", wikidata: "Q258"}
   - {id: "q27", name: "Ireland", period: "1922-9999", lon: -6.2603, lat: 53.3497, foundingProvinces: ["E-IE-5828"], source: "whenatlas", wikidata: "Q27"}
   - {id: "q822", name: "Lebanon", period: "1943-9999", lon: 35.5131, lat: 33.8869, foundingProvinces: ["E-LB-5975"], source: "whenatlas", wikidata: "Q822"}
-  - {id: "q16", name: "Canada", period: "1867-9999", lon: -75.695, lat: 45.4247, foundingProvinces: ["E-CA-5246"], source: "whenatlas", wikidata: "Q16"}
+  - {id: "q16", name: "Canada", capital: "Ottawa", period: "1867-9999", lon: -75.695, lat: 45.4247, foundingProvinces: ["E-CA-5246"], source: "whenatlas", wikidata: "Q16"}
   - {id: "q408", name: "Australia", period: "1901-9999", lon: 149.1269, lat: -35.2931, foundingProvinces: ["E-AU-7979"], source: "whenatlas", wikidata: "Q408"}
   - {id: "q414", name: "Argentina", period: "1816-9999", lon: -58.3819, lat: -34.5997, foundingProvinces: ["E-AR-5494"], source: "whenatlas", wikidata: "Q414"}
   - {id: "q419", name: "Peru", period: "1821-9999", lon: -77.0375, lat: -12.06, foundingProvinces: ["E-PE-5514"], source: "whenatlas", wikidata: "Q419"}
@@ -820,7 +881,7 @@ countries:
   - {id: "q869", name: "Thailand", period: "1238-9999", lon: 100.5167, lat: 13.75, foundingProvinces: ["E-TH-5790"], source: "whenatlas", wikidata: "Q869"}
   - {id: "q77", name: "Uruguay", period: "1825-9999", lon: -56.1913, lat: -34.9059, foundingProvinces: ["E-UY-5489"], source: "whenatlas", wikidata: "Q77"}
   - {id: "q28", name: "Hungary", period: "1000-9999", lon: 19.0408, lat: 47.4983, foundingProvinces: ["E-HU-1113"], source: "whenatlas", wikidata: "Q28"}
-  - {id: "q241", name: "Cuba", period: "1898-9999", lon: -82.3589, lat: 23.1367, foundingProvinces: ["E-CU-6240"], source: "whenatlas", wikidata: "Q241"}
+  - {id: "q241", name: "Cuba", capital: "Havana", period: "1902-9999", lon: -82.3589, lat: 23.1367, foundingProvinces: ["E-CU-6240"], source: "whenatlas", wikidata: "Q241"}
   - {id: "q1014", name: "Liberia", period: "1822-9999", lon: -10.8047, lat: 6.3106, foundingProvinces: ["E-LR-5637"], source: "whenatlas", wikidata: "Q1014"}
   - {id: "q36", name: "Poland", period: "0960-9999", lon: 21.0111, lat: 52.23, foundingProvinces: ["E-PL-6870"], source: "whenatlas", wikidata: "Q36"}
   - {id: "q40", name: "Austria", period: "0996-9999", lon: 16.3725, lat: 48.2083, foundingProvinces: ["E-AT-8060"], source: "whenatlas", wikidata: "Q40"}
@@ -855,7 +916,6 @@ countries:
   - {id: "q158151", name: "Duchy of Saxe-Altenburg", period: "1603-1918", lon: 12.4333, lat: 50.985, foundingProvinces: ["E-DE-6600"], source: "whenatlas", wikidata: "Q158151"}
   - {id: "q249428", name: "Grand Duchy of Berg", period: "1806-1813", lon: 6.7767, lat: 51.2256, foundingProvinces: ["E-DE-4642"], source: "whenatlas", wikidata: "Q249428"}
   - {id: "q2452027", name: "Province of Maryland", period: "1632-1776", lon: -76.4344, lat: 38.1869, foundingProvinces: ["E-US-5703"], source: "whenatlas", wikidata: "Q2452027"}
-  - {id: "q861551", name: "Saint-Domingue", period: "1659-1803", lon: -72.2, lat: 19.75, foundingProvinces: ["E-HT-6122"], source: "whenatlas", wikidata: "Q861551"}
   - {id: "q404774", name: "Sultanate of Lahej", period: "1728-1967", lon: 44.883333, lat: 13.05, foundingProvinces: ["E-YE-5672"], source: "whenatlas", wikidata: "Q404774"}
   - {id: "q537503", name: "Principality of Piombino", period: "1398-1805", lon: 10.52212, lat: 42.934824, foundingProvinces: ["E-IT-3418"], source: "whenatlas", wikidata: "Q537503"}
   - {id: "q19083", name: "Kingdom of Iberia", period: "-0299-0580", lon: 44.72166, lat: 41.83763, foundingProvinces: ["E-GE-4528"], source: "whenatlas", wikidata: "Q19083"}
@@ -993,7 +1053,6 @@ countries:
   - {id: "q949268", name: "Nanda Empire", period: "-0345--0321", lon: 85.144, lat: 25.611, foundingProvinces: ["E-IN-7872"], source: "whenatlas", wikidata: "Q949268"}
   - {id: "q71234", name: "Corsican Republic", period: "1755-1769", lon: 9.150556, lat: 42.305556, foundingProvinces: ["E-FR-7674"], source: "whenatlas", wikidata: "Q71234"}
   - {id: "q1192347", name: "Ma Chu", period: "0907-0951", lon: 112.97087, lat: 28.19874, foundingProvinces: ["E-CN-8047"], source: "whenatlas", wikidata: "Q1192347"}
-  - {id: "q658054", name: "French Louisiana", period: "1682-1803", lon: -90.078333, lat: 29.976111, foundingProvinces: ["E-US-45"], source: "whenatlas", wikidata: "Q658054"}
   - {id: "q2410637", name: "Beylik of Hamid", period: "1300-1391", lon: 30.448333333333, lat: 38.078888888889, foundingProvinces: ["E-TR-8068"], source: "whenatlas", wikidata: "Q2410637"}
   - {id: "q542165", name: "Despotate of Dobruja", period: "1356-1411", lon: 28.166152, lat: 43.410166, foundingProvinces: ["E-BG-5853"], source: "whenatlas", wikidata: "Q542165"}
   - {id: "q1325075", name: "Jingnan", period: "0924-0963", lon: 112.23611111111, lat: 30.324444444444, foundingProvinces: ["E-CN-8045"], source: "whenatlas", wikidata: "Q1325075"}
@@ -1122,7 +1181,6 @@ countries:
   - {id: "q1063498", name: "United States of the Ionian Islands", period: "1815-1864", lon: 19.921, lat: 39.624, foundingProvinces: ["E-GR-153"], source: "whenatlas", wikidata: "Q1063498"}
   - {id: "q116282722", name: "Colony of Trinidad and Tobago", period: "1889-1962", lon: -61.5167, lat: 10.6667, foundingProvinces: ["E-TT-6067"], source: "whenatlas", wikidata: "Q116282722"}
   - {id: "q3916279", name: "Portuguese Macau", period: "1557-1999", lon: 113.539, lat: 22.193, foundingProvinces: ["E-MO-208"], source: "whenatlas", wikidata: "Q3916279"}
-  - {id: "q17167", name: "Roman Republic", period: "-0509--0027", lon: 12.485, lat: 41.892, foundingProvinces: ["E-IT-6018"], source: "whenatlas", wikidata: "Q17167"}
   - {id: "q1141215", name: "Granadine Confederation", period: "1858-1863", lon: -74.082, lat: 4.61, foundingProvinces: ["E-CO-6637"], source: "whenatlas", wikidata: "Q1141215"}
   - {id: "q3167772", name: "Kingdom of Polonnaruwa", period: "1070-1232", lon: 81, lat: 7.933, foundingProvinces: ["E-LK-6841"], source: "whenatlas", wikidata: "Q3167772"}
   - {id: "q937879", name: "Malwa Sultanate", period: "1401-1562", lon: 75.303, lat: 22.599, foundingProvinces: ["E-IN-7747"], source: "whenatlas", wikidata: "Q937879"}
@@ -1622,7 +1680,7 @@ countries:
   - {id: "clio-georgia", name: "Georgia", period: "0638-0646", lon: 41.7903, lat: 43.0644, foundingProvinces: ["E-GE-4524"], source: "cliopatria-0.2.2", wikidata: "Q230"}
   - {id: "clio-georgia", name: "Georgia", period: "0724-0887", lon: 41.7903, lat: 43.0644, foundingProvinces: ["E-GE-4524"], source: "cliopatria-0.2.2", wikidata: "Q230"}
   - {id: "clio-georgia", name: "Georgia", period: "1918-1921", lon: 41.7903, lat: 43.0644, foundingProvinces: ["E-GE-4524"], source: "cliopatria-0.2.2", wikidata: "Q230"}
-  - {id: "clio-georgia", name: "Georgia", period: "1992-2024", lon: 41.7903, lat: 43.0644, foundingProvinces: ["E-GE-4524"], source: "cliopatria-0.2.2", wikidata: "Q230"}
+  - {id: "clio-georgia", name: "Georgia", period: "1991-2024", lon: 41.7903, lat: 43.0644, foundingProvinces: ["E-GE-4524"], source: "cliopatria-0.2.2", wikidata: "Q230"}
   - {id: "clio-bretonkingdoms", name: "Breton Kingdoms", period: "0587-0824", lon: -3.1349, lat: 48.5848, foundingProvinces: ["E-FR-7615"], source: "cliopatria-0.2.2", wikidata: "Q309197"}
   - {id: "clio-kingdomofdunoting", name: "Kingdom of Dunoting", period: "0592-0625", lon: -2.1632, lat: 54.2382, foundingProvinces: ["E-GB-5864"], source: "cliopatria-0.2.2", wikidata: "Q2264840"}
   - {id: "clio-gaudakingdom", name: "Gauda Kingdom", period: "0602-0611", lon: 90.1566, lat: 23.0386, foundingProvinces: ["E-BD-3038"], source: "cliopatria-0.2.2", wikidata: "Q17076645"}
@@ -1896,7 +1954,7 @@ countries:
   - {id: "clio-emirateofasir", name: "Emirate of Asir", period: "1917-1923", lon: 42.7267, lat: 19.3019, foundingProvinces: ["E-SA-6422"], source: "cliopatria-0.2.2", wikidata: "Q1656908"}
   - {id: "clio-polisharmedforces", name: "Polish Armed Forces", period: "1918-1918", lon: 28.7506, lat: 55.0929, foundingProvinces: ["E-BY-4450"], source: "cliopatria-0.2.2", wikidata: "Q248989"}
   - {id: "clio-russianstate", name: "Russian State", period: "1918-1919", lon: 111.8967, lat: 63.2, foundingProvinces: ["E-RU-3217"], source: "cliopatria-0.2.2", wikidata: "Q4398229"}
-  - {id: "clio-republicofaustria", name: "Republic of Austria", period: "1919-1937", lon: 13.2473, lat: 47.377, foundingProvinces: ["E-AT-4784"], source: "cliopatria-0.2.2", wikidata: "Q518101"}
+  - {id: "clio-republicofaustria", name: "Republic of Austria", capital: "Vienna", period: "1918-1937", lon: 16.37, lat: 48.21, foundingProvinces: ["E-AT-8060"], source: "cliopatria-0.2.2", wikidata: "Q518101"}
   - {id: "clio-republicsofthesovietunion", name: "Republics of the Soviet Union", period: "1920-1921", lon: 97.8619, lat: 62.4349, foundingProvinces: ["E-RU-3355"], source: "cliopatria-0.2.2", wikidata: "Q236036"}
   - {id: "clio-provisionalpriamuryegovernment", name: "Provisional Priamurye Government", period: "1922-1923", lon: 133.6634, lat: 44.7359, foundingProvinces: ["E-RU-1576"], source: "cliopatria-0.2.2", wikidata: "Q1381504"}
   - {id: "clio-pahlavidynasty", name: "Pahlavi Dynasty", period: "1924-1978", lon: 53.1827, lat: 36.3485, foundingProvinces: ["E-IR-6150"], source: "cliopatria-0.2.2", wikidata: "Q207991"}
@@ -1910,14 +1968,14 @@ countries:
   - {id: "clio-eire", name: "Éire", period: "1938-2024", lon: -8.1749, lat: 53.4433, foundingProvinces: ["E-IE-6581"], source: "cliopatria-0.2.2", wikidata: "Q5306909"}
   - {id: "clio-ethiopia", name: "Ethiopia", period: "1942-2024", lon: 40.4469, lat: 7.8735, foundingProvinces: ["E-ET-6989"], source: "cliopatria-0.2.2", wikidata: "Q115"}
   - {id: "clio-yugoslavpartisans", name: "Yugoslav Partisans", period: "1944-1944", lon: 18.7328, lat: 43.4742, foundingProvinces: ["E-BA-371"], source: "cliopatria-0.2.2", wikidata: "Q155198"}
-  - {id: "clio-frenchfourthrepublic", name: "French Fourth Republic", period: "1945-1957", lon: 3.8048, lat: 16.5583, foundingProvinces: ["E-ML-7274"], source: "cliopatria-0.2.2", wikidata: "Q69829"}
+  - {id: "clio-frenchfourthrepublic", name: "French Fourth Republic", capital: "Paris", period: "1946-1957", lon: 2.35, lat: 48.86, foundingProvinces: ["E-FR-7083"], source: "cliopatria-0.2.2", wikidata: "Q69829"}
   - {id: "clio-eastturkestanrepublic", name: "East Turkestan Republic", period: "1945-1949", lon: 86.89, lat: 46.6168, foundingProvinces: ["E-CN-4461"], source: "cliopatria-0.2.2", wikidata: "Q10988528"}
   - {id: "clio-peoplessocialistrepublicofalbania", name: "People's Socialist Republic of Albania", period: "1946-1990", lon: 20.2025, lat: 40.8068, foundingProvinces: ["E-AL-4534"], source: "cliopatria-0.2.2", wikidata: "Q467864"}
   - {id: "clio-territoryofpapuaandnewguinea", name: "Territory of Papua and New Guinea", period: "1946-1975", lon: 144.2545, lat: -6.5436, foundingProvinces: ["E-PG-1319"], source: "cliopatria-0.2.2", wikidata: "Q2301972"}
   - {id: "clio-socialistfederalrepublicofyugoslavia", name: "Socialist Federal Republic of Yugoslavia", period: "1946-1991", lon: 17.279, lat: 45.515, foundingProvinces: ["E-HR-6629"], source: "cliopatria-0.2.2", wikidata: "Q83286"}
   - {id: "clio-republicofitaly", name: "Republic of Italy", period: "1946-2024", lon: 9.5622, lat: 44.6952, foundingProvinces: ["E-IT-1158"], source: "cliopatria-0.2.2", wikidata: "Q38"}
   - {id: "clio-republicofindonesia", name: "Republic of Indonesia", period: "1946-2024", lon: 103.714, lat: -3.2739, foundingProvinces: ["E-ID-7416"], source: "cliopatria-0.2.2", wikidata: "Q252"}
-  - {id: "clio-secondrepublicofaustria", name: "Second Republic of Austria", period: "1946-2024", lon: 12.8121, lat: 47.2222, foundingProvinces: ["E-AT-4784"], source: "cliopatria-0.2.2", wikidata: "Q187830"}
+  - {id: "clio-secondrepublicofaustria", name: "Second Republic of Austria", capital: "Vienna", period: "1945-9999", lon: 16.37, lat: 48.21, foundingProvinces: ["E-AT-8060"], source: "cliopatria-0.2.2", wikidata: "Q187830"}
   - {id: "clio-secondsyrianrepublic", name: "Second Syrian Republic", period: "1946-1957", lon: 38.6502, lat: 35.4712, foundingProvinces: ["E-SY-392"], source: "cliopatria-0.2.2", wikidata: "Q146885"}
   - {id: "clio-republicofindia", name: "Republic of India", period: "1947-2024", lon: 79.3647, lat: 24.1513, foundingProvinces: ["E-IN-7747"], source: "cliopatria-0.2.2", wikidata: "Q668"}
   - {id: "clio-republicofthephilippines", name: "Republic of the Philippines", period: "1947-2024", lon: 121.8595, lat: 13.9198, foundingProvinces: ["E-PH-507"], source: "cliopatria-0.2.2", wikidata: "Q928"}
@@ -2052,31 +2110,28 @@ countries:
   - {id: "clio-republicofyemen", name: "Republic of Yemen", period: "1990-2024", lon: 48.1921, lat: 16.661, foundingProvinces: ["E-YE-431"], source: "cliopatria-0.2.2", wikidata: "Q805"}
   - {id: "clio-namibia", name: "Namibia", period: "1990-2024", lon: 16.8066, lat: -19.758, foundingProvinces: ["E-NA-7960"], source: "cliopatria-0.2.2", wikidata: "Q1030"}
   - {id: "clio-unionofmyanmar", name: "Union of Myanmar", period: "1990-2024", lon: 96.3901, lat: 21.8658, foundingProvinces: ["E-MM-7014"], source: "cliopatria-0.2.2", wikidata: "Q836"}
-  - {id: "clio-federatedrepublicofgermany", name: "Federated Republic of Germany", period: "1991-2024", lon: 10.4332, lat: 51.1854, foundingProvinces: ["E-DE-6600"], source: "cliopatria-0.2.2", wikidata: "Q183"}
   - {id: "clio-republicofbulgaria", name: "Republic of Bulgaria", period: "1991-2024", lon: 25.489, lat: 43.5163, foundingProvinces: ["E-BG-1128"], source: "cliopatria-0.2.2", wikidata: "Q219"}
-  - {id: "clio-republicoftajikistan", name: "Republic of Tajikistan", period: "1992-2024", lon: 70.9457, lat: 38.9139, foundingProvinces: ["E-TJ-4593"], source: "cliopatria-0.2.2", wikidata: "Q863"}
-  - {id: "clio-kazakhstan", name: "Kazakhstan", period: "1992-2024", lon: 66.3631, lat: 48.1704, foundingProvinces: ["E-KZ-223"], source: "cliopatria-0.2.2", wikidata: "Q232"}
+  - {id: "clio-republicoftajikistan", name: "Republic of Tajikistan", period: "1991-2024", lon: 70.9457, lat: 38.9139, foundingProvinces: ["E-TJ-4593"], source: "cliopatria-0.2.2", wikidata: "Q863"}
+  - {id: "clio-kazakhstan", name: "Kazakhstan", period: "1991-2024", lon: 66.3631, lat: 48.1704, foundingProvinces: ["E-KZ-223"], source: "cliopatria-0.2.2", wikidata: "Q232"}
   - {id: "clio-republicofcroatia", name: "Republic of Croatia", period: "1992-2024", lon: 16.8131, lat: 45.7248, foundingProvinces: ["E-HR-6629"], source: "cliopatria-0.2.2", wikidata: "Q224"}
   - {id: "clio-chechenrepublic", name: "Chechen Republic", period: "1992-1995", lon: 45.5844, lat: 43.6996, foundingProvinces: ["E-RU-257"], source: "cliopatria-0.2.2", wikidata: "Q5187"}
   - {id: "clio-chechenrepublic", name: "Chechen Republic", period: "2000-2005", lon: 45.5844, lat: 43.6996, foundingProvinces: ["E-RU-257"], source: "cliopatria-0.2.2", wikidata: "Q5187"}
-  - {id: "clio-republicofarmenia", name: "Republic of Armenia", period: "1992-2024", lon: 44.6807, lat: 40.4005, foundingProvinces: ["E-AM-1003"], source: "cliopatria-0.2.2", wikidata: "Q399"}
+  - {id: "clio-republicofarmenia", name: "Republic of Armenia", period: "1991-2024", lon: 44.6807, lat: 40.4005, foundingProvinces: ["E-AM-1003"], source: "cliopatria-0.2.2", wikidata: "Q399"}
   - {id: "clio-serbiamontenegro", name: "Serbia-Montenegro", period: "1992-2005", lon: 20.1062, lat: 43.5257, foundingProvinces: ["E-RS-6448"], source: "cliopatria-0.2.2", wikidata: "Q37024"}
   - {id: "clio-republicofslovenia", name: "Republic of Slovenia", period: "1992-2024", lon: 14.5774, lat: 46.0197, foundingProvinces: ["E-SI-826"], source: "cliopatria-0.2.2", wikidata: "Q215"}
   - {id: "clio-russianoccupiedterritories", name: "Russian-occupied territories", period: "1992-2024", lon: 29.4811, lat: 46.9598, foundingProvinces: ["E-MD-5022"], source: "cliopatria-0.2.2", wikidata: "Q106809413"}
   - {id: "clio-mongolia", name: "Mongolia", period: "1992-2024", lon: 105.3278, lat: 46.9569, foundingProvinces: ["E-MN-6894"], source: "cliopatria-0.2.2", wikidata: "Q711"}
-  - {id: "clio-republicofbelarus", name: "Republic of Belarus", period: "1992-2024", lon: 27.8801, lat: 53.7961, foundingProvinces: ["E-BY-8057"], source: "cliopatria-0.2.2", wikidata: "Q184"}
-  - {id: "clio-kyrgyzstan", name: "Kyrgyzstan", period: "1992-2024", lon: 75.0115, lat: 41.8293, foundingProvinces: ["E-KG-7798"], source: "cliopatria-0.2.2", wikidata: "Q813"}
+  - {id: "clio-republicofbelarus", name: "Republic of Belarus", period: "1991-2024", lon: 27.8801, lat: 53.7961, foundingProvinces: ["E-BY-8057"], source: "cliopatria-0.2.2", wikidata: "Q184"}
+  - {id: "clio-kyrgyzstan", name: "Kyrgyzstan", period: "1991-2024", lon: 75.0115, lat: 41.8293, foundingProvinces: ["E-KG-7798"], source: "cliopatria-0.2.2", wikidata: "Q813"}
   - {id: "clio-slovakia", name: "Slovakia", period: "1992-2024", lon: 19.5803, lat: 48.6743, foundingProvinces: ["E-SK-4977"], source: "cliopatria-0.2.2", wikidata: "Q214"}
-  - {id: "clio-republicofazerbaijan", name: "Republic of Azerbaijan", period: "1992-2024", lon: 47.4904, lat: 40.6348, foundingProvinces: ["E-AZ-6673"], source: "cliopatria-0.2.2", wikidata: "Q227"}
+  - {id: "clio-republicofazerbaijan", name: "Republic of Azerbaijan", period: "1991-2024", lon: 47.4904, lat: 40.6348, foundingProvinces: ["E-AZ-6673"], source: "cliopatria-0.2.2", wikidata: "Q227"}
   - {id: "clio-bosniaandherzegovina", name: "Bosnia and Herzegovina", period: "1992-2024", lon: 17.9558, lat: 44.1074, foundingProvinces: ["E-BA-5472"], source: "cliopatria-0.2.2", wikidata: "Q225"}
   - {id: "clio-czechrepublic", name: "Czech Republic", period: "1992-2024", lon: 15.6673, lat: 49.5466, foundingProvinces: ["E-CZ-7022"], source: "cliopatria-0.2.2", wikidata: "Q213"}
   - {id: "clio-formeryugoslavrepublicofmacedonia", name: "Former Yugoslav Republic of Macedonia", period: "1992-2024", lon: 21.7079, lat: 41.5713, foundingProvinces: ["E-MK-1104"], source: "cliopatria-0.2.2", wikidata: "Q221"}
   - {id: "clio-stateoferitrea", name: "State of Eritrea", period: "1992-2024", lon: 38.1514, lat: 15.2242, foundingProvinces: ["E-ER-978"], source: "cliopatria-0.2.2", wikidata: "Q986"}
-  - {id: "clio-republicofuzbekistan", name: "Republic of Uzbekistan", period: "1992-2024", lon: 65.7428, lat: 40.4948, foundingProvinces: ["E-UZ-5299"], source: "cliopatria-0.2.2", wikidata: "Q265"}
-  - {id: "clio-russianfederation", name: "(Russian Federation)", period: "1992-2024", lon: 107.0883, lat: 64.5962, foundingProvinces: ["E-RU-3217"], source: "cliopatria-0.2.2", wikidata: "Q159"}
-  - {id: "clio-republicofmoldova", name: "Republic of Moldova", period: "1992-2024", lon: 28.1301, lat: 47.7603, foundingProvinces: ["E-MD-929"], source: "cliopatria-0.2.2", wikidata: "Q217"}
-  - {id: "clio-ukraine", name: "Ukraine", period: "1992-2024", lon: 31.0746, lat: 48.8471, foundingProvinces: ["E-UA-7999"], source: "cliopatria-0.2.2", wikidata: "Q212"}
-  - {id: "clio-turkmenistan", name: "Turkmenistan", period: "1992-2024", lon: 59.0067, lat: 39.0508, foundingProvinces: ["E-TM-5075"], source: "cliopatria-0.2.2", wikidata: "Q874"}
+  - {id: "clio-republicofuzbekistan", name: "Republic of Uzbekistan", period: "1991-2024", lon: 65.7428, lat: 40.4948, foundingProvinces: ["E-UZ-5299"], source: "cliopatria-0.2.2", wikidata: "Q265"}
+  - {id: "clio-republicofmoldova", name: "Republic of Moldova", period: "1991-2024", lon: 28.1301, lat: 47.7603, foundingProvinces: ["E-MD-929"], source: "cliopatria-0.2.2", wikidata: "Q217"}
+  - {id: "clio-turkmenistan", name: "Turkmenistan", period: "1991-2024", lon: 59.0067, lat: 39.0508, foundingProvinces: ["E-TM-5075"], source: "cliopatria-0.2.2", wikidata: "Q874"}
   - {id: "clio-taliban", name: "Taliban", period: "1996-2005", lon: 65.8572, lat: 34.2101, foundingProvinces: ["E-AF-6714"], source: "cliopatria-0.2.2", wikidata: "Q42418"}
   - {id: "clio-palau", name: "Palau", period: "1996-2024", lon: 134.5009, lat: 7.5219, foundingProvinces: ["E-PW-726"], source: "cliopatria-0.2.2", wikidata: "Q695"}
   - {id: "clio-kosovo", name: "Kosovo", period: "2000-2024", lon: 20.8517, lat: 42.576, foundingProvinces: ["E-XK-6562"], source: "cliopatria-0.2.2", wikidata: "Q1246"}

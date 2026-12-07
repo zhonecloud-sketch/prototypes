@@ -12,6 +12,8 @@ Historical borders, especially for ancient and poorly documented societies,
 are approximate. A small state may lack a playable province at this scale.
 The [China historical-start review](CHINA-HISTORY.md) documents the audited
 dynastic transitions, regional seats and remaining gaps.
+The [Europe and Americas review](EUROPE-AMERICAS-HISTORY.md) covers the
+corresponding regional chronology and territory corrections.
 
 To regenerate the YAML from a local copy of the index and geometry shards, run
 `node tools/import-historical.mjs <shards-directory> attributes/territories.yaml`

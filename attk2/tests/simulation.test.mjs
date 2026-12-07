@@ -773,6 +773,101 @@ test('China historical starts assign documented centers across dynastic transiti
   assert.equal(southernSong(1138),"Lin'an");
 });
 
+test('European historical starts follow documented capitals and territorial handovers', () => {
+  const places = {
+    Rome:'E-IT-6018', Ravenna:'E-IT-5993', Pavia:'E-IT-7037', Athens:'E-GR-3401',
+    Constantinople:'E-TR-5854', Nicaea:'E-TR-5967', Paris:'E-FR-7083',
+    Aachen:'E-DE-4642', Frankfurt:'E-DE-8038', Cordoba:'E-ES-1195', Seville:'E-ES-6036',
+    Granada:'E-ES-6035', GranadanVega:'E-Historical-Granada',
+    London:'E-GB-6749', Edinburgh:'E-GB-5859', Dublin:'E-IE-5828',
+    Florence:'E-IT-1156', Venice:'E-IT-3413', Berlin:'E-DE-7844', Vienna:'E-AT-8060',
+    Budapest:'E-HU-1113', Prague:'E-CZ-8124', Warsaw:'E-PL-6870', Kyiv:'E-UA-8126', Moscow:'E-RU-1333',
+  };
+  const openings = [
+    [-509,{Rome:'q17167'}], [-431,{Athens:'athens-classical'}],
+    [-31,{Rome:'q17167',Athens:'q17167'}], [-27,{Rome:'rome'}],
+    [395,{Rome:'western-rome',Constantinople:'byzantium'}], [410,{Rome:'western-rome'}],
+    [476,{Rome:'odoacer',Ravenna:'odoacer'}], [493,{Ravenna:'ostrogoths'}],
+    [554,{Rome:'byzantium',Ravenna:'byzantium'}], [572,{Pavia:'lombards'}],
+    [711,{Cordoba:'umayyad'}], [751,{Ravenna:'lombards'}],
+    [756,{Ravenna:'q170174',Cordoba:'cordoba-emirate'}], [774,{Pavia:'franks'}],
+    [800,{Aachen:'carolingian',Paris:'carolingian'}],
+    [843,{Aachen:'middle-francia',Ravenna:'middle-francia',Paris:'q46370',Frankfurt:'q153080'}],
+    [855,{Aachen:'lotharingia',Ravenna:'italy-carolingian'}], [927,{London:'england'}],
+    [987,{Paris:'france'}], [1031,{Cordoba:'cordoba-taifa'}],
+    [1204,{Constantinople:'q178897',Nicaea:'q181254'}], [1260,{Constantinople:'q178897'}],
+    [1261,{Constantinople:'byzantium'}], [1236,{Cordoba:'q217196'}],
+    [1248,{Seville:'q217196'}], [1491,{GranadanVega:'q238445'}], [1492,{Granada:'q217196'}],
+    [1707,{Edinburgh:'q161885',London:'q161885',Dublin:'q215530'}],
+    [1801,{London:'q174193',Dublin:'q174193'}], [1804,{Paris:'first-french-empire'}],
+    [1834,{Athens:'q209065'}], [1865,{Florence:'italy-kingdom'}],
+    [1866,{Venice:'italy-kingdom'}], [1867,{Berlin:'q150981',Vienna:'q28513',Budapest:'q28513'}],
+    [1870,{Rome:'italy-kingdom',Paris:'q70802'}], [1871,{Berlin:'german-empire',Paris:'q70802'}],
+    [1918,{Berlin:'q41304',Vienna:'clio-republicofaustria',Warsaw:'q207272',Prague:'q33946'}],
+    [1922,{Dublin:'q31747'}], [1923,{Constantinople:'q43'}], [1944,{Paris:'french-provisional'}],
+    [1945,{Paris:'french-provisional',Berlin:'allied-berlin',Vienna:'clio-secondrepublicofaustria',
+      Budapest:'q28',Prague:'q33946',Warsaw:'q36'}], [1946,{Paris:'clio-frenchfourthrepublic'}],
+    [1990,{Berlin:'clio-federatedrepublicofgermany'}], [1991,{Kyiv:'clio-ukraine',Moscow:'clio-russianfederation'}],
+  ];
+  for (const [date,positions] of openings) {
+    const sim = fresh('earth',{year:date < 0 ? date+1 : date,settlement:'historical'},quietRules);
+    for (const [place,realm] of Object.entries(positions)) {
+      const cell = sim.byProvinceId.get(places[place]);
+      assert.equal(sim.countries.get(cell.owner)?.key,realm,`${date} ${place}`);
+    }
+  }
+});
+
+test('American historical starts distinguish Indigenous centers, colonies and successor states', () => {
+  const places = {
+    LaVenta:'E-MX-5264', Teotihuacan:'E-MX-6898', Tikal:'E-GT-5261', Palenque:'E-MX-415',
+    Tiwanaku:'E-BO-4408', Wari:'E-PE-8028', Chaco:'E-US-5258', Cahokia:'E-US-8121', Yucatan:'E-MX-7453',
+    Vinland:'E-1021-Vinland', Tenochtitlan:'E-MX-6908', Tlaxcala:'E-MX-6907', ChanChan:'E-PE-5517',
+    Cusco:'E-PE-8027', Vilcabamba:'E-Historical-Vilcabamba', Lima:'E-PE-5514',
+    Quebec:'E-Historical-Quebec', NewYorkColony:'E-Historical-Hudson-Colony',
+    NewYorkTerritory:'E-US-18', BritishNewYork:'E-Historical-New-York-Occupation',
+    Montreal:'E-CA-1736', Ottawa:'E-CA-5246', Victoria:'E-CA-16', Virginia:'E-US-534',
+    NewOrleans:'E-US-45', Texas:'E-US-1240', Florida:'E-US-55', California:'E-US-1777',
+    Alaska:'E-US-26', PortAuPrince:'E-HT-1511', CapHaitien:'E-HT-6122', SantoDomingo:'E-DO-6129',
+    Havana:'E-CU-6240', Panama:'E-PA-2458', Bogota:'E-CO-6637', Quito:'E-EC-6624',
+    Caracas:'E-VE-6297', Sucre:'E-BO-5283', Rio:'E-BR-2173', Brasilia:'E-BR-8056',
+  };
+  const openings = [
+    [-850,{LaVenta:'olmec-la-venta'}], [200,{Teotihuacan:'teotihuacan',Tikal:'tikal'}],
+    [700,{Palenque:'palenque',Tikal:'tikal',Tiwanaku:'tia',Wari:'q923516'}],
+    [1021,{Vinland:'norse-vinland',Yucatan:'chichen-itza',Chaco:'clio-puebloanschacoregionalsystem'}],
+    [1050,{Cahokia:'cahokia'}], [1250,{Yucatan:'mayapan',ChanChan:'chimor'}],
+    [1428,{Tenochtitlan:'aztec',Tlaxcala:'tlaxcala'}], [1438,{Cusco:'inca'}],
+    [1470,{ChanChan:'inca'}], [1521,{Tenochtitlan:'q80702',Tlaxcala:'tlaxcala'}],
+    [1533,{Cusco:'spanish-peru'}], [1535,{Lima:'spanish-peru'}],
+    [1542,{Lima:'spanish-peru',Cusco:'spanish-peru',Vilcabamba:'vilcabamba'}],
+    [1572,{Cusco:'spanish-peru'}], [1607,{Virginia:'virginia'}], [1608,{Quebec:'q170604'}],
+    [1624,{NewYorkColony:'q382593',NewYorkTerritory:'clio-haudenosaunee',Quebec:'q170604'}],
+    [1629,{Quebec:'quebec-english'}], [1632,{Quebec:'q170604'}],
+    [1664,{NewYorkColony:'clio-englishcolonialempire'}], [1673,{NewYorkColony:'q382593'}],
+    [1696,{Tikal:'q18387824'}], [1697,{Tikal:'q80702'}],
+    [1761,{NewOrleans:'q658054'}], [1763,{Montreal:'q8680',NewOrleans:'spanish-louisiana'}],
+    [1776,{BritishNewYork:'q8680',NewYorkTerritory:'q30'}], [1783,{NewYorkTerritory:'q30'}],
+    [1803,{NewOrleans:'q30'}], [1804,{PortAuPrince:'haiti',SantoDomingo:'french-santo-domingo'}],
+    [1811,{PortAuPrince:'q790',CapHaitien:'haiti-north'}], [1819,{Bogota:'gran-colombia'}],
+    [1821,{Lima:'q419',Cusco:'spanish-peru',Tenochtitlan:'mexico-first',Florida:'q30'}],
+    [1822,{Rio:'brazil-empire',SantoDomingo:'q790'}], [1825,{Sucre:'q750'}],
+    [1830,{Caracas:'q717',Quito:'q736'}], [1831,{Bogota:'q630882'}],
+    [1836,{Texas:'q170588'}], [1844,{SantoDomingo:'q786'}], [1846,{Texas:'q30'}],
+    [1848,{California:'q30'}], [1862,{NewOrleans:'q30'}],
+    [1867,{Ottawa:'q16',Victoria:'q8680',Alaska:'q30',Tenochtitlan:'q96'}],
+    [1871,{Victoria:'q16'}], [1889,{Rio:'brazil-republic'}], [1902,{Havana:'q241'}],
+    [1903,{Panama:'q804'}], [1960,{Brasilia:'brazil-republic'}],
+  ];
+  for (const [date,positions] of openings) {
+    const sim = fresh('earth',{year:date < 0 ? date+1 : date,settlement:'historical'},quietRules);
+    for (const [place,realm] of Object.entries(positions)) {
+      const cell = sim.byProvinceId.get(places[place]);
+      assert.equal(sim.countries.get(cell.owner)?.key,realm,`${date} ${place}`);
+    }
+  }
+});
+
 test('the Morea remains distinct after Constantinople falls and changes hands in 1460', () => {
   const options = {settlement:'historical'};
   const aftermath = fresh('earth',{...options,year:1453},quietRules);

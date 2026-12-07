@@ -86,7 +86,8 @@ export function reviewHistoricalTerritories(rows,provinces,countries,reviews) {
 }
 
 export function readHistoricalReviews() {
-  return yaml.load(readFileSync(new URL('../attributes/china-history.yaml',import.meta.url),'utf8')).historicalReviews;
+  return ['china','europe','americas'].flatMap(region =>
+    yaml.load(readFileSync(new URL(`../attributes/${region}-history.yaml`,import.meta.url),'utf8')).historicalReviews);
 }
 
 export function writeHistoricalTerritories(output,periods) {

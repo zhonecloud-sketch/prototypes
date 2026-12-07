@@ -1,0 +1,193 @@
+# Indigenous centers, colonial settlements and later territorial handovers.
+# See docs/EUROPE-AMERICAS-HISTORY.md for sources and province-scale limits.
+historicalReviews:
+  - period: '-0900--0400'
+    claims: {olmec-la-venta: [E-MX-5264]}
+  - period: '-0500-0749'
+    claims: {monte-alban: [E-MX-542]}
+  - period: '-0100-0550'
+    claims: {teotihuacan: [E-MX-6898]}
+  - period: '0551-0699'
+    rename: {atlas-teotihuacan: unclaimed}
+  - period: '0090-0899'
+    claims: {tikal: [E-GT-5261]}
+  - period: '0426-0822'
+    claims: {copan: [E-HN-5270]}
+  - period: '0431-0799'
+    claims: {palenque: [E-MX-415]}
+  - period: '0500-0999'
+    claims: {tia: [E-BO-4408]}
+  - period: '0600-1000'
+    claims: {q923516: [E-PE-8028]}
+  - period: '0850-1149'
+    claims: {clio-puebloanschacoregionalsystem: [E-US-5258]}
+  - period: '1050-1349'
+    claims: {cahokia: [E-US-8121]}
+  - period: '1000-1199'
+    claims: {chichen-itza: [E-MX-7453]}
+  - period: '1200-1440'
+    claims: {mayapan: [E-MX-7453]}
+  - period: '1250-1523'
+    claims: {kiche: [E-GT-5265]}
+  - period: '1194-1696'
+    claims: {q18387824: [E-GT-5261]}
+  - period: '1697-1699'
+    claims: {q80702: [E-GT-5261]}
+  - period: '1250-1469'
+    claims: {chimor: [E-PE-5517]}
+  - period: '1150-1475'
+    claims: {chincha: [E-PE-2455]}
+  - period: '1428-1428'
+    claims: {aztec: [E-MX-6908]}
+  - period: '1428-1521'
+    claims: {tlaxcala: [E-MX-6907]}
+  - period: '1438-1532'
+    claims: {inca: [E-PE-8027]}
+  - period: '1445-1530'
+    claims: {tarascan: [E-MX-6902]}
+  - period: '1470-1532'
+    claims: {inca: [E-PE-5517]}
+  - period: '1476-1532'
+    claims: {inca: [E-PE-2455]}
+  - period: '1533-1541'
+    claims: {spanish-peru: [E-PE-8027]}
+  - period: '1535-1541'
+    claims: {spanish-peru: [E-PE-5514]}
+  - period: '1542-1820'
+    claims: {spanish-peru: [E-PE-5514, E-PE-8027]}
+  - period: '1821-1823'
+    claims: {q419: [E-PE-5514], spanish-peru: [E-PE-8027]}
+  - period: '1824-1827'
+    claims: {q419: [E-PE-5514, E-PE-8027]}
+  - period: '1821-1824'
+    claims: {q80702: [E-BO-4408]}
+  - period: '1825-1825'
+    claims: {q750: [E-BO-4408, E-BO-5283]}
+
+  - period: '1496-1506'
+    claims: {q217196: [E-DO-6129]}
+  - period: '1511-1515'
+    claims: {q217196: [E-CU-6240]}
+  - period: '1519-1520'
+    claims: {q80702: [E-PA-2458]}
+  - period: '1549-1669'
+    claims: {q200464: [E-BR-1300]}
+  - period: '1565-1762'
+    claims: {q80702: [E-US-55]}
+  - period: '1607-1751'
+    claims: {virginia: [E-US-534]}
+  - period: '1763-1775'
+    claims: {q8680: [E-US-18]}
+  - period: '1630-1652'
+    claims: {clio-englishcolonialempire: [E-US-2705]}
+  - period: '1670-1791'
+    only: &western-hispaniola [E-HT-1511, E-HT-2536, E-HT-2557, E-HT-2575, E-HT-323,
+        E-HT-325, E-HT-4766, E-HT-6122, E-HT-6123, E-HT-6124]
+    rename: {q170604: q861551, atlas-newfrance: q861551, france: q861551}
+  - period: '1801-1803'
+    only: *western-hispaniola
+    rename: {q658054: q861551, atlas-frenchlouisiana: q861551}
+  - period: '1804-1806'
+    claims: {haiti: *western-hispaniola}
+  - period: '1807-1819'
+    only: *western-hispaniola
+    rename: {atlas-empireofhaiti: q790}
+    claims: {haiti-north: [E-HT-6122, E-HT-6123, E-HT-6124]}
+  - period: '1820-1915'
+    rename: {atlas-empireofhaiti: q790}
+  - period: '1849-1858'
+    only: *western-hispaniola
+    rename: {q790: haiti-second}
+  - period: '1802-1808'
+    claims: {french-santo-domingo: &santo-domingo [E-DO-1322, E-DO-1512, E-DO-322, E-DO-324, E-DO-3786,
+        E-DO-4767, E-DO-4768, E-DO-6116, E-DO-6117, E-DO-6129]}
+  - period: '1809-1820'
+    claims: {q80702: *santo-domingo}
+  - period: '1821-1821'
+    claims: {spanish-haiti: *santo-domingo}
+  - period: '1844-1860'
+    claims: {q786: *santo-domingo}
+  - period: '1861-1864'
+    claims: {q80702: *santo-domingo}
+  - period: '1865-1865'
+    claims: {q786: *santo-domingo}
+
+  - period: '1718-1721'
+    claims: {q170604: [E-US-45]}
+  - period: '1722-1761'
+    claims: {q658054: [E-US-45, E-US-8121]}
+  # The 1762 cession was secret. Spain took up administration at New Orleans in 1766.
+  - period: '1762-1802'
+    claims: {spanish-louisiana: [E-US-45]}
+  - period: '1764-1802'
+    claims: {spanish-louisiana: [E-US-8121]}
+  - period: '1803-1819'
+    claims: {q30: [E-US-45, E-US-8121]}
+  - period: '1862-1865'
+    claims: {q30: [E-US-45]}
+  - period: '1865-1865'
+    rename: {q81931: q30, atlas-confederatestatesofamerica: q30}
+  - period: '1821-1821'
+    claims: {q30: [E-US-55]}
+  - period: '1848-1852'
+    claims: {q30: [E-US-1777, E-US-5258]}
+  - period: '1867-1867'
+    claims: {q30: [E-US-26]}
+  - period: '1893-1897'
+    claims: {hawaii-transition: [E-US-164]}
+
+  - period: '1763-1866'
+    claims: {q8680: [E-CA-1736]}
+  - period: '1867-1931'
+    claims: {q16: [E-CA-1736, E-CA-5246, E-CA-1757, E-CA-3024]}
+  - period: '1870-1931'
+    claims: {q16: [E-CA-7209]}
+  - period: '1871-1931'
+    claims: {q16: [E-CA-16]}
+
+  - period: '1819-1830'
+    claims: {gran-colombia: [E-CO-6637]}
+  - period: '1821-1830'
+    claims: {gran-colombia: [E-PA-2458, E-VE-6297]}
+  - period: '1821-1822'
+    claims: {mexico-first: [E-MX-6908, E-US-1240, E-GT-6593]}
+  - period: '1823-1823'
+    claims: {q1109279: [E-MX-6908, E-US-1240], q190025: [E-GT-6593]}
+  - period: '1823-1823'
+    rename: {mexico-first: q1109279}
+  - period: '1830-1833'
+    claims: {q717: [E-VE-6297], q736: [E-EC-6624]}
+  - period: '1831-1833'
+    rename: {gran-colombia: q630882, atlas-grancolombia: q630882}
+    claims: {q630882: [E-CO-6637, E-PA-2458]}
+  - period: '1846-1863'
+    rename: {atlas-federatedrepublicofmexico: q7443295}
+  - period: '1864-1864'
+    claims: {mexico-second: [E-MX-6908]}
+  - period: '1867-1867'
+    rename: {mexico-second: q96, atlas-secondmexicanempire: q96}
+    claims: {q96: [E-MX-6908]}
+  - period: '1816-1829'
+    rename: {atlas-riodelaplata: q414}
+    claims: {q414: [E-AR-5494]}
+  - period: '1861-1861'
+    rename: {buenos-aires: q414, atlas-stateofbuenosaires: q414}
+    claims: {q414: [E-AR-5494]}
+  - period: '1862-9999'
+    rename: {atlas-argentineconfederation: q414, q832554: q414}
+  - period: '1889-2024'
+    rename:
+      brazil-empire: brazil-republic
+      clio-brazilianrepublic: brazil-republic
+      clio-unitarystateofbrazil: brazil-republic
+      clio-federatedrepublicofbrazil: brazil-republic
+      clio-republicofbrazil: brazil-republic
+    claims: {brazil-republic: [E-BR-2173, E-BR-1300]}
+  - period: '1960-2024'
+    claims: {brazil-republic: [E-BR-8056]}
+  - period: '1899-1901'
+    claims: {cuba-us-admin: [E-CU-6240]}
+  - period: '1902-1903'
+    claims: {q241: [E-CU-6240]}
+  - period: '1903-1903'
+    claims: {q804: [E-PA-2458]}

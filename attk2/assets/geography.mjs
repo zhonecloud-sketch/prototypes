@@ -526,12 +526,15 @@ function buildProvinceMap(kind, seed, atlas, replacements) {
 
 export function makeMap(kind, seed, atlas, historicalYear) {
   if (kind === 'earth') {
-    if (!earthMaps.has(atlas)) earthMaps.set(atlas,new Map());
-    const variants = earthMaps.get(atlas);
+    if (!earthMaps.has(atlas)) earthMaps.set(atlas,{});
+    const maps = earthMaps.get(atlas);
     const replacements = atlas.historical?.[historicalYear];
-    const variant = replacements ? historicalYear : null;
-    if (!variants.has(variant)) variants.set(variant,buildProvinceMap(kind,seed,atlas,replacements));
-    const template = variants.get(variant);
+    // Each variant decodes the whole atlas. Keep the current variant and the base map.
+    if (replacements && maps.year !== historicalYear) {
+      maps.historical = buildProvinceMap(kind,seed,atlas,replacements);
+      maps.year = historicalYear;
+    }
+    const template = replacements ? maps.historical : (maps.base ??= buildProvinceMap(kind,seed,atlas));
     return {...template,cells:template.cells.map(cell => ({...cell}))};
   }
   if (kind !== 'earth' && (!generatedTemplate || generatedSeed !== seed)) {

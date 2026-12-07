@@ -70,18 +70,21 @@ historicalScenarios:
   - year: 1002
     period: '1002-1037'
     divisions:
-      - id: E-Historical-Tangut-Lingzhou
+      - &tangut-lingzhou
+        id: E-Historical-Tangut-Lingzhou
         parent: E-CN-8048
         name: Lingzhou and the Yellow River bend
         realm: western-xia
         boundary: [[104.72,37.68],[105.68,37.25],[107.03,37.58],[107.35,38.71],
           [106.45,39.33],[105.58,39.21]]
-      - id: E-Historical-Tangut-Ordos
+      - &tangut-ordos
+        id: E-Historical-Tangut-Ordos
         parent: E-CN-4458
         name: Xiazhou and the southern Ordos
         realm: western-xia
         boundary: [[106.4,37.52],[108.86,37.52],[110.21,38.17],[110.1,39.32],[107.3,39.46]]
-      - id: E-Historical-Tangut-Xiazhou
+      - &tangut-xiazhou
+        id: E-Historical-Tangut-Xiazhou
         parent: E-CN-8049
         name: Xiazhou
         realm: western-xia
@@ -114,6 +117,115 @@ historicalScenarios:
         name: Yingtian and the Southern Song court
         realm: song
         boundary: [[115.25,34.02],[116.05,34.04],[116.31,34.49],[115.75,34.82],[115.29,34.67]]
+
+  - year: 1021
+    divisions:
+      - *tangut-lingzhou
+      - *tangut-ordos
+      - *tangut-xiazhou
+      - id: E-1021-Vinland
+        parent: E-CA-74
+        name: L’Anse aux Meadows and the northern peninsula
+        realm: norse-vinland
+        boundary: [[-56.23,51.28],[-55.48,51.31],[-55.34,51.68],[-56.20,51.70]]
+
+  - year: 1491
+    period: '1489-1491'
+    divisions:
+      - id: E-Historical-Granada
+        parent: E-ES-6035
+        name: Granada and the Vega
+        realm: q238445
+        boundary: [[-4.03,36.89],[-3.42,37.01],[-3.27,37.30],[-3.65,37.53],[-4.09,37.35]]
+
+  - year: 1542
+    period: '1537-1571'
+    divisions:
+      - id: E-Historical-Vilcabamba
+        parent: E-PE-8027
+        name: Vilcabamba and the Vitcos highlands
+        realm: vilcabamba
+        boundary: [[-73.43,-13.29],[-73.02,-13.30],[-72.72,-13.24],[-72.65,-13.03],
+          [-72.94,-12.75],[-73.36,-12.88],[-73.52,-13.11]]
+
+  - year: 1608
+    period: '1608-1623'
+    divisions:
+      - &quebec-settlement
+        id: E-Historical-Quebec
+        parent: E-CA-1736
+        name: Québec
+        realm: q170604
+        boundary: &quebec-boundary [[-71.80,46.52],[-70.77,46.60],[-70.66,47.09],[-71.52,47.21],[-72.01,46.96]]
+
+  - year: 1624
+    period: '1624-1628'
+    divisions:
+      - *quebec-settlement
+      - &new-netherland
+        id: E-Historical-Hudson-Colony
+        parent: E-US-18
+        name: New Netherland on the Hudson
+        realm: q382593
+        boundary: &hudson-boundary [[-74.28,40.49],[-73.49,40.45],[-73.54,41.49],[-73.54,42.91],
+          [-73.89,42.92],[-74.16,42.08],[-74.24,41.28]]
+
+  - year: 1629
+    period: '1629-1631'
+    divisions:
+      - id: E-Historical-Quebec
+        parent: E-CA-1736
+        name: Québec
+        realm: quebec-english
+        boundary: *quebec-boundary
+      - *new-netherland
+
+  - year: 1632
+    period: '1632-1663'
+    divisions:
+      - *quebec-settlement
+      - *new-netherland
+
+  - year: 1664
+    period: '1664-1672'
+    divisions:
+      - *quebec-settlement
+      - &english-new-york
+        id: E-Historical-Hudson-Colony
+        parent: E-US-18
+        name: New York and the lower Hudson
+        realm: clio-englishcolonialempire
+        boundary: *hudson-boundary
+
+  - year: 1673
+    divisions:
+      - *quebec-settlement
+      - *new-netherland
+
+  - year: 1674
+    period: '1674-1708'
+    divisions:
+      - *quebec-settlement
+      - *english-new-york
+
+  - year: 1709
+    period: '1709-1762'
+    divisions:
+      - *quebec-settlement
+      - id: E-Historical-Hudson-Colony
+        parent: E-US-18
+        name: New York and the lower Hudson
+        realm: q8680
+        boundary: *hudson-boundary
+
+  - year: 1776
+    period: '1776-1782'
+    divisions:
+      - id: E-Historical-New-York-Occupation
+        parent: E-US-18
+        name: British-held New York City
+        realm: q8680
+        boundary: [[-74.30,40.43],[-73.54,40.44],[-73.48,40.91],[-73.89,41.04],[-74.14,40.87]]
 
   - year: 1000
     claims:
