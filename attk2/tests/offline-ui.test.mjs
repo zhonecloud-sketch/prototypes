@@ -474,6 +474,16 @@ test('Historical starts explains years with no data and leaves founding disabled
   assert.equal(currentWorld().countries.size,0);
 });
 
+test('the BCE historical opening loads the reviewed territories in the offline UI', () => {
+  const {get,currentWorld} = launch({...conquest,settlement:'historical','calendar-era':'bce'});
+  assert.equal(get('date').textContent,'Jan 1000 BCE');
+  const territory = currentWorld().byProvinceId.get('E-B1000-Wei');
+  assert.equal(currentWorld().countries.get(territory.owner).name,'Western Zhou');
+  get('settings').send('submit');
+  assert.match(get('court').innerHTML,/Western Zhou/);
+  assert.match(get('court').innerHTML,/Tanite Egypt/);
+});
+
 test('spectators see army markers before any battle and can toggle the layer', () => {
   const {get} = launch(timed);
   get('settings').send('submit');
@@ -585,8 +595,8 @@ test('the HTTP loader reads the YAML files and uses edited eras and presentation
   await ready;
   assert.equal(get('found').disabled,false);
   assert.deepEqual(requested,[
-    './assets/earth-provinces.json','./attributes/countries.yaml','./attributes/leaders.yaml',
-    './attributes/provinces.yaml','./attributes/territories.yaml','./attributes/eras.yaml','./attributes/events.yaml',
+    './assets/earth-provinces.json','./assets/earth-historical.json','./attributes/countries.yaml','./attributes/leaders.yaml',
+    './attributes/provinces.yaml','./attributes/territories.yaml','./attributes/scenarios.yaml','./attributes/eras.yaml','./attributes/events.yaml',
     './attributes/presentation.yaml',
   ]);
   get('settings').send('submit');

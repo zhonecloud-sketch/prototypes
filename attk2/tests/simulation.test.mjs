@@ -6,17 +6,19 @@ import {fileURLToPath} from 'node:url';
 import yaml from '../assets/js-yaml.js';
 import {cellAt, equalEarth, makeMap, nearestCell, outline, seededRandom, territorialLabel} from '../assets/geography.mjs';
 import {eventSettings, validatePresentation} from '../assets/event-display.mjs';
-import {Simulation, validateConfig, workforce, researchMonths,
+import {historicalScenario, Simulation, validateConfig, workforce, researchMonths,
   resourceCount, periodContains, normal, revoltChance} from '../assets/simulation.mjs';
 
 const read = path => readFileSync(new URL(path,import.meta.url),'utf8');
 const earth = JSON.parse(read('../assets/earth-provinces.json'));
-const config = validateConfig(Object.assign({},...['countries','leaders','provinces','territories','eras','events'].map(file =>
-  yaml.load(read(`../attributes/${file}.yaml`)))));
+earth.historical = JSON.parse(read('../assets/earth-historical.json'));
+const config = validateConfig(Object.assign({},...['countries','leaders','provinces','territories','scenarios','eras','events'].map(file =>
+  yaml.load(read(`../attributes/${file}.yaml`)))),new Set(earth.provinces.map(([id]) => id)),earth.historical);
 const settings = {settlement:'divided',seed:'first-age', year:1000, count:12, condition:'years', years:1000, dominance:65};
 const fresh = (map = 'earth', options = {}, rules = config) => {
   const selected = {...settings,...options};
-  return new Simulation(makeMap(map,selected.seed,earth),rules,selected);
+  const scenario = selected.settlement === 'historical' && historicalScenario(rules,selected.year);
+  return new Simulation(makeMap(map,selected.seed,earth,scenario?.year),rules,selected);
 };
 const start = sim => {
   sim.spawns.length = 0;
@@ -633,6 +635,71 @@ test('Historical starts uses dated province holdings and the historical rulers f
   assert.deepEqual(other.cells.map(cell => cell.owner),sim.cells.map(cell => cell.owner));
 });
 
+test('1000 CE places the frontier towns and Silk Road states in separate playable territories', () => {
+  const sim = fresh('earth',{settlement:'historical'},quietRules);
+  const positions = [
+    ['Beijing',116.4,39.9,'liao'], ['Datong',113.3,40.08,'liao'], ['Zhuozhou',115.97,39.48,'liao'],
+    ['Baoding',115.48,38.87,'song'], ['Taiyuan',112.55,37.87,'song'], ['Lingzhou',106.35,38.1,'song'],
+    ['Xiazhou',108.858,37.986,'western-xia'], ['Dunhuang',94.66,40.14,'guiyi-cao'],
+    ['Zhangye',100.45,38.93,'q1000124'], ['Turpan',89.2,42.95,'q2662180'], ['Khotan',79.92,37.11,'khotan'],
+    ['Kashgar',75.99,39.47,'q494354'], ['Tholing',79.8,31.48,'guge'], ['Tsongkha',101.77,36.62,'tsongkha'],
+    ['Dali',100.16,25.69,'dali'], ['Sinuiju',124.41,40.10,'goryeo'], ['Rason',130.33,42.24,undefined],
+    ['Shikoku',133.53,33.56,'heian'], ['Jeju',126.52,33.50,'q28057'], ['Hoa Lư',105.90,20.29,'early-le'],
+    ['Vijaya',109.11,13.88,'champa'], ['Minusinsk',91.69,53.71,'q83142'],
+  ];
+  for (const [place,lon,lat,realm] of positions) {
+    const cell = cellAt(sim.cells,...equalEarth(lon,lat));
+    assert.ok(cell,place);
+    assert.equal(sim.countries.get(cell.owner)?.key,realm,place);
+  }
+  assert.equal(sim.ranking.find(country => country.key === 'early-le').leader.name,'Lê Hoàn');
+  assert.equal(sim.ranking.find(country => country.key === 'champa').capital,'Vijaya');
+});
+
+test('1000 BCE depicts regional Zhou states and the corrected Bronze and Iron Age centers', () => {
+  const sim = fresh('earth',{settlement:'historical',year:1-1000},quietRules);
+  const zhou = sim.ranking.find(country => country.key === 'q35216');
+  assert.equal(zhou.name,'Western Zhou');
+  assert.equal(zhou.capital,'Haojing');
+  for (const key of ['q1055713','q837855','q736936','q912043']) {
+    assert.equal(sim.ranking.find(country => country.key === key)?.liegeId,zhou.id,key);
+  }
+  const positions = [
+    ['Haojing',108.75,34.2,'q35216'], ['Luoyi',112.45,34.62,'q35216'], ['Liulihe',116.1,39.59,'q1055713'],
+    ['Qufu',116.99,35.59,'q736936'], ['Linzi',118.31,36.84,'q837855'], ['Tianma',111.54,35.63,'q912043'],
+    ['Jinsha',104.01,30.68,'early-shu'], ['Tanis',31.88,30.97,'egypt-tanis'], ['Thebes',32.64,25.72,'egypt-thebes'],
+    ['Kerma',30.41,19.6,'early-nubia'], ['Ashur',43.26,35.46,'q41137'], ['Nineveh',43.15,36.36,'q41137'],
+    ['Susa',48.26,32.19,'q128904'], ['Ashkelon',34.55,31.66,'q7185566'],
+    ['Byblos coastal plain',35.67,34.123,'iron-age-byblos'], ['Sidon',35.369,33.562,'iron-age-sidon'],
+    ['Carchemish',38.013,36.829,'iron-age-carchemish'], ['Aleppo',37.16,36.20,'palistin'],
+    ['Kurukshetra',76.83,29.97,'early-kuru'], ['San Lorenzo',-94.784,17.757,'san-lorenzo'],
+  ];
+  for (const [place,lon,lat,realm] of positions) {
+    const cell = cellAt(sim.cells,...equalEarth(lon,lat));
+    assert.ok(cell,place);
+    assert.equal(sim.countries.get(cell.owner)?.key,realm,place);
+  }
+  assert.ok(!sim.ranking.some(country => ['New Kingdom of Egypt','Greek Dark Ages','Kingdom of Kush'].includes(country.name)));
+});
+
+test('reviewed subdivisions conserve land and share playable frontiers', () => {
+  const base = makeMap('earth','geometry',earth);
+  for (const {year,divisions} of config.historicalScenarios) {
+    const refined = makeMap('earth','geometry',earth,year);
+    assert.equal(refined.cells.length,base.cells.length+divisions.length);
+    assert.ok(Math.abs(refined.landArea-base.landArea) < .05);
+    for (const {id,parent} of divisions) {
+      const cell = refined.cells.find(cell => cell.key === id);
+      assert.ok(cell.area > 0 && cell.near.length > 0,id);
+      assert.ok(cell.near.some(other => refined.cells[other].key === parent) ||
+        cell.near.some(other => divisions.some(division => division.parent === parent && division.id === refined.cells[other].key)),id);
+      assert.ok(cell.near.every(other => refined.cells[other].near.includes(cell.id)),id);
+    }
+  }
+  assert.equal(fresh('earth',{settlement:'isolated'}).cells.length,base.cells.length);
+  assert.equal(fresh('earth',{settlement:'historical',year:1001}).cells.length,base.cells.length);
+});
+
 test('historical Qin owns multiple provinces in 221 BCE and is absent a century later', () => {
   const options = {year:1-221,settlement:'historical'};
   const sim = fresh('earth',options,quietRules);
@@ -677,10 +744,11 @@ test('only revolts can add a realm after setup, regardless of the legacy neutral
 test('historical territory data rejects unknown provinces and overlapping dates', () => {
   const territories = [{id:'test',name:'Test',period:'-0010-0001',provinces:['E-test-0']}];
   const keys = new Set(['E-test-0']);
-  assert.doesNotThrow(() => validateConfig({...quietRules,historicalTerritories:territories},keys));
-  assert.throws(() => validateConfig({...quietRules,historicalTerritories:territories},new Set()),/Unknown historical province/);
+  const rules = {...quietRules,historicalScenarios:[],historicalTerritories:territories};
+  assert.doesNotThrow(() => validateConfig(rules,keys));
+  assert.throws(() => validateConfig(rules,new Set()),/Unknown historical province/);
   const overlap = {...territories[0],id:'second',period:'0001-0002'};
-  assert.throws(() => validateConfig({...quietRules,historicalTerritories:[...territories,overlap]},keys),/Overlapping historical claims/);
+  assert.throws(() => validateConfig({...rules,historicalTerritories:[...territories,overlap]},keys),/Overlapping historical claims/);
 });
 
 test('a revolt reuses a fallen historical name on its founding province', () => {

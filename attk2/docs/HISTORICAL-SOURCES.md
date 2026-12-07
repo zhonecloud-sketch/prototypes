@@ -33,6 +33,49 @@ The remaining Peloponnesian holdings map to the Despotate of the Morea after
 the fall of Constantinople in 1453 and to the Ottoman Empire after the fall of
 Mistra in 1460. [The Cambridge History of the Byzantine Empire](https://www.thetbs.org/study-materials/wp-content/uploads/2023/03/The-Cambridge-History-of-the-Byzantine-Empire-c.500-1492-z-lib.org_.pdf#page=869)
 
+### Reviewed openings in 1000 CE and 1000 BCE
+
+These openings apply dated ownership corrections and geographic subdivisions
+from [scenarios.yaml](../attributes/scenarios.yaml). Boundaries use approximate
+longitude and latitude points based on documented seats and frontiers. The
+game keeps areas without a defensible assignment available for expansion.
+An opening division becomes a playable province for that campaign. Zhou's
+regional states use the game's existing vassal relationship to represent their
+allegiance to the royal house.
+
+- In **1000 CE**, Beijing, Zhuozhou and Datong fall on the Liao side of the
+  frontier and Baoding and Taiyuan on the Song side. Goryeo includes the
+  northwestern peninsula's Yalu settlements. The northeastern Korean frontier
+  has no sole owner in the reconstruction. [Song–Liao frontier](https://doi.org/10.1017/S2059163218000075) · [Liao circuits](https://libraetd.lib.virginia.edu/downloads/h415pb10b?filename=1_Huang_Chih-Jung_2019_SJD.pdf#page=138) · [National Institute of Korean History](https://contents.history.go.kr/resources/common/pdf/A%20History%20of%20Korea_The%20Understanding%20Korea%20Series.pdf#page=54)
+- Xiazhou anchors Tangut Xia, while Lingzhou stays with Song in 1000. Guiyi,
+  Ganzhou, Qocho, Khotan and the Karakhanids have separate holdings. Guge
+  and Tsongkha represent two documented centers during Tibet's fragmentation.
+  Dali's refined footprint adapts the dated Cliopatria polygon. [Tangut frontier](https://doi.org/10.1017/S2059163224000446) · [Dunhuang](https://idp.bl.uk/discover/learning/dunhuang/collection-items/introducing-dunhuang/) · [Khotan](https://www.iranicaonline.org/articles/khotan-parent/khotan-ii-history-in-the-pre-islamic-period/) · [Tibetan polities](https://texts.mandala.library.virginia.edu/text/overview-central-tibet-%C3%BCtsang-historical-polities) · [Tsongkha](https://treasuryoflives.org/historical-period/10th-Century) · [Dali](https://brill.com/display/book/9789004366152/9789004366152_webready_content_text.pdf#page=99)
+- Heian Japan includes Shikoku and Hizen. The northern Vietnamese holdings
+  are assigned to Early Lê Đại Cồ Việt, with Lê Hoàn at Hoa Lư. Champa
+  retains its coastal holdings with its opening seat at Vijaya. [Heian provincial map](https://www.degruyterbrill.com/document/doi/10.1515/9780824862817-003/pdf?licenseType=free#page=4) · [Early Lê](https://epub.oeaw.ac.at/0xc1aa5572%200x00328278.pdf#page=20) · [Champa](https://thuvientinh.quangngai.gov.vn/wp-content/uploads/2020/12/001-192.pdf#page=126)
+- In **1000 BCE**, Western Zhou's playable royal holdings are centered on
+  the Wei valley and Luoyi. Yan, Jin, Qi and Lu have separate seats. Jinsha
+  is a playable center in the Chengdu Plain. These footprints represent
+  local centers of control and use approximate frontiers. [Western Zhou](https://assets.cambridge.org/97805218/52722/excerpt/9780521852722_excerpt.pdf) · [Yan](https://doi.org/10.1017/RDC.2024.117) · [Jin](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/5F204ACE21D49C59B69B3C3CFCB9F031/S0033822200041758a.pdf) · [Qi and Lu](https://doi.org/10.1007/s11434-011-4731-5) · [Jinsha](https://whc.unesco.org/en/tentativelists/5816/)
+- The Nile valley distinguishes Tanite Egypt, Thebes and Upper Nubian
+  communities. Assyria centers on Ashur and Nineveh, while the Elamite
+  footprint centers on Susa. The Levant distinguishes Phoenician ports,
+  the Philistine coast and the Israelite highland core. The latter is a
+  conservative game footprint given the disputed extent of tenth-century
+  statehood. [Egypt](https://www.ucl.ac.uk/museums-static/digitalegypt/3inter/index.html) · [Nubia](https://artistproject.metmuseum.org/toah/ht/04/afs.html) · [Mesopotamian chronology](https://resources.metmuseum.org/resources/metpublications/pdf/Assyria_to_Iberia_Art_and_Culture_in_the_Iron_Age.pdf#page=17) · [Phoenician cities](https://doi.org/10.1093/oxfordhb/9780190499341.013.5)
+- Other corrected local centers include Carchemish, Melid and Palistin in
+  Anatolia and northern Syria, Athens, the Argive plain and Knossos in the
+  Aegean, the Kuru heartland around Kurukshetra, and Olmec San Lorenzo. The
+  playable settlement regions are estimates where archaeological evidence
+  supports a center more clearly than a territorial boundary. [Carchemish and Melid](https://discovery.ucl.ac.uk/10186379/7/Weeden_oso-9780190687632-chapter-46.pdf#page=37) · [Palistin](https://epub.ub.uni-muenchen.de/73378/1/Radner%20%26%20Vacek_Alte%20Orient%20%26%20Entstehung%20der%20Athenischen%20Demokratie%20%282020%29%20Al-Mina%2C%20Ahta%CA%BE%20and%20Mediterranean%20Trade.pdf#page=19) · [Aegean chronology](https://doi.org/10.1007/978-3-030-30018-0_1449) · [Kuru](https://doi.org/10.11588/EJVS.1995.4.823) · [San Lorenzo](https://www.metmuseum.org/es/essays/olmec-art)
+
+After editing division boundaries, regenerate `assets/earth-historical.json`
+with `node tools/refine-historical.mjs <path-to-polygon-clipping.cjs>` and
+run `node assets/build-offline.mjs` from `attk2`. The first command takes a
+local copy of the CommonJS or UMD build of `polygon-clipping` 0.15.7. The
+game uses the compiled file directly. [Polygon Clipping](https://github.com/mfogel/polygon-clipping)
+
 ## Country and ruler sources
 
 The Earth roster combines hand-authored entries with two published historical

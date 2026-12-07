@@ -489,9 +489,9 @@ function connectLandmasses(cells, shortCrossings) {
 const earthMaps = new WeakMap();
 let generatedTemplate, generatedSeed;
 
-function buildProvinceMap(kind, seed, atlas) {
+function buildProvinceMap(kind, seed, atlas, replacements) {
   const cells = kind === 'earth'
-    ? atlas.provinces.map(([key,place,polygons]) =>
+    ? atlas.provinces.flatMap(province => replacements?.[province[0]] ?? [province]).map(([key,place,polygons]) =>
       provinceGeometry(key,place,polygons.flatMap(polygon => polygon.map(decodeEarthRing))))
     : generatedProvinces(seed);
   const edgeOwners = new Map();
@@ -524,13 +524,21 @@ function buildProvinceMap(kind, seed, atlas) {
     landArea:cells.reduce((sum,cell) => sum+cell.area,0)};
 }
 
-export function makeMap(kind, seed, atlas) {
-  if (kind === 'earth' && !earthMaps.has(atlas)) earthMaps.set(atlas,buildProvinceMap(kind,seed,atlas));
+export function makeMap(kind, seed, atlas, historicalYear) {
+  if (kind === 'earth') {
+    if (!earthMaps.has(atlas)) earthMaps.set(atlas,new Map());
+    const variants = earthMaps.get(atlas);
+    const replacements = atlas.historical?.[historicalYear];
+    const variant = replacements ? historicalYear : null;
+    if (!variants.has(variant)) variants.set(variant,buildProvinceMap(kind,seed,atlas,replacements));
+    const template = variants.get(variant);
+    return {...template,cells:template.cells.map(cell => ({...cell}))};
+  }
   if (kind !== 'earth' && (!generatedTemplate || generatedSeed !== seed)) {
     generatedTemplate = buildProvinceMap(kind,seed,atlas);
     generatedSeed = seed;
   }
-  const template = kind === 'earth' ? earthMaps.get(atlas) : generatedTemplate;
+  const template = generatedTemplate;
   return {...template,cells:template.cells.map(cell => ({...cell}))};
 }
 

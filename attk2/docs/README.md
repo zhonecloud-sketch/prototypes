@@ -128,6 +128,8 @@ historical borders immediately.
   Each province has at most one owner per year. A matching country ID in the
   country catalog supplies the dated name, capital and ruler association.
   [territories.yaml](../attributes/territories.yaml)
+- Reviewed opening claims and province subdivisions for the selected year.
+  [scenarios.yaml](../attributes/scenarios.yaml) · [Sources and map rebuild](HISTORICAL-SOURCES.md#reviewed-openings-in-1000-ce-and-1000-bce)
 - Era `period`, baseline population per province, starting tech levels,
   workforce shares, and technology cost, rates, gains and duration.
   [eras.yaml](../attributes/eras.yaml)

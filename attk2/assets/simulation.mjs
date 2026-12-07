@@ -35,6 +35,9 @@ export function periodContains(period, year) {
   return year >= first && year <= end;
 }
 
+export const historicalScenario = (config,year) =>
+  config.historicalScenarios?.find(scenario => calendarYear(scenario.year) === year);
+
 const randomItem = (values, random) => values[Math.floor(random() * values.length)];
 const name = (random) => randomItem(roots, random) + randomItem(ends, random);
 
@@ -52,7 +55,7 @@ export function resourceCount(weights, roll) {
   return weights.length;
 }
 
-export function validateConfig(data, earthProvinceIds) {
+export function validateConfig(data, earthProvinceIds, historicalGeometry) {
   const requireRows = (name) => {
     if (!Array.isArray(data[name])) throw new Error(`${name} must be a YAML list.`);
   };
@@ -118,6 +121,7 @@ export function validateConfig(data, earthProvinceIds) {
       throw new Error(`Overlapping historical claims for ${id}.`);
     }
   }
+  validateHistoricalScenarios(data,earthProvinceIds,historicalGeometry);
   for (const row of data.provinces) {
     if (!row.name || !(typeof row.id === 'string' && row.id.trim() || coordinates(row))) {
       throw new Error('A province record needs an ID or legacy Earth coordinates.');
@@ -150,6 +154,46 @@ export function validateConfig(data, earthProvinceIds) {
         (!row.country && !coordinates(row))) throw new Error('Invalid historical event date or location.');
   }
   return data;
+}
+
+function validateHistoricalScenarios(data,baseIds,geometry) {
+  const scenarios = data.historicalScenarios ?? [];
+  if (!Array.isArray(scenarios)) throw new Error('historicalScenarios must be a YAML list.');
+  const years = new Set();
+  for (const {year,divisions = [],claims = {},vassals = {}} of scenarios) {
+    if (!Number.isInteger(year) || !year || years.has(year)) throw new Error(`Invalid historical scenario year ${year}.`);
+    years.add(year);
+    const added = new Set(), claimed = new Set();
+    const known = new Set(data.countries.filter(row => periodContains(row.period,calendarYear(year))).map(row => row.id));
+    for (const {id,parent,name,realm,boundary} of divisions) {
+      if (typeof id !== 'string' || !id.startsWith('E-') || baseIds?.has(id) || added.has(id) ||
+          typeof name !== 'string' || !name || (baseIds && !baseIds.has(parent)) ||
+          !Array.isArray(boundary) || boundary.length < 3 ||
+          boundary.some(point => !Array.isArray(point) || point.length !== 2 ||
+            !point.every(Number.isFinite) || Math.abs(point[0]) > 180 || Math.abs(point[1]) > 90) ||
+          (realm !== null && !known.has(realm))) throw new Error(`Invalid historic province ${id} in ${year}.`);
+      added.add(id);
+    }
+    if (geometry) {
+      const replacements = geometry[year] ?? {};
+      const built = new Set(Object.values(replacements).flat().map(([id]) => id).filter(id => !baseIds?.has(id)));
+      if (built.size !== added.size || [...added].some(id => !built.has(id))) throw new Error(`Historical map needs rebuilding for ${year}.`);
+    }
+    for (const [realm,provinces] of Object.entries(claims)) {
+      if ((realm !== 'unclaimed' && !known.has(realm)) || !Array.isArray(provinces)) throw new Error(`Invalid claim for ${realm} in ${year}.`);
+      for (const id of provinces) {
+        if (claimed.has(id) || typeof id !== 'string' || !id.startsWith('E-') || (baseIds && !baseIds.has(id))) {
+          throw new Error(`Invalid or repeated historic claim for ${id} in ${year}.`);
+        }
+        claimed.add(id);
+      }
+    }
+    for (const [vassal,liege] of Object.entries(vassals)) {
+      if (!known.has(vassal) || !known.has(liege) || vassal === liege || vassals[liege]) {
+        throw new Error(`Invalid historical allegiance for ${vassal} in ${year}.`);
+      }
+    }
+  }
 }
 
 function eraAt(eras, year) {
@@ -353,29 +397,49 @@ export class Simulation {
 
   foundHistoricalRealms() {
     const catalog = this.historicalCountries();
-    const holdings = new Map();
-    const claimed = new Set();
+    const assignments = new Map();
     for (const row of this.config.historicalTerritories ?? []) {
       if (!periodContains(row.period,this.year)) continue;
       for (const id of row.provinces) {
-        const cell = this.byProvinceId.get(id);
-        if (!cell) throw new Error(`Unknown historical province ${id} for ${row.name}.`);
-        if (claimed.has(id)) throw new Error(`Multiple historical claims for ${id} in ${this.year}.`);
-        if (!holdings.has(row.id)) holdings.set(row.id,{name:row.name,cells:[]});
-        holdings.get(row.id).cells.push(cell);
-        claimed.add(id);
+        if (assignments.has(id)) throw new Error(`Multiple historical claims for ${id} in ${this.year}.`);
+        assignments.set(id,row);
       }
+    }
+    const scenario = historicalScenario(this.config,this.year);
+    const records = new Map(catalog.map(row => [row.id,row]));
+    for (const [realm,provinces] of Object.entries(scenario?.claims ?? {})) {
+      for (const id of provinces) {
+        if (realm === 'unclaimed') assignments.delete(id);
+        else assignments.set(id,records.get(realm));
+      }
+    }
+    for (const {id,realm} of scenario?.divisions ?? []) {
+      if (!this.byProvinceId.has(id)) throw new Error(`Missing historical map subdivision ${id}.`);
+      if (realm) assignments.set(id,records.get(realm));
+    }
+    const holdings = new Map();
+    for (const [id,{id:realm,name}] of assignments) {
+      const cell = this.byProvinceId.get(id);
+      if (!cell) throw new Error(`Unknown historical province ${id} for ${name}.`);
+      if (!holdings.has(realm)) holdings.set(realm,{name,cells:[]});
+      holdings.get(realm).cells.push(cell);
     }
     const founders = [];
     for (const [id,{name,cells}] of holdings) {
       const record = catalog.find(row => row.id === id);
-      const seat = record && this.foundingSeats(record).find(cell => cells.includes(cell));
+      const namedSeat = scenario && record?.capital && cellAt(cells,...equalEarth(record.lon,record.lat));
+      const seat = namedSeat || (record && this.foundingSeats(record).find(cell => cells.includes(cell)));
       const capital = seat ?? cells.reduce((best,cell) => cell.area > best.area ? cell : best);
       const country = this.createCountry(capital,{id,name:record?.name ?? name});
       if (record) this.assignHistoricalName(country,record,seat);
       else this.usedCountryIds.set(id,country.id);
+      if (namedSeat) country.capital = record.capital;
       for (const cell of cells) cell.owner = country.id;
       founders.push(country);
+    }
+    const byRealm = new Map(founders.map(country => [country.key,country]));
+    for (const [vassal,liege] of Object.entries(scenario?.vassals ?? {})) {
+      if (byRealm.has(vassal) && byRealm.has(liege)) byRealm.get(vassal).liegeId = byRealm.get(liege).id;
     }
     return founders;
   }

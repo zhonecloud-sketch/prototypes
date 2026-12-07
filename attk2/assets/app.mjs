@@ -1,13 +1,13 @@
 import {makeMap} from './geography.mjs';
 import {MapView} from './map-view.mjs';
-import {clamp, minimumRebelArmy, monthNames, Simulation, stabilityLimit, validateConfig, workforce} from './simulation.mjs';
+import {clamp, historicalScenario, minimumRebelArmy, monthNames, Simulation, stabilityLimit, validateConfig, workforce} from './simulation.mjs';
 import {eventSettings, eventTitles, validatePresentation} from './event-display.mjs';
 
 const $ = id => document.getElementById(id);
 const form = $('settings'), presentation = $('presentation'), court = $('court'), panel = $('campaign-panel');
 const menu = $('atlas-menu'), menuToggle = $('menu-toggle'), rules = $('rules'), armyView = $('army-view');
 const selectionMode = $('selection-mode');
-const attributeFiles = ['countries','leaders','provinces','territories','eras','events','presentation'];
+const attributeFiles = ['countries','leaders','provinces','territories','scenarios','eras','events','presentation'];
 const esc = text => String(text ?? '').replace(/[&<>"']/g, char =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
 const icon = name => `<svg class="icon" aria-hidden="true"><use href="#icon-${name}"/></svg>`;
@@ -65,7 +65,8 @@ function settings() {
 
 function createWorld() {
   const options = settings();
-  return new Simulation(makeMap(options.map,options.seed,geo),config,options);
+  const scenario = options.settlement === 'historical' && historicalScenario(config,options.year);
+  return new Simulation(makeMap(options.map,options.seed,geo,scenario?.year),config,options);
 }
 
 function syncStartingLayouts() {
@@ -104,16 +105,17 @@ function showPreview(preview) {
 export async function load(bundled) {
   try {
     if (!window.jsyaml) throw new Error('The bundled YAML parser failed to load.');
-    const source = bundled ? [bundled.earth, ...attributeFiles.map(name => window.jsyaml.load(
+    const source = bundled ? [bundled.earth,bundled.historical,...attributeFiles.map(name => window.jsyaml.load(
       bundled.attributes[name], {filename:`${name}.yaml`}))] : await Promise.all([
       fetchRequired('./assets/earth-provinces.json').then(file => file.json()),
+      fetchRequired('./assets/earth-historical.json').then(file => file.json()),
       ...attributeFiles.map(name => fetchRequired(`./attributes/${name}.yaml`)
         .then(file => file.text())
         .then(text => window.jsyaml.load(text,{filename:`${name}.yaml`}))),
     ]);
-    const [earth,...data] = source;
-    geo = earth;
-    config = validateConfig(Object.assign({},...data),new Set(geo.provinces.map(([id]) => id)));
+    const [earth,historical,...data] = source;
+    geo = {...earth,historical};
+    config = validateConfig(Object.assign({},...data),new Set(geo.provinces.map(([id]) => id)),historical);
     validatePresentation(config);
     updatePreview();
   } catch (error) {

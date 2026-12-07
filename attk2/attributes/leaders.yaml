@@ -2,6 +2,7 @@
 # founder identifies catalogued founders. Trait scores and approximate dates are simulation values.
 # See docs/HISTORICAL-SOURCES.md for the source coverage and date conventions.
 leaders:
+  - {country: "early-le", name: "Lê Hoàn", period: "0941-1005", reign: "0980-1005", lifespan: 64, charm: 63, intelligence: 59, warmongering: 50, people: 52}
   - {country: "byzantium", preferredCountryName: "Byzantine Empire", name: "Constantine the Great", period: "0272-0337", founder: true, datesApproximate: true, charm: 63, intelligence: 59, lifespan: 65, warmongering: 50, people: 52}
   - {country: "song", preferredCountryName: "Song Dynasty", name: "Zhao Kuangyin", period: "0927-0976", founder: true, datesApproximate: true, charm: 63, intelligence: 59, lifespan: 49, warmongering: 50, people: 52}
   - {country: "song", preferredCountryName: "Southern Song", name: "Zhao Gou", period: "1107-1187", founder: true, datesApproximate: true, charm: 63, intelligence: 59, lifespan: 80, warmongering: 50, people: 52}

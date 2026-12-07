@@ -3,9 +3,10 @@
 import {readFileSync, writeFileSync} from 'node:fs';
 
 const read = name => readFileSync(new URL(name,import.meta.url),'utf8').replace(/\r\n/g,'\n');
-const files = ['countries','leaders','provinces','territories','eras','events','presentation'];
+const files = ['countries','leaders','provinces','territories','scenarios','eras','events','presentation'];
 const bundled = {
   earth: JSON.parse(read('./earth-provinces.json')),
+  historical: JSON.parse(read('./earth-historical.json')),
   attributes: Object.fromEntries(files.map(file => [file,read(`../attributes/${file}.yaml`)])),
 };
 const modules = ['geography','military','simulation','relief','event-display','map-view','app'];
