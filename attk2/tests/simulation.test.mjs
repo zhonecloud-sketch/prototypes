@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import yaml from '../assets/js-yaml.js';
 import {cellAt, equalEarth, makeMap, nearestCell, outline, seededRandom, territorialLabel} from '../assets/geography.mjs';
 import {eventSettings, validatePresentation} from '../assets/event-display.mjs';
-import {readStoryScene, RealmNovel, storyEraAt} from '../assets/story.mjs';
+import {readStoryScene, RealmNovel, storyEraAt, validateStoryCatalog} from '../assets/story.mjs';
 import {historicalScenario, Simulation, validateConfig, workforce, researchMonths,
   resourceCount, periodContains, normal, revoltChance} from '../assets/simulation.mjs';
 
@@ -27,6 +27,7 @@ const start = sim => {
   return sim;
 };
 const quietRules = {...config,monthlyChance:0,historical:[]};
+const story = validateStoryCatalog(yaml.load(read('../attributes/story.yaml')).story);
 
 function lineMap(xs, kind = 'generated') {
   const cells = xs.map((x,id) => {
@@ -1269,6 +1270,14 @@ test('role selection renames only the selected country and supports spectators',
   assert.equal(a.name,'House of Amber');
 });
 
+test('story catalog validation points to missing copy and misspelled placeholders', () => {
+  const invalid = structuredClone(story);
+  invalid.scenes['war-ended'].decisions.negotiated = '{{proposerRuler}} offered peace.';
+  assert.throws(() => validateStoryCatalog(invalid),/scenes\.war-ended\.decisions\.negotiated.*Unknown placeholder.*proposerRuler/);
+  delete invalid.scenes['war-ended'].decisions.negotiated;
+  assert.throws(() => validateStoryCatalog(invalid),/scenes\.war-ended\.decisions\.negotiated.*nonempty string/);
+});
+
 test('the Allegiance novel keeps its original sources, rulers, and ending beyond the world chronicle limit', () => {
   const sim = fresh('generated',{year:1499,count:3},quietRules);
   const [realm,rival,bystander] = [...sim.countries.values()];
@@ -1276,13 +1285,13 @@ test('the Allegiance novel keeps its original sources, rulers, and ending beyond
   start(sim);
   const founder = realm.leader.name;
   const {allegiance} = sim;
-  const novel = new RealmNovel(allegiance,sim.options.seed);
+  const novel = new RealmNovel(allegiance,sim.options.seed,story);
   novel.update();
   const opening = novel.pages[0].scenes[1];
   assert.equal(opening.entry.details.eventId,'campaign-start');
   assert.equal(opening.backdrop,'Medieval world');
   assert.match(opening.paragraphs.join(' '),/House of Amber/);
-  assert.equal(storyEraAt(0).name,'Ancient world');
+  assert.equal(storyEraAt(0,story).name,'Ancient world');
 
   sim.year = 1500;
   const place = sim.cells[rival.capitalCell];
@@ -1355,7 +1364,7 @@ test('the 1000 CE Song novel accounts for each opponent and each change of owner
   assert.ok(opposingRealms.size >= 5);
   assert.ok(japanLosses.has('Fujian') && japanLosses.has('Zhejiang'));
 
-  const novel = new RealmNovel(sim.allegiance,sim.options.seed);
+  const novel = new RealmNovel(sim.allegiance,sim.options.seed,story);
   novel.update();
   const declarations = novel.scenes.filter(({entry}) => entry.details.eventId === 'war-declared');
   assert.deepEqual(new Set(declarations.map(({entry}) => entry.details.realmIds.find(id => id !== song.id))),opposingRealms);
@@ -1365,13 +1374,13 @@ test('the 1000 CE Song novel accounts for each opponent and each change of owner
       move.from === song.id && move.to === japan.id && move.name === province));
     assert.ok(scene?.searchText.includes('heian japan') && scene.searchText.includes('territory lost'));
     for (const style of ['novel','court','witness']) {
-      const prose = readStoryScene(scene,style).join(' ');
+      const prose = readStoryScene(scene,style,story).join(' ');
       assert.ok(prose.includes(province) && prose.includes('Heian Japan'),`Missing capture in ${style} style`);
     }
   }
   assert.equal(novel.scenes.length,sim.allegiance.events.length);
   for (const scene of novel.scenes) {
-    const styles = ['novel','court','witness'].map(style => readStoryScene(scene,style).join(' '));
+    const styles = ['novel','court','witness'].map(style => readStoryScene(scene,style,story).join(' '));
     assert.equal(new Set(styles).size,3);
     assert.ok(styles.every(prose => !/\bundefined\b|\bNaN\b/.test(prose)),scene.entry.text);
   }
@@ -1399,11 +1408,11 @@ test('accepted peace records both rulers’ circumstances, casualties, and the l
   sim.elapsed++;
   sim.expireTruces();
   assert.equal(sim.history[0].details.eventId,'truce-expired');
-  const novel = new RealmNovel(sim.allegiance,sim.options.seed);
+  const novel = new RealmNovel(sim.allegiance,sim.options.seed,story);
   novel.update();
   const scene = novel.scenes.find(({entry}) => entry === treaty);
   for (const style of ['novel','court','witness']) {
-    const prose = readStoryScene(scene,style).join(' ');
+    const prose = readStoryScene(scene,style,story).join(' ');
     assert.ok(prose.includes(`${attacker.leader.name} sent the offer`));
     assert.ok(prose.includes(`${defender.leader.name} accepted it`));
     assert.match(prose,/position of strength/);
@@ -1423,12 +1432,12 @@ test('each supported world event effect has three narrative styles with a linked
   const extra = [{effect:'revolt',id:'local-petition',title:'Discontent'}, {effect:'stability',id:'lost-trust',title:'Lost trust',amount:-10}];
   const events = [...config.random,...config.historical,...extra];
   for (const event of events) assert.equal(sim.applyEvent(event,Boolean(event.year)),true);
-  const novel = new RealmNovel(sim.allegiance,sim.options.seed);
+  const novel = new RealmNovel(sim.allegiance,sim.options.seed,story);
   novel.update();
   const scenes = novel.scenes.filter(({entry}) => ['event','history'].includes(entry.type));
   assert.deepEqual(scenes.map(({entry}) => entry.details.eventId),events.map(({id}) => id));
   for (const scene of scenes) {
-    const styles = ['novel','court','witness'].map(style => readStoryScene(scene,style).join(' '));
+    const styles = ['novel','court','witness'].map(style => readStoryScene(scene,style,story).join(' '));
     assert.equal(new Set(styles).size,3);
     assert.ok(styles.every(prose => !/\bundefined\b|\bNaN\b/.test(prose)),scene.entry.text);
     assert.ok(styles.slice(1).every(prose => prose.includes(scene.entry.text)));

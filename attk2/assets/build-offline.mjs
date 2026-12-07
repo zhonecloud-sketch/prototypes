@@ -1,14 +1,17 @@
 // Generate the classic-script entry for direct file:// launches.
 // The HTTP entry always reads its YAML files and GeoJSON directly.
 import {readFileSync, writeFileSync} from 'node:fs';
+import yaml from './js-yaml.js';
+import {validateStoryCatalog} from './story.mjs';
 
 const read = name => readFileSync(new URL(name,import.meta.url),'utf8').replace(/\r\n/g,'\n');
-const files = ['countries','leaders','provinces','territories','scenarios','eras','events','presentation'];
+const files = ['countries','leaders','provinces','territories','scenarios','eras','events','presentation','story'];
 const bundled = {
   earth: JSON.parse(read('./earth-provinces.json')),
   historical: JSON.parse(read('./earth-historical.json')),
   attributes: Object.fromEntries(files.map(file => [file,read(`../attributes/${file}.yaml`)])),
 };
+validateStoryCatalog(yaml.load(bundled.attributes.story,{filename:'story.yaml'}).story);
 const modules = ['geography','military','simulation','relief','event-display','map-view','story','app'];
 const js = modules.map(name => read(`./${name}.mjs`)
   .replace(/^import .*;\r?\n/gm,'')

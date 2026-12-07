@@ -671,7 +671,7 @@ test('the HTTP loader reads the YAML files and uses edited eras and presentation
   assert.deepEqual(requested,[
     './assets/earth-provinces.json','./assets/earth-historical.json','./attributes/countries.yaml','./attributes/leaders.yaml',
     './attributes/provinces.yaml','./attributes/territories.yaml','./attributes/scenarios.yaml','./attributes/eras.yaml','./attributes/events.yaml',
-    './attributes/presentation.yaml',
+    './attributes/presentation.yaml','./attributes/story.yaml',
   ]);
   get('settings').send('submit');
   assert.equal(get('presentation').hidden,false);
@@ -683,6 +683,30 @@ test('the HTTP loader reads the YAML files and uses edited eras and presentation
   assert.equal(timer.delay,2500);
   timer.callback();
   assert.match(get('court').innerHTML,/Choose your role/);
+});
+
+test('the HTTP reader renders edited YAML narration and style copy', async () => {
+  const {get,ready} = launch({...timed,settlement:'divided'},{edits:{
+    'story.yaml':text => {
+      const data = yaml.load(text);
+      data.story.scenes['campaign-start'].variants[0][0] = 'Review version for {{realm}}.';
+      data.story.styles.court.heading = 'Edited memoir by {{keeper}}.';
+      return yaml.dump(data);
+    },
+  }});
+  await ready;
+  get('settings').send('submit');
+  get('take-realm').value = '1';
+  get('rename').value = 'House of Amber';
+  get('court').send('submit',get('choose-role'));
+  get('play').send('click');
+  get('step').send('click');
+  get('story-button').send('click');
+  assert.match(get('story-pages').innerHTML,/Review version for House of Amber/);
+  get('story-style').value = 'court';
+  get('story-style').send('change');
+  assert.match(get('story-pages').innerHTML,/Edited memoir by/);
+  assert.match(get('story-pages').innerHTML,/Chronicle entry/);
 });
 
 test('display-only founding cards leave gameplay running and pause-only cards stay hidden', async () => {

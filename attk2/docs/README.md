@@ -310,8 +310,10 @@ eventOverrides:
   plague: {display: true, pause: true, seconds: 3}
 ```
 
-The detailed chronicle lists the most recent 1,200 entries available in the
-current campaign. The map preview displays the latest few.
+The World chronicle lists the most recent 1,200 entries. **Your realm**
+retains the chosen realm’s event history. Pause an Allegiance campaign to
+open **Story telling** and read the fictional scenes with their chronicle
+entries. See [Reviewing the narration](STORY-TEMPLATES.md) to edit the prose.
 
 ## Verify
 

@@ -2,7 +2,7 @@ import {makeMap} from './geography.mjs';
 import {MapView} from './map-view.mjs';
 import {clamp, historicalScenario, minimumRebelArmy, monthNames, Simulation, stabilityLimit, validateConfig, workforce} from './simulation.mjs';
 import {eventSettings, eventTitles, validatePresentation} from './event-display.mjs';
-import {readStoryScene, RealmNovel} from './story.mjs';
+import {readStoryScene, RealmNovel, validateStoryCatalog} from './story.mjs';
 
 const $ = id => document.getElementById(id);
 const form = $('settings'), presentation = $('presentation'), court = $('court'), panel = $('campaign-panel');
@@ -10,7 +10,7 @@ const menu = $('atlas-menu'), menuToggle = $('menu-toggle'), rules = $('rules'),
 const storyButton = $('story-button'), storyDialog = $('realm-story');
 const storySearch = $('story-search'), storyStyle = $('story-style'), storyPages = $('story-pages');
 const selectionMode = $('selection-mode');
-const attributeFiles = ['countries','leaders','provinces','territories','scenarios','eras','events','presentation'];
+const attributeFiles = ['countries','leaders','provinces','territories','scenarios','eras','events','presentation','story'];
 const esc = text => String(text ?? '').replace(/[&<>"']/g, char =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
 const icon = name => `<svg class="icon" aria-hidden="true"><use href="#icon-${name}"/></svg>`;
@@ -123,8 +123,10 @@ export async function load(bundled) {
     ]);
     const [earth,historical,...data] = source;
     geo = {...earth,historical};
-    config = validateConfig(Object.assign({},...data),new Set(geo.provinces.map(([id]) => id)),historical);
-    validatePresentation(config);
+    const settings = validateConfig(Object.assign({},...data),new Set(geo.provinces.map(([id]) => id)),historical);
+    validatePresentation(settings);
+    validateStoryCatalog(settings.story);
+    config = settings;
     updatePreview();
   } catch (error) {
     $('setup-note').textContent = `Atlas could not load. ${error.message} Serve this folder over HTTP.`;
@@ -267,7 +269,7 @@ function showStoryPage(index, eventId) {
     const {entry,backdrop} = scene;
     return `<article class="story-scene" id="story-event-${entry.id}" data-event-id="${entry.id}" tabindex="-1">
       <div class="story-date"><time>${eventDate(entry)}</time><span>${esc(backdrop)}</span></div>
-      ${readStoryScene(scene,storyStyle.value).map(paragraph => `<p>${esc(paragraph)}</p>`).join('')}
+      ${readStoryScene(scene,storyStyle.value,config.story).map(paragraph => `<p>${esc(paragraph)}</p>`).join('')}
       <details class="story-source"><summary>Chronicle entry</summary><p>${esc(entry.text)}</p></details>
     </article>`;
   }).join('');
@@ -304,7 +306,7 @@ function openStory() {
   dismissMenu();
   let novel = currentNovel();
   if (!novel) {
-    novel = new RealmNovel(archive,world.options.seed);
+    novel = new RealmNovel(archive,world.options.seed,config.story);
     novels.set(archive,novel);
   }
   novel.update();
