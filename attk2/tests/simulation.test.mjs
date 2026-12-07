@@ -1290,6 +1290,8 @@ test('the Allegiance novel keeps its original sources, rulers, and ending beyond
   const opening = novel.pages[0].scenes[1];
   assert.equal(opening.entry.details.eventId,'campaign-start');
   assert.equal(opening.backdrop,'Medieval world');
+  assert.equal(opening.paragraphs.length,3);
+  assert.ok(opening.paragraphs[2].includes(storyEraAt(1499,story).travel));
   assert.match(opening.paragraphs.join(' '),/House of Amber/);
   assert.equal(storyEraAt(0,story).name,'Ancient world');
 
@@ -1322,6 +1324,7 @@ test('the Allegiance novel keeps its original sources, rulers, and ending beyond
   assert.equal(battles.length,1220);
   assert.equal(new Set(battles.map(scene => scene.paragraphs.join('\n'))).size,battles.length);
   assert.ok(battles.every(scene => scene.entry.text === text && scene.backdrop === 'Early modern world'));
+  assert.ok(battles.every(scene => scene.paragraphs.length === 3 && scene.paragraphs[1].includes('without a wound')));
   const accession = novel.pages.find(page => page.ruler === successor);
   assert.equal(accession.scenes[0].entry.id,successorId);
   assert.ok(accession.scenes[0].paragraphs[0].includes(founder));
@@ -1415,12 +1418,40 @@ test('accepted peace records both rulers’ circumstances, casualties, and the l
     const prose = readStoryScene(scene,style,story).join(' ');
     assert.ok(prose.includes(`${attacker.leader.name} sent the offer`));
     assert.ok(prose.includes(`${defender.leader.name} accepted it`));
-    assert.match(prose,/position of strength/);
+    assert.match(prose,/stop with the advantage/);
     assert.match(prose,/lost more battles/);
-    assert.match(prose,/190 casualties/);
+    assert.match(prose,/dead and wounded/);
+    assert.ok(prose.includes(`190 from ${defender.name}`));
+    for (const side of treaty.details.sides.filter(side => side.released > 0)) {
+      assert.ok(prose.includes(`${side.released.toLocaleString('en-US')} from ${side.name}`));
+    }
     assert.ok(prose.includes(disputed) && prose.includes('13 months'));
   }
   assert.match(novel.scenes.at(-1).paragraphs.join(' '),/expired/);
+});
+
+test('a war that ends in withdrawal describes the cooldown as time before the next declaration', () => {
+  const sim = fresh('generated',{count:4},quietRules);
+  const realm = sim.ranking[0];
+  sim.takeControl(realm.id);
+  start(sim);
+  const rival = sim.ranking.find(country => sim.canDeclare(realm,country));
+  const novel = new RealmNovel(sim.allegiance,sim.options.seed,story);
+  for (const reason of ['frontier','shortage']) {
+    assert.ok(sim.declare(realm,rival));
+    sim.endWar(sim.activeWar(realm.id),reason);
+    novel.update();
+    const scene = novel.scenes.at(-1);
+    assert.equal(scene.entry.details.reason,reason);
+    for (const style of ['novel','court','witness']) {
+      const prose = readStoryScene(scene,style,story).join(' ');
+      assert.match(prose,/withdrew/);
+      assert.match(prose,/13 months before either court could send another declaration/);
+      assert.doesNotMatch(prose,/signed|swore|were bound/);
+    }
+    sim.elapsed += 13;
+    sim.expireTruces();
+  }
 });
 
 test('each supported world event effect has three narrative styles with a linked source', () => {

@@ -8,14 +8,14 @@ check the fiction against the event.
 
 | YAML location | Review here |
 | --- | --- |
-| `story.eras` | Year boundaries and setting details such as meeting rooms, messages, and public spaces |
+| `story.eras` | Year boundaries, public spaces, soldiers, routes, and sensory details |
 | `story.cast` | The names used for the fictional record keeper and envoy |
 | `story.scenes` | Novel scenes, organized by event or shared event family |
-| `story.scenes.battle` | Four battle outcomes, casualty wording, and alternate scenes |
+| `story.scenes.battle` | Four outcomes, casualty wording, and combinations of openings, clashes, and endings for recurring battles |
 | `story.scenes.war-ended` | Reasons for ending the war, each ruler's motives, and the consequences |
 | `story.scenes.world-event.effects` | Prose for effects such as epidemics, succession, and research |
 | `story.scenes.recurring` and `story.scenes.continuity` | Repeated reports and story threads that cross event boundaries |
-| `story.styles` | The Court memoir and Witness account voices, with subject-specific reflections |
+| `story.styles` | The Court memoir’s political judgments and the Witness account’s street-level recollections |
 
 ## Editing a scene
 
@@ -24,6 +24,11 @@ paragraphs, in reading order. The YAML marker `>-` lets you wrap one long
 paragraph across several source lines. Reviewers can cite the YAML path and
 the variant number, starting at 1. For example, locate the second battle
 scene at `story.scenes.battle.variants[2]`.
+
+Founding, war, battle, revolt, truces, a realm's fall, and victory can
+take three paragraphs to move through the setting, the decision or clash,
+and its human cost. Smaller changes can finish in a paragraph. Recurring
+battles draw their own scenes from `story.scenes.battle.recurring`.
 
 Placeholders such as `{{ruler}}`, `{{realm}}`, `{{keeper}}`, and
 `{{era.room}}` carry names and settings into the prose. Some are local to a
@@ -38,6 +43,8 @@ of the ending, who made the offer if one was made, what happened to the
 front, and the actual cooldown. For a battle review, check the attacker
 and defender perspectives, whether the province changed owners, and how
 zero and nonzero casualty counts are expressed.
+Withdrawals use the `breathingSpace` phrase. Negotiated and agreed truces
+use `duration`.
 
 [story.mjs](../assets/story.mjs) matches events to template groups and
 fills their placeholders from campaign snapshots. [events.yaml](../attributes/events.yaml)
