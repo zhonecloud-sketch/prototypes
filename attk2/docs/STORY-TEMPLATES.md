@@ -13,13 +13,13 @@ check the fiction against the event.
 | `story.book.titles` | Chapter titles for founding, accession, era shifts, war provocations, truces, and decade changes |
 | `story.book.voices` and `story.book.epitaph` | Ruler dialogue by temperament and the two accounts of a reign at succession |
 | `story.book.interludes` and `story.book.bonds` | Letters from opposing courts, the marshal’s friendship, and the recurring artisan family |
-| `story.book.weather`, `story.book.terrain`, and `story.book.montage` | Season and geography cues and shorter scenes for routine events |
+| `story.book.weather`, `story.book.terrain`, and `story.book.montage` | Season and geography cues and shorter scenes for routine battles, civil changes, refusals, and unrest |
 | `story.scenes` | Novel scenes, organized by event or shared event family |
 | `story.scenes.battle` | Four outcomes, casualty wording, and combinations of openings, clashes, and endings for recurring battles |
 | `story.scenes.war-ended` | Reasons for ending the war, each ruler's motives, and the consequences |
-| `story.scenes.world-event.effects` | Prose for effects such as epidemics, succession, and research |
+| `story.scenes.world-event.effects` | Three scene variants per effect, including epidemics, court scandals, and advances in research |
 | `story.scenes.recurring` and `story.scenes.continuity` | Repeated reports and story threads that cross event boundaries |
-| `story.styles` | The Court memoir’s political judgments and the Witness account’s street-level recollections |
+| `story.styles.subjects` | Rotating Court and Witness reflections for each subject |
 
 ## Editing a scene
 
@@ -36,6 +36,21 @@ of a capital, and the payoff of an ongoing plot get a full scene.
 Routine battles and repeated civil updates can take one paragraph. Each
 still has its own date, chronicle entry, and index link. Each war opening
 must include `{{provocation}}`, `{{declaration}}`, and `{{reflection}}`.
+
+World effects and opponent falls use lists of scenes. Each scene is a
+list of paragraphs. Succession combines rotating paragraphs for the
+death, the new ruler's first difficulty, and the handover. A phrase pool
+such as `battle.aftermath.win` or `diplomacy.pressure.refusal` is a list of
+alternate wordings for one slot. Write each wording to carry the same
+underlying facts so it can fit the surrounding scenes.
+
+The engine advances through each pool in order and keeps its place across
+unrelated entries. If a long streak exhausts its scene pool, the engine
+keeps the subject-specific scene and adds a recurrence beat. Known world
+effects keep their own prose throughout. Consecutive diplomatic refusals
+and routine unrest can use a shorter scene. The outbreak and the outcome
+of a decisive revolt use the full scene on first appearance, and changes
+of control or continuing plot beats can keep later scenes in full.
 
 The city, court, and army can disagree about what an event meant. War
 openings use different provocations for outgoing and incoming

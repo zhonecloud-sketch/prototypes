@@ -44,18 +44,19 @@ function renderStoryText(story, path, facts) {
 
 const storySubjects = ['founding','succession','territory','war','battle','truce','diplomacy','revolt',
   'illness','prosperity','knowledge','court','ending'];
+const worldEffects = ['death','maimed','charm','epidemic','technology','revolt','stability','tide','happiness','treasury'];
 const storyTemplateLists = [
-  'scenes.world-event.fallback','scenes.realm-fallen.player','scenes.realm-fallen.opponent','scenes.victory.player',
+  'scenes.realm-fallen.player','scenes.victory.player',
   'scenes.victory.otherWinner','scenes.recurring.openings','scenes.recurring.replies','styles.court.openings','styles.witness.openings',
-  'scenes.world-event.revisit.epidemic','scenes.battle.recurring.openings','scenes.battle.recurring.clashes','scenes.battle.recurring.replies',
+  'scenes.battle.recurring.openings','scenes.battle.recurring.clashes','scenes.battle.recurring.replies',
   'scenes.war-declared.sparks.outgoing','scenes.war-declared.sparks.incoming',
   'book.epitaph.public','book.interludes.incoming','book.interludes.outgoing','book.montage.battle','book.montage.civil',
+  'book.montage.diplomacy','book.montage.revolt',
 ];
 const storyVariantGroups = ['campaign-start','war-declared','front-moved','war-ended-fall','battle','diplomacy',
-  'war-ended','truce-expired','revolt','civil','world-event'];
+  'war-ended','truce-expired','revolt','civil'];
 const storyPhraseGroups = {
-  'succession.phrases': ['suddenDeath','death','defending','petitions','handover'],
-  'war-declared.phrases': ['adversary','outgoing','incoming','oathBroken','oathRecalled','tiesAcrossBorder'],
+  'war-declared.phrases': ['adversary','outgoing','incoming','oathBroken'],
   'front-moved.phrases': ['shift'],
   'war-ended-fall.phrases': ['ending'],
   'battle.outcomes': ['capture','hold','repelled','defeat'],
@@ -63,21 +64,26 @@ const storyPhraseGroups = {
   'diplomacy.decisions': ['swearAllegiance','receiveAllegiance','vassalage-refused','tributeEnds','tributeStops',
     'peaceRejectedByOther','peaceRejectedByRuler','allianceAgainstRealm','joinAlliance','alliance-dissolved','alliance-changed','joined','left'],
   'war-ended.decisions': ['negotiated','alliance','frontier','shortage','battles'],
-  'war-ended.motives': ['revolt','otherWar','otherWars','disadvantage','advantage','stalemate'],
   'war-ended.phrases': ['losses','released','redeployment','addressRevolt','reinforce','noTransfer','transfers','rolls','duration','breathingSpace'],
   'revolt.outcomes': ['revolt-started','revolt-displaced','revolt-dispersed','contained','rebelVictory','independence','secession','moreTerritory'],
   'civil.changes': ['rename','capital-moved','research','settle','supply-loss'],
-  'civil.questions': ['rename','capital-moved','research','settle','supply-loss'],
   'world-event.phrases': ['stabilityFell','stabilityRose'],
   'realm-fallen.phrases': ['conquered','lostLastProvince'],
-  'recurring.phrases': ['oathBroken','repeatTally','newTally','dispatch'],
+  'recurring.phrases': ['dispatch'],
   'continuity.phrases': ['succession','keepSecret'],
   'continuity.plots': ['censure','restored','dismissed','levyGranted','contractsEnd','contractsCollapse',
     'grudgeBegins','grudgeRevolt','grudgePeace','expiredPeace','renewedWar'],
-  'continuity.bridges': ['time','era','reign','war'],
   'campaign-start.rulerMoods': rulerMoods,
+};
+const rotatingPhrases = {
+  'succession.phrases': ['suddenDeath','death','defending','petitions','handover'],
+  'war-declared.phrases': ['oathRecalled','tiesAcrossBorder'],
   'war-declared.rulerMoods': rulerMoods,
   'battle.aftermath': ['win','loss'],
+  'war-ended.motives': ['revolt','otherWar','otherWars','disadvantage','advantage','stalemate'],
+  'civil.questions': ['rename','capital-moved','research','settle','supply-loss'],
+  'recurring.phrases': ['repeatTally','newTally'],
+  'continuity.bridges': ['time','era','reign','war'],
   'diplomacy.pressure': ['tribute','refusal','alliance'],
   'diplomacy.fallout': ['tribute','refusal','alliance'],
   'revolt.fallout': ['revolt-started','revolt-displaced','revolt-dispersed','contained','rebelVictory','independence','secession'],
@@ -101,6 +107,12 @@ export function validateStoryCatalog(story) {
     value.forEach((row,index) => check(row,`${path}[${index + 1}]`));
   };
   const templates = (value,path) => list(value,path,template);
+  const alternatives = (value,path,check = template) => {
+    list(value,path,check);
+    if (value.length < 2 || new Set(value.map(item => JSON.stringify(item))).size !== value.length) {
+      storyError(path,'Provide at least two distinct alternatives.');
+    }
+  };
 
   let previousYear = -Infinity;
   list(story.eras,'eras',(era,path) => {
@@ -118,7 +130,8 @@ export function validateStoryCatalog(story) {
   }
   for (const group of storyVariantGroups) {
     const path = `scenes.${group}.variants`;
-    list(storyPath(story,path),path,templates);
+    if (group === 'campaign-start') list(storyPath(story,path),path,templates);
+    else alternatives(storyPath(story,path),path,templates);
   }
   story.scenes['war-declared'].variants.forEach((paragraphs,index) => {
     for (const key of ['provocation','declaration','reflection']) {
@@ -133,8 +146,16 @@ export function validateStoryCatalog(story) {
       template(storyPath(story,path),path);
     }
   }
+  for (const [group,keys] of Object.entries(rotatingPhrases)) {
+    for (const key of keys) {
+      const path = `scenes.${group}.${key}`;
+      alternatives(storyPath(story,path),path);
+    }
+  }
   for (const path of storyTemplateLists) templates(storyPath(story,path),path);
-  for (const mood of rulerMoods) templates(story.book?.voices?.[mood],`book.voices.${mood}`);
+  for (const mood of rulerMoods) alternatives(story.book?.voices?.[mood],`book.voices.${mood}`);
+  for (const key of ['reign','era','truce','decade']) alternatives(story.book?.titles?.[key],`book.titles.${key}`);
+  alternatives(story.book?.interludes?.oath,'book.interludes.oath');
   for (const direction of ['incoming','outgoing']) {
     const path = `book.titles.war.${direction}`;
     const titles = storyPath(story,path);
@@ -144,24 +165,25 @@ export function validateStoryCatalog(story) {
     }
   }
   for (const [group,keys] of Object.entries({
-    titles:['opening','reign','era','truce','decade'],
+    titles:['opening'],
     'epitaph.streets':rulerMoods,
     bonds:['marshal','censure','restored','dismissed','family','descendants','familyLoss'],
-    interludes:['heading','oath'],
+    interludes:['heading'],
     weather:storySeasons,
     terrain:['crossing','shore','inland','unknown'],
   })) {
     for (const key of keys) template(storyPath(story,`book.${group}.${key}`),`book.${group}.${key}`);
   }
-  for (const effect of ['death','maimed','charm','epidemic','technology','revolt','stability','tide','happiness','treasury']) {
-    const path = `scenes.world-event.effects.${effect}`;
-    templates(storyPath(story,path),path);
+  for (const path of ['scenes.realm-fallen.opponent','scenes.world-event.fallback',
+    ...worldEffects.map(effect => `scenes.world-event.effects.${effect}`)]) {
+    alternatives(storyPath(story,path),path,templates);
   }
   for (const style of ['court','witness']) {
     for (const key of ['heading','reflection']) template(story.styles?.[style]?.[key],`styles.${style}.${key}`);
-    for (const subject of storySubjects) plain(story.styles?.subjects?.[subject]?.[style],`styles.subjects.${subject}.${style}`);
+    for (const subject of storySubjects) alternatives(story.styles?.subjects?.[subject]?.[style],`styles.subjects.${subject}.${style}`);
   }
-  for (const key of ['truce','repeated']) template(story.styles?.[key],`styles.${key}`);
+  template(story.styles?.truce,'styles.truce');
+  alternatives(story.styles?.repeated,'styles.repeated');
   return story;
 }
 
@@ -185,10 +207,11 @@ function storyCast(seed, reign, names) {
   return cast;
 }
 
-function successionScene(story, facts) {
-  const words = key => renderStoryText(story,`scenes.succession.phrases.${key}`,facts);
-  return [words(facts.details.sudden ? 'suddenDeath' : 'death'),
-    words(facts.details.defending ? 'defending' : 'petitions'),words('handover')];
+function successionScenes(story, facts) {
+  const keys = [facts.details.sudden ? 'suddenDeath' : 'death',facts.details.defending ? 'defending' : 'petitions','handover'];
+  const passages = keys.map(key => renderStoryText(story,`scenes.succession.phrases.${key}`,facts));
+  return Array.from({length:Math.max(...passages.map(pool => pool.length))},(_,index) =>
+    passages.map(pool => pool[index % pool.length]));
 }
 
 function warScenes(story, facts) {
@@ -197,13 +220,10 @@ function warScenes(story, facts) {
   const adversary = otherRuler ? words('adversary') : other;
   const direction = details.attacker === id ? 'outgoing' : 'incoming';
   const declaration = words(direction,{...facts,adversary}) + (details.brokenOath ? ' ' + words('oathBroken') : '');
-  const reflection = words(details.brokenOath ? 'oathRecalled' : 'tiesAcrossBorder');
-  const sparks = renderStoryText(story,`scenes.war-declared.sparks.${direction}`,facts);
-  const rulerVoice = renderStoryText(story,`scenes.war-declared.rulerMoods.${facts.mood}`,facts);
-  return story.scenes['war-declared'].variants.map((_,index) =>
-    renderStoryText(story,`scenes.war-declared.variants.${index}`,{
-      ...facts,declaration,reflection,rulerVoice,provocation:sparks[index % sparks.length],
-    }));
+  const reflection = rotateStoryLine(story,`scenes.war-declared.phrases.${details.brokenOath ? 'oathRecalled' : 'tiesAcrossBorder'}`,facts);
+  const provocation = takeStoryLine(story,`scenes.war-declared.sparks.${direction}`,facts,facts.warSpark);
+  const rulerVoice = rotateStoryLine(story,`scenes.war-declared.rulerMoods.${facts.mood}`,facts);
+  return renderStoryText(story,'scenes.war-declared.variants',{...facts,declaration,reflection,rulerVoice,provocation});
 }
 
 function battleOutcome(story, facts) {
@@ -221,7 +241,7 @@ function battleContext(story, facts) {
     ...facts,losses:losses?.toLocaleString('en-US'),
   });
   const outcome = battleOutcome(story,facts);
-  const battleAftermath = renderStoryText(story,`scenes.battle.aftermath.${details.winner === id ? 'win' : 'loss'}`,facts);
+  const battleAftermath = rotateStoryLine(story,`scenes.battle.aftermath.${details.winner === id ? 'win' : 'loss'}`,facts);
   return {...facts,army,tally,outcome,battleAftermath};
 }
 
@@ -248,18 +268,18 @@ function diplomacyScenes(story, facts) {
   }
   const issue = details.eventId.startsWith('alliance-') ? 'alliance' :
     details.eventId.endsWith('refused') || details.eventId === 'peace-rejected' ? 'refusal' : 'tribute';
-  const stakes = renderStoryText(story,`scenes.diplomacy.pressure.${issue}`,facts);
-  const fallout = renderStoryText(story,`scenes.diplomacy.fallout.${issue}`,facts);
+  const stakes = rotateStoryLine(story,`scenes.diplomacy.pressure.${issue}`,facts);
+  const fallout = rotateStoryLine(story,`scenes.diplomacy.fallout.${issue}`,facts);
+  facts.montage = {decision};
   return renderStoryText(story,'scenes.diplomacy.variants',{...facts,decision,stakes,fallout});
 }
 
-function peaceMotive(story, facts, side) {
-  let key = 'stalemate';
-  if (side.revolt) key = 'revolt';
-  else if (side.otherWars) key = side.otherWars === 1 ? 'otherWar' : 'otherWars';
-  else if (side.balance < 0) key = 'disadvantage';
-  else if (side.balance > 0) key = 'advantage';
-  return renderStoryText(story,`scenes.war-ended.motives.${key}`,{...facts,side});
+function peaceMotive(side) {
+  if (side.revolt) return 'revolt';
+  if (side.otherWars) return side.otherWars === 1 ? 'otherWar' : 'otherWars';
+  if (side.balance < 0) return 'disadvantage';
+  if (side.balance > 0) return 'advantage';
+  return 'stalemate';
 }
 
 function truceReport(story, facts) {
@@ -272,7 +292,12 @@ function truceReport(story, facts) {
   });
   const words = (key, vars = {}) => renderStoryText(story,`scenes.war-ended.phrases.${key}`,{...facts,...vars});
   const list = new Intl.ListFormat('en-US');
-  const reasons = details.sides.map(side => peaceMotive(story,facts,side));
+  const firstMotive = peaceMotive(attacker);
+  const reasons = details.sides.map((side,index) => {
+    const key = peaceMotive(side);
+    const path = `scenes.war-ended.motives.${key}`;
+    return takeStoryLine(story,path,{...facts,side},facts.nextVariant(path) + (key === firstMotive ? index : 0));
+  });
   const casualties = details.sides.filter(side => side.losses > 0)
     .map(side => words('losses',{side,losses:side.losses.toLocaleString('en-US')}));
   if (casualties.length) reasons.push(words('rolls',{casualties:list.format(casualties)}));
@@ -303,7 +328,8 @@ function revoltScenes(story, facts) {
     const provinceNames = details.territoryChanges.map(change => change.name).filter(name => name !== place).join(', ');
     rising += ' ' + words('moreTerritory',{provinceNames});
   }
-  const fallout = renderStoryText(story,`scenes.revolt.fallout.${key}`,facts);
+  const fallout = rotateStoryLine(story,`scenes.revolt.fallout.${key}`,facts);
+  facts.montage = {rising};
   return renderStoryText(story,'scenes.revolt.variants',{...facts,rising,fallout});
 }
 
@@ -312,7 +338,8 @@ function civilScenes(story, facts) {
   const key = details.eventId ?? type;
   if (!Object.hasOwn(story.scenes.civil.changes,key)) return null;
   const change = renderStoryText(story,`scenes.civil.changes.${key}`,{...facts,lostTroops:details.lost?.toLocaleString('en-US')});
-  const question = renderStoryText(story,`scenes.civil.questions.${key}`,facts);
+  const question = rotateStoryLine(story,`scenes.civil.questions.${key}`,facts);
+  facts.montage = {change,question};
   return renderStoryText(story,'scenes.civil.variants',{...facts,change,question});
 }
 
@@ -325,9 +352,7 @@ function worldEventScenes(story, facts) {
   const context = {...facts,affectedRuler,eventTitle,stabilityChange};
   const effect = Object.hasOwn(story.scenes['world-event'].effects,details.effect)
     ? `effects.${details.effect}` : 'fallback';
-  const event = renderStoryText(story,`scenes.world-event.${effect}`,context);
-  if (details.effect === 'epidemic') return [event,renderStoryText(story,'scenes.world-event.revisit.epidemic',context)];
-  return [event,...renderStoryText(story,'scenes.world-event.variants',context)];
+  return renderStoryText(story,`scenes.world-event.${effect}`,context);
 }
 
 function storyVariants(story, facts) {
@@ -337,9 +362,9 @@ function storyVariants(story, facts) {
     case 'campaign-start': return words('campaign-start.variants',{
       rulerVoice:words(`campaign-start.rulerMoods.${facts.mood}`),
     });
-    case 'succession': return [successionScene(story,facts)];
+    case 'succession': return successionScenes(story,facts);
     case 'realm-fallen': {
-      if (details.countryId !== id) return [words('realm-fallen.opponent')];
+      if (details.countryId !== id) return words('realm-fallen.opponent');
       const defeat = words(other ? 'realm-fallen.phrases.conquered' : 'realm-fallen.phrases.lostLastProvince');
       return [words('realm-fallen.player',{defeat})];
     }
@@ -367,9 +392,8 @@ function continuingScenes(story, facts, variants, count, repetition, variantInde
   const {entry, type, details} = facts;
   const offset = count - (variants?.length ?? 0) - 1;
   const words = (key, vars = {}) => renderStoryText(story,`scenes.recurring.${key}`,{...facts,...vars});
-  const recurrence = words(repetition > 1 ? 'phrases.repeatTally' : 'phrases.newTally',{
-    count:count.toLocaleString('en-US'),priorCount:(count - 1).toLocaleString('en-US'),
-  });
+  const path = `scenes.recurring.phrases.${repetition > 1 ? 'repeatTally' : 'newTally'}`;
+  const recurrence = rotateStoryLine(story,path,{...facts,count:count.toLocaleString('en-US'),priorCount:(count - 1).toLocaleString('en-US')});
   if (type === 'battle') {
     const context = battleContext(story,facts);
     const dispatch = renderStoryText(story,'scenes.battle.phrases.dispatch',context);
@@ -379,14 +403,12 @@ function continuingScenes(story, facts, variants, count, repetition, variantInde
     return [openings[offset % openings.length],clashes[Math.floor(offset / openings.length) % clashes.length],
       `${reply} ${context.battleAftermath} ${recurrence}`];
   }
-  const keepSceneArc = facts.truce || type === 'revolt' || details.effect === 'epidemic' ||
-    ['war-declared','realm-fallen','truce-expired'].includes(details.eventId) || type === 'court' && variants?.length;
-  if (keepSceneArc && variants?.length) {
+  if (variants?.length) {
     const paragraphs = [...variants[variantIndex % variants.length]];
     paragraphs[paragraphs.length - 1] += ' ' + recurrence;
     return paragraphs;
   }
-  const dispatch = entry.text + (details.brokenOath ? ' ' + words('phrases.oathBroken') : '');
+  const dispatch = entry.text;
   const openings = words('openings'), replies = words('replies');
   const opening = openings[offset % openings.length];
   const reply = replies[Math.floor(offset / openings.length) % replies.length];
@@ -412,7 +434,7 @@ function storyBridge(story, facts, previous) {
   if (!previous) return null;
   const {entry, era} = facts;
   const months = (entry.year - previous.entry.year) * 12 + entry.month - previous.entry.month;
-  const words = (key, extra) => renderStoryText(story,`scenes.continuity.bridges.${key}`,{...facts,...extra});
+  const words = (key, extra) => rotateStoryLine(story,`scenes.continuity.bridges.${key}`,{...facts,...extra});
   if (era !== previous.era) return words('era',{formerEra:previous.era.name});
   if (months >= 24) {
     const number = new Intl.NumberFormat('en-US');
@@ -448,14 +470,18 @@ function takeStoryLine(story, path, facts, offset) {
   return renderStoryText(story,`${path}.${offset % lines.length}`,facts);
 }
 
+function rotateStoryLine(story, path, facts) {
+  return takeStoryLine(story,path,facts,facts.nextVariant(path));
+}
+
 export function readStoryScene(scene, style, story) {
   if (style !== 'court' && style !== 'witness') return scene.paragraphs;
-  const {subject, count, repetition, truce} = scene;
-  const phrase = story.styles.subjects[subject][style];
-  const stamp = repetition > 1 ? renderStoryText(story,'styles.repeated',{repetition:repetition.toLocaleString('en-US')}) + ' ' : '';
+  const {subject, subjectIndex, index, repetition, truce} = scene;
+  const phrase = takeStoryLine(story,`styles.subjects.${subject}.${style}`,scene,subjectIndex);
+  const stamp = repetition > 1 ? takeStoryLine(story,'styles.repeated',{repetition:repetition.toLocaleString('en-US')},index) + ' ' : '';
   const facts = {...scene,stamp,official:phrase,personal:phrase};
   const openings = renderStoryText(story,`styles.${style}.openings`,facts);
-  return [renderStoryText(story,`styles.${style}.heading`,facts),openings[(count - 1) % openings.length],
+  return [renderStoryText(story,`styles.${style}.heading`,facts),openings[index % openings.length],
     ...(truce ? [renderStoryText(story,'styles.truce',facts),truce.aftermath] : []),
     renderStoryText(story,`styles.${style}.reflection`,facts)];
 }
@@ -472,6 +498,7 @@ export class RealmNovel {
     this.length = 0;
     this.counts = new Map();
     this.repetitions = new Map();
+    this.rotations = new Map();
     this.reign = null;
     this.cast = {};
     this.foreignEnvoys = new Map();
@@ -480,7 +507,6 @@ export class RealmNovel {
     this.truces = new Map();
     this.courtSecret = null;
     this.chapter = 0;
-    this.warOpenings = {incoming:0,outgoing:0};
     this.foughtWars = new Set();
     this.foreignLetters = new Set();
     this.people = [];
@@ -505,7 +531,6 @@ export class RealmNovel {
       this.foreignEnvoys.clear();
       this.censure = null;
       this.battleLosses = 0;
-      this.voiceUses = 0;
       this.mood = startingMoods[Math.floor(seededRandom(`${this.seed}:${reign}:ruler`)() * startingMoods.length)];
       this.marshalBond = false;
     }
@@ -568,27 +593,27 @@ export class RealmNovel {
     return words(descendants ? 'descendants' : 'family');
   }
 
-  foreignLetter(facts, otherId, direction) {
+  foreignLetter(facts, direction) {
     const {entry,details} = facts;
     if (details.eventId !== 'war-declared' || !facts.foreignEnvoy) return null;
     const key = details.warId ?? entry.id;
     if (this.foreignLetters.has(key)) return null;
     this.foreignLetters.add(key);
     const context = {...facts,foreignCourt:facts.otherRuler ?? facts.other};
-    const variant = Math.floor(seededRandom(`${this.seed}:letter:${otherId}:${key}`)() * 100);
     return {
       heading:renderStoryText(this.story,'book.interludes.heading',context),
-      text:details.brokenOath ? renderStoryText(this.story,'book.interludes.oath',context) :
-        takeStoryLine(this.story,`book.interludes.${direction}`,context,variant),
+      text:rotateStoryLine(this.story,`book.interludes.${details.brokenOath ? 'oath' : direction}`,context),
     };
   }
 
-  chapterPage(facts, previous, direction, variantIndex) {
+  chapterPage(facts, previous, direction) {
     const reason = chapterReason(facts,previous);
     const last = this.pages.at(-1);
     if (reason) {
-      const title = reason === 'war' ? takeStoryLine(this.story,`book.titles.war.${direction}`,facts,
-        variantIndex % this.story.scenes['war-declared'].variants.length) : renderStoryText(this.story,`book.titles.${reason}`,facts);
+      const path = `book.titles.${reason}`;
+      const title = reason === 'war' ? takeStoryLine(this.story,`${path}.${direction}`,facts,
+        facts.warSpark) : reason === 'opening' ?
+        renderStoryText(this.story,path,facts) : rotateStoryLine(this.story,path,facts);
       const epigraph = renderStoryText(this.story,`eras.${this.story.eras.indexOf(facts.era)}.epigraph`,facts);
       const attribution = renderStoryText(this.story,`eras.${this.story.eras.indexOf(facts.era)}.epigraphSource`,facts);
       this.pages.push({ruler:facts.ruler,reign:facts.reign,chapter:++this.chapter,part:1,title,epigraph,attribution,scenes:[]});
@@ -598,8 +623,8 @@ export class RealmNovel {
     return this.pages.at(-1);
   }
 
-  scenePacing(facts, paragraphs, beats, otherId, count) {
-    const {entry,details,type} = facts;
+  scenePacing(facts, paragraphs, beats, otherId, count, streak) {
+    const {details,type} = facts;
     let spotlight = !!beats.length || facts.capitalFell || details.eliminated != null ||
       ['succession','realm-fallen','revolt-independence','revolt-battle'].includes(details.eventId) || type === 'victory';
     if (type === 'battle') {
@@ -613,8 +638,12 @@ export class RealmNovel {
       }
     }
     const civil = ['rename','research','settle'].includes(type) || details.eventId === 'supply-loss';
-    if (civil && count > 1 && !spotlight) {
-      return {spotlight:false,paragraphs:[takeStoryLine(this.story,'book.montage.civil',{...facts,entry,count},count - 1)]};
+    const refusal = ['peace-rejected','vassalage-refused'].includes(details.eventId);
+    const unrest = ['revolt-started','revolt-dispersed','revolt-displaced'].includes(details.eventId);
+    const montage = civil && count > 1 ? 'civil' : streak && refusal ? 'diplomacy' : streak && unrest ? 'revolt' : null;
+    if (montage && facts.montage && !spotlight) {
+      const paragraph = rotateStoryLine(this.story,`book.montage.${montage}`,{...facts,...facts.montage,count});
+      return {spotlight:false,paragraphs:[paragraph]};
     }
     return {spotlight,paragraphs:[...paragraphs,...beats]};
   }
@@ -719,7 +748,16 @@ export class RealmNovel {
     const formerMood = this.mood;
     const formerKeeper = this.cast.keeper;
     const cast = this.roles(reign,otherId);
-    const facts = {...snapshot, ...cast, details, type, era, id:this.archive.id, family:this.family};
+    const selections = new Map();
+    const nextVariant = path => {
+      if (!selections.has(path)) {
+        const index = this.rotations.get(path) ?? 0;
+        selections.set(path,index);
+        this.rotations.set(path,index + 1);
+      }
+      return selections.get(path);
+    };
+    const facts = {...snapshot, ...cast, details, type, era, id:this.archive.id, family:this.family,nextVariant};
     this.updateMood(facts);
     facts.mood = this.mood;
     this.recordCourt(facts,otherId,formerReign);
@@ -738,23 +776,28 @@ export class RealmNovel {
     const repetition = (this.repetitions.get(match) ?? 0) + 1;
     this.counts.set(kind,count);
     this.repetitions.set(match,repetition);
-    const variantIndex = direction ? this.warOpenings[direction]++ : count - 1;
-    const page = this.chapterPage(facts,last,direction,variantIndex);
+    const group = type === 'event' || type === 'history' ? `world:${details.effect}` : `${details.eventId ?? type}:${direction}`;
+    const variantIndex = nextVariant(`scene:${group}`);
+    if (direction) {
+      const declaration = story.scenes['war-declared'];
+      const cycle = Math.floor(variantIndex / declaration.variants.length);
+      facts.warSpark = variantIndex + (declaration.sparks[direction].length > 2 ? cycle : 0);
+    }
+    const page = this.chapterPage(facts,last,direction);
     const variants = storyVariants(story,facts);
-    const decisive = details.eventId === 'succession' || details.eventId === 'realm-fallen' && details.countryId === facts.id;
-    const draft = decisive ? [...variants[0]] : count <= (variants?.length ?? 0) ? [...variants[variantIndex % variants.length]]
+    const draft = count <= (variants?.length ?? 0) ? [...variants[variantIndex % variants.length]]
       : continuingScenes(story,facts,variants,count,repetition,variantIndex);
     const bridge = storyBridge(story,facts,last);
     const beats = this.advancePlots(facts,otherId,count);
-    const {spotlight,paragraphs} = this.scenePacing(facts,draft,beats,otherId,count);
+    const {spotlight,paragraphs} = this.scenePacing(facts,draft,beats,otherId,count,last?.match === match);
     if (paragraphs.length) {
       if (type === 'battle' && spotlight || details.eventId === 'front-moved') {
         paragraphs[0] += ` ${facts.weather} ${facts.ground}`;
       }
       const political = type === 'revolt' || type === 'truce' || type === 'victory' ||
         type === 'battle' && spotlight || type === 'court' && details.eventId !== 'succession';
-      if (political && draft.length > 1) {
-        paragraphs[1] += ' ' + takeStoryLine(story,`book.voices.${facts.mood}`,facts,this.voiceUses++);
+      if (political && paragraphs.length > 1) {
+        paragraphs[1] += ' ' + rotateStoryLine(story,`book.voices.${facts.mood}`,facts);
       }
       const family = this.familyBeat(facts);
       if (family) paragraphs[paragraphs.length - 1] += ' ' + family;
@@ -764,10 +807,11 @@ export class RealmNovel {
       takeStoryLine(story,'book.epitaph.public',epitaphFacts,reign - 1),
       renderStoryText(story,`book.epitaph.streets.${formerMood ?? 'pragmatic'}`,epitaphFacts),
     ] : null;
-    const interlude = this.foreignLetter(facts,otherId,direction);
+    const interlude = this.foreignLetter(facts,direction);
     const moves = details.territoryChanges ?? [];
     const movement = moves.length ? moves[0].from === facts.id ? 'territory lost' : 'territory gained' : '';
-    const scene = {entry, reign, backdrop:era.name, bridge, paragraphs, ...cast, mood:this.mood, era, subject, count, repetition,
+    const scene = {entry, reign, backdrop:era.name, bridge, paragraphs, ...cast, mood:this.mood, era, subject, count, repetition, match,
+      subjectIndex:nextVariant(`style:${subject}`), index:this.scenes.length,
       spotlight, epitaph, interlude, season, truce:facts.truce,
       pageIndex:this.pages.length - 1, searchText:[entry.text, type, subject, details.warId && 'war', details.eventId?.replaceAll('-',' '), movement,
         snapshot.place, ruler, snapshot.otherRuler, entry.year, page.title, ...domesticRoles.map(role => cast[role]),cast.foreignEnvoy,
