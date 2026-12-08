@@ -299,7 +299,11 @@ export function mountClub(api) {
 
   return {
     open, update: updateShowcase,
-    soloAccountChanged() { if (dialog.open && page === 'insights') insights(); },
+    soloAccountChanged() {
+      const player = user();
+      if (player?.type === 'guest') guestRecords.delete(player);
+      if (dialog.open && page === 'insights') insights();
+    },
     settled(round, definitions, feed) {
       const player = user(), scope = recordScope(player);
       if (!scope || round.outcome === null) return;

@@ -123,6 +123,22 @@ test('guest bankroll saves and restores without persisting completed spins', () 
   assert.deepEqual(drive.snapshot(1).recentSpins, [2, 3]);
 });
 
+test('a pending guest wager keeps its original record owner after registration and reload', () => {
+  const snapshot = index.match(/^ snapshot\(revision\).*?(?=,$)/m)[0];
+  const ownsRound = index.match(/^function ownsSoloRound\(round\)\{\n[^\n]+\n\}/m)[0];
+  const round = { id: 1, source: 'rng', outcome: 1, soloAccountId: null, bets: [{ id: 'n:1', amount: 25 }] };
+  const state = { user: { sub: 'guest', type: 'guest' }, soloHistoryOwner: null, round };
+  const { drive, ownsSoloRound } = vm.runInNewContext(
+    `const drive={${snapshot}}; ${ownsRound}; ({drive,ownsSoloRound})`, { state });
+  assert.equal(ownsSoloRound(round), true);
+
+  const pending = JSON.parse(JSON.stringify(drive.snapshot(0))).pending;
+  state.soloHistoryOwner = 'new-account';
+  assert.equal(pending.soloAccountId, null);
+  assert.equal(ownsSoloRound(pending), false);
+  assert.equal(ownsSoloRound({ ...pending, soloAccountId: 'new-account' }), true);
+});
+
 test('Atelier solo records survive a new mount and a Multiplayer reset, and belong to one account', async () => {
   const fixtures = { accountId: 'registered', writes: [], preferences: new Map() };
   const initial = harness(fixtures);
