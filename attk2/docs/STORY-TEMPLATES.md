@@ -12,8 +12,9 @@ chapters, dates, epigraphs, interludes, and reign epitaphs. It uses the
 nation's starting name for the filename and uppercase title. The filename
 uses underscores between words. Headings use literal double asterisks.
 The text preserves dialogue, punctuation, diacritics, and number grouping.
-Every chapter is written to the download. An abbreviated preview may show
-only the opening of a long campaign.
+Every chapter is written to the download. A campaign that reaches victory
+or its final fall ends with the literal heading `**End of chronicle**`.
+An abbreviated preview may show only the opening of a long campaign.
 
 | YAML location | Review here |
 | --- | --- |
@@ -21,7 +22,7 @@ only the opening of a long campaign.
 | `story.eras` | Year boundaries, gathering places, diplomatic venues, sensory details, chapter epigraphs, and family trades |
 | `story.cast` | Name pools for the fictional keeper, envoy, marshal, chancellor, rival, and foreign envoy |
 | `story.book.titles` | Chapter titles for founding, accession, era shifts, war provocations, truces, and decade changes |
-| `story.book.voices` and `story.book.epitaph` | Ruler dialogue by temperament and the two accounts of a reign at succession |
+| `story.scenes.war-declared.rulerMoods` and `story.book.epitaph` | Court dialogue by temperament and the two accounts of a reign at succession |
 | `story.book.interludes` and `story.book.bonds` | Letters from opposing courts, the marshal’s friendship, and the recurring artisan family |
 | `story.book.weather`, `story.book.terrain`, and `story.book.montage` | Season and geography cues and shorter scenes for routine battles, civil changes, refusals, and unrest |
 | `story.scenes` | Novel scenes, organized by event or shared event family |
@@ -54,13 +55,14 @@ such as `battle.aftermath.win` or `diplomacy.pressure.refusal` is a list of
 alternate wordings for one slot. Write each wording to carry the same
 underlying facts so it can fit the surrounding scenes.
 
-The engine advances through each pool in order and keeps its place across
-unrelated entries. If a long streak exhausts its scene pool, the engine
-keeps the subject-specific scene and adds a recurrence beat. Known world
-effects keep their own prose throughout. Consecutive diplomatic refusals
-and routine unrest can use a shorter scene. The outbreak and the outcome
-of a decisive revolt use the full scene on first appearance, and changes
-of control or continuing plot beats can keep later scenes in full.
+The engine keeps its place across unrelated entries. Battle vignettes and
+truce callbacks wait between uses. When no passage is ready, a battle keeps
+its outcome and casualty line, along with its date and source. Long streaks
+of other events can add a qualitative sign of repetition. Known world
+effects retain their subject-specific prose. Consecutive diplomatic refusals
+and routine unrest can use a shorter scene. The outcome of a decisive revolt
+uses the full scene, and changes of control or continuing plot beats can
+keep later scenes in full.
 
 The city, court, and army can disagree about what an event meant. War
 openings use different provocations for outgoing and incoming
@@ -104,10 +106,12 @@ expiration can return in a subsequent declaration between the two sides.
 Scandals can follow the court into the next crisis or the next reign.
 If the campaign ends before a matching event, the thread stays open.
 
-After a replacement marshal has been in office a year, later wars can
-bring the court's command dispute back into view. Supply petitions can turn
-into a dispute over duplicate guarantees across several years. The household
-introduced at the start can bring a claim and return after its resolution.
+After a replacement marshal has been in office a year, later wars can bring
+the court's command dispute back into view. A victory for the marshal at court
+can lead to a second dispute over a public wage guarantee. One supply contract
+arc per chronicle can turn into a dispute over duplicate guarantees across
+several years. The household introduced at the start can bring a claim and
+return after its resolution.
 
 Location aliases apply to pre-1850 prose. They use geographic descriptions
 for the modern map's composite labels and keep the original name in the

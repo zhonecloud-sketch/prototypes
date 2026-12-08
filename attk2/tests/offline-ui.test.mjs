@@ -659,7 +659,7 @@ test('the offline story opens on pause, shows chronicle sources, and exports aft
   assert.ok(exported.includes('Later House falls to'));
   assert.match(exported,/Later House falls to [^.]+\./);
   assert.match(exported,/wouldn't|I'd|I’d|people's|people’s/);
-  assert.ok(exported.endsWith('\n'));
+  assert.ok(exported.endsWith('**End of chronicle**\n'));
   get('story-chapter').value = '0';
   get('story-chapter').send('change');
   assert.equal(get('story-prev').disabled,true);

@@ -1307,9 +1307,13 @@ test('Allegiance separates chapters by wars and narrates every variant of an oat
   assert.ok(declarations.some(scene => scene.paragraphs.join(' ').includes('I want the person who breaks it standing beside me')));
   assert.ok(declarations.some(scene => scene.paragraphs.join(' ').includes('asked for the witness')));
   assert.ok(declarations.every(scene => scene.interlude?.text.includes('The oath is broken')));
+  assert.equal(new Set(declarations.map(scene => scene.interlude.text.split('. ').slice(1).join('. '))).size,8);
   assert.ok(declarations.every(scene => book.pages[scene.pageIndex].title.includes(scene.entry.details.realmIds[0] === rival.id ? rival.name : neighbor.name)));
   assert.equal(new Set(declarations.map(scene => book.pages[scene.pageIndex].title)).size,8);
   assert.ok(book.pages.every(page => page.epigraph && page.attribution));
+  assert.ok(new Set(book.pages.map(page => page.attribution)).size > 4);
+  const cast = book.people.filter(person => !['ruler','family'].includes(person.role));
+  assert.equal(new Set(cast.map(person => person.name.split(' ')[0])).size,cast.length);
   assert.equal(storySeason(0,51),'winter');
   assert.equal(storySeason(0,-51),'summer');
   assert.equal(storySeason(0,5),'tropical');
@@ -1376,7 +1380,10 @@ test('Allegiance rotates repeated scenes, embedded passages, and alternate voice
   for (const [winner,outcome] of [[1,'win'],[2,'loss']]) {
     const book = build('battle','A battle at Alder Bridge.',{winner,attacker:1,winnerCasualties:1000,loserCasualties:1700});
     assert.ok(book.scenes.every(scene => scene.spotlight));
-    assertPool(book,story.scenes.battle.aftermath[outcome]);
+    const aftermath = story.scenes.battle.aftermath[outcome];
+    assertPool({scenes:book.scenes.slice(0,aftermath.length)},aftermath);
+    assert.ok(book.scenes.slice(aftermath.length).every(scene => !scene.paragraphs.join(' ').includes('The man’s sister stood')));
+    assert.ok(book.scenes.every(scene => scene.paragraphs.join(' ').includes('dead or wounded')));
   }
   const tribute = build('court','Southreach swears allegiance.',{eventId:'vassalage',countryId:2});
   assertPool(tribute,story.scenes.diplomacy.pressure.tribute);
@@ -1393,7 +1400,7 @@ test('Allegiance rotates repeated scenes, embedded passages, and alternate voice
   assert.ok(unrest.scenes.slice(1).every(scene => scene.paragraphs.length === 1 && scene.paragraphs[0].includes('An uprising had begun.')));
   const wars = build('war','Northreach declares war on Southreach.',{eventId:'war-declared',attacker:1,brokenOath:true});
   assert.ok(wars.scenes.every(scene => scene.paragraphs.join(' ').includes('An oath of allegiance between the two realms broke with it.')));
-  assert.ok(wars.scenes.slice(1).every((scene,index) => scene.interlude.text !== wars.scenes[index].interlude.text));
+  assert.equal(new Set(wars.scenes.map(scene => scene.interlude.text)).size,wars.scenes.length);
   const warTitles = wars.pages.slice(1).map(page => page.title);
   assert.ok(warTitles.slice(1).every((title,index) => title !== warTitles[index]));
   const treaty = build('truce','The courts accept a truce.',{eventId:'war-ended',reason:'negotiated',proposer:1,months:13,
@@ -1448,7 +1455,8 @@ test('the Allegiance novel keeps its original sources, rulers, and ending beyond
   assert.equal(scenes.length,1225);
   const battles = scenes.filter(({entry}) => entry.type === 'battle');
   assert.equal(battles.length,1220);
-  assert.equal(new Set(battles.map(scene => scene.paragraphs.join('\n'))).size,battles.length);
+  assert.ok(new Set(battles.slice(0,12).map(scene => scene.paragraphs.join('\n'))).size >= 6);
+  assert.ok(battles.every(scene => !/\b(?:report \d+|\d+ turns like it)\b/.test(scene.paragraphs.join(' '))));
   assert.ok(battles.every(scene => scene.entry.text === text && scene.backdrop === 'Early modern world'));
   assert.equal(battles.filter(scene => scene.spotlight).length,1);
   assert.ok(battles.slice(1).every(scene => scene.paragraphs.length === 1));
@@ -1583,7 +1591,7 @@ test('Allegiance connects political plots across battles, scandals, revolts and 
   sim.year += 3;
   const expiry = log('truce','The truce expires.',{eventId:'truce-expired',realmIds});
   assert.match(expiry.bridge,/3 years later/);
-  assert.ok(prose(expiry).includes(`${war.foreignEnvoy} asked one last time`));
+  assert.ok(prose(expiry).includes(`${war.foreignEnvoy} asked whether the two delegations would still be heard`));
   const renewal = declaration(2,realm.id);
   assert.match(renewal.paragraphs[0],/Traders from/);
   assert.match(prose(renewal),/when the truce ran out/);
