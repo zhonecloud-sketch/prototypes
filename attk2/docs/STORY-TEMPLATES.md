@@ -14,7 +14,8 @@ month. A file preview can show an excerpt of a much longer export.
 | YAML location | What to edit |
 | --- | --- |
 | `story.places`, `story.cast`, and `story.eras` | Place aliases, theaters, field and court names, and period details |
-| `story.book.titles` and the epigraph pools | Chapter headings and epigraphs tied to the relevant front |
+| `story.book.titles` and the epigraph pools | The opening title and epigraphs tied to the chapter's location |
+| `story.book.courtConflicts` and `story.book.courtAftershocks` | New rulers' disputes and later court stories with an opening, challenge, ruling, and consequence |
 | `story.book.interludes` and `story.book.bonds` | Envoy letters and the marshal, treasury, and household arcs |
 | `story.book.later` and `story.book.disasters` | Later chapters, correspondence, accessions, research, battles, and major reversals |
 | `story.book.truceDeadlines` | Alternate wording for the recorded date when another declaration becomes possible |
@@ -35,16 +36,20 @@ around different choices and consequences. The four front-shift vignettes
 describe four distinct situations and each can occur once.
 
 The export groups routine engagements and strings of captures on the same
-front into dated summaries. A series of failed assaults can appear with its
-treaty and total losses. Supply losses at the same post can share a dated
-passage. A front moving to another theater names both theaters. The reader’s
-index keeps the individual events.
+front into dated summaries. A separately narrated battle or supply loss closes
+the batch for that war or post. A series of failed assaults can appear with its
+treaty and total losses. Changes of theater name the opposing polity and both
+theaters. Simultaneous moves keep separate opponent names. Time bridges measure
+the interval from the last month heading in the export. The reader's index
+keeps the individual events.
 
 Keep court figures in the capital and use `{{fieldCommander}}` for actions
 on the front. Treaty locations come from the engagement record. The prose uses
 period place names, corrected spellings, and stable polity names. The source entry
-keeps the map and simulation labels. Later courtiers and envoys draw from distinct
-name pools, and the cast records each change of office.
+keeps the map and simulation labels. Regional commanders rotate on succession
+and after a long posting. Marshal appointment restrictions belong to the holder
+who was censured. The cast records changes of office. Faction culture selects
+the names for generated rulers and envoys when a culture is configured.
 
 For a treaty, compare the battle outcomes, troop strengths, overall casualties,
 and troops released directly with the archive. A larger army can lose more
@@ -59,7 +64,9 @@ The original court’s marshal, creditors, artisan household and scandal have
 consequences across later scenes. The double appointment moves from the leak
 to the hearing and its verdict when there is time for those events to unfold.
 A succession or fall can instead bring the case to the next court or the final
-register. Later reigns draw on the recorded turnover at home and abroad.
+register. Each accession starts a dispute between named officials, with later
+events carrying their choices and consequences. Longer reigns can open a second
+dispute. A chapter can take its title from a court scene that actually opens it.
 
 ## Checking edits
 
@@ -83,7 +90,8 @@ pushes and pull requests that change ATTK2.
 The checker reports the chapter, date, and line for each kind of finding. It
 looks for duplicate paragraphs, repeated sentences of five or more words,
 twelve-word excerpts, name and number substitutions, and closely edited
-sentences. It also checks chapter order, dates, unmatched parentheses, and the closing marker. Use
+sentences. It also checks chapter order, dates, unmatched parentheses, and that
+the final prose is complete before the closing marker. Use
 `--all` for all examples or `--allow-open` for an export made during play. A
 clean check returns exit code 0, findings return 1, and usage or file errors
 return 2. Judgment about substantially rephrased scenes and recurring themes

@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
 import {runInNewContext} from 'node:vm';
 import yaml from '../assets/js-yaml.js';
 import {landAreaInView, outline} from '../assets/geography.mjs';
+import {exportStoryText, RealmNovel} from '../assets/story.mjs';
 import {auditStory} from '../tools/check-story.mjs';
 
 const read = path => readFileSync(new URL(path,import.meta.url),'utf8');
@@ -665,6 +667,35 @@ test('the offline reader downloads a complete, nonrepeating chronicle after a fa
   get('story-chapter').value = '0';
   get('story-chapter').send('change');
   assert.equal(get('story-prev').disabled,true);
+});
+
+test('the direct-file download contains every exported byte of the reviewed Byzantine chronicle', async () => {
+  const {get,currentWorld,downloads} = launch({...timed,settlement:'divided',years:'1000'});
+  get('settings').send('submit');
+  get('take-realm').value = '1';
+  get('court').send('submit',get('choose-role'));
+  get('play').send('click');
+  get('step').send('click');
+
+  const fixture = readFileSync(new URL('./fixtures/byzantine-review.json.gz',import.meta.url));
+  const {archive,seed} = JSON.parse(gunzipSync(fixture));
+  const world = currentWorld();
+  world.allegiance = archive;
+  world.options.seed = seed;
+  get('story-style').value = 'novel';
+  get('story-button').send('click');
+  assert.equal(get('realm-story').open,true);
+  get('story-export').send('click');
+
+  const {story} = yaml.load(read('../attributes/story.yaml'));
+  const expected = exportStoryText(new RealmNovel(archive,seed,story));
+  assert.equal(downloads.length,1);
+  const [{name,blob}] = downloads;
+  assert.equal(name,expected.filename);
+  assert.equal(blob.size,Buffer.byteLength(expected.text));
+  const actual = await blob.text();
+  assert.equal(actual,expected.text);
+  assert.match(actual,/Oct 1137 CE[\s\S]+Nov 1149 CE[\s\S]+May 1729 CE[\s\S]+\*\*End of chronicle\*\*\n$/);
 });
 
 test('the BCE setup and chronicle roll over to CE without displaying year zero', () => {

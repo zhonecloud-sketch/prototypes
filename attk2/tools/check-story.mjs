@@ -32,7 +32,14 @@ function storyBlocks(text, allowOpen, report) {
       block = null;
       const heading = /^\*\*([^*]+)\*\*$/.exec(line)?.[1];
       if (!heading) { report('incomplete heading',line,site); continue; }
-      if (heading === 'End of chronicle') { ended = true; continue; }
+      if (heading === 'End of chronicle') {
+        const last = blocks.at(-1);
+        if (!last || last.date !== date || !/[.!?][”’"'\])]*$/u.test(last.text)) {
+          report('incomplete ending',last?.text ?? 'Expected final prose.',last ?? site);
+        }
+        ended = true;
+        continue;
+      }
       const month = dateHeading.exec(heading);
       if (month) {
         const time = (month[3] === 'CE' ? Number(month[2]) : 1 - Number(month[2])) * 12 + months.indexOf(month[1]);

@@ -4,27 +4,48 @@
 story:
   version: 1
   factions:
-    Byzantine Empire: {needs_the: true}
-    Fatimid Caliphate: {needs_the: true}
+    Byzantine Empire: {needs_the: true, culture: byzantine}
+    Fatimid Caliphate: {needs_the: true, culture: arabic}
     First Bulgarian Empire: {needs_the: true}
     Kingdom of Croatia: {needs_the: true}
-    Buyid dynasty: {needs_the: true}
+    Buyid dynasty: {needs_the: true, culture: persian}
     Georgia: {needs_the: false}
     Armenia: {needs_the: false}
-    Avendem: {display: Court of Makkah, needs_the: true}
-    Avenessa: {display: Lordship of Aleppo, needs_the: true}
+    Avendem: {display: Court of Makkah, needs_the: true, culture: arabic}
+    Avenessa: {display: Lordship of Aleppo, needs_the: true, culture: arabic}
     Irivale: {display: Crown of Ohrid, needs_the: true}
     Selora: {display: March of Kars, needs_the: true}
-    Yaressa: {display: Principality of Idlib, needs_the: true}
+    Yaressa: {display: Principality of Idlib, needs_the: true, culture: arabic}
     Saravia: {display: Lordship of Cosenza, needs_the: true}
-    Belhaven: {display: Court of Hamah, needs_the: true}
+    Belhaven: {display: Court of Hamah, needs_the: true, culture: arabic}
     Marisar: {display: Lordship of Knin, needs_the: true}
-    Morion 2: {display: March of Tunceli, needs_the: true}
+    Morion 2: {display: March of the Munzur, needs_the: true}
+    Abbasid Caliphate: {needs_the: true, culture: arabic}
+    Emirate of Sicily: {needs_the: true, culture: arabic}
+    Zengid dynasty: {needs_the: true, culture: arabic}
+    Shirvan: {needs_the: false, culture: persian}
+    Ghaznavid Empire: {needs_the: true, culture: persian}
   places:
     spellings:
       Crotene: Crotone
     aliases:
       Istanbul: Constantinople
+      Tel Aviv: Jaffa
+      Hatay: the Antioch district
+      Tunceli: the Munzur valley
+      Danilovgrad: the Zeta valley
+      Stavropol': the northern Caucasus foothills
+      Stavropol: the northern Caucasus foothills
+      Kalmyk: the lower Volga steppe
+      Çanakkale: the Asian shore of the Dardanelles
+      Balikesir: the Mysian uplands
+      Balıkesir: the Mysian uplands
+      Izmir: Smyrna
+      İzmir: Smyrna
+      Gaziantep: Aintab
+      Sanliurfa: Edessa
+      Şanlıurfa: Edessa
+      South Lebanon: the hills above Tyre
       K. Maras: Marash
       K. Maraş: Marash
       Batman: the Tigris crossings
@@ -64,13 +85,17 @@ story:
       Ma an: Ma’an
       'Dar`a': Dar’a
       'Ma`an': Ma’an
+    strategicCrossings: [Çanakkale, Istanbul, the Bosporus]
     theaters:
       - {bounds: [11, 36, 18.6, 42.1], front: southern Italy, road: the roads through southern Italy}
       - {bounds: [13, 40, 20.8, 46], front: the Adriatic coast, road: the road above the Adriatic shore}
-      - {bounds: [23, 38.4, 28, 41], front: the northern Aegean, road: the northern Aegean passages}
+      - {bounds: [26, 38, 29.2, 40.2], provinces: [Çanakkale, Balikesir, Balıkesir, İzmir, Izmir, Kocaeli, Sakarya], front: western Anatolia, road: the roads inland from the Dardanelles}
+      - {bounds: [23, 38.4, 28, 41], provinces: [Voreio Aigaio], front: the northern Aegean, road: the northern Aegean passages}
       - {bounds: [18.6, 34.5, 24, 39.6], front: western Greece, road: the roads through western Greece}
+      - {bounds: [28.45, 40.8, 29.18, 41.25], provinces: [Istanbul], front: the Bosporus, road: the strait road below Constantinople}
       - {bounds: [20.8, 39, 30, 45.2], front: the Balkan passes, road: the road through the Balkan foothills}
       - {bounds: [35, 30.5, 39, 37], front: the Syrian frontier, road: the Syrian caravan road}
+      - {bounds: [38.5, 40.6, 41.7, 41.55], provinces: [Ordu, Giresun, Trabzon, Rize, Artvin], front: the Pontic coast, road: the road above the Black Sea}
       - {bounds: [40.8, 39, 51, 45], front: the Caucasus passes, road: the road through the Caucasus foothills}
       - {bounds: [29, 36, 40, 42.5], front: the Anatolian frontier, road: the road across the Anatolian uplands}
   eras:
@@ -180,6 +205,19 @@ story:
       epigraphSource: 'From a released briefing note'
       trade: repair shop owners
   cast:
+    cultures:
+      byzantine:
+        rulers: [Alexios, Andronikos, Nikephoros, Romanos, Theodore, Manuel, Isaakios, Anastasios, Constantine, Michael, John, Leon]
+        regnal: {Nikephoros: 2, Romanos: 2, Theodore: 0, Isaakios: 0, Anastasios: 2, Constantine: 8, Michael: 4, John: 1, Leon: 6}
+        envoys: [Anna, Eudokia, Maria, Theodora, Zoe, Eirene, Helena, Pulcheria, Sophia, Gregorios, Leon, Ioannes, Methodios, Petros]
+      arabic:
+        rulers: [Abdallah, Ahmad, Hasan, Husayn, Ismail, Mahmud, Marwan, Nasr, Qasim, Salman, Umar, Uthman, Yahya, Yusuf, Zayd, Talha]
+        envoys: [Aisha, Amira, Asma, Fatima, Hind, Khadija, Layla, Mariam, Nura, Rabi'a, Rukayya, Safiyya, Salma, Sumayya, Zaynab,
+                 Amr, Bashir, Faraj, Hamid, Harun, Ibrahim, Idris, Khalid, Nafi, Rashid, Sa'id, Sa'd, Tariq, Walid, Zaki]
+      persian:
+        rulers: [Ardashir, Bahram, Daryush, Firuz, Kaykavus, Khusraw, Manuchihr, Nushirvan, Rustam, Shapur, Siyavash, Yezdegerd]
+        envoys: [Azarmidokht, Banu, Burandukht, Farangis, Farrokh, Gurdafarid, Mahin, Mihr, Parisa, Rudaba, Shirin, Tahmina,
+                 Arash, Babak, Behruz, Farrukh, Mahyar, Saman, Shahin, Vahan, Yazdan]
     laterNames: [Achaia, Adria, Aemilia, Agatha, Agnellus, Agneta, Alara, Alda, Alderic, Alena,
       Alodia, Amalia, Anania, Andronike, Anika, Anselm, Antiochos, Apollonios, Aram, Arete,
       Ariadne, Arsenio, Asen, Asterios, Athina, Aurelia, Avra, Barlaam, Bastian, Belisarios,
@@ -313,54 +351,6 @@ story:
         The attackers drew {{attackStrength}} against {{defenseStrength}} defenders, so a
         smaller share of the assault meant more people on its casualty list.
     later:
-      titles:
-        war:
-          - The Orders for {{chapterTopic}}
-          - The Levy Called at {{chapterTopic}}
-          - The Warrant for the Road to {{chapterTopic}}
-          - The Distance to {{chapterTopic}}
-          - The Toll for Passage at {{chapterTopic}}
-          - The Garrison Oath at {{chapterTopic}}
-          - The First Dispatch from {{chapterTopic}}
-          - The Price of Keeping {{chapterTopic}}
-          - The Muster on the Road to {{chapterTopic}}
-          - The Houses Called to {{chapterTopic}}
-          - The Watch Beyond {{chapterTopic}}
-        peace:
-          - What Was Owed at {{chapterTopic}}
-          - The Terms on the Road from {{chapterTopic}}
-          - Pledges Under Seal at {{chapterTopic}}
-          - The Open Claims of {{chapterTopic}}
-          - Who Could Vouch for {{chapterTopic}}
-          - The Cost Entered at {{chapterTopic}}
-          - The Gate Left Open at {{chapterTopic}}
-          - The Witnesses Returning from {{chapterTopic}}
-          - A Border Warrant at {{chapterTopic}}
-          - The Terms for Keeping {{chapterTopic}}
-        reign:
-          - The Papers Inherited by {{ruler}}
-          - The Oath at the Door of {{ruler}}
-          - The Petitioners Who Waited for {{ruler}}
-          - The Offices Put to the Test by {{ruler}}
-          - What {{ruler}} Had to Promise
-          - The Seal Passed to {{ruler}}
-          - The Empty Seat Before {{ruler}}
-          - The First Debts of {{ruler}}
-          - The New Warrant of {{ruler}}
-          - The Names Read to {{ruler}}
-          - The Weight of the Seal Under {{ruler}}
-          - The Room Opened by {{ruler}}
-        years:
-          - The Old Charges on {{chapterTopic}}
-          - The Register Opened at {{chapterTopic}}
-          - The Claims Brought Back to {{chapterTopic}}
-          - The Unpaid Levy of {{chapterTopic}}
-          - The Households at the Gate of {{chapterTopic}}
-          - The Last Papers Kept at {{chapterTopic}}
-          - The Roads Returning to {{chapterTopic}}
-          - The Sureties Still Due at {{chapterTopic}}
-          - The Names the Court Heard at {{chapterTopic}}
-          - The Warrant Still in Force at {{chapterTopic}}
       epigraphs:
         - ['A door may be let down for a bridge. Ask what the people who lived behind it did that night.', 'From a carpenter’s bill at {{chapterTopic}}']
         - ['The third bell was for the levy. We rang it a fourth time for the people who had come to pay.', 'An instruction copied in {{chapterTopic}}']
@@ -399,6 +389,26 @@ story:
         - ['One clerk recorded the hours the gate was open. The other counted the people who could afford the toll.', 'Filed with the gate accounts in {{chapterTopic}}']
         - ['The repair took one length of cord. The argument left us so little to bind the next year’s papers.', 'A binder’s bill received at {{chapterTopic}}']
         - ['Take my name off the list of the absent. The rest of what you have copied will do.', 'Last instruction on a petition from {{chapterTopic}}']
+        - ['There are two horses over the hill. If you hear three, one belongs to the man who is following you.', 'A guide’s advice on the road from {{chapterTopic}}']
+        - ['Let the little ones walk ahead while there is still light.', 'A prayer remembered near {{chapterTopic}}']
+        - ['The dogs took the low road. We would have done well to follow.', 'From a drover’s song heard in {{chapterTopic}}']
+        - ['Three nights we heard the watch singing. On the fourth we sang so they would know we were awake.', 'A verse remembered at {{chapterTopic}}']
+        - ['Ask the baker whether the city slept. He was up the whole time.', 'Written on an order carried to {{chapterTopic}}']
+        - ['Keep the fire low. Someone lies sick under the floor above us.', 'From a lodging house near {{chapterTopic}}']
+        - ['If those are our pennants, the wind has brought them a long way from home.', 'Remembered by a watcher near {{chapterTopic}}']
+        - ['Somebody has left a ladder against the wall. When the drum sounds, bring it inside.', 'From a watch instruction for {{chapterTopic}}']
+        - ['There was frost on the mule’s back when we took the basket off.', 'Inscribed on the rim of a water bowl from {{chapterTopic}}']
+        - ['A courier who loses his voice can still point to the bridge.', 'A saying on the road to {{chapterTopic}}']
+        - ['The things I used to hear I can hear still. The word I did not say has become somebody else’s.', 'From a song sung at {{chapterTopic}}']
+        - ['The last man always makes a fire with the green wood. He is the one who has to sleep by it.', 'A line collected from a wagon crew at {{chapterTopic}}']
+        - ['I carried the horn home while it was light. My son needed both hands to lift it.', 'From a note on a farm tool near {{chapterTopic}}']
+        - ['When you get to the houses, take your hat off. There is someone among them you used to know.', 'From a homecoming song heard at {{chapterTopic}}']
+        - ['Give all the caged birds water before you raise the roof cloth.', 'A summer instruction from the market at {{chapterTopic}}']
+        - ['A fish can smell the rain a day before the clouds find us.', 'A boatman’s words recorded near {{chapterTopic}}']
+        - ['The wheel went on turning after the water fell. It took both of us to hear how quiet the mill had grown.', 'From a mill worker’s recollection at {{chapterTopic}}']
+        - ['Bring the loud geese back to the pen. Tomorrow they will show us whether anyone comes down the path.', 'An instruction sent home from {{chapterTopic}}']
+        - ['Salt kept the meat through winter. It could do nothing for the hands that divided it.', 'A line from a kitchen account at {{chapterTopic}}']
+        - ['Let us go down before we light the lamp. The people behind us will know the way by its reflection.', 'A refrain from the dark road near {{chapterTopic}}']
       epitaphs:
         - 'Someone left the door to {{previousRuler}}’s hearing open until the people inside had noticed the empty seat.'
         - 'An old map of the reign still hung above the bench. Only the carpenter who lowered it had permission to say what it weighed.'
@@ -506,7 +516,7 @@ story:
           - >-
             The oldest men in the reserve tested the new drill. They moved their posts as slowly as men still learning the orders. The young inspectors wanted the drill performed again in public. Their captain insisted the slowest men go out first so the families could see who it was meant for.
           - >-
-            Recruits at {{capital}} practiced losing contact with their officers. One squad received no further orders and brought back the stream crossing it had been sent to find. Its sergeant was asked who had told him he might complete a task without waiting for the next signal.
+            Recruits at {{capital}} drilled as if the officer who gave their orders had been killed. One squad went on and brought back word of the stream crossing it had been sent to find. Its sergeant was asked who had told him he might finish without a signal.
           - >-
             The officers priced new equipment by weight. A carrier delivered one set at a time until the clerk pointed out how many journeys that would require. The next estimate made separate allowances for metal, horses, and the people the army was sending to do the carrying.
           - >-
@@ -682,6 +692,579 @@ story:
         - 'The new marshal’s staff was brought over to {{marshal}} with two writs from the frontier. Neither could be deferred until the next time the officers came to swear.'
         - 'They announced the marshal’s name as {{marshal}} while there was room to ask who would command the posts. Nobody had brought the answer in writing until that day.'
         - 'The clerk returned from the oath with a warrant for {{marshal}} as marshal. A supplier made sure to hear whether it carried the old levy rate before he brought his teams forward.'
+    courtConflicts:
+      - title: The Winter Bread
+        aftermathAfter: 6
+        opening: >-
+          The bakers sent their youngest and their oldest to {{ruler}}’s first audience. The younger one had
+          burns up both arms. The older said the palace would have to pay cash for bread this winter. {{marshal}}
+          wanted the ovens requisitioned. {{chancellor}} asked the baker with the burns how many soldiers knew how to light one.
+        pressure: >-
+          A captain locked an oven and posted two spearmen at the door. Before daybreak {{chancellor}}
+          was there with the bakers' children. The soldiers would have to decide which of them to turn away first.
+        decision: >-
+          “My guard can hold a door. It cannot feed a street,” said {{ruler}}. The guard brought the baker his key.
+          {{marshal}} had three days to bring flour out of the army stores. {{chancellor}} had until the ovens were hot to find the money.
+        aftermath: >-
+          The first loaves went to the soldiers who had stood outside the bakery. They paid at the counter.
+          When the palace steward arrived with his old exemption, the baker sent him to the back of the queue.
+      - title: The Key to the Common Stair
+        opening: >-
+          Each of the old houses had a private stair into the palace. In the crush after the accession, a porter
+          opened a service stair and let the petitioners come up past their doors. {{marshal}} wanted the porter flogged.
+          {{chancellor}} stood on the bottom step and asked the officer to name the law he would use.
+        pressure: >-
+          On the following audience day a great household stationed four bearers at the stair. {{chancellor}}
+          walked past them on foot with a woman carrying her rent in eggs. The oldest bearer put down his pole to catch the basket.
+        decision: >-
+          The householders could have their stairs if they maintained them at their own expense. {{ruler}} put the
+          service stair under the public guard. {{marshal}} had wanted a punishment. The marshal was given the key and ordered to turn it at dawn.
+        aftermath: >-
+          The porter came back to work. On the first cold morning he saw a senator waiting with the rent woman.
+          Neither had eaten. They split a hot cake while they waited for the key to turn.
+      - title: The Empty Lodgings
+        opening: >-
+          Men who had held palace offices arrived for the oath with strings of keys to houses they no longer occupied.
+          {{marshal}} wanted them quartered together so they could be called up by their old companies.
+          {{chancellor}} had local families outside with eviction notices in their hands.
+        pressure: >-
+          A woman put a cradle down at {{ruler}}’s feet. The army had sent her three different officers as lodgers
+          and warned her against all three. “Tell me which one will have the bed when the baby comes,” she said.
+        decision: >-
+          {{marshal}} gave up the claim to private bedrooms and took the empty public sheds for the companies.
+          {{chancellor}} arranged for the carpenters to start on their roofs. The officers who wanted better quarters
+          would pay the people whose doors they knocked on.
+        aftermath: >-
+          Some of the officers paid. Others thought better of it and went to help with the roofs.
+          When the woman came to collect for her spare bed, one of the men who had threatened her was standing on a ladder.
+      - title: The Water Gate
+        opening: >-
+          The palace gardens and the potters drew water through the same opening in the bank. {{marshal}}
+          wanted the army to hold the sluice. {{chancellor}} brought a cracked jar from the last week the potters
+          had gone without water and set it down where a new ruler might mistake it for a coronation gift.
+        pressure: >-
+          Before the court could decide, someone drove a wedge beneath the gate. Cold water spilled down the steps.
+          {{marshal}} and the potters pulled together on a rope while the crowd above them argued over who had opened it.
+        decision: >-
+          The sluice went to the people who had to repair it. {{ruler}} allotted the garrison its hours in daylight
+          and let the potters choose the night watch. {{chancellor}} offered to be the first to stand it in the rain.
+        aftermath: >-
+          The cracked jar came back filled with clay for sealing the gate. On the third night the officer sent
+          two men down with a lantern and a pot of stew. They knew by then which step went under first.
+      - title: A Road Kept Open
+        opening: >-
+          Two riders offered to guide the new ruler's messengers. One belonged to a road brotherhood that took
+          tolls from traders. The other had a scar where the tollmen had hit him. {{marshal}} wanted the quickest
+          rider and {{chancellor}} wanted to hear who had paid to keep the horses fed.
+        pressure: >-
+          {{marshal}} sent both guides to fetch the same packet. One got home near dark with a black horse and
+          no packet. The man with the scar walked in much later carrying the bag under a wet shirt. He had stopped to help a groom.
+        decision: >-
+          “Pay the groom too,” said {{ruler}}. The brotherhood kept the right to repair the road and lost the right
+          to choose the royal couriers. {{chancellor}} put the new rates in the stables where a rider could read them before saddling up.
+        aftermath: >-
+          A brotherhood man took the scarred guide's place when the guide broke his ankle that winter.
+          The groom wanted to know whether he could still expect his pay. This time the courier told him the rate.
+      - title: Names Across the River
+        opening: >-
+          The guards had brought a captured interpreter to the accession bound at the wrist to a boy
+          who could not understand them. {{marshal}} wanted names for an exchange. {{chancellor}} asked
+          the interpreter to tell the boy why a prisoner might go on breathing after the men who took him had been paid.
+        pressure: >-
+          The interpreter was offered his freedom if he translated all the boys' names as officers' names.
+          He sang them to {{chancellor}} in the hearing yard where the guards could recognize the children's voices answering.
+        decision: >-
+          {{ruler}} sent the names across the river without ranks. {{marshal}} could demand an armed escort as far as the bank,
+          where the interpreter would speak for himself. The court paid for crossings in both directions.
+        aftermath: >-
+          The boy arrived back in dry shoes. The interpreter stayed on the far bank until an older woman came
+          down to meet him. She gave the escort a sack of walnuts and helped him up the hill.
+      - title: The Bronze Weights
+        opening: >-
+          A market inspector had a set of bronze weights made to honor the new reign. The smallest pieces
+          bore a royal likeness and were light enough to cheat a hungry buyer. {{marshal}} wanted the counterfeiter
+          found. {{chancellor}} asked the inspector to weigh his breakfast with one.
+        pressure: >-
+          The bronze founder swore the weights had been cut down after delivery. In the foundry {{chancellor}}
+          dipped the master's untouched example into a bucket. The water barely moved. His apprentices watched
+          him reach across the coals for the mould.
+        decision: >-
+          {{ruler}} had the mould destroyed in front of the market officers. {{marshal}} could take the old coins
+          paid to the founder. The market would set its standard against grain bought with its own money.
+        aftermath: >-
+          The old weights were melted into door pulls for the market. A buyer at the far end could put a
+          shoulder to the door and open it without waiting for the inspector.
+      - title: The Place for the Unburied
+        opening: >-
+          A gardener asked where to dig graves for the men whose families could not be found. The ground he
+          had cleared was reserved for officers. {{marshal}} defended the old allotment in a voice that
+          carried over the spades. {{chancellor}} sent the gardener to eat before anyone asked him to dig again.
+        pressure: >-
+          The first body brought down was a servant with an officer's coat buttoned around it. {{marshal}}
+          knew both men. The servant had carried the officer out of the ditch and must have taken the cold on the way home.
+        decision: >-
+          {{ruler}} opened the ground to the men who had died together. Officers could buy stones if they could
+          find someone to carve them. {{chancellor}} paid the labourers before the first grave was filled.
+        aftermath: >-
+          A woman came too late to say whose family needed asking. The gardener took her to the grave.
+          She stayed to help him straighten the saplings that marked the row.
+      - title: When the Herd Came Down
+        opening: >-
+          Herdsmen drove animals into the hearing yard while the guard was still receiving the oaths.
+          They had lost their summer pasture to a tithe collector. {{marshal}} wanted to buy the cattle cheaply for the forts.
+          {{chancellor}} found a strip of common grazing outside the wall and took the oldest herdsman out to see it.
+        pressure: >-
+          A leading bull broke the thin end of a fence. Once the men were done running, a village girl took a
+          bucket of salt out and it followed her home. The officers were still arguing over its price.
+        decision: >-
+          {{ruler}} let the families reclaim their summer grazing after the seed had been counted.
+          If the forts wanted beef, {{marshal}} had to buy it in the autumn with fresh money.
+          {{chancellor}} took the tithe collector out among the people who set the price.
+        aftermath: >-
+          A trading day grew up outside the wall. The village girl hired her own helpers and taught them
+          to carry the salt on the end of a stick so the horns could not reach them.
+      - title: The Builders on the Wall
+        opening: >-
+          A piece of wall fell into a lane during the accession celebrations. {{marshal}} asked for men to
+          hold the breach. {{chancellor}} wanted to know what they would be holding up after the rest came down,
+          and who could make lime in the wet weather.
+        pressure: >-
+          The mason struck the old join with his mallet. The two officials heard the hollow sound and moved out
+          of the alley at the same time. A roof went under a sheet of stone before either called to the people beside it.
+        decision: >-
+          Inside the gate {{ruler}} listened to the mason's account and took the job away from the wall captain.
+          {{marshal}} put guards in the lane to get people out. {{chancellor}} paid for a working kiln and for rooms where the families could sleep.
+        aftermath: >-
+          The capstones went up before the flag. The people who had lived under the old wall were invited to watch.
+          One household asked where its front step had gone and stayed until the masons found it.
+      - title: A School for the Scribes
+        opening: >-
+          A teacher sent a girl to the palace to return a summons she had translated for her father. She had
+          drawn a picture of the tree on its seal. {{marshal}} wanted the summons served. {{chancellor}}
+          wanted the guards to read it aloud so the father would know why his door had been barred.
+        pressure: >-
+          Half the guards at the little gate could read the old seal. Only one could read the words underneath.
+          The girl sat by him in the shade. When a crowd formed to watch, she gave him the fresh tablet and kept the broken one.
+        decision: >-
+          The palace gave the teacher a room beside the gate where ordinary people could go in daylight. {{marshal}}
+          supplied the guards who needed lessons. {{chancellor}} let the teacher choose her own pupils for the hours left over.
+        aftermath: >-
+          The father returned with a son the following winter. He asked for the teacher by name. By then someone
+          had carved a second hook beside the door for the wet coats of children small enough to reach it.
+      - title: The Sick Room
+        opening: >-
+          A physician asked to take the cool end of a palace wing for sick soldiers. {{marshal}} offered the
+          room where visiting creditors met. {{chancellor}} had spent a year getting those meetings out of the ruler's bedroom.
+          The physician opened the shutters and let the two officials hear the men coughing in the yard.
+        pressure: >-
+          The creditors came to hear a petition and found a feverish carpenter asleep across the bench.
+          A lender who knew him by sight got a cloth damp and laid it on his neck before asking where the hearing would be held.
+        decision: >-
+          The room stayed with the physician. {{ruler}} set the money hearings for the mornings in the outer yard.
+          {{marshal}} sent down blankets without their usual mark so they could be washed with the rest.
+        aftermath: >-
+          The carpenter recovered and fitted a broad shutter that the nurses could lower one-handed. A creditor
+          paid for its hinge without signing the work, which left {{chancellor}} wondering whom to thank.
+      - title: The Missing Boat
+        opening: >-
+          A boat had been borrowed for a royal messenger and came back without its oars. {{marshal}} wanted
+          the ferryman's son in irons for taking the lord's property. The boy told {{chancellor}} where the broken
+          blades were and how he had brought the passenger ashore without them.
+        pressure: >-
+          {{marshal}} went down to the landing and tried the boat with a pole. The current pushed it against
+          the lower pier. Before he lost his footing, the boy laid a spare oar across the thwarts and told him where to put his hands.
+        decision: >-
+          The ferry could charge for soldiers as it charged for everyone else. {{ruler}} sent a carpenter to replace
+          the oars and put {{chancellor}} in charge of collecting the small fare from officers who refused to pay.
+        aftermath: >-
+          The boy kept a pole on the bank after that. The tide would occasionally bring one of the old blades
+          within reach, and neither of them went out to fetch it.
+      - title: The Bells During the Oath
+        opening: >-
+          The watch had rung the wrong bell during the oath and the market below emptied in a rush.
+          {{marshal}} took the bellringer aside for questioning. {{chancellor}} went down to see what the runners had left
+          and came back with a man's sandal, a torn cloak, and an infant's feeding cup.
+        pressure: >-
+          The bellringer took both officials up the ladder and struck each bell for them. Half the sound blew
+          across the roofs. In the street below, a vegetable seller shouted up that both bells meant fire.
+        decision: >-
+          {{marshal}} had the loudest bell taken out of the watch tower. The neighborhoods decided what its
+          note would mean before it was hung again. {{chancellor}} paid the market people who had been knocked down.
+        aftermath: >-
+          They tested the new bell in the morning. The vegetable seller listened to the whole note before
+          looking down at the copper it had nearly startled out of her hand.
+      - title: The Horse in the Court
+        opening: >-
+          A groom led a riderless horse into the audience and asked for a year's pay owed to the dead rider.
+          {{marshal}} wanted the animal put back in the ranks. {{chancellor}} asked to see the gelding move
+          before a soldier was sent into the field on its back.
+        pressure: >-
+          The groom led it onto a patch of polished paving. It fell there and skinned its knee.
+          {{marshal}} knelt and untied the sword from his own hip so it would stop knocking against the animal's face.
+        decision: >-
+          {{ruler}} paid the family and gave the horse into the groom's care. Damaged mounts would be inspected
+          before they were entered on the muster. {{chancellor}} had the paving roughened while the farrier was setting up.
+        aftermath: >-
+          Walking home, the groom passed the young horse the army had bought in its place.
+          The creature would not take a bit from the new hands. He stopped and showed them what to do.
+      - title: The Potter's Bargain
+        opening: >-
+          To replace the vessels broken in the supply yard, {{marshal}} proposed taking the entire first firing
+          from every kiln. {{chancellor}} brought a woman who lost three jars before she made one that held.
+          The ruler had the lamps brought around so the court could see the glaze blistering on her hands.
+        pressure: >-
+          The guards who came for the pots waited through a night firing. The kiln failed an hour before morning.
+          The potters gave them the last clean water and asked who would pay for the wood that had gone up the chimney.
+        decision: >-
+          The firings were paid for in advance while the vessels were counted after cooling. The first man to
+          inspect the kiln for {{marshal}} had to learn the work he was there to buy. {{chancellor}} assigned the woman his spare room during the repairs.
+        aftermath: >-
+          When the new jars arrived at the garrison, the soldiers recognized one of their own thumbs in the clay.
+          The potter had let the inspector try his hand at turning a lip.
+      - title: The Envoys in the Rain
+        opening: >-
+          Two neighbors sent representatives to honor the accession. The taller man brought letters sealed
+          in fresh wax. The woman had brought a boy who had walked out of one of the contested towns.
+          {{marshal}} admitted the man. {{chancellor}} stayed outside with the boy until water began to run from his sleeves.
+        pressure: >-
+          The woman refused an interview while her companion waited in the rain. She sat down under the
+          gate arch and began reading names to him softly. The guard recognized the last one as his sister's.
+        decision: >-
+          {{ruler}} offered every district a seat on the days its people could reach the capital.
+          The representatives who came by special invitation would wait for the names to be heard. {{marshal}} opened the wet gate in person.
+        aftermath: >-
+          The tall man lent the boy his spare coat. When they next met, the boy had sold it for the fare home.
+          He gave the man a packet of herbs his sister had picked.
+      - title: The Stone Below the Bridge
+        opening: >-
+          A flooding river had uncovered a stone carved with a measure used long before the accession.
+          {{marshal}} wanted to move it into the gate where soldiers could use it to reckon loads.
+          {{chancellor}} took two carters to the river with shovels, then came back with mud on her sleeves.
+        pressure: >-
+          The carters found a line of similar stones submerged along the riverbed. They had once been steps
+          for people leading animals across in summer. The royal men put their ropes away and helped clear the silt.
+        decision: >-
+          The court kept the old crossing open for the herders. Its master of loads copied the figures on a
+          fresh lintel at the gate. {{marshal}} sent a man down after each big rain to check which steps could still be used.
+        aftermath: >-
+          The winter water came and went. At the first ford after it cleared, the herders and their guard took
+          the bridge keeper a length of new rope. The old one had frayed hauling the stones.
+      - title: A Place at the Fire
+        opening: >-
+          Families came into the city with burnt cloth tied around their bundles. A watchman let them warm
+          their hands at his post. {{marshal}} demanded numbers for the billets and rations. {{chancellor}} kept
+          a woman at the fire to show where the first list of names had been smudged away.
+        pressure: >-
+          Two families laid claim to the same blanket. One had woven it and the other had pulled it out of a
+          house with a child inside. The child could remember only the red fringe. {{chancellor}} asked for another blanket.
+        decision: >-
+          The watch house was opened as temporary lodging and the guard took a smaller room in the palace yard.
+          {{marshal}} could recruit the adults who volunteered after meals. {{ruler}} gave the two families enough wool to weave a blanket between them.
+        aftermath: >-
+          The guard heard the two women arguing about dye. Each remembered who had been there the day the
+          old blanket was woven, and their versions had the same number of people until they came to the children.
+      - title: The Mill at Night
+        opening: >-
+          A miller turned the wheel at midnight to make up for the flour taken on oath day. The water shook
+          the house enough to wake {{marshal}}, whose men went down to put a bar across the chute. {{chancellor}}
+          asked the miller to bring one sack in and show what the castle had paid for it.
+        pressure: >-
+          One guard tried to set the idle stone turning by hand. He hardly shifted it. Outside, the miller's
+          son unbarred the water and the whole room shuddered. {{marshal}} asked the guard to get his fingers clear.
+        decision: >-
+          The army would buy flour on the days named by the miller. {{ruler}} left the night turn to the
+          households that could not come down until the day's work was finished. {{chancellor}} posted the rule on the unbarred chute.
+        aftermath: >-
+          At the next night turning a patrol brought its own sack and waited on the step until the woman ahead
+          of it had finished. One man took a seat where he could feel the stone through the floor.
+      - title: A Charm for the Last Gate
+        opening: >-
+          The mistress of a roadside shrine sent a copper charm with the first oath. It came with a request
+          to take her road off the levy list. {{marshal}} wanted men from the houses around it. {{chancellor}} asked
+          how many had already gone and brought the old woman inside to count them.
+        pressure: >-
+          The muster officers went door to door and found cooking fires in only three houses. One was tended by
+          a man they had already recorded as missing. He had a leg tied straight with pieces of a broken cradle.
+        decision: >-
+          {{ruler}} remitted the levy for the season and told {{marshal}} to see who could help bring the sheep
+          in. {{chancellor}} sent the charm back with a herder who had asked for leave to find his sister.
+        aftermath: >-
+          They hung the ring from a hook inside the shrine. It caught the wool of the first lamb carried in
+          out of the rain. The old woman teased the wool free and left a tuft on the hook.
+    courtAftershocks:
+      - title: The Salt at the Gate
+        opening: >-
+          The guard turned back a salt wagon because it belonged to a house out of favor. {{chancellor}} walked
+          out past the gate and bought the load in front of the men who had stopped it. {{marshal}} sent word to bring the wagon back under arrest.
+        pressure: >-
+          The driver called through the gate and asked whether the mule was included in his arrest. Nobody
+          answered quickly enough. The beast smelled the stable and went inside without him.
+        decision: >-
+          The audience heard the driver before it heard the officer. {{marshal}} could guard the road. The duty
+          would be levied by a person who had no interest in which driver made the crossing.
+        aftermath: >-
+          Some of the salt went to the guardhouse, paid for in copper. The mule began to come by itself when it had a load it knew how to carry.
+      - title: The Oath at the Second Door
+        opening: >-
+          A lance bearer took his oath twice after two guards led him to different doors. {{marshal}} said
+          the first oath stood. {{chancellor}} asked which one he could have refused and let the man choose where to stand.
+        pressure: >-
+          He chose the outer door, where the men behind him could hear. The guard standing there had never been asked
+          to witness a public promise and sent his runner for someone who could show him what to do.
+        decision: >-
+          {{ruler}} heard the oath outside and charged the guard with keeping the door open during the ceremony.
+          Anyone still waiting inside could come out to swear with the infantry.
+        aftermath: >-
+          At the next swearing a polished breastplate hung unused on a post inside. The man who had brought
+          it had left the hall before the guard could give it back.
+      - title: Two Seals on One Harness
+        opening: >-
+          A remount officer walked into the audience with two seals dangling from a cut harness. The stronger
+          leather had gone to one of {{marshal}}'s captains. The other strap had broken under a sick rider.
+        pressure: >-
+          {{chancellor}} brought a bucket and soaked the pieces by the door. A boy could tear the lesser
+          one when it was wet. A captain who had paid to get his own leather put down his cup.
+        decision: >-
+          The court sent the harness back to the suppliers with samples of the leather they had promised.
+          {{marshal}} had the captains try their gear in the yard in front of the men who rode behind them.
+        aftermath: >-
+          The bootmaker did the new work while the saddle shop paid off the leather. The sick rider was one
+          of the people he taught to use an awl that winter.
+      - title: The Claim of the Shepherds
+        opening: >-
+          The court wanted to quarter a patrol in a half-empty village. {{marshal}} rode in and found
+          shepherds sleeping by the empty pens. From the drifts on the road it was clear how long they had been waiting for help.
+        pressure: >-
+          {{chancellor}} asked how many of the empty houses still had doors. The villagers showed three that
+          had gone down to the pens to stop lambs sliding into the flooded ditch.
+        decision: >-
+          The court took two sound roofs for the patrol and agreed to repair the houses around them. The
+          shepherds would provide guides after the men could point to the roofs they had mended.
+        aftermath: >-
+          A lamb was born inside the patrol's house after the next long rain. It learned to walk on the feet
+          of the man {{marshal}} had sent to teach the village watch.
+      - title: The Barge of Copper
+        opening: >-
+          A barge came in laden with copper for the army. It sat low enough to ship water over the stern.
+          {{chancellor}} offered buyers from the city a share if they brought lighter boats. {{marshal}} wanted the cargo kept under guard.
+        pressure: >-
+          The barge struck a pier and began to list. The guard threw over the cargo it could reach. A diver came up
+          bleeding from the brow with the broken loop of a basket and asked who wanted him to go down again.
+        decision: >-
+          {{ruler}} paid the divers by the day while {{marshal}} guarded the light boats. The buyers made good the
+          flooded copper from stock they had kept back from the city. Nobody bid for the barge.
+        aftermath: >-
+          They emptied it on the next low water and beached it below the market. Children found it long
+          after the cargo had gone and used a scrap of rope to tow it a foot at a time.
+      - title: The Men Sent Home
+        opening: >-
+          Veterans sent to the harvest asked whether their captain meant to replace them while they were gone.
+          {{chancellor}} wanted a promise they could remember without a book. {{marshal}} wanted assurance they would still come when called.
+        pressure: >-
+          An old soldier climbed onto the mounting block to show where his belly had been sewn. “I can reap
+          with this,” he said, climbing carefully down. “Tell me whether you want me riding over a wall.”
+        decision: >-
+          {{marshal}} went through the companies with the old soldier and assigned the harvest men to watch
+          the nearer paths. {{chancellor}} offered the old rate of pay for work that kept them close enough to see their fields.
+        aftermath: >-
+          Many slept in their own beds before the harvest was over. The old soldier took the last night watch
+          and came back to help his neighbors with the cutting.
+      - title: The Wool at the Border
+        opening: >-
+          A weaver came to a border hearing wearing a length of finished wool that had been taxed as if it
+          were still in bales. {{chancellor}} invited her through. {{marshal}} had promised the duty to the men holding the crossing.
+        pressure: >-
+          She unpinned the wool by the fire and spread it over the laps of the two youngest guards.
+          “Here is your bale,” she said, and waited for them to fold it.
+        decision: >-
+          The guards could take one charge on a wagon, at the gate. {{ruler}} ordered the levy paid from the
+          city share. {{chancellor}} had a table set up where a driver could leave a grievance without missing the crossing.
+        aftermath: >-
+          The weaver came back and found both young men still there. One asked her to mend his cloak. He turned out
+          his pockets before she agreed to name a price.
+      - title: The Passengers Under Cover
+        opening: >-
+          A driver who took the old mail road threatened to stop carrying passengers. Officers had searched
+          every cart since a furloughed man went missing. {{marshal}} saw the search as a test of loyalty. {{chancellor}}
+          waited beside the driver and heard the slow scrape of someone trying to climb out.
+        pressure: >-
+          The passenger was a woman in labor with her sister holding her shoulders. The driver cut a side
+          board off the cart to give them room. An officer sent one of the searchers to fetch the nearest midwife.
+        decision: >-
+          The court paid for light carts on that reach of road. The guard could take names at the crossing
+          and had to provide shelter for people it held up. {{marshal}} ordered his own men to cut the timber.
+        aftermath: >-
+          The driver came back with the big cart mended. Two sisters hailed him at the bend and paid for a seat.
+          They wrapped the fare in cloth so he could carry it without waking the baby.
+      - title: The Candle Sellers' Petition
+        opening: >-
+          Watch captains bought their candles by weight. A shipment from a palace contractor went out as soon
+          as the guards took it into the wind. {{chancellor}} brought one to the court and asked {{marshal}} to strike a light.
+        pressure: >-
+          By the time the fourth flame blew out, the contractor had offered to pay for glass. A candle seller
+          from the street showed where the wick seemed to have been cut on the slant.
+        decision: >-
+          The company would buy its lights from whichever stall could keep a flame through the evening.
+          {{ruler}} sent the contractor to the outer arch to watch the test with the men who would pay.
+        aftermath: >-
+          Some nights a guard lent a wick to the old contractor. He used it to light a taper at a stall he
+          had bought from a woman who knew how to keep a flame going.
+      - title: Birds in the Courtyard
+        opening: >-
+          A flock took seed off an enclosed stretch of palace ground. {{marshal}} told the watch to kill the birds
+          and left the gardener to ask where they could keep the young trees the court had promised the outer villages.
+        pressure: >-
+          The gardener put net over a single tree. At first light {{chancellor}} went to see it. The man had
+          caught three birds alive and was lifting each one out with hands that did not shake.
+        decision: >-
+          The gardener kept the birds and put the trees outside the palace. {{marshal}} could send guards
+          to help plant them so long as the villages chose where to put them.
+        aftermath: >-
+          At the first village supper the old gardener sat underneath a tree too small to make shade.
+          The men he had brought from the watch moved their stools up around him.
+      - title: The Painted Shield
+        opening: >-
+          A boy painted a name on a shield the court had hung to celebrate a victory. The man he had named had
+          been killed in a defeat. {{marshal}} told the whitesmith to scrape it clean. {{chancellor}} asked to see the boy first.
+        pressure: >-
+          The boy stood on a table to point out where his father should have been. Even the officers who had
+          known the man had to tilt back their heads to see him.
+        decision: >-
+          They hung the shield where the families waited to hear a battle report. {{ruler}} told the officers
+          to take anyone there who came asking about the men who had been left in the field.
+        aftermath: >-
+          The whitesmith rubbed an evening's dust off the shield each week. After the paint flaked in one place
+          he found the boy and asked him to show what the missing letters should be.
+      - title: The Farrier's Apprentice
+        opening: >-
+          A rider whose horse had gone lame dragged a farrier's apprentice into the court by the sleeve.
+          {{marshal}} wanted damages. {{chancellor}} asked the boy to turn the riding boot over before he answered.
+        pressure: >-
+          It bore a square mark where a spur had lodged. The boy took it outside and showed a knot of soldiers
+          how to hang the chain so a rider could reach it while standing on the ground.
+        decision: >-
+          {{ruler}} made the rider take his boot to the farrier instead of bringing the apprentice back.
+          {{marshal}} put the boy in charge of showing the squadrons what to check before they rode out.
+        aftermath: >-
+          The apprentice came again for payment with still more boots under his arm. Two riders wanted him
+          to fit them a shorter chain. He named a price loud enough for their companions to hear.
+      - title: Grain from the Cold Hills
+        opening: >-
+          By the time the appointed collector reached the hill farms, much of the grain was in the ground.
+          {{marshal}} wanted to collect what floated in the granaries below. {{chancellor}} rode uphill to see what had been left.
+        pressure: >-
+          One farmer dug a handful of seed up, showed where the roots had started and pressed the dirt
+          back around it. The collector had to help, because the rain was coming sideways across the field.
+        decision: >-
+          The grain could be taken after harvest. If the garrison needed food in spring, the lowland
+          stores would sell it what it could carry. {{marshal}} himself asked for the first price.
+        aftermath: >-
+          The collector paid for supper on his way home. At the next harvest the farmer sent him a small
+          sack and waited to see if he would remember how much of this grain had already been paid for.
+      - title: The Roadside House
+        opening: >-
+          A company wanted a roadside house for its watch. Outside it stood a berry bush a child named
+          for the absent owner. {{marshal}} offered a new lock. {{chancellor}} asked the company to take an hour on the other side of the hedge.
+        pressure: >-
+          The child came home dragging brush for a cooking fire. None of the men had thought to ask
+          how a family came by fuel on that road. They spent the rest of the watch bringing brushwood under cover.
+        decision: >-
+          The captain secured a stable room on the next farm. {{chancellor}} paid the children for carrying
+          messages back to the town. There was a box outside the stable with a lid they could lift.
+        aftermath: >-
+          When the owner came home he found a set of horseshoes fitted to the wall by the door. A guard
+          had set them there so the children could hang their wet brushwood over the fire.
+      - title: Before the First Firing
+        opening: >-
+          The first kiln built under a new license belonged to a man who wanted a street to himself. His
+          nearest neighbors cooked over a small open fire. {{chancellor}} joined them while they waited for {{marshal}} to come and inspect the kiln.
+        pressure: >-
+          A sudden gust blew embers across a linen spread. The man who had built the kiln ran to stamp
+          them out. When he was done he asked whether he could sit with the people whose tablecloth he had spoiled.
+        decision: >-
+          The potter could still fire on the appointed days. {{marshal}} put a watch stand well upwind.
+          {{chancellor}} sent the potter to buy a linen cloth in the same street before he paid for his license.
+        aftermath: >-
+          The new clay bowls were cool enough to eat from by the time the cloth was laid. The potter set
+          one aside for the man who had kept the wind watch while they were firing.
+      - title: The Dance at the Gate
+        opening: >-
+          A neighborhood dance stopped when the new guard refused to let more musicians through. By dawn
+          both sides had their complaints. {{marshal}} took them together. {{chancellor}} asked who had actually heard the band finish.
+        pressure: >-
+          The women who had stayed played the last measure on their feet in the courtyard. A young guardsman
+          knew the turn and went out to join. He put his spear flat on the ground where the children could see to go around it.
+        decision: >-
+          The guard had to leave room at the gate when the bells ended an evening's dancing. {{ruler}} told
+          the musicians to begin at a time that left the watch a clear road home.
+        aftermath: >-
+          The girls brought a shorter tune the next evening. When it ended, the guardsman was standing back
+          beside his spear with his feet spread far enough to let two children run between them.
+      - title: The Tanner at the Stream
+        opening: >-
+          A tanning yard let its wash run into a stream the town drank from. After soldiers began carrying
+          water from farther away, {{marshal}} came to the court for guards. {{chancellor}} brought a pair of boots from the yard that had been promised to the garrison.
+        pressure: >-
+          The tanner drank from the brook when he was asked what the water tasted like. Before the second
+          swallow he dropped the cup, and his sister took it up to show she had brought better water from home.
+        decision: >-
+          The yard had to cut a new ditch before the army would place its order. {{ruler}} gave the two workers
+          enough time to find their own laborers. The next cup came from the old well by the bridge.
+        aftermath: >-
+          The sister did the measuring for the boots once the new ditch was cut. The tanner found he knew
+          more about keeping his own water clean after she sent him to bring it every morning.
+      - title: A Room for Travelers
+        opening: >-
+          An innkeeper was told to house couriers for free. He could keep the keys, he said, when a guard
+          could show him how to feed as many guests as came through the door. {{marshal}} sent him to {{chancellor}}.
+        pressure: >-
+          They heard the cry for hot water from the top of the stairs twice. The second time {{chancellor}}
+          went up herself and found the bucket under an empty shelf. The old innkeeper carried all the water after dark.
+        decision: >-
+          The court paid a fixed price for the first room it used on a night. Everyone who wanted a hot
+          meal or a second bed had to arrange it with the innkeeper. {{marshal}} ordered the messengers to carry small coins.
+        aftermath: >-
+          The innkeeper gave the empty bucket to the guard who drew the dawn watch. From then on the man
+          could hear his relief coming before the knock on the street door.
+      - title: A Handful of Brass
+        opening: >-
+          Brass taken for a new set of field fittings came from a chapel roof. The steward said he had offered
+          it to {{marshal}} in thanks for an escort. {{chancellor}} learned that the women of the chapel had been promised a dry place to bury someone the next morning.
+        pressure: >-
+          They spread cloth inside across two benches. By the time it took water, the young man standing at
+          the grave had put his own coat on the boards.
+        decision: >-
+          The escort repaired the gap with boards and left part of the brass until the next fair. {{ruler}}
+          sent the chapel steward back to tell the women what the rest would cost to replace.
+        aftermath: >-
+          They carried his roof estimate out to the fair. In the old fittings stall a solderer turned up
+          with an edge piece already cut to shape.
+      - title: Orders on a Strip of Cloth
+        opening: >-
+          A mother needed a way to send her son through a gate when he could hear only on one side. The boy
+          had been beaten for failing to stop on command. {{marshal}} knew the guard. {{chancellor}} fetched the boy to tell it himself.
+        pressure: >-
+          He learned the new hand sign faster than the men on watch. When the sergeant crossed the yard
+          behind him, the boy held up his palm and waited for him to stop.
+        decision: >-
+          The guard would post a sign at each crossing and use an open hand before it called out.
+          {{ruler}} made the sergeant teach it to the next watch while the boy and his mother were still there.
+        aftermath: >-
+          A scrap of cloth painted with a palm began to appear on the carts at the gate. The carters could
+          hand it down to a child when they needed an extra pair of eyes outside.
+      - title: The Last Row of Vines
+        opening: >-
+          The fort allotment would take a row of young vines from an old woman's plot. {{marshal}} wanted an
+          open view downhill. {{chancellor}} asked to stand at the spot the officer meant to watch from.
+        pressure: >-
+          Evening came on before the officer finished pointing out every path. The woman brought a small lamp
+          and put it on the far wall, where they could see the rider who had come to bring her home.
+        decision: >-
+          The court bought the far wall for a watch stand. The woman kept the vines and could send the guard
+          to carry baskets down on the last harvest day of the year.
+        aftermath: >-
+          When the light on the wall went out the first harvest night, the woman called up that there was
+          a second wick by the stable. She had left it there after the officer first walked her home.
     truceDeadlines:
       - The term ran to {{expiry}}.
       - Nobody could send a new declaration before {{expiry}}.
@@ -715,64 +1298,6 @@ story:
       - 'A road song remembered at {{chapterTopic}}'
     titles:
       opening: The Price of a Crown
-      reign:
-        - >-
-          The Accession of {{ruler}}
-        - >-
-          The First Oath to {{ruler}}
-        - >-
-          The House of {{ruler}} Takes Its Seat
-      era:
-        - >-
-          The New Age of {{realm}}
-        - >-
-          Old Promises in a New Age
-        - >-
-          The New Terms of Life in {{realm}}
-      war:
-        outgoing:
-          - The Double Toll on Trade with {{other}}
-          - The Price of the Road to {{other}}
-          - The Long Wait for {{other}}
-          - The Houses That Marched on {{other}}
-        incoming:
-          - The Armed Escort from {{other}}
-          - The Answer That Never Reached {{other}}
-          - The Letter That Reached {{other}}
-          - The Last Assurance from {{other}}
-      truce:
-        - >-
-          What the Quiet Cost
-        - >-
-          Who Would Guarantee the Peace at {{chapterTopic}}
-        - >-
-          The Roads That Reopened
-      decade:
-        - >-
-          The Next Reckoning of {{realm}}
-        - >-
-          The Debts That Carried Over
-        - >-
-          The People Who Waited at the Gate
-      repriseWar:
-        - The Road Back to {{chapterTopic}}
-        - The Houses Behind the March to {{chapterTopic}}
-        - Who Signed the Orders for {{chapterTopic}}
-        - A Disputed Crossing at {{chapterTopic}}
-        - The Watch on the Road to {{chapterTopic}}
-        - The Witnesses Summoned from {{chapterTopic}}
-      repriseTruce:
-        - The Terms on the Line at {{chapterTopic}}
-        - Who Stood Surety at {{chapterTopic}}
-        - The Claims Left Open at {{chapterTopic}}
-        - The Peace the Watch Made at {{chapterTopic}}
-        - The Price of Opening the Road to {{chapterTopic}}
-        - The Muster at {{chapterTopic}}
-      reprise:
-        - A Hearing at {{chapterTopic}}
-        - The Witnesses Who Stayed in {{chapterTopic}}
-        - The Last to Leave {{chapterTopic}}
-        - Old Promises at {{chapterTopic}}
     epitaph:
       public:
         - 'The court engraved “{{previousRuler}}, who held the realm in trust.”'
@@ -1215,8 +1740,6 @@ story:
             {{keeper}} put the proclamation away and heard two frontier delegates asking one
             another who had given their people permission to cheer a commander by name.
     front-moved:
-      phrases:
-        shift: The new line ran from {{details.originName}} to {{place}}.
       variants:
         - - >-
             {{shift}} On {{frontRoad}}, recruits were still trying to catch the column that had
@@ -2214,16 +2737,6 @@ story:
           who had brought the others there.
     continuity:
       bridges:
-        time:
-          - >-
-            The next entry came {{elapsedTime}} later. Anyone reading the two accounts together
-            would have to remember that debts and appointments had been changing in between.
-          - >-
-            {{elapsedTime}} passed before this account. By then some of the people who remembered
-            the first promises were answering to officers who had never heard them made.
-          - >-
-            There were {{elapsedTime}} between this day and the last. Over that interval, people
-            carried old claims to new doors and learned which ones would open.
         era:
           - >-
             The habits of the {{formerEra}} outlasted its dates. The people who took over its
