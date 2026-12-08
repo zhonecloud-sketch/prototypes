@@ -1,4 +1,4 @@
-import {account,accountRequest} from './account-api.js?v=20261026-login-isolation';
+import {account,accountRequest} from './account-api.js?v=20261209-solo-records';
 import {MODEL} from './insights-model.js?v=20261023-insights-gaps';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(n),pct=n=>(n*100).toFixed(2)+'%',signed=n=>(n<0?'−':'+')+money(Math.abs(n));

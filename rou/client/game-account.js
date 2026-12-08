@@ -1,6 +1,6 @@
-import { account,accountRequest } from './account-api.js?v=20261026-login-isolation';
-import { mountAccount } from './account.js?v=20261208-session-insights';
-import { createMultiplayer } from './multiplayer.js?v=20261026-login-isolation';
+import { account,accountRequest } from './account-api.js?v=20261209-solo-records';
+import { mountAccount } from './account.js?v=20261209-solo-records';
+import { createMultiplayer } from './multiplayer.js?v=20261209-solo-records';
 import { toggleWideView } from './wide-view.js?v=20261024-wide-proportions';
 const $=id=>document.getElementById(id);
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -76,16 +76,17 @@ export function installAccounts(api){
     $('headerSource').textContent='ROOM '+room.roomId;$('saveStatus').textContent='Multiplayer account';$('accountDetails').textContent=player.username+' · Multiplayer account · chips and records saved on the server';$('sourceSelect').disabled=true;if(betsBefore!==JSON.stringify(state.round.bets)||prior?.id!==current.id||prior?.roomId!==room.roomId)api.paintBets();api.paintMoney();if(historyChanged)api.paintHistory();launchInfo();tick();
   },updated:()=>{api.updateButtons();tick();},error:api.toast,disconnected(){api.launch();api.toast('Room connection lost. Choose Multiplayer to reconnect.');}});
   async function leave(){await multi.leave();api.tableResults?.reset();snapshot=null;presentation.reset();wheelKey=preparedKey='';wantWheel=false;strip.hidden=true;$('sourceSelect').disabled=false;launchInfo();}
-  const panel=mountAccount({opened:api.pauseTravel,inGame:()=>state.active,openMenu:api.launch,returnToGame,canLeave:()=>!api.hasWagers(),leaveRoom:leave,restored:recordVisit,changed(player){launchInfo();if(player&&state.user?.type==='multiplayer'&&state.user.sub===player.id){const changed=state.balance!==player.balance;state.balance=player.balance;state.club=player.profile;if(changed)api.paintMoney();}},authenticated(player){void recordVisit();if(!player&&state.user?.type==='multiplayer'){state.active=false;state.user=null;state.round=null;strip.hidden=true;}api.launch();launchInfo();api.toast(player?`Welcome, ${player.username}. Choose Multiplayer to join the room.`:'Signed out.');}});
+  const panel=mountAccount({opened:api.pauseTravel,inGame:()=>state.active,openMenu:api.launch,returnToGame,canLeave:()=>!api.hasWagers(),leaveRoom:leave,restored:recordVisit,changed(player){launchInfo();api.soloIdentityChanged?.(player?.id??null);if(player&&state.user?.type==='multiplayer'&&state.user.sub===player.id){const changed=state.balance!==player.balance;state.balance=player.balance;state.club=player.profile;if(changed)api.paintMoney();}},authenticated(player){void recordVisit();if(!player&&state.user?.type==='multiplayer'){state.active=false;state.user=null;state.round=null;strip.hidden=true;}api.launch();launchInfo();api.toast(player?`Welcome, ${player.username}. Choose Multiplayer to join the room.`:'Signed out.');}});
   $('accountSignIn').onclick=()=>panel.open('account');
   $('multiplayerLogin').onclick=async()=>{
+    await panel.ready;
     if(!account.player){panel.open('login');return;}
     if(multi.active){returnToGame();return;}
     if(api.hasWagers()&&state.user?.type!=='multiplayer'){api.toast('Wait for the current wager to settle before switching games.');return;}
     try{if(state.active&&state.user?.type!=='multiplayer'){await api.leaveSession();if(state.active)return;}if(await multi.join())returnToGame();}catch(e){api.toast(e.message);}
   };
   const solo=$('guestLogin').onclick;
-  $('guestLogin').onclick=async()=>{if(state.user?.type==='multiplayer'){if(api.hasWagers()){api.toast('Wait for the current wager to settle first.');return;}try{await leave();await api.leaveSession();}catch(e){api.toast(e.message);return;}}solo();strip.hidden=true;launchInfo();};
+  $('guestLogin').onclick=async()=>{await panel.ready;if(state.user?.type==='multiplayer'){if(api.hasWagers()){api.toast('Wait for the current wager to settle first.');return;}try{await leave();await api.leaveSession();}catch(e){api.toast(e.message);return;}}solo();strip.hidden=true;launchInfo();};
   const connectGoogle=$('connectGoogle');
   const openGoogle=connectGoogle.onclick;
   connectGoogle.onclick=()=>{
@@ -131,5 +132,5 @@ export function installAccounts(api){
   }
   function canBet(){return multi.active&&multi.fresh&&!multi.busy&&!presentation.previousPending&&snapshot&&snapshot.running!==false&&Date.now()+state.offset<snapshot.round.start+20000;}
   function bet(operation,entries=[]){if(!canBet()){api.toast('Wait for the next open betting window.');return false;}multi.bet(operation,entries,state.round.id,snapshot.roomId).then(()=>api.sound('chip')).catch(e=>api.toast(e.message)).finally(()=>api.paintMoney());api.paintMoney();return true;}
-  launchInfo();return {panel,multi,leave,tick,canBet,bet,recordSolo,launchInfo,toggleWideView,backToTable(){presentation.dismiss();wantWheel=false;},get wheelRound(){return presentation.round;},get pendingSettlement(){return presentation.pending;}};
+  launchInfo();return {panel,multi,leave,tick,canBet,bet,recordSolo,launchInfo,toggleWideView,get soloAccountId(){return account.player?.id??null;},backToTable(){presentation.dismiss();wantWheel=false;},get wheelRound(){return presentation.round;},get pendingSettlement(){return presentation.pending;}};
 }

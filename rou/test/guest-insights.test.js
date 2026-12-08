@@ -13,8 +13,8 @@ const flush = () => new Promise(setImmediate);
 const bets = new Map([['n:1', { nums: [1], gross: 36 }]]);
 const round = id => ({ id, start: id * 30000, source: 'rng', outcome: 1, bets: [{ id: 'n:1', amount: 25 }] });
 
-function harness() {
-  const dialogs = [], reads = [], writes = [];
+function harness({ accountId = null, writes = [], preferences = new Map() } = {}) {
+  const dialogs = [], reads = [];
   let player = { type: 'guest', sub: 'guest' };
   let profile = { epoch: 'legacy', resetAt: 0 };
   const document = {
@@ -35,24 +35,29 @@ function harness() {
   };
   const mount = vm.runInNewContext(clubSource + ';mountClub', {
     document, MODEL, crypto, makeRecord, URL, COLLECTIBLES,
+    localStorage: { getItem: key => preferences.get(key), setItem: (key, value) => preferences.set(key, value) },
     readRecords(owner, epoch) {
       reads.push([owner, epoch]);
       return writes.filter(record => record.owner === owner && record.epoch === epoch);
     },
-    saveRecord(record) { writes.push(record); },
+    saveRecord(record) { if (!writes.some(existing => existing.id === record.id)) writes.push(record); },
     Worker: class {
       postMessage({ id, records, options }) {
         queueMicrotask(() => this.onmessage({ data: { id, result: analyse(records, options) } }));
       }
     },
   });
-  const club = mount({ user: () => player, profile: () => profile, balance: () => 10000, hasWagers: () => false });
+  const club = mount({ user: () => player, profile: () => profile, soloAccountId: () => accountId, balance: () => 10000, hasWagers: () => false });
   const [dialog, confirm] = dialogs;
   return {
-    club, reads, writes, dialog, confirm,
+    club, reads, writes, preferences, dialog, confirm,
     setPlayer(next, nextProfile = profile) { player = next; profile = nextProfile; },
     markup: () => dialog.querySelector('#clubAnalysis').innerHTML,
-    settle: id => club.settled(round(id), bets),
+    settle(id, group) {
+      const result = round(id);
+      if (group) result.bets[0].group = group;
+      club.settled(result, bets);
+    },
     click: action => dialog.click({ target: { closest: () => ({ dataset: { club: action } }) } }),
   };
 }
@@ -116,4 +121,34 @@ test('guest bankroll saves and restores without persisting completed spins', () 
   assert.equal(restored[3].length, 0);
   state.user = { sub: 'player', type: 'google' };
   assert.deepEqual(drive.snapshot(1).recentSpins, [2, 3]);
+});
+
+test('Atelier solo records survive a new mount and a Multiplayer reset, and belong to one account', async () => {
+  const fixtures = { accountId: 'registered', writes: [], preferences: new Map() };
+  const initial = harness(fixtures);
+  initial.settle(1, 'first-wager');
+  initial.settle(1, 'second-wager');
+  initial.settle(1, 'first-wager');
+  await flush();
+  assert.equal(fixtures.writes.length, 2, 'distinct wagers in the same round are retained, retries are deduplicated');
+
+  const reloaded = harness(fixtures);
+  reloaded.setPlayer({ type: 'guest', sub: 'guest' }, { epoch: 'different', resetAt: Date.now() });
+  reloaded.club.open('insights'); await flush();
+  assert.match(reloaded.markup(), /2 total wagered rounds/);
+  assert.deepEqual(reloaded.reads, [['atelier-solo:registered', 'initial']]);
+
+  const other = harness({ ...fixtures, accountId: 'other' });
+  other.club.open('insights'); await flush();
+  assert.match(other.markup(), /0 total wagered rounds/);
+
+  await reloaded.click('reset');
+  await reloaded.confirm.querySelector('#clubAccept').onclick(); await flush();
+  const afterReset = harness(fixtures);
+  afterReset.club.open('insights'); await flush();
+  assert.match(afterReset.markup(), /0 total wagered rounds/);
+  assert.equal(fixtures.writes.length, 2, 'explicit reset archives the previous solo record');
+  afterReset.settle(2, 'after-reset');
+  await flush();
+  assert.match(afterReset.markup(), /1 total wagered rounds/);
 });

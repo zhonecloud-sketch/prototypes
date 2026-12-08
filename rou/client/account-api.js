@@ -35,4 +35,7 @@ export async function accountRequest(action,body,extraHeaders={},options={}) {
   return data;
 }
 export const accountEmail=()=>credentials.email||'';
-export async function restoreAccount(){try{await accountRequest('session');}catch{}notify();}
+export async function restoreAccount(){
+  if(credentials.sessionToken){try{await accountRequest('session');}catch{}}
+  notify();
+}

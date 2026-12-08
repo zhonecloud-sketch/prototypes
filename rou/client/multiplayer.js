@@ -1,4 +1,4 @@
-import { account,accountRequest } from './account-api.js?v=20261026-login-isolation';
+import { account,accountRequest } from './account-api.js?v=20261209-solo-records';
 export function openMultiplayer(destination = 'account') {
   document.dispatchEvent(new CustomEvent('atelier-open-account',{detail:destination}));
 }

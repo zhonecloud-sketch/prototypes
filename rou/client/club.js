@@ -1,5 +1,5 @@
 import { COLLECTIBLES, CHIP_PACKS, INSIGHTS_PASS, collectionWealth } from './catalogue.js';
-import { openMultiplayer } from './multiplayer.js?v=20261026-login-isolation';
+import { openMultiplayer } from './multiplayer.js?v=20261209-solo-records';
 import { makeRecord, MODEL } from './insights-model.js?v=20261023-insights-gaps';
 import { saveRecord, readRecords } from './insights-records.js';
 
@@ -28,15 +28,37 @@ export function mountClub(api) {
   const profile = () => api.profile();
   const user = () => api.user();
   const premium = () => (profile()?.insightsUntil || 0) > Date.now();
+  const soloScopeKey = owner => `atelier.soloInsights.v1:${owner}`;
   function recordScope(player) {
-    if (player?.type !== 'guest') return player ? profile() : null;
+    if (!player) return null;
+    if (player.type !== 'guest') {
+      const current = profile();
+      return current && { owner: player.sub, epoch: current.epoch, resetAt: current.resetAt };
+    }
+    const accountId = api.soloAccountId?.();
+    if (accountId) {
+      const owner = `atelier-solo:${accountId}`;
+      const defaults = { epoch: 'initial', resetAt: Date.now() };
+      let scope = defaults;
+      try {
+        const stored = localStorage.getItem(soloScopeKey(owner));
+        if (stored) scope = JSON.parse(stored);
+        else localStorage.setItem(soloScopeKey(owner), JSON.stringify(defaults));
+      } catch { /* The initial record remains addressable if browser preferences are unavailable. */ }
+      return { ...scope, owner, registeredSolo: true };
+    }
     if (!guestRecords.has(player)) {
-      guestRecords.set(player, { epoch: crypto.randomUUID(), resetAt: Date.now(), rounds: new Map() });
+      guestRecords.set(player, { owner: player.sub, epoch: crypto.randomUUID(), resetAt: Date.now(), rounds: new Map() });
     }
     return guestRecords.get(player);
   }
-  function recordsFor(player, scope) {
-    return player.type === 'guest' ? [...scope.rounds.values()] : readRecords(player.sub, scope.epoch);
+  function recordsFor(scope) {
+    return scope.rounds ? [...scope.rounds.values()] : readRecords(scope.owner, scope.epoch);
+  }
+  function sameRecord(player, scope) {
+    if (user() !== player) return false;
+    const active = recordScope(player);
+    return active?.owner === scope.owner && active.epoch === scope.epoch;
   }
   const status = message => {
     const el = dialog.querySelector('#clubNotice');
@@ -111,7 +133,7 @@ export function mountClub(api) {
     const player = user(), scope = recordScope(player);
     frame('Understand your play.', 'Your results, their expected odds, and the strength of the evidence.',
       `<div class="club-record-heading"><span>Since last reset <strong>${scope ? date(scope.resetAt) : 'Start a record by entering the table'}</strong></span><button data-club="recent">Recent 222 spins ↗</button></div>
-      <p class="club-small">${!player || player.type === 'guest' ? 'Guest statistics last for the current session. Connect Google in Table settings to keep future solo statistics.' : 'Your personal analysis is saved in this browser.'}</p>
+      <p class="club-small">${!scope || scope.rounds ? 'Guest statistics last for the current session. Sign in to keep future solo statistics.' : 'Your personal analysis is saved for your account in this browser.'}</p>
       <div class="club-analysis-controls"><label>Source<select id="clubSource"><option value="rng">Random draws · solo play</option></select></label><label>Bet profile<select id="clubCohort"><option value="18">18 profitable pockets / 37</option></select></label><label>Evaluation<select id="clubMode" aria-describedby="clubModeHelp"><option value="monitor" ${mode === 'monitor' ? 'selected' : ''}>Ongoing review · stricter</option><option value="snapshot" ${mode === 'snapshot' ? 'selected' : ''}>One-time check · more sensitive</option></select></label></div>
       <p class="club-small" id="clubModeHelp">${reviewDescription(mode)}</p>
       <div id="clubAnalysis" aria-live="polite"><div class="club-empty">${scope ? 'Reading your current record…' : 'Enter the table and settle a wager to start your chart.'}</div></div>
@@ -131,11 +153,10 @@ export function mountClub(api) {
   async function refreshAnalysis() {
     const player = user(), scope = recordScope(player), id = ++requestId;
     if (!scope) return;
-    const current = () => id === requestId && page === 'insights' && dialog.open &&
-      user() === player && recordScope(player)?.epoch === scope.epoch;
+    const current = () => id === requestId && page === 'insights' && dialog.open && sameRecord(player, scope);
     try {
       await pendingWrite;
-      const records = await recordsFor(player, scope);
+      const records = await recordsFor(scope);
       if (!current()) return;
       if (!worker) {
         worker = new Worker(new URL('./insights-worker.js?v=20261023-insights-gaps', import.meta.url), { type: 'module' });
@@ -148,7 +169,7 @@ export function mountClub(api) {
       };
       if (!records.some(r => r.sourceId === sourceId)) sourceId = records[0]?.sourceId || 'rng';
       worker.postMessage({ id, records, options: { sourceId, pockets, alpha: mode === 'monitor' ? MODEL.monitorAlpha : MODEL.alpha, power } });
-      if (recordError && player.type !== 'guest') status(recordError);
+      if (recordError && !scope.rounds) status(recordError);
     } catch (error) { if (current()) { status(error.message); dialog.querySelector('#clubAnalysis').textContent = 'Analysis is unavailable until the record can be read.'; } }
   }
 
@@ -199,8 +220,8 @@ export function mountClub(api) {
     const player = user(), scope = recordScope(player);
     if (!scope) throw new Error('Enter the table to start a record.');
     await pendingWrite;
-    const records = await recordsFor(player, scope);
-    if (user() !== player || recordScope(player)?.epoch !== scope.epoch) return;
+    const records = await recordsFor(scope);
+    if (!sameRecord(player, scope)) return;
     download('atelier-record.json', JSON.stringify({ schema: 1, resetAt: scope.resetAt, model: MODEL.version, coverage: 'Local device observations only', records }, null, 2), 'application/json');
   }
 
@@ -235,14 +256,17 @@ export function mountClub(api) {
       if (action === 'export') await exportRecords();
       if (action === 'report') report();
       if (action === 'reset') {
-        const player = user(), guest = player?.type === 'guest';
-        const message = guest ? 'Clear the analysis from this guest session? Your chips and collection stay with you.' : 'Your current profit, EV and analysis view will restart. Your chips, collection and Insights access stay with you. Earlier records remain in this device’s archive; this is not account deletion.';
+        const player = user(), scope = recordScope(player);
+        if (!scope) return;
+        const message = scope.rounds ? 'Clear the analysis from this guest session? Your chips and collection stay with you.' : 'Your current profit, EV and analysis view will restart. Your chips, collection and Insights access stay with you. Earlier records remain in this device’s archive; this is not account deletion.';
         confirm('Start a fresh record?', message, 'Reset my record', async () => {
           if (api.hasWagers()) throw new Error('Wait for your outstanding wager to settle before resetting.');
           await pendingWrite;
-          if (user() !== player) return;
-          if (guest) guestRecords.delete(player);
-          else {
+          if (!sameRecord(player, scope)) return;
+          if (scope.rounds) guestRecords.delete(player);
+          else if (scope.registeredSolo) {
+            localStorage.setItem(soloScopeKey(scope.owner), JSON.stringify({ epoch: crypto.randomUUID(), resetAt: Date.now() }));
+          } else {
             const next = structuredClone(profile()); next.epoch = crypto.randomUUID(); next.resetAt = Date.now();
             api.commit(next, api.balance());
           }
@@ -275,20 +299,24 @@ export function mountClub(api) {
 
   return {
     open, update: updateShowcase,
+    soloAccountChanged() { if (dialog.open && page === 'insights') insights(); },
     settled(round, definitions, feed) {
       const player = user(), scope = recordScope(player);
       if (!scope || round.outcome === null) return;
-      const owner = player.sub, epoch = scope.epoch;
+      const { owner, epoch } = scope;
       const copy = { ...round, bets: round.bets.map(b => ({ ...b })) };
       const bets = copy.bets.map(b => ({ ...b, ...definitions.get(b.id) }));
       pendingWrite = pendingWrite.then(async () => {
         const source = await sourceFor(copy, feed);
+        const wagerId = scope.registeredSolo && copy.bets[0]?.group;
+        if (wagerId && copy.source === 'rng') source.drawKey += `:${wagerId}`;
         const record = makeRecord({ owner, epoch, round: copy, bets, ...source });
         if (!record) return;
-        if (player.type === 'guest') scope.rounds.set(record.id, record);
+        if (wagerId) record.id += `:${wagerId}`;
+        if (scope.rounds) scope.rounds.set(record.id, record);
         else await saveRecord(record);
       }).catch(error => {
-        if (player.type !== 'guest') recordError = error.message;
+        if (!scope.rounds) recordError = error.message;
         api.toast(`${error.message} The history may be incomplete.`);
       });
       pendingWrite.then(() => { updateShowcase(); if (dialog.open && page === 'insights') refreshAnalysis(); });
