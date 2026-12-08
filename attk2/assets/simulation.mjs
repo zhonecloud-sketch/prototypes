@@ -661,6 +661,7 @@ export class Simulation {
     const born = this.year - age, deathYear = born + lifespan;
     return {
       name: `${randomItem(personStarts,random)}${randomItem(personEnds,random)} of ${name(random)}`,
+      generated: true,
       born, deathYear, deathAt: this.elapsed + (lifespan - age) * 12,
       charm: normal(random, 63, 17, 0, 100),
       intelligence: normal(random, 59, 18, 0, 100),
@@ -774,6 +775,8 @@ export class Simulation {
     const origin = this.cells[details.origin ?? details.attackerPost];
     const latitude = place && (this.map.kind === 'earth'
       ? Math.asin(earthUnitVector(place.x,place.y)[2]) * 180 / Math.PI : 90 - 180 * place.y / HEIGHT);
+    const earthPosition = this.map.kind === 'earth' && (place ?? this.cells[country.capitalCell]);
+    const coordinates = earthPosition && earthUnitVector(earthPosition.x,earthPosition.y);
     const terrain = place && (origin?.sea?.includes(place.id) ? 'crossing' :
       place.edges?.some(edge => edge.neighbor < 0) ? 'shore' : 'inland');
     const capitalFell = details.territoryChanges?.some(move => this.countries.get(move.from)?.capitalCell === move.provinceId);
@@ -781,6 +784,11 @@ export class Simulation {
       entry, realm:country.name, capital:country.capital, ruler:country.leader.name,
       reign:country.reign, other:rival?.name, otherRuler:rival?.leader.name, place:place?.name,
       latitude, terrain, capitalFell,
+      longitude:coordinates ? Math.atan2(coordinates[1],coordinates[0]) * 180 / Math.PI : undefined,
+      theaterLatitude:coordinates ? Math.asin(coordinates[2]) * 180 / Math.PI : undefined,
+      otherCapital:rival?.capital,
+      rulerPlace:this.options.settlement === 'historical' && country.leader.generated ? country.capital : undefined,
+      otherRulerPlace:this.options.settlement === 'historical' && rival?.leader.generated ? rival.capital : undefined,
       names:realmIds.map(realmId => this.countries.get(realmId)?.name).filter(Boolean),
     });
     if (details.eventId === 'realm-fallen' && details.countryId === id) archive.ended = true;
@@ -1075,10 +1083,14 @@ export class Simulation {
       }
       return;
     }
+    const captured = new Map(war.territoryChanges?.map(move => [move.provinceId,move]));
+    const retained = [...captured.values()].filter(move => this.cells[move.provinceId].owner === move.to);
     const sides = parties.map((country,index) => ({
       id:country.id, name:country.name, ruler:country.leader.name, otherWars:this.activeWars(country.id).length,
       revolt:this.revolts.has(country.id), losses:war.losses?.[index] ?? 0, balance:index ? -war.balance : war.balance,
       released:released[index],
+      territoryDelta:war.territoryChanges ? retained.reduce((net,move) => net + Number(move.to === country.id) - Number(move.from === country.id),0) :
+        (index ? -1 : 1) * (war.territoryTaken?.length ?? 0),
     }));
     const conclusion = warEndings[reason];
     this.log('truce', `${a.name} and ${b.name} ${conclusion}.`,{
@@ -1252,6 +1264,7 @@ export class Simulation {
     if (win) {
       for (const force of winners) force.at = edge.id;
       territoryChanges.push(this.transferProvince(edge,victor.id));
+      (war.territoryChanges ??= []).push(...territoryChanges);
       (war.territoryTaken ??= []).push(edge.name);
       edge.population *= .984;
     }

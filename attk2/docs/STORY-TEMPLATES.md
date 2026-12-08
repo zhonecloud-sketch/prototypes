@@ -10,11 +10,14 @@ Use **Export story** to download the full book in the selected narration
 style as a UTF-8 text file named `[nation]_story.txt`. The export includes
 chapters, dates, epigraphs, interludes, and reign epitaphs. It uses the
 nation's starting name for the filename and uppercase title. The filename
-uses underscores between words. Headings use literal double asterisks, and
-the remaining text uses letters, numbers, and whitespace.
+uses underscores between words. Headings use literal double asterisks.
+The text preserves dialogue, punctuation, diacritics, and number grouping.
+Every chapter is written to the download. An abbreviated preview may show
+only the opening of a long campaign.
 
 | YAML location | Review here |
 | --- | --- |
+| `story.factions` and `story.places` | Article flags, prose-only geographic aliases, and settings for different fronts |
 | `story.eras` | Year boundaries, gathering places, diplomatic venues, sensory details, chapter epigraphs, and family trades |
 | `story.cast` | Name pools for the fictional keeper, envoy, marshal, chancellor, rival, and foreign envoy |
 | `story.book.titles` | Chapter titles for founding, accession, era shifts, war provocations, truces, and decade changes |
@@ -81,6 +84,12 @@ zero and nonzero casualty counts are expressed.
 Withdrawals use the `breathingSpace` phrase. Negotiated and agreed truces
 use `duration`.
 
+Each truce snapshot records ground still held from the war for each side.
+The narration weighs that ground against casualties and allows the two
+measures to disagree. An uprising or another war can give a ruler more
+immediate reasons to stop. The older battle tally helps describe inconclusive
+fronts when material outcomes are close.
+
 ## Following a plot
 
 Named court figures are assigned by campaign seed and reign. Each
@@ -94,6 +103,16 @@ revolt or when the realm makes peace with the same opponent. A truce
 expiration can return in a subsequent declaration between the two sides.
 Scandals can follow the court into the next crisis or the next reign.
 If the campaign ends before a matching event, the thread stays open.
+
+After a replacement marshal has been in office a year, later wars can
+bring the court's command dispute back into view. Supply petitions can turn
+into a dispute over duplicate guarantees across several years. The household
+introduced at the start can bring a claim and return after its resolution.
+
+Location aliases apply to pre-1850 prose. They use geographic descriptions
+for the modern map's composite labels and keep the original name in the
+source chronicle. Foreign envoys take their bynames from the courts that sent
+them. For geographic reference, see the [UN account of the Golan zone](https://peacekeeping.un.org/en/node/128358), the [Rioni valley](https://georgia.travel/regions/racha-lechkhumi), and [western Georgia](https://szs.gov.ge/eng/static/39).
 
 Bridge paragraphs appear at a succession, a new war, an era change, or a
 gap of at least two years between entries. The reader opens a chapter at

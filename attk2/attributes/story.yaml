@@ -3,6 +3,47 @@
 # Keep simulation facts in the event log. Write the human reaction and dialogue here.
 story:
   version: 1
+  factions:
+    Byzantine Empire: {needs_the: true}
+    Fatimid Caliphate: {needs_the: true}
+    First Bulgarian Empire: {needs_the: true}
+    Kingdom of Croatia: {needs_the: true}
+    Georgia: {needs_the: false}
+    Armenia: {needs_the: false}
+  places:
+    aliases:
+      UNDOF: the Golan
+      Barletta Andria Trani: Apulia
+      Barletta-Andria-Trani: Apulia
+      Barletta-Andria Trani: Apulia
+      Racha Lechkhumi Kvemo Svaneti: the Rioni valley
+      Racha-Lechkhumi-Kvemo Svaneti: the Rioni valley
+      Samegrelo Zemo Svaneti: Mingrelia
+      Samegrelo-Zemo Svaneti: Mingrelia
+      Kabardin Balkar: the upper Terek valley
+      Kabardin-Balkar: the upper Terek valley
+      Karachay Cherkess: the upper Kuban valley
+      Karachay-Cherkess: the upper Kuban valley
+      North Lebanon: the hills above Tripoli
+      Mount Lebanon: the Lebanon range
+      Rif Dimashq: the Damascus hinterland
+      Homs Hims: Homs
+      Homs (Hims): Homs
+      Hasaka Al Haksa: the Khabur valley
+      Hasaka (Al Haksa): the Khabur valley
+      Hasaka (Al-Hasakah): the Khabur valley
+      Daraa: Dar’a
+      Dar a: Dar’a
+      Ma an: Ma’an
+      'Dar`a': Dar’a
+      'Ma`an': Ma’an
+    theaters:
+      - {bounds: [11, 36, 18.6, 42.1], front: southern Italy, road: the roads through southern Italy}
+      - {bounds: [13, 40, 20.8, 46], front: the Adriatic coast, road: the road above the Adriatic shore}
+      - {bounds: [20.8, 39, 30, 45.2], front: the Balkan passes, road: the road through the Balkan foothills}
+      - {bounds: [35, 30.5, 39, 37], front: the Syrian frontier, road: the Syrian caravan road}
+      - {bounds: [40.8, 39, 51, 45], front: the Caucasus passes, road: the road through the Caucasus foothills}
+      - {bounds: [29, 36, 40, 42.5], front: the Anatolian frontier, road: the road across the Anatolian uplands}
   eras:
     - fromYear: null
       name: Ancient world
@@ -11,7 +52,7 @@ story:
       message: a courier’s packet
       records: the storehouse records
       news: the open market
-      soldiers: the foot soldiers
+      soldiers: foot soldiers
       travel: the cart track
       atmosphere: woodsmoke and warm dust
       gathering: the wine shop
@@ -26,7 +67,7 @@ story:
       message: a sealed dispatch
       records: the tribute rolls
       news: the market gate
-      soldiers: the local levies
+      soldiers: local levies
       travel: the rutted road
       atmosphere: smoke from damp firewood
       gathering: the roadside inn
@@ -41,7 +82,7 @@ story:
       message: a folded letter
       records: the court registers
       news: the traders’ quarter
-      soldiers: the ranks of foot soldiers
+      soldiers: foot soldiers
       travel: the old market road
       atmosphere: horse sweat and hearth smoke
       gathering: the tavern by the gate
@@ -71,7 +112,7 @@ story:
       message: an official dispatch
       records: the ministry ledgers
       news: the street outside the print shops
-      soldiers: the marching columns
+      soldiers: marching columns
       travel: the road by the freight yard
       atmosphere: coal smoke and grit
       gathering: the railway hotel
@@ -86,7 +127,7 @@ story:
       message: a typed dispatch
       records: the cabinet files
       news: the station forecourt
-      soldiers: the infantry
+      soldiers: infantry
       travel: the paved road
       atmosphere: exhaust fumes and rainwater
       gathering: the press club
@@ -101,7 +142,7 @@ story:
       message: a secure message
       records: the cabinet archive
       news: the bus interchange
-      soldiers: the troops in field gear
+      soldiers: troops in field gear
       travel: the main highway
       atmosphere: diesel and wet concrete
       gathering: the station café
@@ -140,6 +181,15 @@ story:
       - Valen
       - Zari
   book:
+    epigraphs:
+      - 'If you are sent to {{chapterTopic}}, ask which promises have already arrived.'
+      - 'We looked for the names of the people who went to {{chapterTopic}}. In the end we could count the places they left empty.'
+      - 'The witness from {{chapterTopic}} asked to be heard before the people who knew what he was going to say.'
+      - 'When they asked what had changed at {{chapterTopic}}, she put the old key on the table between them.'
+      - 'They asked me to bring news of {{chapterTopic}}. I brought the names of the people who had sent me.'
+      - 'I put the account of {{chapterTopic}} in the hands of someone who could afford to disagree with it.'
+      - 'Before you tell the story of {{chapterTopic}}, go back and ask who taught you how to begin it.'
+      - 'There was a road from {{chapterTopic}}. We learned what it was worth by waiting for the people who should have come down it.'
     titles:
       opening: The Price of a Crown
       reign:
@@ -219,7 +269,7 @@ story:
         suspicious: At {{era.gathering}}, they called the old ruler “the one who listened at the door.”
         ruthless: At {{era.gathering}}, they called the old ruler “the one who locked the door at dawn.”
     interludes:
-      heading: 'A private letter from {{foreignEnvoy}} of {{other}}'
+      heading: 'A private letter from {{foreignEnvoy}} to {{other}}'
       oath:
         - >-
           To {{foreignCourt}}. The oath is broken. Here they are already arguing over whose copy should
@@ -242,6 +292,15 @@ story:
           To {{foreignCourt}}. The people saying we will be welcomed here have given me no names.
           I know the woman who keeps our correspondence. She asked today whether we meant to leave
           her neighbors enough to pay the toll. Nobody has sent me an answer for her.
+        - >-
+          To {{foreignCourt}}. Along {{frontRoad}}, the first traders I spoke to were turning back with full carts.
+          I have heard that called a show of loyalty. Ask what they were expecting to sell before you repeat it in open council.
+        - >-
+          To {{foreignCourt}}. I struck the word “quiet” from the report on {{front}}. The local watch has stopped
+          answering us. I have asked the people who bring its food to tell me who is still coming through the gate.
+        - >-
+          To {{foreignCourt}}. A creditor from {{otherSeat}} asked me to put a name to the offer of protection.
+          He would have been satisfied by the name of anyone we could still call to account after the troops left.
       outgoing:
         - >-
           To {{foreignCourt}}. They say the war is the work of one loud man. I watched a quiet one
@@ -251,6 +310,15 @@ story:
           To {{foreignCourt}}. I have spent the morning asking how many people we can get home
           before the gates close. A clerk offered to take my name off the list so there would be
           room for a child. I accepted. It is easier to tell you this here than at the border.
+        - >-
+          To {{foreignCourt}}. I heard the order read twice near {{front}}. The second time, they left out the place
+          the soldiers were meant to hold. I asked our guide to come home before anybody asked him to show it to them.
+        - >-
+          To {{foreignCourt}}. Please tell the households in {{otherSeat}} that the first questions from across the border
+          concerned unpaid wages. The war sounds very different to the people who owe them.
+        - >-
+          To {{foreignCourt}}. The household opposite mine has put its shutters up. The daughter sent her little brother
+          to ask whether there would be a way back along {{frontRoad}}. It was the first question all day I was ashamed to leave unanswered.
     bonds:
       marshal: >-
         Long before any of these officers knew them, {{marshal}} had carried {{ruler}} away from
@@ -275,6 +343,33 @@ story:
       familyLoss: >-
         The {{family}} family carried the key to their lost workplace past the frontier.
         It still felt sensible to keep it somewhere they could find it without looking.
+      creditOffered: >-
+        {{chancellor}} asked the suppliers to accept promises payable after the next levy. In return,
+        their witnesses would hear the terms read aloud. {{rival}} was the first to ask for a place.
+      familyCredit: >-
+        One of the {{family}} household brought the workers’ claims in person. The court had paid
+        the man whose name headed the list. She asked why everyone who had done the work was still waiting.
+      creditExposed: >-
+        {{rival}} produced two promises backed by the same revenue. {{chancellor}} recognized the second
+        signature as a client's. It was still possible to challenge the copy, if nobody called the worker who carried it.
+      creditSettled: >-
+        {{ruler}} ordered the first payments made in view of the people who could identify the recipients.
+        {{chancellor}} called it a reconciliation. {{rival}} went out to wait with the creditors.
+      familyPaid: >-
+        When a woman from the {{family}} household was called, she asked for the smallest claim to be paid first.
+        The people who had kept her place in line heard whose claim she meant.
+      familyReceipt: >-
+        The {{family}} household brought out the receipt when another levy was proposed. It said nothing
+        about who had stood beside them at the gate. The neighbors remembered, and this time they asked to be heard together.
+      marshalChallenged: >-
+        {{rival}} offered to raise reinforcements if the houses could name the officers. {{marshal}} asked
+        {{ruler}} whether they could recall those officers too. Everyone waited to see who would be made to answer.
+      marshalWitness: >-
+        {{marshal}} brought someone from the ranks to say whose orders had actually reached them.
+        When {{rival}} asked for the name to be repeated, the ruler asked instead who had been left waiting for relief.
+      marshalAnswer: >-
+        In front of the officers, {{ruler}} called on {{marshal}} to name who would sign the next set of orders.
+        The marshal named an officer recommended by {{rival}} and left room for that officer to answer in person.
     weather:
       winter: The cold stiffened the hands of the people waiting for orders.
       spring: A spring shower left the churned earth slick.
@@ -478,7 +573,7 @@ story:
             “Send the order to the people who can carry it out,” said {{ruler}}. “Their patrons can
             hear when it has been done.”
       phrases:
-        adversary: '{{otherRuler}} of {{other}}'
+        adversary: '{{otherRuler}} at the court of {{other}}'
         outgoing: '{{ruler}} sent a declaration of war to {{adversary}}.'
         incoming: >-
           The declaration of war from {{adversary}} reached {{ruler}} while the doors of
@@ -513,7 +608,7 @@ story:
       sparks:
         outgoing:
           - >-
-            Traders from {{other}} had been turned back at the checkpoint outside {{capital}}.
+            Traders from {{other}} had been turned back at a toll post on {{frontRoad}}.
             By morning {{marshal}} was calling their refusal to pay an act of defiance. At
             {{era.gathering}}, {{rival}} was asking who had ordered a second toll in the first place.
           - >-
@@ -530,8 +625,8 @@ story:
             give those houses a grievance they could turn on the court.
         incoming:
           - >-
-            A border inspector from {{other}} complained that repairs to a checkpoint outside
-            {{capital}} had brought armed escorts. {{marshal}} called the escorts routine. At
+            A border inspector from {{other}} complained that repairs near {{front}} had brought
+            armed escorts. {{marshal}} called the escorts routine. At
             {{era.gathering}}, {{rival}} pointed out how quickly guards could look like an advance.
           - >-
             At {{era.venue}}, {{chancellor}} was preparing a response to a customs dispute
@@ -552,7 +647,7 @@ story:
             frontier delegates. {{rulerVoice}} {{keeper}} had two versions of what the people
             outside would be told.
           - >-
-            On {{era.travel}} the first levy officers passed {{era.soldiers}} coming in to be
+            On {{frontRoad}} the first levy officers passed {{era.soldiers}} coming in to be
             counted. A trader locked her strongbox and asked which house would guarantee
             the money the troops were about to take. Three people gave her three different names.
         - - '{{provocation}}'
@@ -571,8 +666,7 @@ story:
             cargo from {{other}} were demanding a guarantee from {{realm}}. The first person
             to offer one would own more of the town by next season.
         - - >-
-            {{provocation}} On the ridge the wind carried orders and the rattle of equipment
-            from the line of {{era.soldiers}}.
+            {{provocation}} On the ridge the wind carried shouted orders and the clatter of equipment.
           - >-
             {{declaration}} {{reflection}} {{envoy}} asked {{ruler}} who would speak for the recruits.
             {{rulerVoice}} {{marshal}} had that answer ready and stepped forward.
@@ -584,7 +678,7 @@ story:
         shift: The front between {{realm}} and {{other}} shifted to {{details.originName}} and {{place}}.
       variants:
         - - >-
-            {{shift}} On {{era.travel}}, recruits were still trying to catch the column that had
+            {{shift}} On {{frontRoad}}, recruits were still trying to catch the column that had
             left for the old position. {{marshal}} wanted every officer who knew the new road to stay
             with the troops until the civilians had found another.
           - >-
@@ -722,7 +816,7 @@ story:
             families of the dead and wounded. Everyone would remember whose hand opened
             the door. {{battleAftermath}}
         - - >-
-            The marching file of {{era.soldiers}} passed a delegation from {{place}}. The
+            A column passed a delegation from {{place}}. The
             delegates had come to ask for permission to remove their families. The commander
             at the post made them wait while {{envoy}} rode ahead to ask who could promise it.
           - >-
@@ -931,6 +1025,24 @@ story:
           They never came. The army withdrew, and {{defender.ruler}} let the line go quiet.
         battles: After {{details.battles}} engagements, {{ruler}} and {{otherRuler}} agreed to a truce.
       motives:
+        territoryAhead:
+          - '{{side.ruler}} could afford to stop and hold the ground the army had gained.'
+          - 'The frontier had shifted in favor of {{side.name}}. A settlement gave {{side.ruler}} a chance to consolidate the gain.'
+        territoryBehind:
+          - '{{side.ruler}} had lost ground and needed time before the line could be tested again.'
+          - 'The army of {{side.name}} had yielded ground. {{side.ruler}} needed to stop the losses before asking what could be recovered.'
+        costAhead:
+          - '{{side.ruler}} had lost fewer soldiers, but the advantage in men had yet to buy a new frontier.'
+          - 'The army of {{side.name}} had paid the lower price in lives. {{side.ruler}} could rest it before that advantage was spent.'
+        costBehind:
+          - '{{side.ruler}} had taken the heavier casualties and needed time to rebuild the ranks.'
+          - 'The heavier losses fell on {{side.name}}. {{side.ruler}} could use the pause to bring units up to strength.'
+        groundAtCost:
+          - '{{side.ruler}} held more land but had paid for it with the heavier losses. A pause would give the new garrisons time to recover.'
+          - 'The frontier had moved in favor of {{side.name}}. Its casualty rolls gave {{side.ruler}} reason to stop before risking the gains.'
+        fewerLossesLessLand:
+          - '{{side.ruler}} had lost ground despite losing fewer soldiers. The survivors were enough to hold what was left while the court considered its terms.'
+          - 'The army of {{side.name}} had taken fewer casualties and still yielded ground. {{side.ruler}} could use a truce to strengthen the remaining posts.'
         revolt:
           - >-
             {{side.ruler}} needed soldiers back at home, where a revolt was spreading.
@@ -970,14 +1082,14 @@ story:
             further loss for {{side.name}}.
         advantage:
           - >-
-            {{side.ruler}} could afford to stop with the advantage and hold on to what the army had
-            gained.
+            {{side.ruler}} had won more of the fighting, though the frontier showed little of it.
+            The court could stop while those victories still carried some weight.
           - >-
-            The fighting had favored {{side.ruler}}, who could choose to stop while the other court
-            still had reason to accept.
+            The battle reports favored {{side.ruler}}. Another season would show whether they could
+            be turned into anything more permanent, at a cost the court could still choose to avoid.
           - >-
-            {{side.ruler}} had the better of the fighting and wanted to secure what that advantage
-            had bought before another season put it at risk.
+            {{side.ruler}} had won more engagements and wanted time to decide where the army would
+            be worth committing again.
         stalemate:
           - >-
             A further battle might settle the matter. With neither side ahead, {{side.ruler}} was
@@ -1188,10 +1300,26 @@ story:
             crowd before it went to the court.
           - '{{fallout}}'
     civil:
+      fields:
+        military: drilling the ranks
+        farming: cultivating the fields
+        economy: collecting revenue
+      research:
+        - - >-
+            Work on {{researchWork}} was ready to put into practice. {{chancellor}} asked who
+            could afford to follow the new methods. A worker from {{capital}} asked to show what could be done with what was already there.
+        - - >-
+            The people {{ruler}} had asked to look into {{researchWork}} came back with something they could use.
+            {{envoy}} took them to the people who would actually have to try it and made room for the first objection.
+        - - >-
+            The people responsible for {{researchWork}} asked to have their results tried before anyone took credit.
+            {{keeper}} asked them to choose where the trial would begin. It was the first decision anyone had left to them.
+        - - >-
+            The court could now put its findings on {{researchWork}} to use. {{rival}} wanted the first chance to show
+            what they were worth. A worker who had done the trials asked who would teach the people appointed to oversee them.
       changes:
         rename: '{{details.previousName}} took the name {{details.newName}}.'
         capital-moved: The court of {{realm}} moved to {{capital}}.
-        research: Work in {{details.field}} reached a new milestone for {{realm}}.
         settle: '{{realm}} laid claim to {{place}}.'
         supply-loss: When supplies ran short near {{place}}, {{realm}} lost {{lostTroops}} troops.
       questions:
@@ -1209,13 +1337,6 @@ story:
             “Who will hear the cases still waiting at the old gate?”
           - >-
             “Can the people without a horse reach the new court in time?”
-        research:
-          - >-
-            “Who gets to use it first?”
-          - >-
-            “Will the people who developed it be allowed to teach it?”
-          - >-
-            “Who decides how much the workshops have to pay before they can try it?”
         settle:
           - >-
             “What did the people who live there ask for?”

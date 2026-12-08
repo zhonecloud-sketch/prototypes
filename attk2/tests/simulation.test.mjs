@@ -1383,7 +1383,9 @@ test('Allegiance rotates repeated scenes, embedded passages, and alternate voice
   assertPool(tribute,story.scenes.diplomacy.fallout.tribute);
   const rising = build('revolt','The rebels drive the army back.',{eventId:'revolt-battle',countryId:1,contained:false});
   assertPool(rising,story.scenes.revolt.fallout.rebelVictory);
-  assertPool(build('research','Irrigation advances.',{field:'irrigation'}),story.scenes.civil.questions.research);
+  const research = build('research','Irrigation advances.',{field:'irrigation'});
+  assert.ok(research.scenes.every(scene => scene.paragraphs.join(' ').includes('irrigation')));
+  assert.equal(new Set(research.scenes.slice(0,4).map(scene => scene.paragraphs[0])).size,4);
 
   const refusals = build('court','Southreach refuses peace.',{eventId:'peace-rejected',countryId:1});
   assert.ok(refusals.scenes.slice(1).every(scene => scene.paragraphs.length === 1 && scene.paragraphs[0].includes('turned down the peace')));
@@ -1398,8 +1400,8 @@ test('Allegiance rotates repeated scenes, embedded passages, and alternate voice
     territoryTaken:['Alder Bridge'],sides:[{id:1,name:'Northreach',ruler:'Ruler of Northreach',balance:1,losses:12},
       {id:2,name:'Southreach',ruler:'Ruler of Southreach',balance:-1,losses:18}]});
   assert.ok(treaty.scenes.every(scene => scene.paragraphs.join(' ').includes('13 months')));
-  assert.equal(new Set(treaty.scenes.map(scene => scene.truce.reasons)).size,3);
-  assert.equal(new Set(treaty.pages.slice(1).map(page => page.title)).size,3);
+  assert.equal(new Set(treaty.scenes.map(scene => scene.truce.reasons)).size,2);
+  assert.equal(new Set(treaty.pages.map(page => page.title)).size,treaty.pages.length);
 });
 
 test('the Allegiance novel keeps its original sources, rulers, and ending beyond the world chronicle limit', () => {
@@ -1625,8 +1627,8 @@ test('accepted peace records both rulers’ circumstances, casualties, and the l
     const prose = readStoryScene(scene,style,story).join(' ');
     assert.ok(prose.includes(`${attacker.leader.name} sent the offer`));
     assert.ok(prose.includes(`${defender.leader.name} accepted it`));
-    assert.match(prose,/stop with the advantage/);
-    assert.match(prose,/lost more battles/);
+    assert.ok(prose.includes(`${attacker.leader.name} could afford to stop and hold the ground`));
+    assert.ok(prose.includes(`${defender.leader.name} had lost ground`));
     assert.match(prose,/dead and wounded/);
     assert.ok(prose.includes(`190 from ${defender.name}`));
     for (const side of treaty.details.sides.filter(side => side.released > 0)) {
@@ -1635,6 +1637,32 @@ test('accepted peace records both rulers’ circumstances, casualties, and the l
     assert.ok(prose.includes(disputed) && prose.includes('13 months'));
   }
   assert.match(novel.scenes.at(-1).paragraphs.join(' '),/expired/);
+});
+
+test('Allegiance localizes the front and gives each side its own material record at a truce', () => {
+  const sim = fresh('earth',{settlement:'historical'},quietRules);
+  const realm = [...sim.countries.values()].find(country => country.key === 'byzantium');
+  const rival = [...sim.countries.values()].find(country => country.name === 'First Bulgarian Empire');
+  assert.ok(sim.takeControl(realm.id));
+  start(sim);
+  const front = sim.cells.find(cell => cell.name === 'UNDOF');
+  sim.log('war','The front has shifted to UNDOF.',{eventId:'front-moved',originName:'Rif Dimashq',
+    provinceId:front.id,realmIds:[realm.id,rival.id],warId:71});
+  sim.log('truce','The war ends in a truce.',{eventId:'war-ended',realmIds:[realm.id,rival.id],warId:71,
+    reason:'battles',battles:8,months:13,territoryTaken:['UNDOF'],sides:[
+      {id:realm.id,name:realm.name,ruler:realm.leader.name,territoryDelta:3,balance:-3,losses:2052},
+      {id:rival.id,name:rival.name,ruler:rival.leader.name,territoryDelta:-3,balance:3,losses:40707},
+    ]});
+  const book = new RealmNovel(sim.allegiance,sim.options.seed,story);
+  book.update();
+  const [shift,treaty] = book.scenes.slice(-2);
+  assert.match(shift.entry.text,/UNDOF/);
+  assert.match(shift.paragraphs[0],/the Damascus hinterland and the Golan/);
+  assert.match(shift.paragraphs[0],/the Syrian caravan road/);
+  assert.doesNotMatch(readStoryScene(shift,'court',story).join(' '),/UNDOF/);
+  assert.match(treaty.truce.reasons,/Basil II could afford to stop and hold the ground/);
+  assert.match(treaty.truce.reasons,/had lost ground and needed time/);
+  assert.match(treaty.truce.reasons,/40,707 from the First Bulgarian Empire/);
 });
 
 test('a war that ends in withdrawal describes the cooldown as time before the next declaration', () => {

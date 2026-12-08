@@ -657,7 +657,9 @@ test('the offline story opens on pause, shows chronicle sources, and exports aft
   assert.match(exported,/^\*\*As recalled by [\p{L} ]+\*\*$/mu);
   assert.match(exported,/^\*\*Reign epitaph\*\*$/m);
   assert.ok(exported.includes('Later House falls to'));
-  assert.ok(exported.trim().split('\n').every(line => /^(?:\*\*[\p{L}\p{N} ]+\*\*|[\p{L}\p{N} ]*)$/u.test(line)));
+  assert.match(exported,/Later House falls to [^.]+\./);
+  assert.match(exported,/wouldn't|I'd|I’d|people's|people’s/);
+  assert.ok(exported.endsWith('\n'));
   get('story-chapter').value = '0';
   get('story-chapter').send('change');
   assert.equal(get('story-prev').disabled,true);

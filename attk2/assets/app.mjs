@@ -287,7 +287,7 @@ function showStoryPage(index, eventId) {
   storyPages.innerHTML = `<header class="story-chapter-heading">
     <p>Chapter ${page.chapter}${page.part > 1 ? ` · Part ${page.part}` : ''}</p>
     <h3>${esc(page.title)}</h3>
-    ${page.part === 1 ? `<blockquote>${esc(page.epigraph)}<cite>${esc(page.attribution)}</cite></blockquote>` : ''}
+    ${page.part === 1 && page.epigraph ? `<blockquote>${esc(page.epigraph)}<cite>${esc(page.attribution)}</cite></blockquote>` : ''}
     </header>` + page.scenes.map(scene => {
     const {entry,backdrop,bridge,interlude,epitaph,spotlight} = scene;
     const style = storyStyle.value;
