@@ -291,7 +291,7 @@ function showStoryPage(index, eventId) {
     </header>` + page.scenes.map(scene => {
     const {entry,backdrop,bridge,interlude,epitaph,spotlight} = scene;
     const style = storyStyle.value;
-    const memo = spotlight && style !== 'court' && style !== 'witness' ? readStoryScene(scene,'court',config.story).at(-1) : '';
+    const memo = spotlight && style === 'novel' ? scene.voices.court.reflection : '';
     return `<article class="story-scene" id="story-event-${entry.id}" data-event-id="${entry.id}" tabindex="-1">
       <div class="story-date"><time>${eventDate(entry)}</time><span>${esc(backdrop)}</span></div>
       ${bridge ? `<p class="story-bridge">${esc(bridge)}</p>` : ''}

@@ -656,8 +656,7 @@ test('the offline story opens on pause, shows chronicle sources, and exports aft
   assert.match(exported,/^\*\*Chapter 1 The Price of a Crown\*\*$/m);
   assert.match(exported,/^\*\*As recalled by [\p{L} ]+\*\*$/mu);
   assert.match(exported,/^\*\*Reign epitaph\*\*$/m);
-  assert.ok(exported.includes('Later House falls to'));
-  assert.match(exported,/Later House falls to [^.]+\./);
+  assert.match(exported,/took the last of Later House at [^.]+\./);
   assert.match(exported,/wouldn't|I'd|I’d|people's|people’s/);
   assert.ok(exported.endsWith('**End of chronicle**\n'));
   get('story-chapter').value = '0';

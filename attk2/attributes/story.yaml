@@ -8,6 +8,7 @@ story:
     Fatimid Caliphate: {needs_the: true}
     First Bulgarian Empire: {needs_the: true}
     Kingdom of Croatia: {needs_the: true}
+    Buyid dynasty: {needs_the: true}
     Georgia: {needs_the: false}
     Armenia: {needs_the: false}
   places:
@@ -151,6 +152,7 @@ story:
       epigraphSource: 'From a released briefing note'
       trade: repair shop owners
   cast:
+    fieldNames: [Theodore, Manuel, Niketas, Stephanos, Eustathios, Petros, Gregorios, Alexios, Georgios, Leon]
     envoyNames: [Adela, Anton, Beata, Cora, Daria, Elias, Farid, Galen, Hana, Isa, Jamil, Lena,
       Marco, Mina, Nadia, Odo, Pavel, Raisa, Salim, Samira, Tamara, Tomas, Una, Vartan, Yusuf, Zora,
       Amira, Beren, Celia, Davit, Eleni, Fara, Hadi, Ivo, Lukas, Mara, Nino, Oskar, Rana, Selim, Zahra]
@@ -184,6 +186,19 @@ story:
       - Valen
       - Zari
   book:
+    truceDeadlines:
+      - The term ran to {{expiry}}.
+      - Nobody could send a new declaration before {{expiry}}.
+      - Relief could be planned on the assumption that the front would stay closed until {{expiry}}.
+      - The agreement gave the stores until {{expiry}} to fill again.
+      - The two courts had until {{expiry}} to settle which claims would survive the truce.
+    closedFrontEpigraphs:
+      - title: 'The Closed Road at {{chapterTopic}}'
+        words: 'The wagons wore out their axles on the way back. The saddler was paid out of the money for the advance.'
+        source: 'A claim carried home from {{chapterTopic}}'
+      - title: 'The Muster Rolls from {{chapterTopic}}'
+        words: 'I crossed out the date of the first entry. That left me with a list of the days we had come back.'
+        source: 'A note on the returns from {{chapterTopic}}'
     epigraphs:
       - 'If you are sent to {{chapterTopic}}, ask which promises have already arrived.'
       - 'We looked for the names of the people who went to {{chapterTopic}}. In the end we could count the places they left empty.'
@@ -233,7 +248,7 @@ story:
         - >-
           What the Quiet Cost
         - >-
-          Who Would Guarantee the Peace with {{other}}
+          Who Would Guarantee the Peace at {{chapterTopic}}
         - >-
           The Roads That Reopened
       decade:
@@ -251,12 +266,12 @@ story:
         - The Watch on the Road to {{chapterTopic}}
         - The Witnesses Summoned from {{chapterTopic}}
       repriseTruce:
-        - The Terms They Carried to {{chapterTopic}}
+        - The Terms on the Line at {{chapterTopic}}
         - Who Stood Surety at {{chapterTopic}}
         - The Claims Left Open at {{chapterTopic}}
         - The Peace the Watch Made at {{chapterTopic}}
         - The Price of Opening the Road to {{chapterTopic}}
-        - The Officers Who Stayed at {{chapterTopic}}
+        - The Muster at {{chapterTopic}}
       reprise:
         - A Hearing at {{chapterTopic}}
         - The Witnesses Who Stayed in {{chapterTopic}}
@@ -268,12 +283,12 @@ story:
         - 'The court engraved “{{previousRuler}}, defender of the gates and keeper of the peace.”'
         - 'The court engraved “{{previousRuler}}, in whose reign every house found its place.”'
       streets:
-        ambitious: At {{era.gathering}}, they called the old ruler “the one who always set another place.”
-        cautious: At {{era.gathering}}, they called the old ruler “the one who kept a door open.”
-        proud: At {{era.gathering}}, they called the old ruler “the one who signed in full.”
-        pragmatic: At {{era.gathering}}, they called the old ruler “the one who asked the price twice.”
+        ambitious: At {{era.gathering}}, they remembered “the one who always set another place.”
+        cautious: Someone set a cup beside the open door at {{era.gathering}}. That was where the ruler had preferred to sit.
+        proud: People who had never seen the seal could recognize {{previousRuler}}’s signature on a bill.
+        pragmatic: As the notice went up in {{era.gathering}}, a tradesman remembered the ruler asking the price twice.
         suspicious: At {{era.gathering}}, they called the old ruler “the one who listened at the door.”
-        ruthless: At {{era.gathering}}, they called the old ruler “the one who locked the door at dawn.”
+        ruthless: A man at {{era.gathering}} asked who had the keys now. He had known when to leave under {{previousRuler}}.
     interludes:
       heading: 'A private letter from {{foreignEnvoy}} to {{other}}'
       followups:
@@ -404,38 +419,54 @@ story:
         In {{era.room}}, {{ruler}} let {{marshal}} keep command but ordered {{rival}} to countersign every
         payment raised in the army’s name. At the next audience the better chair still stood where it had
         always stood. The marshal remained on his feet until someone called in the first creditor.
+      marshalAudit: >-
+        In {{capital}}, the countersignature stayed on the warrants long enough to acquire a price.
+        {{rival}} had the sureties brought in by district. {{marshal}} brought the unpaid men in by
+        company. A widow standing in both queues was asked to choose which debt she had come for.
+        The marshal set both warrants in front of {{ruler}}.
+      marshalNewOrder: >-
+        {{ruler}} divided the authority in two. {{marshal}} could relieve a commander on a report from
+        the field, and {{rival}} could withhold money on a sworn charge. The keeper had the two orders
+        bound on facing pages. {{keeper}} left space at the foot of each for the date it took effect.
+      marshalResolves: >-
+        {{marshal}} came to the council to surrender the last of the emergency powers. {{rival}} brought
+        the stamped receipts and set them on the vacant chair. Now the claims belonged to the office
+        whoever sat in it, and the two could leave by different doors.
+      olderCourt: >-
+        At {{capital}}, {{keeper}} had the dates written larger on the minutes. {{ruler}} had taken to
+        hearing the petitions seated, and {{envoy}} let a younger courier carry the dispatch bag up
+        the stairs. For years the last person out had moved the benches back. That morning the ruler
+        left them where the petitioners could rest.
+      retirement: >-
+        {{chancellor}} handed the treasury keys to {{newRoleHolder}} in front of the people who paid to
+        have a hearing. The pension was read aloud with the new appointment. A young supplier asked if
+        it would be entered with the other charges on the levy. The retiring chancellor asked for a pen
+        and entered it personally.
+      familyEnding: >-
+        A descendant of the {{family}} household carried a packet out of {{place}} under a coat.
+        Inside were the scraps on which the court's creditors had written their own addresses.
+        The first lodging she found had no table. She set the packet on the sill where she
+        could still read it by daylight.
+      foreignTurnover:
+        - >-
+          The dispatches from {{other}} were now issued in {{otherRuler}}’s name. At the registry the
+          translators filed the new seal above the undertakings of {{formerForeignRuler}}. They kept
+          the old docket open until somebody said which undertakings still stood.
+        - >-
+          The first terms in {{otherRuler}}’s name went through an interpreter who had sworn to
+          {{formerForeignRuler}}. On the copy shown to {{envoy}}, the interpreter had signed in a
+          smaller hand than usual.
+        - >-
+          The copy of the proclamation from {{other}} gave {{otherRuler}} the war to conduct.
+          A veteran from that side asked which office still gave out the pension promised by
+          {{formerForeignRuler}}. The ambassador had brought an answer about the frontier.
     weather:
       winter: The cold stiffened the hands of the people waiting for orders.
       spring: A spring shower left the churned earth slick.
       summer: Heat gathered under the equipment well before noon.
-      autumn: Damp leaves clung to hems and wheels.
+      autumn: The ground cooled quickly once the light went out of it.
       tropical: Humid air kept the sweat from drying even while people stood still.
       unknown: A low haze made the far end of the line hard to distinguish.
-    terrain:
-      crossing: Along the landing, people had to shout over the sound of water.
-      shore: Near the shoreline there was little shelter from the wind.
-      inland: Away from the shore, the sound of the march carried over the ground.
-      unknown: People closer to the front could hear orders that never reached the rear.
-    montage:
-      battle:
-        - The veterans at the gate kept their places in line. They had learned which officer could tell them when relief was due.
-        - The clerk slipped the report under the weight on the corner of the desk and asked the runner whether anyone could follow him back.
-        - The people waiting on news stopped {{keeper}} at the gate. They asked which road a relative could take to the camp.
-        - At supper the officers discussed a relief party. The people serving them knew which town would have to feed it.
-        - The runner was asked whether the civilians had cleared the road. He asked in turn which road the officers still meant to keep.
-        - One veteran stopped coming to hear the returns read. The people sharing his bench still kept a place for him.
-      civil:
-        - '{{change}} {{chancellor}} stepped forward when somebody asked, {{question}}'
-        - '{{change}} While {{keeper}} was still taking names, {{envoy}} found someone prepared to ask, {{question}}'
-        - '{{change}} {{rival}} waited until the officials had sat down before asking, {{question}}'
-      diplomacy:
-        - '{{decision}} The people who had waited through the audience asked {{envoy}} what they were supposed to tell their households.'
-        - '{{decision}} By then, a messenger could find the families waiting for word without asking where they lived.'
-        - '{{decision}} {{rival}} heard the delegation repeat the refusal for the crowd. Neighbors waited to hear whether yesterday’s guarantees held.'
-      revolt:
-        - '{{rising}} {{envoy}} still found neighbors who had heard nothing about what would happen when they tried to go home.'
-        - '{{rising}} Families knew to ask the watch about passage before they carried anything out of their houses.'
-        - '{{rising}} A household nearest the road had already sent someone to ask whose orders the watch was taking.'
   scenes:
     campaign-start:
       rulerMoods:
@@ -591,12 +622,6 @@ story:
             “Send the order to the people who can carry it out,” said {{ruler}}. “Their patrons can
             hear when it has been done.”
       phrases:
-        adversary: '{{otherRuler}} at the court of {{other}}'
-        outgoing: '{{ruler}} sent a declaration of war to {{adversary}}.'
-        incoming: >-
-          The declaration of war from {{adversary}} reached {{ruler}} while the doors of
-          {{era.room}} were still open.
-        oathBroken: An oath of allegiance between the two realms broke with it.
         oathRecalled:
           - >-
             {{keeper}} remembered {{envoy}} carrying the oath to {{foreignEnvoy}}. “They'll read
@@ -634,7 +659,7 @@ story:
             continued to collect the border toll. {{marshal}} wanted the calculation read aloud.
             The chancellor had brought copies only for the people who stood to gain.
           - >-
-            Delegates from {{other}} had kept the court waiting in a stiff wind full of {{era.atmosphere}}.
+            Delegates from {{other}} had kept the court waiting long enough for the watch to change.
             {{rival}} recounted the slight in {{era.news}} until a breach of manners sounded like
             a challenge to {{realm}}. By the time {{envoy}} objected, half the listeners had chosen a side.
           - >-
@@ -652,11 +677,11 @@ story:
             taken as a refusal. Someone sent a less urgent version of the message to the ruler.
           - >-
             In {{era.news}}, merchants heard that a letter meant for the council had reached
-            {{other}} instead. The wind drove {{era.atmosphere}} against their shutters while
-            {{rival}} tried to learn who had recognized the seal.
+            {{other}} instead. A clerk brought an empty wrapper to {{rival}} and asked whether
+            the seal on it would carry as much weight as the letter itself.
           - >-
-            From the field camp, {{marshal}} sent assurances that a gathering on the other side
-            of the line was a show of strength. {{foreignEnvoy}} returned the assurance and asked
+            In {{capital}}, {{marshal}} read out a dispatch describing a gathering on the other side
+            of the line as a show of strength. {{foreignEnvoy}} returned the assurance and asked
             for safe passage home. By then the public had heard only the first report.
       variants:
         - - '{{provocation}}'
@@ -693,16 +718,16 @@ story:
             another who had given their people permission to cheer a commander by name.
     front-moved:
       phrases:
-        shift: The front between {{realm}} and {{other}} shifted to {{details.originName}} and {{place}}.
+        shift: The new line ran from {{details.originName}} to {{place}}.
       variants:
         - - >-
             {{shift}} On {{frontRoad}}, recruits were still trying to catch the column that had
-            left for the old position. {{marshal}} wanted every officer who knew the new road to stay
+            left for the old position. {{fieldCommander}} kept the officers who knew the new road
             with the troops until the civilians had found another.
           - >-
-            {{keeper}} had the orders redirected. {{envoy}} kept back one messenger whose satchel
-            held instructions from {{chancellor}} giving the granaries on that road a different priority.
-            The marshal wanted to know which order they had seen first.
+            In {{capital}}, {{keeper}} had the orders redirected. {{envoy}} kept back one messenger
+            whose satchel held instructions from {{chancellor}} giving the granaries on that road
+            a different priority. {{marshal}} wanted to know which order they had seen first.
         - - >-
             {{shift}} In {{era.room}}, {{ruler}} heard who would now have to provision the troops.
             Two delegates asked how the line had been chosen. Only one represented a district the
@@ -715,7 +740,7 @@ story:
             toward {{place}}. A drover tried to ask which road they meant to leave open and learned
             that the scouts were asking one another the same thing.
           - >-
-            At the last farm on the line, {{marshal}} asked a guard to lend a hand moving the
+            At the last farm on the line, {{fieldCommander}} asked a guard to lend a hand moving the
             family’s cart. The guard recognized the man behind it as the guide he had been told to
             bring back.
         - - >-
@@ -723,7 +748,7 @@ story:
             shelter. The watch sent them to a grain shed, where they found its owner waiting to hear
             if the army would pay for using it.
           - >-
-            {{envoy}} took the owner to {{marshal}}. By the time they came back, the neighbors had
+            A clerk took the owner to {{fieldCommander}}. By the time they came back, the neighbors had
             found room for the messengers and had started arguing over whose stores would go next.
     war-ended-fall:
       phrases:
@@ -760,16 +785,6 @@ story:
             {{ruler}} asked who would carry word that those orders had lapsed. Two people
             volunteered. Both had someone at the front who had failed to come home.
     battle:
-      outcomes:
-        capture: took {{place}} from {{other}}
-        hold: held {{place}} against {{other}}
-        repelled: was driven back by {{other}} at {{place}}
-        defeat: lost {{place}} to {{other}}
-      phrases:
-        army: '{{ruler}}’s army'
-        casualties: When the shouting stopped, {{losses}} of their own were dead or wounded.
-        noCasualties: Every soldier from {{realm}} who went into the fight came through without a wound.
-        dispatch: 'The army {{outcome}}.'
       aftermath:
         win:
           - >-
@@ -799,36 +814,35 @@ story:
       variants:
         - - >-
             Scouts disagreed about the ground at {{place}}. The man who thought the army could
-            make it had the ear of {{marshal}}. The other waited by the tether posts until a
-            signals runner took the order away. Only then did he tell {{envoy}} how little of
-            the ground he had been able to see.
+            make it had the ear of {{fieldCommander}}. The other waited by the tether posts until a
+            signals runner took the order away. Only then did he admit how little of the ground he
+            had been able to see.
           - >-
-            {{army}} {{outcome}}. {{tally}} At the command post an officer demanded to know
+            {{dispatch}} At the command post an officer demanded to know
             whose report had been acted on. “Ask that while the witnesses are still here,”
-            {{marshal}} said. The officer had already sent one of them away.
+            {{fieldCommander}} said. The officer had already sent one of them away.
           - >-
             By {{era.light}}, {{keeper}} asked {{ruler}} whose name should head the public
             account. {{envoy}} could hear an infantry officer repeating his own version to
             the ranks outside. {{battleAftermath}}
         - - >-
             Two of the houses that had raised troops for the fight each wanted their own
-            commander to be seen first at {{place}}. {{marshal}} put both contingents in
-            view of the opposite bank. People who had quarreled for a week suddenly had to
+            commander to be seen first at {{place}}. The field commander put both contingents
+            within sight of the road. People who had quarreled for a week suddenly had to
             answer to each other.
           - >-
-            {{army}} {{outcome}}. {{tally}} In {{era.room}}, {{envoy}} had two officers
-            demanding that {{keeper}} take their account first. One had crossed with the troops.
-            The other had stayed where he could see both banks.
+            {{dispatch}} When the accounts reached {{capital}}, two officers each asked to have his
+            report read first. One had marched with the troops. The other had waited with the reserve.
           - >-
             By evening, the houses were telling their stories separately. The first person
             blamed had been in neither house's service. {{battleAftermath}}
         - - >-
             In the camp before {{place}}, a field officer asked to hold back the people who
-            could scarcely stay on their feet. {{marshal}} looked at the officers from
-            {{capital}} and asked which of them would explain the delay to {{ruler}}.
+            could scarcely stay on their feet. {{fieldCommander}} asked which officer would sign the
+            request so the court could see whose name stood behind it.
           - >-
-            {{army}} {{outcome}}. {{tally}} Outside {{era.room}}, the field officer gave
-            {{keeper}} the name of the person who had asked for time. It was their own.
+            {{dispatch}} The rider who brought word to {{capital}} handed in the request as well.
+            The officer who asked for time had signed it without rank.
           - >-
             Before the gates reopened, {{rival}} had brought that officer to meet the
             families of the dead and wounded. Everyone would remember whose hand opened
@@ -836,9 +850,9 @@ story:
         - - >-
             A column passed a delegation from {{place}}. The
             delegates had come to ask for permission to remove their families. The commander
-            at the post made them wait while {{envoy}} rode ahead to ask who could promise it.
+            at the post made them wait while a district rider went ahead to find someone with authority.
           - >-
-            {{army}} {{outcome}}. {{tally}} Asked by {{ruler}} how the delay had started,
+            {{dispatch}} Asked by {{ruler}} how the delay had started,
             {{marshal}} named the officer at the post. {{keeper}} asked who had given that
             officer instructions. The man who knew was still with the delegation.
           - >-
@@ -849,7 +863,7 @@ story:
             cut off the wagons. At {{era.room}}, {{chancellor}} asked why the man had been
             paid in full before anyone had seen the wagons leave.
           - >-
-            {{army}} {{outcome}}. {{tally}} {{ruler}} sent {{envoy}} to find the supplier.
+            {{dispatch}} {{ruler}} sent {{envoy}} to find the supplier.
             {{keeper}} heard the supplier ask whether the person who had authorized the
             payment would be called in too.
           - >-
@@ -860,7 +874,7 @@ story:
         openings:
           - >-
             Before the lines met at {{place}}, two officers argued over who had authority
-            to call people back. Each wanted the question put to {{marshal}} in the other's hearing.
+            to call people back. Each wanted the question put to {{fieldCommander}} in the other's hearing.
           - >-
             At {{place}}, a runner caught up with the front only after finding an officer willing
             to hand over an exhausted mount. The officer asked which version of the order the
@@ -870,8 +884,8 @@ story:
             filling with troops. An inspector had promised the road would stay open to civilians.
             Nobody could find the inspector when the people who trusted him arrived.
           - >-
-            On the eve of the fighting at {{place}}, {{chancellor}} asked why one contingent
-            had appeared in two different accounts of the army. An officer said it depended
+            The two musters sent from {{place}} put one contingent in different columns.
+            When they reached {{capital}}, {{chancellor}} asked whose muster took precedence. An officer said it depended
             which patron wanted credit for raising it.
           - >-
             Local guides brought the army as far as the outskirts of {{place}}. One refused
@@ -880,19 +894,6 @@ story:
             A field surgeon came through {{place}} before the fighting started and asked for
             a building to receive the wounded. Three officials offered one, each belonging
             to a different political enemy.
-        clashes:
-          - >-
-            An officer who had seen the fighting through was asked to
-            let a superior report it. He asked to hear the superior describe where it had begun.
-          - >-
-            The runner offered to repeat the last order in front of
-            {{keeper}}. The officer who had given it sent someone else to answer.
-          - >-
-            A guard heard two different names given for the person in
-            command. She said both of them could come back and answer for it in the morning.
-          - >-
-            Outside the command post a wounded officer said he would
-            testify as soon as the person who had promised him relief arrived.
         replies:
           - >-
             The veterans kept their own count of which officer had been there. They began
@@ -1093,8 +1094,8 @@ story:
           - >-
             {{side.ruler}} had lost more battles than won. Time to rebuild was worth taking.
           - >-
-            The fighting had gone against {{side.ruler}}. Even the officers who wanted to stay had
-            trouble naming a position they could still hold.
+            The fighting had gone against {{side.ruler}}. When the officers asked for replacements,
+            the first question was what a fresh levy would accomplish at the same post.
           - >-
             {{side.ruler}} needed an end before the other side could turn its advantage into a
             further loss for {{side.name}}.
@@ -1118,20 +1119,6 @@ story:
           - >-
             For {{side.ruler}}, the war offered little prospect of a decisive gain. The court could
             see a firmer use for the weeks a settlement would buy.
-      phrases:
-        losses: '{{losses}} from {{side.name}}'
-        released: '{{released}} from {{side.name}}'
-        redeployment: Word went down the line to pull troops away from the front, {{releaseList}}.
-        frontNumbers: >-
-          The figures covered the troops released from this front alone. The court kept separate accounts
-          for the men still holding posts and those already committed elsewhere.
-        addressRevolt: For {{side.name}}, that meant sending help against the revolt at home was possible again.
-        reinforce: The fighting continued elsewhere, and {{side.name}} could send help to those fronts.
-        noTransfer: Each side kept the ground it held when the fighting stopped.
-        transfers: '{{provinceNames}} had already changed hands in the fighting.'
-        rolls: The dead and wounded still had to be counted and their families told. There were {{casualties}}.
-        duration: The two courts were bound to keep the peace with each other for {{details.months}} months.
-        breathingSpace: It would be {{details.months}} months before either court could send another declaration of war to the other.
       variants:
         - - >-
             At the edge of camp, the suppliers agreed to deliver for another week only if
@@ -1726,60 +1713,6 @@ story:
           By the time the gates closed, people had formed two different lines outside the hall.
           {{chancellor}} could tell which one had come to ask for repayment. The question was
           who had brought the others there.
-    recurring:
-      phrases:
-        repeatTally:
-          - This time, the people waiting outside stayed until they had heard who would be expected to answer for it.
-          - Some listeners could finish the explanation before the runner had given it. They waited for the instructions to change.
-          - A clerk reached for the earlier file. The witness asked where they meant to put the part nobody had heard before.
-          - There were people who had come to hear the promises out, and others who had already started making their own arrangements.
-          - The officials put the account with the earlier papers. Outside, a witness asked who would come to check on the people named in it.
-          - This time the crowd made room for the person bringing the news. They wanted to see who would be standing beside them when it was read.
-        newTally:
-          - Someone near the back had heard a story like this before. A neighbor asked what the court had done about it then.
-          - By this time the officers knew who could be trusted to carry the account home without waiting for an escort.
-          - The people who remembered the first promises were beginning to ask what it would take to call on them again.
-          - The watch kept the gate open a little longer. There were still people coming with questions the last account had left unanswered.
-          - The story traveled quickly through the people who knew what it would cost. It took longer to reach the people still expected to pay.
-          - An officer offered to repeat the announcement. The households wanted to hear from the person who could promise what came next.
-        dispatch: '{{opening}} {{dispatch}} {{tally}}'
-      openings:
-        - >-
-          At {{era.news}}, {{envoy}} heard two people claim to have been the first to advise the
-          court. Both had given the opposite advice the last time they spoke in public.
-        - >-
-          {{keeper}} had orders to file this account under an earlier decision. {{chancellor}}
-          asked why the two instructions had been issued under different names.
-        - >-
-          Before {{ruler}} got to {{era.room}}, {{rival}} found a reason to be seen walking in the
-          same direction. A watcher outside sent the news ahead of both of them.
-        - >-
-          Wind drove {{era.atmosphere}} across the crossing as a runner brought {{era.message}}
-          to {{envoy}}. Two officers were waiting to see which instructions the runner delivered.
-        - >-
-          In {{era.records}}, {{keeper}} had left a line for objections. The person who filled it
-          in asked to have another person's name entered as a witness.
-        - >-
-          {{marshal}} asked who was taking the government's orders out along {{era.travel}}. The
-          first person to answer said they had already been given a shorter version to repeat.
-      replies:
-        - >-
-          {{rival}} backed the decision once the other houses had heard who could afford to oppose it.
-        - >-
-          {{chancellor}} asked to keep the question open. A creditor waiting outside wanted to know
-          how much more an open question would cost.
-        - >-
-          At {{era.gathering}}, someone asked when the court would answer for the version everyone
-          had been told on the way in.
-        - >-
-          {{marshal}} sent two officers to ask the same question in different places. They came back
-          with different names.
-        - >-
-          {{keeper}} noticed whose witnesses had been left waiting. The answer would travel home
-          with the people who had been given a seat.
-        - >-
-          {{envoy}} took the answer out in person. A tradeswoman asked where she would have to go to
-          hear it said the same way twice.
     continuity:
       bridges:
         time:
@@ -1824,15 +1757,66 @@ story:
             bring back a private answer. The last delegation came home with that arrangement in
             doubt.
       phrases:
-        succession: >-
-          The papers left by {{keeper}} contained a name that {{envoy}} had once promised
-          to protect. It was {{rival}}. {{ruler}} asked whether the same people still came
-          to that household's door. The answer made the old scandal a question for the new reign.
         keepSecret: >-
           {{envoy}} caught {{keeper}} outside {{era.venue}} and asked who else had seen the
           leaked letter. “Enough people to make {{rival}} dangerous,” the keeper said.
           “They know who will have to ask for silence.”
       plots:
+        recovered: >-
+          The first claim made under the restored seal at {{place}} came from a man who had been
+          paid to keep the gate by both sides. The registrar asked him which pay he had come to
+          return. He had brought a list of the nights for which neither side had paid him.
+        italianRoad: >-
+          In the inland villages behind {{place}}, {{fieldCommander}} asked for a roll of the carts
+          fit to carry families. The district had drawn that roll up for a grain levy. The women who
+          drove the carts wanted new signatures before they trusted the old exemptions.
+        steppe: >-
+          The scouts bound cut grass around the stakes to mark the track across the steppe. At
+          {{capital}}, the copyist left the markers off the dispatch map. There was a limit to what
+          could be sold as a permanent boundary.
+        majorDefeat: >-
+          When the return from {{place}} filled a second register, {{keeper}} asked why the numbers
+          still went under provisions. Nobody had opened an account for the wounded men the army
+          had left in houses along the road. Their hosts had sent the bills to the last known officer.
+          The officer's name was already in the register.
+        newCapital: >-
+          At {{capital}}, the court opened a door for petitions that had already been heard in the
+          old seat. The bailiff asked each claimant to name a witness who had made the journey.
+          The {{family}} household lent its account book until someone could bring the court's own
+          register after it.
+        newName: >-
+          The first bills presented to {{details.newName}} still bore the seal of {{details.previousName}}.
+          In a second column the paymaster wrote the day each debt had been incurred. The new seal
+          went at the foot of that column as well.
+        revoltReturns: >-
+          The third file from {{place}} was opened by a clerk born after the first one. He called the
+          grandson of a man who had vouched for a settlement and gave him the old docket to read.
+          The grandson found the guarantee entered in red and the amount left blank.
+        lastSupply: >-
+          The storekeeper near {{place}} drew a line below the last number the bins could support.
+          He refused to carry the balance forward under the next month's figures. The copy that
+          reached {{capital}} had been signed by the men who were leaving.
+        scandalHearing: >-
+          {{marshal}} brought the bound orders to the hearing in {{capital}}. Someone had taken the date
+          off the military order and copied it onto a pay warrant. A woman from the {{family}} household
+          showed the fresh holes in the binding where she had been asked to fit a different leaf.
+          {{rival}} recognized the seal. The guards moved away from the clerk's bench.
+        scandalHearingUnlinked: >-
+          At the hearing in {{capital}}, the clerk read the appointments in the order in which he had
+          copied them. The second letter described its predecessor so accurately that the two men
+          claiming the place stopped answering separately.
+        scandalVerdict: >-
+          {{ruler}} called both appointments back. The clerk went free and was told to read the judgment
+          at the door where he had been arrested. {{rival}} lost the power to recommend an officer in a
+          private letter. {{marshal}} brought the next nomination himself. The {{family}} household
+          charged the treasury for binding the judgment in with the warrant it had voided.
+        scandalSuccession: >-
+          The disputed appointments went to {{newRoleHolder}} with their seals intact. The last favor
+          {{envoy}} asked of the departing household was to bring the clerk to that first audience,
+          while the old signatures still had witnesses.
+        scandalFall: >-
+          On the account the court relinquished, the accusations occupied the space above the charge.
+          {{keeper}} wrote the clerk's name in the margin before handing the register over.
         censure: >-
           In the evening {{ruler}} took away {{marshal}}'s right to appoint field officers.
           The marshal kept command and heard who would be checking the next appointments.
@@ -1866,16 +1850,6 @@ story:
           The family from {{grudgePlace}} that had given its names to the court asked to
           hear them read. A frontier delegate offered to speak for them. The youngest told
           him exactly which part of their claim he could make in his own name.
-        expiredPeace:
-          - >-
-            {{foreignEnvoy}} asked whether the two delegations would still be heard at the border.
-            {{envoy}} wrote the question down and asked who would guarantee the answer.
-          - >-
-            {{envoy}} kept the old safe-conduct beside the gate. A trader wanted to know whether the
-            watch would still accept the same seal after dark.
-          - >-
-            At the crossing, {{foreignEnvoy}} recognized a driver who had waited through the last
-            negotiations. This time the driver asked to hear the orders from the watch itself.
         renewedWar:
           - >-
             {{envoy}} brought out the question {{foreignEnvoy}} had asked when the truce ran out.
@@ -1887,37 +1861,26 @@ story:
             The guides at the crossing asked whether their names were still on the old list.
             {{marshal}} sent someone who could read it to them before the offices closed.
   styles:
-    repeated:
-      - People in the room had used those words before.
-      - I remembered hearing it put that way when we still expected a different answer.
-      - The familiar phrasing reached the street before the orders did.
     court:
       heading: From the private papers of {{keeper}}
       openings:
         - >-
-          I lodged the public account with {{era.records}}. I record it here as it was issued.
-          {{entry.text}}
+          I laid the first account in {{era.records}} beside the promises it replaced.
         - >-
-          The court would be judged by what it let the public hear. My instructions were to
-          give them one clear account. {{entry.text}}
+          Men who missed the audience later asked me only what had been put under seal.
         - >-
-          What happened was made public. The choices left to the court were discussed in confidence.
-          {{entry.text}}
-      reflection: '{{stamp}}{{official}}'
+          There is a hand through several pages of the register that nobody ever learned to read.
+      reflection: '{{official}}'
     witness:
       heading: As recalled by {{envoy}}
       openings:
         - >-
-          At {{era.news}}, I made people stop pushing long enough to hear the words. They were
-          plain enough once we could hear them. {{entry.text}}
+          At {{era.news}}, I used to stand where I could slip out to look for the people due back.
         - >-
-          By the time I heard, I had grit between my teeth and someone's child by the hand.
-          I asked for the words again so I could tell her exactly what was known. {{entry.text}}
+          I was holding someone's child by the hand when the first message came. She asked which way I would go.
         - >-
-          I remember how close the people beside me stood. When the word came, I turned to
-          tell the person nearest me. They had gone. {{entry.text}}
-      reflection: '{{stamp}}{{personal}}'
-    truce: '{{truce.decision}} {{truce.reasons}}'
+          A woman beside me had put down her basket to save her place. Nobody wanted it when she left.
+      reflection: '{{personal}}'
     subjects:
       founding:
         court:
