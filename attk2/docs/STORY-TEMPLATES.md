@@ -16,6 +16,7 @@ month. A file preview can show an excerpt of a much longer export.
 | `story.places`, `story.cast`, and `story.eras` | Place aliases, theaters, field and court names, and period details |
 | `story.book.titles` and the epigraph pools | Chapter headings and epigraphs tied to the relevant front |
 | `story.book.interludes` and `story.book.bonds` | Envoy letters and the marshal, treasury, and household arcs |
+| `story.book.later` and `story.book.disasters` | Later chapters, correspondence, accessions, research, battles, and major reversals |
 | `story.book.truceDeadlines` | Alternate wording for the recorded date when another declaration becomes possible |
 | `story.scenes` | Event scenes, their possible outcomes, and original follow-up passages |
 | `story.styles` | Court memoir and Witness account openings and marginal observations |
@@ -26,26 +27,24 @@ Every item in a `variants` list contains the paragraphs for one scene. Use the
 YAML marker `>-` for a paragraph that spans several source lines. Reviewers can
 cite a YAML path and its variant number, starting at 1.
 
-The generator spends each optional passage once across the whole book. When a
-pool runs out, recurring events still contribute their outcome, location, and
-other pertinent facts. Write new alternatives around different consequences and
-choices. The four front-shift scenes describe different situations, so changing
-a name in one of them would still repeat the scene. Once the available private
-letters run out, the book continues with the declaration and other recorded
-facts. Extend the pool with original letters when there is a new viewpoint to
-add.
+The generator spends each optional passage once across the whole book. Later
+epigraphs, letters, battle scenes, and research scenes are spaced by elapsed
+campaign time. Capital losses and sustained supply disasters use their own
+passages. Accessions show the appointment of the marshal. Write alternatives
+around different choices and consequences. The four front-shift vignettes
+describe four distinct situations and each can occur once.
 
-The export groups routine engagements on the same front into dated summaries.
-A series of unsuccessful assaults can appear with its treaty and total losses.
-Supply losses at the same post can share a dated passage. Every individual
-engagement and supply loss is still available from the reader’s index.
+The export groups routine engagements and strings of captures on the same
+front into dated summaries. A series of failed assaults can appear with its
+treaty and total losses. Supply losses at the same post can share a dated
+passage. A front moving to another theater names both theaters. The reader’s
+index keeps the individual events.
 
 Keep court figures in the capital and use `{{fieldCommander}}` for actions
-on the front. A place mentioned by a treaty should come from the engagement
-record. Pre-1850 aliases and the geography of a theater apply to the prose.
-The game’s province name remains visible in the chronicle entry. A province
-represents an area on the map, so its boundary alone gives little information
-about the weather or landscape at a specific town.
+on the front. Treaty locations come from the engagement record. The prose uses
+period place names, corrected spellings, and stable polity names. The source entry
+keeps the map and simulation labels. Later courtiers and envoys draw from distinct
+name pools, and the cast records each change of office.
 
 For a treaty, compare the battle outcomes, troop strengths, overall casualties,
 and troops released directly with the archive. A larger army can lose more
@@ -73,10 +72,18 @@ node --test tests/*.test.mjs
 node tools/check-story.mjs Byzantine_Empire_story.txt
 ```
 
+The story regression suite renders the recorded Byzantine campaign from 1000 CE
+to the fall at Amman in May 1729 CE. The fixture stores the original event archive,
+including the campaign seed and event IDs. It came from the Earth historical
+start, conquest, seed `first-age`, with the Byzantine Empire selected and random
+spawns suppressed. Keep that archive as evidence for the review. Add a second
+fixture if a different campaign exposes a new defect. The suite also runs on
+pushes and pull requests that change ATTK2.
+
 The checker reports the chapter, date, and line for each kind of finding. It
 looks for duplicate paragraphs, repeated sentences of five or more words,
 twelve-word excerpts, name and number substitutions, and closely edited
-sentences. It also checks the chapter sequence, dates, and closing marker. Use
+sentences. It also checks chapter order, dates, unmatched parentheses, and the closing marker. Use
 `--all` for all examples or `--allow-open` for an export made during play. A
 clean check returns exit code 0, findings return 1, and usage or file errors
 return 2. Judgment about substantially rephrased scenes and recurring themes

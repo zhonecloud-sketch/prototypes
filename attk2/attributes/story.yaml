@@ -11,8 +11,34 @@ story:
     Buyid dynasty: {needs_the: true}
     Georgia: {needs_the: false}
     Armenia: {needs_the: false}
+    Avendem: {display: Court of Makkah, needs_the: true}
+    Avenessa: {display: Lordship of Aleppo, needs_the: true}
+    Irivale: {display: Crown of Ohrid, needs_the: true}
+    Selora: {display: March of Kars, needs_the: true}
+    Yaressa: {display: Principality of Idlib, needs_the: true}
+    Saravia: {display: Lordship of Cosenza, needs_the: true}
+    Belhaven: {display: Court of Hamah, needs_the: true}
+    Marisar: {display: Lordship of Knin, needs_the: true}
+    Morion 2: {display: March of Tunceli, needs_the: true}
   places:
+    spellings:
+      Crotene: Crotone
     aliases:
+      Istanbul: Constantinople
+      K. Maras: Marash
+      K. Maraş: Marash
+      Batman: the Tigris crossings
+      West Bank: the Judaean hills
+      HaZafon: Galilee
+      HaDarom: the Negev district
+      Splitsko-Dalmatinska: the Split coast
+      Dubrovacko-Neretvanska: the Ragusan coast
+      Šibensko-Kninska: the Šibenik district
+      Zadarska: the Zadar coast
+      Ionioi Nisoi: the Ionian Islands
+      Dytiki Ellada: western Greece
+      Stereá Elláda: central Greece
+      Voreio Aigaio: the northern Aegean
       UNDOF: the Golan
       Barletta Andria Trani: Apulia
       Barletta-Andria-Trani: Apulia
@@ -41,6 +67,8 @@ story:
     theaters:
       - {bounds: [11, 36, 18.6, 42.1], front: southern Italy, road: the roads through southern Italy}
       - {bounds: [13, 40, 20.8, 46], front: the Adriatic coast, road: the road above the Adriatic shore}
+      - {bounds: [23, 38.4, 28, 41], front: the northern Aegean, road: the northern Aegean passages}
+      - {bounds: [18.6, 34.5, 24, 39.6], front: western Greece, road: the roads through western Greece}
       - {bounds: [20.8, 39, 30, 45.2], front: the Balkan passes, road: the road through the Balkan foothills}
       - {bounds: [35, 30.5, 39, 37], front: the Syrian frontier, road: the Syrian caravan road}
       - {bounds: [40.8, 39, 51, 45], front: the Caucasus passes, road: the road through the Caucasus foothills}
@@ -152,6 +180,28 @@ story:
       epigraphSource: 'From a released briefing note'
       trade: repair shop owners
   cast:
+    laterNames: [Achaia, Adria, Aemilia, Agatha, Agnellus, Agneta, Alara, Alda, Alderic, Alena,
+      Alodia, Amalia, Anania, Andronike, Anika, Anselm, Antiochos, Apollonios, Aram, Arete,
+      Ariadne, Arsenio, Asen, Asterios, Athina, Aurelia, Avra, Barlaam, Bastian, Belisarios,
+      Berenike, Bohemond, Branas, Brina, Cassiane, Celestine, Chariton, Chryse, Cleon, Concordia,
+      Corvin, Cyra, Damaskinos, Danica, Dariah, Demetrios, Despina, Dionysios, Dorothea, Dragana,
+      Elektra, Ellinor, Emina, Eudokia, Eudoxios, Euphemia, Euphrosyne, Evander, Evgenia, Flavia,
+      Flora, Fotis, Fruma, Gavril, Giulia, Grigor, Hadriana, Heliodoros, Hypatia, Ignatios,
+      Ilaria, Innocentia, Irene, Isidora, Iskander, Ismene, Iulia, Jovana, Judith, Kassianos,
+      Kerana, Kyrillos, Kyriake, Ladislas, Lazare, Leandra, Leontios, Ligeia, Loukia, Lysandra,
+      Makarios, Marcella, Marek, Markella, Matei, Matrona, Melania, Meliton, Milena, Mircea,
+      Modestos, Myron, Nausikaa, Neophytos, Nestor, Nikandra, Ninel, Nitsa, Octavia, Olena,
+      Olympia, Oreste, Otilia, Pachomios, Paraskeve, Pelagia, Philaret, Philon, Pimen, Piroska,
+      Prospera, Radim, Remigio, Renata, Romanos, Roxana, Sabina, Sava, Seleukos, Silvia,
+      Simeona, Sofronios, Stanika, Stelian, Symeon, Tatiana, Thalia, Thekla, Timon, Toma,
+      Tychon, Valeria, Valerian, Vasilea, Vassil, Violeta, Vitalis, Vladan, Xenia, Yeghia,
+      Zabel, Zacharia, Zenaida, Zlatan, Zoe, Zosimos]
+    laterHouses: [Akritas, Angelis, Artabas, Asterion, Balsamon, Batatzes, Bolanis, Bryennios,
+      Choumnos, Dalassenos, Dragos, Eladi, Galanos, Gavra, Hexamilos, Kabasilas, Kantaris,
+      Karydis, Kastor, Kletos, Krateros, Lasaris, Laskaris, Levidis, Lykos, Maleinos,
+      Maron, Maurikas, Melissos, Mesarites, Moschos, Mouris, Niphon, Orestis, Ouranos,
+      Palamas, Pantechnes, Pegon, Pheres, Phrantzes, Polites, Rhalles, Sgouros, Skleros,
+      Spanos, Taron, Tatikios, Trakos, Tzamandos, Vatopulos, Vlastos, Xenakis, Zygos]
     fieldNames: [Theodore, Manuel, Niketas, Stephanos, Eustathios, Petros, Gregorios, Alexios, Georgios, Leon]
     envoyNames: [Adela, Anton, Beata, Cora, Daria, Elias, Farid, Galen, Hana, Isa, Jamil, Lena,
       Marco, Mina, Nadia, Odo, Pavel, Raisa, Salim, Samira, Tamara, Tomas, Una, Vartan, Yusuf, Zora,
@@ -186,6 +236,452 @@ story:
       - Valen
       - Zari
   book:
+    disasters:
+      capital:
+        - >-
+          The people on the stair called up for {{ruler}} while the bells at {{place}} rang without
+          an interval. A guard tried to close the passage to keep a way free for the treasury.
+          A woman on the landing showed him her two children and told him to choose which one
+          she should leave. He lifted the bar.
+        - >-
+          In {{era.room}}, {{keeper}} found three men carrying the chest that held the seal.
+          {{ruler}} took it out and put it under a coat. “Leave the chest. Take the woman who
+          can tell us which gates are still open.” At dawn the children outside were still
+          calling the city by the name on the coins.
+      relief:
+        - >-
+          The first roll opened in {{capital}} was for people still missing from {{oldCapital}}.
+          Anyone asking to be paid was made to help read it. A man with a horse asked which way
+          he could ride to bring the court's reply back. {{ruler}} sent him with orders to bring
+          anyone he found waiting for it.
+      supply:
+        - >-
+          The returns from {{place}} put losses for {{supplyPeriod}} at {{supplyLosses}}.
+          The last report put the supply ceiling at {{supplyLimit}}. A courier arriving at
+          {{capital}} had to wait while the rolls were brought in from different offices.
+        - >-
+          At the ration gate, men who had already given up their places in the column were
+          waiting for bread for their families. The officer wanted a guard between himself and
+          the gate. A miller's daughter carried the empty measure through the doorway and set it
+          on the table under his hand.
+        - >-
+          “Read it here,” said {{ruler}} when the clerk began to put the returns away.
+          {{chancellor}} brought the account for provisions into the open room. The first hands
+          that went up when the names were called belonged to people offering to take strangers home.
+      laterCapitals:
+        - - 'The men who came to collect the keys at {{place}} had brought sacks to carry them. The old locksmith heard them in the yard and asked to stay until he could show someone which doors would bolt from inside.'
+          - 'The order from {{ruler}} had named a single route out. A boy standing beside the sacks could take the locksmith by a narrower one. They left the keys where the men could find them.'
+        - - 'The records at {{place}} came down the steps on a tavern door. The owner walked beside it holding the hinge flat against the wood. She had kept her own accounts in the same room and asked to be allowed to look for them.'
+          - '“We have room for the person who knows the debt,” {{keeper}} told her. The driver waited with the door raised until she could choose whose papers should go on it first.'
+        - - 'When the bell at {{place}} stopped, the miller went back for the names of the people who owed him flour. He found them written beside the ones he owed wages. Two families were waiting downstairs who belonged in both columns.'
+          - 'He gave the book to the family moving farthest. Whoever found another place to grind could write back to tell them how much of their work was still good for bread.'
+        - - 'At {{place}} the court’s store of winter cloth was taken out into the street before anyone had found horses for it. There was a roll the size of a stretcher. The people climbing the steps one by one began telling the keeper where the other rolls could be found.'
+          - 'The watch wanted permission to save the bolts. {{ruler}} sent down for anybody who had cloth enough to bind a wounded person’s feet before he had to walk.'
+        - - 'A man came in from the lower part of {{place}} to say what he could still hear through the cellars. The captain ordered the outer doors locked to keep soldiers out. The man went down to ask whose footsteps they expected after the doors were locked.'
+          - '“Send me the person who can lead us out as far as the dry ground.” {{ruler}} put the last of the lamp oil into the hands of the man asking for it.'
+        - - 'Someone unlocked the old armory at {{place}} while the orders for evacuation were being read. A blacksmith brought out a cradle and two iron beds. He knew which of the families near the gate could not take furniture down those stairs by themselves.'
+          - 'The soldiers left the armory open after the blacksmith went back in. His apprentice found a coat with a name sewn where he could see it and ran out to ask whom it belonged to.'
+        - - 'Smoke came into the hearing room at {{place}} through the joint of the bench that held the usher’s papers. An officer wanted the bench put on a wagon. The usher broke it apart so he could give the people in the room something they could carry in one hand.'
+          - 'In the yard he told the man with the wagon to let the people see who already had a place. A soldier driving past offered him a spare wheel and waited for a reply.'
+        - - 'The last official at {{place}} asked to take a red sack on the first cart. The cart was already full of people. A child put a hand on the sack to see whether she could make any of it fit into her lap.'
+          - 'The official took the receipts out and passed them along without the sack. On the road the people who could read began to tell the others who had put their names to the debts.'
+        - - 'Before the guards came for the watch at {{place}}, the cobbler nailed the soles onto shoes he had been told to keep for the ruler’s attendants. A soldier asked if he would finish the smallest pair first. The cobbler gave him the hammer and showed him how to hold it.'
+          - 'The first order sent back to the cobbler’s street went to a house whose daughter had left without shoes. The man who carried it had written her name on the back.'
+        - - 'A woman at {{place}} stood where riders changed horses and asked each one how far he had come. She was trying to send an elder the shortest way out before the road closed. Two riders said they could have made better time if someone had taken them to see her earlier.'
+          - '{{ruler}} wanted mounted men for the return. The woman offered to walk beside the elder if the court would keep one horse saddled at the turn.'
+        - - 'The stair under the watchtower at {{place}} filled with people trying to hear the notice. The man who could repeat it had lost part of his voice. A woman beside him backed into the light and asked him to speak to her without making the crowd turn its head.'
+          - 'An officer tried to pass in front of them. She made him repeat the first words to the people at the bottom so they could judge whether he should be allowed to go through.'
+        - - 'The court’s last courier stayed on the low road out of {{place}} to show the wheel marks to anyone who could not keep up. Wind blew grit into the folds of his orders. He began using torn strips of them to mark which paths had been tried.'
+          - '“Give me one I can read,” said a man headed the other way. He had promised his neighbors he would come back for them once there was a path to show.'
+        - - 'A woman in {{place}} still had the bread stamped for a levy that could no longer be called. Someone told her to take off the stamp before selling it. She set the bread on the step instead and sent for the people who had made the dough.'
+          - 'The court had to find its own food for the journey. The first person who asked who would pay could still smell the bread while he was looking for the last steward.'
+        - - 'The poles holding the awning at {{place}} had been numbered for sale. A widow pulled them up when the people at the gate asked for stretchers. The buyer came out and told her she owed him for the paint.'
+          - 'She gave him a pole to carry and asked which man he meant to put down before settling with her. A watchman went back to look for more poles in the square.'
+        - - 'When the last people came out of {{place}}, a servant found that the flag had been used to wrap a basin. He had been sent for the flag and could hear a child asking whom the basin belonged to. He brought the bundle the way he found it.'
+          - '“Unwrap it where the people can see you.” The ruler kept enough clerks on the step to hear the child while the guards went back to where they had left their coats.'
+      supplyLater:
+        - >-
+          The rolls from {{place}} recorded {{supplyLosses}} lost over {{supplyPeriod}}, with supply for {{supplyLimit}}
+          in the last account. A woman asking for her son's wages could tell them which bread card they had
+          given him. Nobody who had signed the card remembered which camp he had been sent to after it ran out.
+        - >-
+          At the hearing {{chancellor}} gave the woman a copy of the roll. She went out to the people waiting for news
+          and asked for the ones who could walk to come back with her. They knew who had kept going after the soldiers
+          were taken off the rations and which doors to knock on for the others.
+      battleMath: >-
+        Taking the gate settled the outcome at {{place}}. The musters explain the rolls.
+        The attackers drew {{attackStrength}} against {{defenseStrength}} defenders, so a
+        smaller share of the assault meant more people on its casualty list.
+    later:
+      titles:
+        war:
+          - The Orders for {{chapterTopic}}
+          - The Levy Called at {{chapterTopic}}
+          - The Warrant for the Road to {{chapterTopic}}
+          - The Distance to {{chapterTopic}}
+          - The Toll for Passage at {{chapterTopic}}
+          - The Garrison Oath at {{chapterTopic}}
+          - The First Dispatch from {{chapterTopic}}
+          - The Price of Keeping {{chapterTopic}}
+          - The Muster on the Road to {{chapterTopic}}
+          - The Houses Called to {{chapterTopic}}
+          - The Watch Beyond {{chapterTopic}}
+        peace:
+          - What Was Owed at {{chapterTopic}}
+          - The Terms on the Road from {{chapterTopic}}
+          - Pledges Under Seal at {{chapterTopic}}
+          - The Open Claims of {{chapterTopic}}
+          - Who Could Vouch for {{chapterTopic}}
+          - The Cost Entered at {{chapterTopic}}
+          - The Gate Left Open at {{chapterTopic}}
+          - The Witnesses Returning from {{chapterTopic}}
+          - A Border Warrant at {{chapterTopic}}
+          - The Terms for Keeping {{chapterTopic}}
+        reign:
+          - The Papers Inherited by {{ruler}}
+          - The Oath at the Door of {{ruler}}
+          - The Petitioners Who Waited for {{ruler}}
+          - The Offices Put to the Test by {{ruler}}
+          - What {{ruler}} Had to Promise
+          - The Seal Passed to {{ruler}}
+          - The Empty Seat Before {{ruler}}
+          - The First Debts of {{ruler}}
+          - The New Warrant of {{ruler}}
+          - The Names Read to {{ruler}}
+          - The Weight of the Seal Under {{ruler}}
+          - The Room Opened by {{ruler}}
+        years:
+          - The Old Charges on {{chapterTopic}}
+          - The Register Opened at {{chapterTopic}}
+          - The Claims Brought Back to {{chapterTopic}}
+          - The Unpaid Levy of {{chapterTopic}}
+          - The Households at the Gate of {{chapterTopic}}
+          - The Last Papers Kept at {{chapterTopic}}
+          - The Roads Returning to {{chapterTopic}}
+          - The Sureties Still Due at {{chapterTopic}}
+          - The Names the Court Heard at {{chapterTopic}}
+          - The Warrant Still in Force at {{chapterTopic}}
+      epigraphs:
+        - ['A door may be let down for a bridge. Ask what the people who lived behind it did that night.', 'From a carpenter’s bill at {{chapterTopic}}']
+        - ['The third bell was for the levy. We rang it a fourth time for the people who had come to pay.', 'An instruction copied in {{chapterTopic}}']
+        - ['I was asked for the date the grain left. The day it failed to arrive was easier to remember.', 'A teamster’s return from {{chapterTopic}}']
+        - ['Two witnesses were required. The road was only wide enough for one wagon.', 'A survey note for {{chapterTopic}}']
+        - ['A seal will tell you whose parcel it was. It will take a hungry person to tell you what was inside.', 'From a kitchen tally in {{chapterTopic}}']
+        - ['They took my stool away when they finished asking questions. The man who had to stand next was the magistrate.', 'The back of a summons from {{chapterTopic}}']
+        - ['My father called it a defeat after the orders came. My mother had been calling it that for a week.', 'Recollected at {{chapterTopic}}']
+        - ['The salt went up the hill in winter. In summer they sent us a different account of where it had gone.', 'From a carrier’s debt book kept at {{chapterTopic}}']
+        - ['I set aside a good pen for the man who could write his own refusal.', 'From an apprentice’s diary at {{chapterTopic}}']
+        - ['Here is the rent. Send back the part that is for the men who kept the roof on.', 'Words once sent to the landlord at {{chapterTopic}}']
+        - ['The horses turned toward their old quarters at the bend. We let them go past so the recruits would miss their mistake.', 'From a groom’s account of {{chapterTopic}}']
+        - ['We set two dates for the doors to open. I took my lunch on both days.', 'A porter’s recollection from {{chapterTopic}}']
+        - ['Three coats came back with no money sewn into the seams. I knew who had carried them before I touched the pockets.', 'From a bundle marked for {{chapterTopic}}']
+        - ['The new janitor put the lost key back on its hook. Six people came at once to ask for it.', 'A keeper’s inventory made in {{chapterTopic}}']
+        - ['We used a plank to keep the rain off the names. When the soldiers left they asked to take the plank.', 'A note kept among papers from {{chapterTopic}}']
+        - ['Any man who says he has brought the whole regiment is counting its letters.', 'A recruit’s joke remembered near {{chapterTopic}}']
+        - ['The judge wanted the exact distance. The child showed him where her mother had put her down.', 'A deposition taken at {{chapterTopic}}']
+        - ['It took me twice as long to sand the receipt as it did to wait for the money.', 'An account marked paid in {{chapterTopic}}']
+        - ['The men who owned the ladder wanted to be named in the account of the rescue.', 'From the roof works at {{chapterTopic}}']
+        - ['Draw the wall in pencil until you see who is sent to repair it.', 'Instructions to a surveyor near {{chapterTopic}}']
+        - ['I sent our youngest to hear the terms. He came back to ask which duty belonged to us from birth.', 'From a tenant’s note at {{chapterTopic}}']
+        - ['The hundredth loaf was for the man who had counted them. He was the first one allowed to leave.', 'Recorded at an oven in {{chapterTopic}}']
+        - ['I have set the cup upright. A person at the door may need it before anyone is called upon to speak.', 'A household instruction from {{chapterTopic}}']
+        - ['The wax was cheaper on the other side. We still had to bring it back to make the agreement stick.', 'From a trade ledger kept in {{chapterTopic}}']
+        - ['There is a crack where the tide mark should be. Ask someone who remembers the summer before you measure it.', 'A repair estimate from {{chapterTopic}}']
+        - ['When the clerk said there was room for another name, the men standing nearest him took a step back.', 'A copy kept by a woman from {{chapterTopic}}']
+        - ['The price in the book is for a horse with four shoes. The price I ask includes a horse that will go.', 'A dealer’s letter found at {{chapterTopic}}']
+        - ['The road has been six miles for forty years. The men who measure it for tax seem to find it longer each time.', 'A grievance from the villages near {{chapterTopic}}']
+        - ['Someone turned the map around for me. I could see there was an inn on my side after all.', 'A messenger’s note on {{chapterTopic}}']
+        - ['The signatures fit on the front. The account of what we had brought to pay them went on the back.', 'Filed with a customs receipt from {{chapterTopic}}']
+        - ['The old order still opens the little gate. Make sure the person carrying it knows what we used it for.', 'An instruction found at {{chapterTopic}}']
+        - ['I was paid to shorten the notice. I crossed out the first sentence and left the sum untouched.', 'From the printer’s copy at {{chapterTopic}}']
+        - ['All the ditches lead to the same water. A dry field has never read the schedule.', 'A steward’s note near {{chapterTopic}}']
+        - ['You hear the bridle before you hear the rider. People here open their doors for the horse.', 'A recollection from the road to {{chapterTopic}}']
+        - ['One clerk recorded the hours the gate was open. The other counted the people who could afford the toll.', 'Filed with the gate accounts in {{chapterTopic}}']
+        - ['The repair took one length of cord. The argument left us so little to bind the next year’s papers.', 'A binder’s bill received at {{chapterTopic}}']
+        - ['Take my name off the list of the absent. The rest of what you have copied will do.', 'Last instruction on a petition from {{chapterTopic}}']
+      epitaphs:
+        - 'Someone left the door to {{previousRuler}}’s hearing open until the people inside had noticed the empty seat.'
+        - 'An old map of the reign still hung above the bench. Only the carpenter who lowered it had permission to say what it weighed.'
+        - 'When the mourning cloth came down, the nail that had held it remained above the place where the ruler’s orders had been read.'
+        - 'A line on the funeral bill named the person who carried the lamp. The family kept that line when they threw out the rest.'
+        - 'The gatekeepers placed a cup where {{previousRuler}} used to leave an unsigned warrant. They changed the water in it through the summer.'
+        - 'At the graveside a creditor folded up the deed he had come to present and kept it folded while the last song went on.'
+        - 'A cook sent back the jar that held the seal. It had once been set aside for the first visitor of a new reign.'
+        - 'The masons asked for a longer stone when they heard the name of a second household should go beneath that of {{previousRuler}}.'
+        - 'A line of light still fell on the old seat in the afternoon. The man assigned to its accounts moved his stool out of it.'
+        - 'The stone said the gates were guarded. The men who had carried the bier remembered which one was too narrow to pass.'
+        - 'The minters struck the old stamp once more for a woman who had lost the coin by which she knew the reign.'
+        - 'An apprentice copied the hymn inside a tool chest. The next apprentice knew where to find it when the man himself had gone.'
+        - 'Outside the hearing room of {{previousRuler}}, petitioners left the cord tied around a branch that no guard would cut.'
+        - 'The old ruler’s instructions for a winter crossing were found in the pocket of a man sent to carry the bier.'
+        - 'On the day the notice of death came down, a veteran bought the paper from the porter and took it across the river.'
+        - 'The last servant turned back once between the tomb and the gate. Nobody saw what he put under the lintel.'
+        - 'At the end of the mourning a baker brought back one of the stamps used to give bread in the name of {{previousRuler}}.'
+        - 'There was no money to gild the letter at the head of the new register. Somebody laid a flat old coin there instead.'
+        - 'The bench was empty at the hour when the guards used to bring news. Children were the first to learn they could sit on it.'
+        - 'A man repairing a roof found he could still call up the dead ruler by the name used when he had been paid to build it.'
+        - 'The room where the oath was taken went back to holding sacks. The porter remembered the dead by the place he worked around.'
+        - 'A woman who had heard {{previousRuler}} give an order for the last time returned to show the next guard where she had been standing.'
+      letters:
+        - >-
+          Since the soldiers came to {{front}}, the boatmen have been buying their own ropes on credit. Your factor told them yesterday that the old guarantees were good. Tell him to go down to the landing himself when the first note falls due. The people who lent the money know what he looks like.
+        - >-
+          I asked for safe passage for the prisoners. They offered me the officers. The families who sent me would have preferred the men whose names are missing from the roll. If you are to send a ransom, leave the officers’ names out of the first offer and see who comes to collect it.
+        - >-
+          A company near {{place}} refused to come off the road before its pay reached the widows. I was brought there to witness the refusal. The captain told me it would cost him his post. Send back a copy with his name legible. It may be the only thing he takes with him.
+        - >-
+          They asked me to wait under the awning until the declaration was dry. I could see the people who brought the grain waiting out in the rain. When our turn came, the clerk read out what they owed the army. I left him the copy on which they had written the price of the grain.
+        - >-
+          If they require another guarantee, send me the man who broke the first one. I intend to seat him where the shipmasters can see him. He was impressive last summer when he still had his creditors’ horses, and they should be allowed to hear what has happened to the horses since.
+        - >-
+          I have sent the envoy’s horse back with a tradeswoman. It knows the turn better than she does. They let me keep the seal, which I intend to put on the first letter asking for her if she fails to arrive. A new safe-conduct will do little for her if issued after that.
+        - >-
+          A band outside {{place}} demanded a tribute of millstones. They had the miller with them to tell us which ones were worth taking. We have spoken of invasion in the council for a month. The miller told me exactly how many days he had been unable to grind.
+        - >-
+          The guards have agreed to count the children before the pack animals. They wanted to be paid for every animal they could count. I accepted their price because one of the children had written down what we were trying to do. If they deny it tomorrow, ask to see her copy.
+        - >-
+          The officer who offered to surrender had authority over one gate. He brought his sister to translate. She said if he meant the whole town he should go and find somebody from the other gate. We spent the balance of the audience looking at the price they had named for it.
+        - >-
+          A merchant from {{otherSeat}} has offered to supply candles instead of coin. They can be weighed by anyone and the night watch will need them. I ask you to take the offer seriously. He can bring the candles in before the man offering the money has returned from his other audience.
+        - >-
+          They lent our delegation the same room in which the new levy notices were being folded. I found my accent improved while my mouth was full of bread. Nobody asked who had paid for the bread. I am asking now because we were permitted to eat it just before we put the rate to paper.
+        - >-
+          Their council wants me to expose the spy. I asked what they would call the person who sent her if the treaty fails. The chairman took me aside afterward and explained the terms under which he would let her go. Most concerned an account that had been outstanding for eleven years.
+        - >-
+          I have found a boat large enough for the tenants from {{place}}. They have been told to come down after dark. The man who gave that order promised the soldiers a share of the abandoned furniture. If we wait another day, he can collect on both promises.
+        - >-
+          Do not send the general to my next audience. The man who speaks for the far garrison stopped listening when I told him one was coming. He wants a baker he can compel to deliver. I will find out how long he has been paying for flour personally before I agree to his price.
+        - >-
+          Our hired escorts took their boots off to cross. The people waiting on {{frontRoad}} had already sold theirs. I was asked afterward to testify that nobody had turned for lack of shoes. Tell me who first thought it would be a good idea to ask for a witness from this office.
+        - >-
+          There are widows here who have drawn the rents for twenty years. I can persuade them to keep the harvest on this side if we will honor their receipts. I cannot promise that their former landlords will be glad to see them during the audience. Arrange the chairs accordingly.
+        - >-
+          I have been offered the gate keys by a person who does not sleep inside the gate. He asked for the price in land to be entered before we tried it. Let the first question be where he means to spend the night. I will write his answer in a letter he can take with him.
+        - >-
+          The women who keep the ferry told me they would cut it loose if we came back with a second toll. I believed the one who showed me where she had left her knife. Shall I tell her which promise you want kept, or shall we meet her in person at the next crossing?
+        - >-
+          I have succeeded in getting the prison cook a pass. He says he will go when he can take the people who carry his baskets. I cannot give you his reason in an official return, but a boy who can climb the wall could bring back a number for each basket.
+        - >-
+          A guard who refused our protection has asked for the names of his missing men to be read aloud on both sides. He knows how many went out. I ask permission to invite the soldier who counted them on the way back. We can meet without deciding which of them has authority over the other.
+        - >-
+          They want to see the deed as it looked before the fire. I brought the clerk who copied it and asked him to read what had been lost. We were given a choice between letting him finish and hearing the claim that took precedence. There was no chair for both witnesses.
+        - >-
+          There is a levy now on shawls brought in on {{frontRoad}}. The woman who paid it had buried her husband in one. I am bringing a receipt that fixes the duty on the next one we send. Let whoever sets the rate write back before the rest of that household sets out.
+        - >-
+          They offered me men and I asked for water. I believe the officer thought I had mistaken his intentions. When the gate opened he could see for himself how far the buckets had been carried. Leave the last line of the agreement for the people who will have to carry them back.
+        - >-
+          A family we meant to protect sent its two youngest with the delegation. The elder child has already worked out what my promise is worth in the market. You may consult him before sending another. He will ask for coin that passes on the day he receives it.
+        - >-
+          The company charged with escorting me out of {{place}} kept going until it came to its own farms. The officer wanted me to call that a demonstration of loyalty. I asked whether he could find his own way back, and he asked who was expected to guard the farms after he did.
+        - >-
+          There is nothing on our side with which to answer a demand for tin. Their commander is taking tableware at its weight. I would sooner let two good witnesses bring him the metal from the armory than hear another fine speech about what our households owe the front.
+        - >-
+          I have released one of the men you recalled. He could not see well enough to find the gate without the companion whose name you had left off the order. Give the companion something to carry and I will call his journey authorized. I think everyone here will understand the charge.
+        - >-
+          Two councils have promised to recognize buyers from {{otherSeat}}. One wants the tax again when the buyers go home. Let the person who asked to have both promises copied on the same sheet be made to read the terms aloud. I will keep room for the merchant who pays first.
+        - >-
+          The watch at {{place}} is asking anyone with a clear road to carry word home. I took a note from someone who is afraid to sign it. If the reply comes under your full seal, the man who brought it will need somewhere to sleep outside the watch’s own quarters.
+        - >-
+          Our terms have been heard once in the fish market. By evening people were paying less for fish that had spoiled and more for any salt that could be found. A man from the watch asked me who would be ready to sign for the salt. I have left his question with the quartermaster.
+        - >-
+          Notify the ferrymen themselves before sending the order. They are going to sell the flat boat when the winter account comes due. Nothing we write about safe passage will make the deep boat draw less water, and I have seen how far the women at the ford can wade.
+        - >-
+          I promised a reply to the households behind the old wall. The officer I found there asked me to admit that his post no longer deserved an escort. I told him to come out and show me which road nobody used. We followed it until we met the people whose names were on my list.
+        - >-
+          Three people at {{otherSeat}} will say the bridge is sound because they have written to tell me so. The woman who mends it offers to let me walk across with her. If you are writing to the three, ask whether any of them would meet us in the middle.
+        - >-
+          They offered me a room above the gate to wait out the danger. I could hear the soldiers below saying that the holders of passes would be taken first. Send an answer the guard can read. The people who have been waiting there longest cannot afford the time it takes to find an interpreter.
+      research:
+        military:
+          - >-
+            The first troops drilled under the new orders at {{capital}} were the ones no commander wanted in view of the court. An instructor made an officer take their place in the rear. From there he could see how long an order took to travel after the musicians stopped playing.
+          - >-
+            At the drill ground the recruits changed places with the people who had to supply them. The captain asked a baker to name the hour at which a march would have to stop. She could tell him the distance as well, because she had been carrying the bread there all winter.
+          - >-
+            A smith set a broken harness on the step of the training yard. He asked the officer who had signed for it to use it for a day. By evening the officer had signed a different order giving the smith enough leather to replace all the straps in the company.
+          - >-
+            An instructor at {{capital}} hid the banners for a day. The companies still had to come back in order and explain which signals had reached them. A deaf veteran knew everyone’s mistake before the officers had agreed where to put the banners in the morning.
+          - >-
+            One cart was loaded as though the army meant to stay out for a month. The wheelwright made the officer who ordered it walk beside it through the narrow turn. A week later the same officer gave him a written order to set the maximum load for the whole yard.
+          - >-
+            The oldest men in the reserve tested the new drill. They moved their posts as slowly as men still learning the orders. The young inspectors wanted the drill performed again in public. Their captain insisted the slowest men go out first so the families could see who it was meant for.
+          - >-
+            Recruits at {{capital}} practiced losing contact with their officers. One squad received no further orders and brought back the stream crossing it had been sent to find. Its sergeant was asked who had told him he might complete a task without waiting for the next signal.
+          - >-
+            The officers priced new equipment by weight. A carrier delivered one set at a time until the clerk pointed out how many journeys that would require. The next estimate made separate allowances for metal, horses, and the people the army was sending to do the carrying.
+          - >-
+            A captain dismissed the musicians who had always marked the exercise. The ranks stumbled halfway across the yard. By the end of the week they could turn on a command shouted from the back. A drummer was the first to ask if he could practice it with them.
+          - >-
+            The engineers at {{capital}} tested a field oven between two inspections. The first loaves went to the line that had arrived on time and the rest to the people who had waited on the older equipment. The engineers asked which inspection the accounts were supposed to measure.
+        farming:
+          - >-
+            Farmers brought their new measures to {{capital}} with names cut over the marks. A tenant asked to have the seed allowance read against each one before the owners went home. When the measuring was over, the smallest allotment could still be traced to the field it was meant to sow.
+          - >-
+            A well keeper showed the assessors where a second channel would join the old one. The first household asked to give up water was on the court’s land. Its steward wanted the order read back slowly enough for his witnesses to hear who had signed it.
+          - >-
+            The field trial put twice as much straw on one strip as on the other. In spring the tenants asked for rent to be collected from both strips by the same person. He came back with an account of what it had cost to move straw through a winter road.
+          - >-
+            A family at {{capital}} brought in a sack of the grain that had survived storage under the new rules. They poured it out beside the spoiled grain in front of the tax collector. He had already been asked for an estimate of what he could collect before the next sowing.
+          - >-
+            When the first orchard was divided under the new survey, a child walked the line with the surveyor. She knew where the laden mules had to turn. Her mother gave her the family’s old receipt and told her to wait until the line had been moved before handing it over.
+          - >-
+            A field owner brought two work crews to see the new schedule for drainage. Neither had been told about the other. The person who had spent a year opening the ditches was asked by both crews to pick the first day for work when they could all turn up.
+          - >-
+            The revised seed reserve put a layer of dry clay under each bin. A woman who had borrowed grain in the last famine took the overseer down to see the work. She asked him what entry he would use when the bins were opened to people with nothing to pledge.
+          - >-
+            The authorities counted the olives before calling the new rent. Tenants at {{capital}} rehearsed their objections on the walk in. When the collector asked who had taught them to count a branch, the foreman held up a hand still stained with the fruit.
+          - >-
+            After the first new terraces survived a heavy rain, shepherds came to ask where a flock could pass. The builder drew steps on the edge of his plan. The clerk had to add an estimate of how much of the wall would last if people were given no other way home.
+          - >-
+            The seed office offered to take back grain spoiled under the new arrangements. A farmer returned his measure full and asked whether the people who had eaten theirs would qualify as well. Later the office called them in to explain how long the loan was supposed to last.
+        economy:
+          - >-
+            The revised accounts at {{capital}} were tried on the debt of a dead mule. Its owner brought proof that it had already been paid for out of two levies. The collector asked to include the price of the hide. The person who owned the hide had come to testify too.
+          - >-
+            A market clerk read the new tariff to the smallest stall first. Its owner shut the stall and calculated the difference in bread on the edge of the board. Half the audience asked to see her figures before agreeing that the rate could be entered as final.
+          - >-
+            The treasury tried a standard receipt for every ferry under its authority. The upstream ferryman made his mark beside the price he needed when the water ran low. The first officer who wanted to cancel that mark had to find out how he would get home without the ferry.
+          - >-
+            A second measure was ordered for the mint at {{capital}}. The people who brought worn coins asked to use it themselves. By the time the evening count went in, the man expected to report on their honesty had learned how many coins an official pouch could conceal.
+          - >-
+            The first audit under the new rules set two prices for the same hall. The official renting it wanted to retain the difference against repairs. A tenant brought a bucket to the hearing and set it beneath the place he knew would leak before the arguments were over.
+          - >-
+            The new statute let the traders print the duty on their own bills. At the first hearing a customer asked why the amount had been printed twice. The bookbinder unstitched a sheaf of earlier bills so the customer could show exactly which copy had gone into the treasury.
+          - >-
+            Two carriers accepted the same treasury note at {{capital}}. At the counter the clerk saw that each had been promised payment before the other. The carriers offered to turn in both notes as long as they were allowed to take the record of the hour with them when they left.
+          - >-
+            The new levy sheet gave the exemptions their own column. A tailor claimed the place next to it for people who had paid an officer directly. By the end of the hearing the officer had been asked what receipt a household should request from him in future.
+          - >-
+            A clerk repaired the balance of the new accounts by carrying over the income from an empty house. Its former occupant arrived to collect a key. The magistrate gave him time to explain how a man could be charged for life on one side of the book and counted dead on the other.
+          - >-
+            A paymaster at {{capital}} let a shopkeeper bring her own scales under the new rule. She weighed the old coin first. When a neighbor asked which payment she was checking, she turned the pan over to show how deeply the treasury’s old weight had marked it.
+      battles:
+        - - 'Dust was coming through the bolts before the men at {{place}} heard the rams. A sentry pulled the baker away from the gate by his apron. The baker called back for the child who had been holding it.'
+          - '“Open the small door,” said {{fieldCommander}}. The young guard wanted a second order in case anyone saw him. From the street the baker told him to give the order in his own name.'
+        - - 'At {{place}} someone brought wet wool to wrap around the pole from which the signals hung. The first soldier who could still see them stood in water up to the waist. No one had thought to relieve him.'
+          - 'When they asked for his name, he gave the village that had taught him the crossing. “Have them send somebody who can swim,” he said. The man taking the report left the village in.'
+        - - 'The horses near {{place}} would drink only from one edge of the ditch. A groom could see that the other bank had been trampled clear of weeds. He called the nearest officer down to look before the animals were moved.'
+          - 'A survivor borrowed the groom’s voice to call to someone in the ditch. “Take hold of the bridle.” The man recording who owed what afterward asked to see which bridle had actually come back.'
+        - - 'A man beside the road to {{place}} tipped apples out of his cart to make room for a wounded boy. Men with their proper papers wanted him to go the other way. The boy could still tell him which axle had cracked.'
+          - 'The owner backed the cart into an alley and broke the harness with his own knife. “Show me an order that will pull it now.” Nobody who had spoken first offered to hold the horse.'
+        - - 'The clay had set like brick on the men’s boots at {{place}}. A sergeant asked whether they would be expected to march at the same rate on the return. He had spent his own boot money on a fresh cord for the drummer.'
+          - '“Get the drummer a place on the wagon.” The officer who said it looked first for someone who would repeat it aloud. The sergeant was already making room with his hands.'
+        - - 'The man paid to preserve the bridge at {{place}} smelled the pitch before he saw the smoke. The foreman came for him in bare feet. Both had been told to ask a different officer for stairs down to the water.'
+          - '“Which bank had somewhere for people to go?” The answer reached {{fieldCommander}} with a drawing done on the back of the bridge keeper’s own bill. It showed the stairs, without the soldiers.'
+        - - 'A surgeon at {{place}} had the panes taken out of a window for light. He sent the first team away with one pane to keep the rain off their hands. The man ordered to count the instruments asked for his glass back.'
+          - 'The surgeon made him carry water while the remaining windows came down. “Count the people we can still see.” Two men who had gone out for bandages climbed in through the open frame.'
+        - - 'Cold iron burned the palm of the boy who held the post at {{place}}. A veteran wound a strip of linen around it and asked him why a man would stand there with bare hands. The boy had been told to keep his gloves clean.'
+          - 'They took the linen back to {{fieldCommander}} and asked him to put it with the returns. “Keep the name with it,” said the veteran. This was the first time he had asked the boy to give it.'
+        - - 'At {{place}} a horse went lame carrying the replacement orders. The farm that took it in also found a place for the rider. Before morning the daughter had saddled the only beast she could sell to pay their rent.'
+          - 'The rider offered to leave the orders with her. “I was told to help you get there.” Half the household had come out to hear what part of the ride the woman had agreed to do herself.'
+        - - 'Three men at {{place}} could tell when the walls were being struck by the grit that fell into their supper. The man who kept the watch brought his bowl along when the officer asked how he knew it was the nearer wall.'
+          - '“Eat it there and tell me where the stone comes from.” One of the soldiers took the spoon before the officer could answer. The other two went out to see what the watch was still able to guard.'
+        - - 'The sun reached a strip of road before it reached the houses at {{place}}. Two families used the strip to dry blankets they meant to give to the soldiers. A man with the return took it for a sign that the people had come out to greet him.'
+          - 'They let him stand on the dry side while they took the blankets down. “Leave enough for the ones who came back after you left.” For the first time he asked which direction they had come from.'
+        - - 'At {{place}} the men who hauled the guns cleared the soft part of the road with boards borrowed from a bed. The woman who lent them could still hear the guns after they put the boards back. One had gone through her garden.'
+          - 'The guard who came to apologize brought the army’s smallest receipt. The woman broke it across her knee. “Fetch the boards that will keep the next load out of my garden.”'
+        - - 'Two runners brought word back from {{place}} through a patch of nettles. The one coming alone thought he had arrived first. Behind him the other man was carrying a flag that had been folded around a pair of hands.'
+          - '“Ask the runner which way the stretcher men can come.” No one moved to answer until the man with the flag could cross the floor. That gave the clerk time to see what the flag had been carrying.'
+        - - 'A woman carrying candles to {{place}} set the box down when a soldier asked if she could spare the string. He had been using a strip of bark to hold a bandage in place. She took the string off each row of candles.'
+          - 'The first person to touch the box afterward wanted to know how much of it the army had taken. “That much,” she said, pointing to the soldier’s arm. The man had stopped trying to stand up straight.'
+        - - 'Near {{place}} a cannon carriage sank while the team pulling it was still on the hard ground. The corporal cut two traces before the quartermaster could reach him. A third horse turned slowly around with an empty trace slapping its flank.'
+          - '“Put down my name before you put down the leather,” the corporal said. They were already counting the traces they thought he should have found a way to save.'
+        - - 'The smoke slid low across the yard at {{place}} and pushed everyone indoors except a porter waiting for relief. He kept testing a door swollen in its frame. The tenant who could open it was at the other end of the street.'
+          - 'A youth came running with an iron bar. “Tell him I am opening it anyway.” The porter called the tenant by name while he helped, so the man could hear which building they meant to save.'
+        - - 'An animal went down in the narrow part of the track to {{place}}. The soldier behind it put down his pike and worked at the strap with both hands. The next man could hear the horns of the other column before he could see it.'
+          - '“If you are going to leave it, let me take the load.” The voice belonged to a woman who had been waiting for her own goods to pass. The men helped her balance what had to be carried on foot.'
+        - - 'The wall by {{place}} had warmed enough to sleep against. Before daybreak a man found three soldiers there in shirts that had dried stiff. He fetched a basin at the same time as the guard was sent to move them along.'
+          - 'The guard waited with a hand on the basin. “You can put my turn down as served.” The man who wanted the soldiers moved took the handle on the other side without making a second request.'
+        - - 'A carter lifted the cover near {{place}} so the people walking behind him could see there was room. A man who had paid for a place was still sitting beside him. He had been quiet as long as he thought nobody else could see in.'
+          - 'When two wounded men reached the wheel, the passenger slid out. “Send him back for my trunk when the road is clear.” He was taking something from the trunk to leave with the carter as he spoke.'
+        - - 'The roof of the shed at {{place}} shed rain onto the only dry wood in the yard. A girl went up with a board and saw soldiers cutting across the tilled field. Her father wanted her down before she could see what the men were carrying.'
+          - '“Then put me where I can help you lift it.” The nearest of the soldiers stopped at the fence. He could see smoke from a row of houses and was trying to find which one would let him come in.'
+        - - 'Someone carried a grinding stone to the camp at {{place}} in a basket built for linen. It was too heavy to put back on the shelf he had left. By night his neighbors had worked out what they might want to ask the army for it.'
+          - 'The soldier who ordered it taken was made to lift it by himself. “We can give you both handles.” The neighbors let him decide whether he preferred to carry it or wait for their offer.'
+        - - 'At {{place}} a guard stopped a woman bringing a door hinge in her scarf. The smoke on the scarf told him which street she had come from. The hinge was the only part of the door that would still go back where it belonged.'
+          - '“I am going back with it.” When he asked what she had left in the house, she unfolded the scarf. Her house key was wrapped separately so it could still be put in the lock.'
+        - - 'Men in a ditch outside {{place}} could hear the bells above the road. The man who knew the calls found he could no longer tell which interval was supposed to give the order to go home. Somebody had put a hand on his shoulder.'
+          - '“Wait until they call a name you can answer to.” The people listening beside him were the only ones who heard him laugh. After a while they let him tell them which bell he most wanted to hear.'
+        - - 'The dust reached the ovens at {{place}} while the bread was still being turned. A woman blocked the vent with the apron she had meant to trade for flour. By evening there was a ring of soot where the clerk had to put his seal.'
+          - '“Let the man come in before you ask whether he can pay.” He came in carrying a small boy whose leg had been tied with the other apron. The woman turned the last loaves herself.'
+        - - 'A sheet meant to cover the dead was hung up at {{place}} to dry everyone else’s clothes. One family sent a length of cord for the work. Before it grew dark the guard had enough dry hands to help stretch another line.'
+          - '“It will come down as soon as we can use it properly.” The man who had demanded the sheet had to walk out under it. A soldier stepped aside for him with a coat held open to the sun.'
+        - - 'On the hill near {{place}} a rider found the grass beaten flat all the way to the wells. The people who gave him a drink wanted him to carry one jar down the slope. They could hear who was still looking for water.'
+          - 'He left his horse with them and went down on foot. “Bring the little pail next.” A servant from the levy went past leading two fresh horses and stopped where he could hear them speak.'
+        - - 'A man twelve days out from his village broke a wooden spoon on the hard ground near {{place}}. He had carved it to fit the bends in his own hand. A soldier offered a bowl without knowing how long he had been keeping the spoon.'
+          - 'They roasted the last of the roots on a metal peg. “I will make another if you take me to the place where the others are waiting.” The soldier was the one who had to ask for directions.'
+        - - 'The rain thinned enough for the roof tiles at {{place}} to show above the smoke. A woman who had stayed to watch the kiln began counting which roofs still held tiles of the same size. Two children took the count the rest of the way up the street.'
+          - 'When the overseer called their figures a shortage, she asked him to put a foot through a hole in his own roof. “Then you can count mine.” She had already set aside pieces for his neighbor.'
+        - - 'At {{place}} the iron stove was cold before the bell stopped. The men who had been warming spare clothes showed a new officer where they could still find wood. An old woman had left it stacked beside the wall that faced away from the road.'
+          - '“Ask her what she wants to keep before you send for another cart.” She had sent her son out with the first one. The men who could still remember which road he had taken stood by while she asked them.'
+        - - 'The poles at {{place}} thudded against a door that seemed to be shut from both sides. A laborer heard a shout through the boards and began knocking in time with it. The guard behind him asked him whose signal he was repeating.'
+          - '“A man with a door on his chest.” The guard took the other end of the pole. Someone who could hear them from the next house came out with an axe he had meant to sell.'
+        - - 'The night after the fighting, the smallest fire at {{place}} burned a strip of saddle cloth. A man who had kept it dry tried to warm his hands without showing how close it was to going out. The next person up had been watching the light from the road.'
+          - '“Can you start another if I give you dry cloth?” The man pushed one hand beneath his coat. There were enough people within sight to come up when they saw what he managed to light.'
+        - - 'A straw cart was brought to {{place}} with a little square of sail tied across the top. The driver used the dry corner to hold addresses he had been collecting along the road. He knew which houses still took deliveries when the main crossing was shut.'
+          - '“Ride here if you can tell me who is expecting you.” A badly hurt man gave him a name he recognized from a shop sign. The driver had a receipt from exactly that house in his pocket.'
+        - - 'A girl near {{place}} had brought towels to her father and found the men waiting for him in the street. The smoke had blackened every coat but his, which one of them still carried over an arm. She asked to look in the pocket before they handed it to her.'
+          - '“Take it to the patient he had next.” His papers gave a name and the same number on both sides. The man holding the coat took off his own and put it around the girl.'
+        - - 'The rain struck one side of the mill at {{place}} hard enough to turn the steps slick. A porter waved a lantern from a dry ledge. Until he did, the people following the wall had thought the knocking was being made from inside.'
+          - '“Tell them we can lift the injured over the rail.” The man in charge of counting the building’s contents came out where he could put his hand on the first rail that moved.'
+        - - 'A servant at {{place}} opened the iron grill a hand’s breadth to admit a wounded messenger. A young officer demanded enough room for the whole company. The messenger could still say which side of the courtyard had been boarded up.'
+          - '“Tell the others what he said before you widen it.” The officer repeated the warning while the servant went looking for someone to help with the boards.'
+        - - 'The hinges were hot when a man at {{place}} tried the storeroom door with the back of his hand. Someone inside heard him and called out what they could still carry. The nearest soldiers were still counting the barrels by the ones set outside.'
+          - 'A child wanted to know if she could fetch a second key. “Fetch the person who has it.” She ran down the road before anyone came forward to say that the store belonged to him.'
+        - - 'Men took cover under a carriage at {{place}} until it began to move without its driver. The sound of the axle carried into the next yard. A tradeswoman sent a wheel chock through an open door in time for someone to get a foot on it.'
+          - '“If you mean to save the carriage, get the child out first.” The tradeswoman still had a hand on the door. She had seen the boy climb in before the horses started.'
+        - - 'At {{place}} a woman found a man trying to grind burnt grain between two stones. She gave him the little bag she meant to take home. There was time to see the whole street smell of flour before the watch sent to ask what she was doing.'
+          - '“Count the hands you have brought with you.” The watch’s officer took his own gloves off. The first loaf of the day was still warm when someone called out his post from the corner.'
+        - - 'A seam opened in the rain cover near {{place}} just as the officers reached the yard. A woman kept the cart dry by holding the cloth down with her shoulder. The younger of the officers got up beside her before anyone found another rope.'
+          - '“Take the things that cannot dry.” By the time the clerk arrived, they had laid out the contents in a line. He asked which person should sign for everything that could still be used.'
+        - - 'The man in charge of hearing claims at {{place}} crossed the yard with his coat over his mouth. He put it down when he saw a barrel on its side. A soldier had his arm through the hoop to stop the barrel rolling over a man he could not yet lift.'
+          - '“Take my shoulder when you pull.” They first spoke to each other by name after they had set the barrel where the next group could use it for water.'
+      accessions:
+        - 'The heirs to the old offices came in carrying the keys that had let them get used to arriving first. A gelding at the gate kicked loose a stone. {{ruler}} sent for the man responsible for the gate before asking for the names of the men who owned the horse.'
+        - 'A woman from the mint offered to cast the face of {{ruler}} in bronze while the council took its seats. He asked her to bring the last mold and show them what an apprentice had to file away before the same metal could go back into use.'
+        - 'The guards brought a box of petitions ahead of the crown. Their captain asked to take the credit for recovering the box. {{ruler}} opened it with a bread knife and found receipts from a house whose guard had refused to come when the old court sent for it.'
+        - 'Nobody wanted to carry the banner from the cemetery into the hearing room afterward. {{ruler}} gave the order to the youngest mourner. A captain who wanted the place had to walk out to the street and ask the mourner how he meant to carry it back.'
+        - 'The heads of the households waited with lighted candles to hear the new vows. In the morning {{ruler}} sent for the people who had fed them. When the head steward asked how many names should go on the bill, the new court had to decide who had really been present.'
+        - 'The rents were due on the day of the oath. Some owners arrived with rents in their own names and gave a clerk money to combine them under one heading. {{ruler}} had the clerk take the separate sums down one flight of stairs and read them where the tenants were waiting.'
+        - 'The chair was higher than the place at which the old ruler usually took petitions. A mason brought a step and left it crooked across the whole doorway. When someone asked who had ordered it, {{ruler}} sent him out to ask which petitioner could still climb it unassisted.'
+        - 'A cord ran around the funeral papers, a thicker one around the accounts. They gave the cords to different officers as if death could put a debt under different authority. {{ruler}} waited until people noticed that one man was trying to take both packets down the same stairs.'
+        - 'Someone had installed a second lock before courtiers came to swear. The new key would go in only halfway. {{ruler}} let the locksmith look at it in front of the houses that wanted to keep their papers behind the second lock.'
+        - 'A circle of soldiers stood waiting for the accession order to be read. {{ruler}} asked the men who had carried it from the scriptorium to come inside the circle. A captain who had trained them wanted to answer for why people on the far side had heard a different name.'
+        - 'The treasury had found a red cloth to put behind the new seal. A claimant getting up to hear the oath stumbled on the last fold. When the guards came forward, {{ruler}} had them pick up the letters the man had dropped before anyone took his place.'
+        - 'A barrel of water had been put by the steps for the people who stood through the pledges. The officer responsible for the keys called it a fire barrel and tried to close the lid. {{ruler}} asked his own household how far they were willing to walk for a drink.'
+        - 'The opening order was brought in on paper that had been dried beneath another draft. A line from the other page was still visible. {{ruler}} called the people named on it so one of them could say which order they had waited longest to hear.'
+        - 'An old interpreter asked if anyone at {{capital}} wanted the oath in a second language. The officer who had understood it wanted her to wait until he had done what the oath required. {{ruler}} made room beside the interpreter for the people he intended to send across the river.'
+        - 'The new canopy sagged over the place meant for an old creditor. When the stitcher climbed up to mend it he could hear who was being promised which part of the debt. {{ruler}} let him speak after he came down and before the officers asked to have the canopy put back up.'
+        - 'A clerk who had learned the new ruler’s signature was asked to write it as large as the old one. {{ruler}} brought him a receipt that could still be read without a magnifier. The clerk kept it at hand when he asked whether the notes issued last winter could be used up first.'
+        - 'The veterans at the gate brought in names from the old guard. The first soldier asked to swear had carried one of those names home himself. {{ruler}} told him to hear who would carry his own letters before he promised to remain at his post another year.'
+        - 'A quartermaster had been told to order boots for the first parade under {{ruler}}. The only shop open turned him away without a warrant that could be paid in current money. She agreed to wait until the new court had decided how it would treat the boots she had already supplied.'
+        - 'At {{capital}} an engraver placed the old seal on the same bench as the new die. A soldier waiting outside offered to strike whichever he was handed. {{ruler}} asked which letters had still to be delivered before the old one could safely be put away.'
+        - 'Three families came to the oath to hear whether the stores their children had won in the last campaign would be divided. {{ruler}} let the keeper name the stores before their captains named the children. The first captain to leave asked what would happen if his own name stood in for theirs.'
+        - 'A court gardener found a guard fastening the notices to the shade trees. She counted the branches he had cut to make them visible from the gate. {{ruler}} asked her to choose where they could still be read at noon, when the first petitioners were expected to arrive.'
+        - 'A man came through the mourning crowd with a score he wanted settled and another man came to settle it. At the oath {{ruler}} called them both forward. They had brought the same witness, who asked for food before he promised to stay and hear how either of them meant to pay.'
+      offices:
+        - 'The army swore as {{marshal}} took the marshal’s staff. {{keeper}} left the new appointment where the companies could ask to see it.'
+        - 'Before the court rose, {{ruler}} appointed {{marshal}} to the marshal’s office and asked the garrison commanders to bring their outstanding orders to the new appointee.'
+        - 'The keeper of the armory would answer to {{marshal}}, now marshal. A guard carried the letter of appointment out to the people still waiting to turn in arms.'
+        - 'The new marshal, {{marshal}}, took the officers’ oath in the yard. {{keeper}} read the warrant again for the troops who could hear it there.'
+        - '{{marshal}} accepted the marshal’s command where the company representatives could see. The rolls of pending relief orders went into the same chest as the warrant.'
+        - 'When the marshal’s office was offered to {{marshal}}, the new commander asked to take the oath in front of the men charged with carrying the first orders.'
+        - 'The raised staff marked {{marshal}} as marshal. Two field captains who meant to claim seniority were held back until she had finished taking the oath.'
+        - 'The court appointed {{marshal}} as marshal, under a warrant that also named who would supply the troops. The supplier heard the names after the troops did.'
+        - 'At the closing oath the court gave {{marshal}} the marshal’s summons to the company officers. A veteran asked that the muster begin on the day the old one had promised.'
+        - 'The order for the muster came out under the marshal’s new signature, {{marshal}}. The person charged with reading the oath was already waiting for the company delegates.'
+        - '{{ruler}} placed the seal for the marshal’s authority in the hands of {{marshal}}. The person bringing the armory keys had to wait for the garrison himself.'
+        - 'The oath reached the post on a warrant bearing {{marshal}}’s name as marshal. The companies entered the appointment next to the men they already owed for relief.'
+        - 'The marshal’s chair was drawn up for {{marshal}} while {{keeper}} read what the companies had promised the old court. Officers could ask for another copy under the new seal.'
+        - 'A guard opened the roster at the entry appointing {{marshal}} as marshal. Delegates who wished to plead for their own candidates were free to give their objections in front of the new one.'
+        - 'The marshal’s commission went to {{marshal}} after the companies heard the oath. A man in the guard counted the witnesses who had stayed for the commission as well.'
+        - 'On the roll for the next muster, {{marshal}} signed as marshal. The constable left it in the public room until even the companies camped outside could bring a witness.'
+        - 'The men who brought the standards heard {{marshal}} take the marshal’s oath. Fresh orders would go out to the posts with the guard that brought those standards back.'
+        - 'The appointment made {{marshal}} marshal and responsible for arrears on the current rolls. {{ruler}} made the previous treasurer stay to explain how they had been entered.'
+        - 'The last man to speak in the audience witnessed {{marshal}}’s appointment as marshal. He asked that his name travel on the order that told the provinces about it.'
+        - 'The new marshal’s staff was brought over to {{marshal}} with two writs from the frontier. Neither could be deferred until the next time the officers came to swear.'
+        - 'They announced the marshal’s name as {{marshal}} while there was room to ask who would command the posts. Nobody had brought the answer in writing until that day.'
+        - 'The clerk returned from the oath with a warrant for {{marshal}} as marshal. A supplier made sure to hear whether it carried the old levy rate before he brought his teams forward.'
     truceDeadlines:
       - The term ran to {{expiry}}.
       - Nobody could send a new declaration before {{expiry}}.
@@ -307,6 +803,8 @@ story:
         - 'I am sending a copy to {{otherSeat}} by a different road. Ask which account reached you first.'
         - 'Someone from {{front}} may arrive with this. Let them finish before you call in the officers.'
         - 'If you must speak of this in public at {{otherSeat}}, leave our guides enough time to reach their homes.'
+        - 'The last people down the stairs will have heard enough to tell you what the audience cost them.'
+        - 'Let the person who brings the copy back sit where the witnesses can see who receives it.'
       oath:
         - >-
           To {{foreignCourt}}. The oath is broken. Here they are already arguing over whose copy should
@@ -818,9 +1316,10 @@ story:
             signals runner took the order away. Only then did he admit how little of the ground he
             had been able to see.
           - >-
-            {{dispatch}} At the command post an officer demanded to know
-            whose report had been acted on. “Ask that while the witnesses are still here,”
-            {{fieldCommander}} said. The officer had already sent one of them away.
+            {{dispatch}} A blow shook lime out of the wall by the command post.
+            “Come down here and tell me where you want the wounded to go,” {{fieldCommander}}
+            shouted to an officer on the steps. The man tried to send someone in his place.
+            The men carrying the first stretcher put it down in front of him.
           - >-
             By {{era.light}}, {{keeper}} asked {{ruler}} whose name should head the public
             account. {{envoy}} could hear an infantry officer repeating his own version to
@@ -1824,7 +2323,7 @@ story:
           The ruler restored {{marshal}}'s power to appoint officers. The people who had
           been checking those appointments stayed to hear which names went forward first.
         dismissed: >-
-          This time {{ruler}} dismissed {{formerMarshal}} and gave the command to
+          After the defeat at {{place}}, {{ruler}} dismissed {{formerMarshal}} and gave the command to
           {{newMarshal}}. The old marshal asked whether the witnesses would be called again.
           Two of them had already left the capital.
         levyGranted: >-

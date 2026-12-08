@@ -98,7 +98,7 @@ AGENTS.md
 !/lib/three/
 
 # Keep RTK2's user-authored project instructions in version control.
-!/rtk2/AGENTS.md
+!/attk2/AGENTS.md
 
 # Python cache directories
 __pycache__/

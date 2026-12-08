@@ -36,6 +36,7 @@ function storyBlocks(text, allowOpen, report) {
       const month = dateHeading.exec(heading);
       if (month) {
         const time = (month[3] === 'CE' ? Number(month[2]) : 1 - Number(month[2])) * 12 + months.indexOf(month[1]);
+        site.date = heading;
         if (lastDate && time <= lastDate.time) report('repeated or out-of-order date',heading,site,lastDate.site);
         lastDate = {time,site};
         date = heading;
@@ -147,6 +148,12 @@ export function auditStory(text, {allowOpen = false, limit = 12} = {}) {
   }
   for (const {prose,segments,...location} of passages) {
     if (/\{\{|\b(?:undefined|NaN)\b/.test(prose)) report('unrendered text',prose,location);
+    let parentheses = 0;
+    for (const mark of prose.match(/[()]/g) ?? []) {
+      parentheses += mark === '(' ? 1 : -1;
+      if (parentheses < 0) break;
+    }
+    if (parentheses !== 0) report('unbalanced parentheses',prose,location);
     const tokens = tokenize(prose);
     const joined = tokens.join(' ');
     wordCount += tokens.length;

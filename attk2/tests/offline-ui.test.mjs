@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import yaml from '../assets/js-yaml.js';
 import {landAreaInView, outline} from '../assets/geography.mjs';
+import {auditStory} from '../tools/check-story.mjs';
 
 const read = path => readFileSync(new URL(path,import.meta.url),'utf8');
 
@@ -570,7 +571,7 @@ test('spectator mode starts without introductions and ends at the time limit', (
   assert.match(get('court-title').innerHTML,/REALM DETAILS/);
 });
 
-test('the offline story opens on pause, shows chronicle sources, and exports after a fall', async () => {
+test('the offline reader downloads a complete, nonrepeating chronicle after a fall', async () => {
   const {get,intervals,currentWorld,downloads} = launch({...timed,settlement:'divided',years:'1000'});
   const button = get('story-button');
   get('settings').send('submit');
@@ -659,6 +660,8 @@ test('the offline story opens on pause, shows chronicle sources, and exports aft
   assert.match(exported,/took the last of Later House at [^.]+\./);
   assert.match(exported,/wouldn't|I'd|I’d|people's|people’s/);
   assert.ok(exported.endsWith('**End of chronicle**\n'));
+  const audit = auditStory(exported);
+  assert.deepEqual(audit.counts,{},JSON.stringify(audit.examples));
   get('story-chapter').value = '0';
   get('story-chapter').send('change');
   assert.equal(get('story-prev').disabled,true);
