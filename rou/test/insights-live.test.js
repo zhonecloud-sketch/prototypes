@@ -28,6 +28,15 @@ function harness(request){
 }
 const page=(records,extra={})=>({records,cursor:records.length?records.at(-1).roundId:0,until:records.length?records.at(-1).roundId:0,premium:false,resetAt:1,nextCursor:null,...extra});
 
+test('the chart is available without an Insights pass',async()=>{
+  const h=harness(async()=>page([record(1)]));
+  h.insights.open(h.root);await flush();
+  assert.match(h.root.innerHTML,/aria-label="Actual and expected net results"/);
+  assert.match(h.root.innerHTML,/<polyline points="12,[^ ]+ 748,[^"]+"/);
+  assert.doesNotMatch(h.root.innerHTML,/data-buy-pack|data-insight-report/);
+  h.insights.close();
+});
+
 test('a very large difference stays descriptive until the alert checks pass',async()=>{
   for(const [n,wins,confirmed] of [[10,7,false],[2000,1400,true],[2000,600,true]]){
     const records=Array.from({length:n},(_,i)=>({...record(i+1),number:i<wins?1:2,returned:i<wins?50:0,net:i<wins?25:-25}));

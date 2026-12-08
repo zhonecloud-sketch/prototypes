@@ -24,9 +24,20 @@ export function mountClub(api) {
   let mode = 'monitor', power = MODEL.power, worker, requestId = 0, latest = null, recordError = '';
   let pendingWrite = Promise.resolve(), busy = false;
   const feedHashes = new WeakMap();
+  const guestRecords = new WeakMap();
   const profile = () => api.profile();
   const user = () => api.user();
   const premium = () => (profile()?.insightsUntil || 0) > Date.now();
+  function recordScope(player) {
+    if (player?.type !== 'guest') return player ? profile() : null;
+    if (!guestRecords.has(player)) {
+      guestRecords.set(player, { epoch: crypto.randomUUID(), resetAt: Date.now(), rounds: new Map() });
+    }
+    return guestRecords.get(player);
+  }
+  function recordsFor(player, scope) {
+    return player.type === 'guest' ? [...scope.rounds.values()] : readRecords(player.sub, scope.epoch);
+  }
   const status = message => {
     const el = dialog.querySelector('#clubNotice');
     if (el) { el.textContent = message; el.hidden = !message; }
@@ -37,7 +48,7 @@ export function mountClub(api) {
       <header class="club-header"><button class="club-back" data-club="close">${page === 'insights' && user() ? '← Game room' : '← Back'}</button><span class="club-wordmark">ATELIER</span><span class="page-tools"><button data-wide-view>Wide view ↗</button><button data-launch-menu aria-label="Menu — return to launch" title="Menu">⚙</button></span><button class="club-wallet" data-club="chips"><span data-club-wallet>${money(api.balance())}</span> <small>PLAY CHIPS</small> <b>+</b></button></header>
       <main class="club-main"><div class="club-heading"><div><p class="club-eyebrow">${page === 'insights' ? 'YOUR PERSONAL RECORD' : 'THE ATELIER COLLECTION'}</p><h1 id="clubTitle">${title}</h1><p>${subtitle}</p></div><span class="club-preview-label">LOCAL PREVIEW</span></div>
       <p id="clubNotice" class="club-notice" role="status" hidden></p>${content}
-      <footer class="club-footer">Virtual collectibles · No cash-out or transfers<br>Collection saved with your bankroll. Personal analysis is stored on this device.</footer></main></div>`;
+      <footer class="club-footer">Virtual collectibles · No cash-out or transfers<br>Collection saved with your bankroll.</footer></main></div>`;
   }
 
   function shop() {
@@ -96,14 +107,16 @@ export function mountClub(api) {
 
   function insights() {
     page = 'insights';
-    const p = profile();
+    latest = null;
+    const player = user(), scope = recordScope(player);
     frame('Understand your play.', 'Your results, their expected odds, and the strength of the evidence.',
-      `<div class="club-record-heading"><span>Since last reset <strong>${p ? date(p.resetAt) : 'Start a record by entering the table'}</strong></span><button data-club="recent">Recent 222 spins ↗</button></div>
+      `<div class="club-record-heading"><span>Since last reset <strong>${scope ? date(scope.resetAt) : 'Start a record by entering the table'}</strong></span><button data-club="recent">Recent 222 spins ↗</button></div>
+      <p class="club-small">${!player || player.type === 'guest' ? 'Guest statistics last for the current session. Connect Google in Table settings to keep future solo statistics.' : 'Your personal analysis is saved in this browser.'}</p>
       <div class="club-analysis-controls"><label>Source<select id="clubSource"><option value="rng">Random draws · solo play</option></select></label><label>Bet profile<select id="clubCohort"><option value="18">18 profitable pockets / 37</option></select></label><label>Evaluation<select id="clubMode" aria-describedby="clubModeHelp"><option value="monitor" ${mode === 'monitor' ? 'selected' : ''}>Ongoing review · stricter</option><option value="snapshot" ${mode === 'snapshot' ? 'selected' : ''}>One-time check · more sensitive</option></select></label></div>
       <p class="club-small" id="clubModeHelp">${reviewDescription(mode)}</p>
-      <div id="clubAnalysis" aria-live="polite"><div class="club-empty">${p ? 'Reading your current record…' : 'Enter as a guest or sign in to begin a personal record.'}</div></div>
+      <div id="clubAnalysis" aria-live="polite"><div class="club-empty">${scope ? 'Reading your current record…' : 'Enter the table and settle a wager to start your chart.'}</div></div>
       <details class="club-details"><summary>How this review works</summary><p>We compare how often your settled bets made a profit with the usual odds for those bets. An alert needs a win rate at least 5 percentage points above or below the usual odds, a long enough record, and clear statistical evidence. The round target uses this fixed 5-point difference.</p><label class="club-field">Statistical check’s detection goal (%)<input id="clubPower" type="number" min="1" max="99" step="1" value="${Math.round(power*100)}"></label><p>The round target is planned around a real, steady 5-point difference. At the default 80% goal, the statistical check aims to spot that difference in about 8 out of 10 separate records once enough rounds are counted; it could miss it in about 2 out of 10. An alert also needs your recorded win rate to reach the 5-point gap, so fewer records may raise an alert. This is not an 80% chance of winning or a guarantee about your record.</p><p>Alpha controls how cautious the check is about false alerts. At 0.001, the benchmark is roughly one false alert in 1,000 separate fair-wheel records checked once each. At 0.05, it is roughly one in 20. This does not mean a flagged conclusion has only a 1-in-1,000 chance of being wrong. Rechecking the same record or trying several bet profiles can produce more false alerts.</p><p>Each round counts once, even if you placed several bets. Bets with different chances of winning are reviewed separately. Repeated saved draws count once in the win-rate check; all settled stakes and returns still count in your financial totals.</p><p>A smaller observed gap does not raise an alert, even with a very long record. A gap of 10 percentage points or more is described as a “Very large difference”. That describes its size; it still needs the same sample-size and statistical checks before raising an alert. Past results do not predict future spins or promise future profit.</p></details>
-      <div class="club-record-actions"><button data-club="export">Export my raw record</button><button data-club="reset" ${!p ? 'disabled' : ''}>Reset analysis record</button></div>`);
+      <div class="club-record-actions"><button data-club="export" ${!scope ? 'disabled' : ''}>Export my raw record</button><button data-club="reset" ${!scope ? 'disabled' : ''}>Reset analysis record</button></div>`);
     dialog.querySelector('#clubMode').onchange = e => { mode = e.target.value; dialog.querySelector('#clubModeHelp').textContent = reviewDescription(mode); refreshAnalysis(); };
     dialog.querySelector('#clubSource').onchange = e => { sourceId = e.target.value; pockets = null; refreshAnalysis(); };
     dialog.querySelector('#clubCohort').onchange = e => { pockets = Number(e.target.value); refreshAnalysis(); };
@@ -112,40 +125,43 @@ export function mountClub(api) {
       if (!(value >= 0.01 && value <= 0.99)) { e.target.value = Math.round(power*100); return; }
       power = value; refreshAnalysis();
     };
-    if (p) refreshAnalysis();
+    if (scope) refreshAnalysis();
   }
 
   async function refreshAnalysis() {
-    const owner = user()?.sub, epoch = profile()?.epoch, id = ++requestId;
-    if (!owner || !epoch) return;
+    const player = user(), scope = recordScope(player), id = ++requestId;
+    if (!scope) return;
+    const current = () => id === requestId && page === 'insights' && dialog.open &&
+      user() === player && recordScope(player)?.epoch === scope.epoch;
     try {
       await pendingWrite;
-      const records = await readRecords(owner, epoch);
-      if (id !== requestId || page !== 'insights' || !dialog.open || profile()?.epoch !== epoch) return;
+      const records = await recordsFor(player, scope);
+      if (!current()) return;
       if (!worker) {
         worker = new Worker(new URL('./insights-worker.js?v=20261023-insights-gaps', import.meta.url), { type: 'module' });
-        worker.onmessage = ({ data }) => {
-          if (data.id !== requestId || page !== 'insights' || !dialog.open) return;
-          if (data.error) { status(data.error); return; }
-          latest = data.result; paintAnalysis(latest);
-        };
         worker.onerror = () => status('The analysis worker could not start. Reload to try again.');
       }
-      if (!records.some(r => r.sourceId === sourceId) && records.length) sourceId = records[0].sourceId;
+      worker.onmessage = ({ data }) => {
+        if (data.id !== id || !current()) return;
+        if (data.error) { status(data.error); return; }
+        latest = data.result; paintAnalysis(latest);
+      };
+      if (!records.some(r => r.sourceId === sourceId)) sourceId = records[0]?.sourceId || 'rng';
       worker.postMessage({ id, records, options: { sourceId, pockets, alpha: mode === 'monitor' ? MODEL.monitorAlpha : MODEL.alpha, power } });
-      if (recordError) status(recordError);
-    } catch (error) { status(error.message); dialog.querySelector('#clubAnalysis').textContent = 'Analysis is unavailable until the saved record can be read.'; }
+      if (recordError && player.type !== 'guest') status(recordError);
+    } catch (error) { if (current()) { status(error.message); dialog.querySelector('#clubAnalysis').textContent = 'Analysis is unavailable until the record can be read.'; } }
   }
 
   function chart(points) {
     if (!points.length) return '<div class="club-empty">Your first settled wager will start this chart.</div>';
+    points = [{ actual: 0, expected: 0 }, ...points];
     const values = points.flatMap(p => [p.actual, p.expected]), low = Math.min(0, ...values), high = Math.max(0, ...values), range = high-low || 1;
     const x = i => 18 + i/Math.max(1, points.length-1)*744, y = n => 174-(n-low)/range*148;
     return `<svg viewBox="0 0 780 210" role="img" aria-label="Actual and expected net result since reset"><line x1="18" y1="${y(0)}" x2="762" y2="${y(0)}" stroke="#ffffff20"/><polyline points="${points.map((p,i)=>`${x(i)},${y(p.expected)}`).join(' ')}" fill="none" stroke="#ba9f63" stroke-width="2" stroke-dasharray="5 5"/><polyline points="${points.map((p,i)=>`${x(i)},${y(p.actual)}`).join(' ')}" fill="none" stroke="#8ec8b1" stroke-width="3"/><text x="18" y="202" fill="#a9b9b0" font-size="11">Record start</text><text x="762" y="202" text-anchor="end" fill="#a9b9b0" font-size="11">Latest wager</text></svg>`;
   }
 
   function paintAnalysis(result) {
-    const e = result.evaluation, p = profile();
+    const e = result.evaluation, p = recordScope(user());
     const sourceSelect = dialog.querySelector('#clubSource');
     const sources = result.sources.length ? result.sources : ['rng'];
     sourceSelect.innerHTML = sources.map(s => `<option value="${escape(s)}">${s === 'rng' ? 'Random draws · solo play' : `Live replay · ${escape(s.slice(7,15))}`}</option>`).join('');
@@ -166,11 +182,12 @@ export function mountClub(api) {
       <p class="club-small">${e.required ? (e.remaining ? `About ${money(e.remaining)} more matching rounds to reach the planned target.` : "Your record has reached the planned round target.") : "A round target will appear once there are settled bets to compare."} The target uses a fixed 5-point difference. It stays the same for the same bet profile and review settings.</p>
       <p class="club-small">${money(result.wagered)} total wagered rounds · ${money(result.distinctDraws)} distinct observed draws · since ${date(p.resetAt)}${result.repeatDraws ? ` · ${money(result.repeatDraws)} replay duplicates excluded from inference` : ''}</p></section>
       <div class="club-metrics"><div><small>NET RESULT</small><strong>${signed(result.net)}</strong><span>play chips</span></div><div><small>EXPECTED RESULT</small><strong>${signedDecimal(result.expected)}</strong><span>for your actual stakes</span></div><div><small>DIFFERENCE</small><strong>${signedDecimal(result.difference)}</strong><span>above or below expectation</span></div></div>
-      ${premium() ? `<div class="club-paid-label">Insights preview active until ${date(p.insightsUntil)}</div><section class="club-chart"><div class="club-section-heading"><h2>Your record, in perspective.</h2><span>— Actual &nbsp; ⋯ Expected</span></div>${chart(result.curve)}</section>
+      <section class="club-chart"><div class="club-section-heading"><h2>Your record, in perspective.</h2><span>— Actual &nbsp; ⋯ Expected</span></div>${chart(result.curve)}</section>
+      ${premium() ? `
       <div class="club-detail-grid"><section class="club-data-card"><h2>The evidence</h2><dl><div><dt>Two-sided p-value</dt><dd>${e.p?.toExponential(4) || '—'}</dd></div><div><dt>False-alarm threshold</dt><dd>${e.alpha}</dd></div><div><dt>Statistical check’s detection goal</dt><dd>${pct(e.power)}</dd></div><div><dt>95% Bayesian interval</dt><dd>${e.interval ? e.interval.map(pct).join(' – ') : '—'}</dd></div><div><dt>Descriptive risk score</dt><dd>${result.riskScore?.toFixed(2) ?? '—'}</dd></div><div><dt>Largest drawdown</dt><dd>${money(result.drawdown)} chips</dd></div></dl><p class="club-small">The interval assumes a stable probability and the calculator's Beta(1,1) prior. A signal describes this record; it does not establish permanent luck or future profit.</p></section>
       <section class="club-data-card"><h2>Your bet mix</h2>${result.mix.length ? result.mix.map(m => `<div class="club-mix-row"><span>${m.coverage === 1 ? 'Straight bets' : `${m.coverage}-number coverage`}</span><strong>${money(m.stake)} staked</strong><small>${signed(m.returned-m.stake)} net</small></div>`).join('') : '<p>No settled wagers yet.</p>'}</section></div>
       <details class="club-details"><summary>Wheel patterns · pockets, outside groups and sectors</summary><p>These use the distinct draws observed on this device since reset, including rounds you watched without betting. They describe the source, rather than the player. Adjusted p-values use Holm correction across 53 categories at this look; repeated looks remain exploratory.</p><div class="club-table-scroll"><table><thead><tr><th>Pattern</th><th>Hits</th><th>Expected</th><th>Observed</th><th>Adjusted p</th></tr></thead><tbody>${result.patterns.map(s => `<tr><td>${s.name}</td><td>${money(s.wins)}</td><td>${pct(s.p0)}</td><td>${s.n ? pct(s.wins/s.n) : '—'}</td><td>${s.adjustedP.toPrecision(3)}</td></tr>`).join('')}</tbody></table></div></details>
-      <button class="club-primary" data-club="report">Download analysis report</button>` : `<section class="club-unlock"><div><p class="club-eyebrow">GO A LITTLE DEEPER</p><h2>Your play has a story.</h2><p>Explore your bet mix, actual versus expected results, uncertainty and wheel-sector patterns. Ordinary results deserve a clear explanation too.</p><p class="club-small">One 30-day pass · ${usd(INSIGHTS_PASS.cents)} test price · No automatic renewal</p></div><button class="club-primary" data-club="checkout" data-id="${INSIGHTS_PASS.id}" >Log in to purchase Insights</button></section>`}`;
+      <button class="club-primary" data-club="report">Download analysis report</button>` : ''}`;
   }
 
   function download(name, content, type) {
@@ -179,16 +196,18 @@ export function mountClub(api) {
   }
 
   async function exportRecords() {
-    if (!profile()) throw new Error('Enter the table to start a record.');
+    const player = user(), scope = recordScope(player);
+    if (!scope) throw new Error('Enter the table to start a record.');
     await pendingWrite;
-    const records = await readRecords(user().sub, profile().epoch);
-    download('atelier-record.json', JSON.stringify({ schema: 1, resetAt: profile().resetAt, model: MODEL.version, coverage: 'Local device observations only', records }, null, 2), 'application/json');
+    const records = await recordsFor(player, scope);
+    if (user() !== player || recordScope(player)?.epoch !== scope.epoch) return;
+    download('atelier-record.json', JSON.stringify({ schema: 1, resetAt: scope.resetAt, model: MODEL.version, coverage: 'Local device observations only', records }, null, 2), 'application/json');
   }
 
   function report() {
     if (!premium() || !latest) return;
     const e = latest.evaluation;
-    const text = `# Atelier personal play report\n\nSince reset: ${new Date(profile().resetAt).toISOString()}\nSource: ${latest.sourceId}\nCoverage: local device observations only.\n\n## Results\n\n- Wagered rounds: ${latest.wagered}\n- Net: ${latest.net} chips\n- Expected: ${latest.expected} chips\n- Difference: ${latest.difference} chips\n- Eligible rounds in selected probability profile: ${e.n}\n- Fair win probability: ${e.p0}\n- Minimum observed gap: 5 percentage points (0.05)\n- Observed gap: ${e.gap}\n- Gap description: ${e.veryLargeGap ? "Very large difference" : e.meetsEffectThreshold ? "At least 5 percentage points" : "Small difference from the usual odds"}\n- Lower win-rate threshold: ${e.lowerTarget ?? "Not possible"}\n- Upper win-rate threshold: ${e.upperTarget ?? "Not possible"}\n- Observed win rate: ${e.observed ?? 'No sample'}\n- Fixed 5-point round target: ${e.required ?? 'No finite target within supported range'}\n- Two-sided p: ${e.p ?? 'No sample'}\n- False-alarm cutoff for this check: ${pct(e.alpha)}\n- Statistical-check power goal at a 5-point difference: ${pct(e.power)}\n- Attained statistical-check power at the planned target: ${e.attainedPower ?? "No sample"}\n- Model status: ${e.status}\n\nPlan: p1 = p0 +/- 0.05, using feasible directions only; the shared round target covers both.\nAlert: abs(observed - fair) >= 0.05 AND rounds >= target AND two-sided p < alpha.\nThe power goal applies to the statistical check, before the observed-gap filter.\nPer-check evaluation; repeated looks and selected profiles can create chance\nalerts. No permanent luck, positive future EV, or lifetime error-control\nclaim is made. Purchases and grants do not enter roulette profit.\n`;
+    const text = `# Atelier personal play report\n\nSince reset: ${new Date(recordScope(user()).resetAt).toISOString()}\nSource: ${latest.sourceId}\nCoverage: local device observations only.\n\n## Results\n\n- Wagered rounds: ${latest.wagered}\n- Net: ${latest.net} chips\n- Expected: ${latest.expected} chips\n- Difference: ${latest.difference} chips\n- Eligible rounds in selected probability profile: ${e.n}\n- Fair win probability: ${e.p0}\n- Minimum observed gap: 5 percentage points (0.05)\n- Observed gap: ${e.gap}\n- Gap description: ${e.veryLargeGap ? "Very large difference" : e.meetsEffectThreshold ? "At least 5 percentage points" : "Small difference from the usual odds"}\n- Lower win-rate threshold: ${e.lowerTarget ?? "Not possible"}\n- Upper win-rate threshold: ${e.upperTarget ?? "Not possible"}\n- Observed win rate: ${e.observed ?? 'No sample'}\n- Fixed 5-point round target: ${e.required ?? 'No finite target within supported range'}\n- Two-sided p: ${e.p ?? 'No sample'}\n- False-alarm cutoff for this check: ${pct(e.alpha)}\n- Statistical-check power goal at a 5-point difference: ${pct(e.power)}\n- Attained statistical-check power at the planned target: ${e.attainedPower ?? "No sample"}\n- Model status: ${e.status}\n\nPlan: p1 = p0 +/- 0.05, using feasible directions only; the shared round target covers both.\nAlert: abs(observed - fair) >= 0.05 AND rounds >= target AND two-sided p < alpha.\nThe power goal applies to the statistical check, before the observed-gap filter.\nPer-check evaluation; repeated looks and selected profiles can create chance\nalerts. No permanent luck, positive future EV, or lifetime error-control\nclaim is made. Purchases and grants do not enter roulette profit.\n`;
     download('atelier-insights.md', text, 'text/markdown');
   }
 
@@ -215,12 +234,21 @@ export function mountClub(api) {
       if (action === 'recent') { dialog.close(); api.returnToGame(); api.showStatistics(); }
       if (action === 'export') await exportRecords();
       if (action === 'report') report();
-      if (action === 'reset') confirm('Start a fresh record?', 'Your current profit, EV and analysis view will restart. Your chips, collection and Insights access stay with you. Earlier records remain in this device’s archive; this is not account deletion.', 'Reset my record', async () => {
-        if (api.hasWagers()) throw new Error('Wait for your outstanding wager to settle before resetting.');
-        await pendingWrite;
-        const next = structuredClone(profile()); next.epoch = crypto.randomUUID(); next.resetAt = Date.now();
-        api.commit(next, api.balance()); latest = null; insights();
-      });
+      if (action === 'reset') {
+        const player = user(), guest = player?.type === 'guest';
+        const message = guest ? 'Clear the analysis from this guest session? Your chips and collection stay with you.' : 'Your current profit, EV and analysis view will restart. Your chips, collection and Insights access stay with you. Earlier records remain in this device’s archive; this is not account deletion.';
+        confirm('Start a fresh record?', message, 'Reset my record', async () => {
+          if (api.hasWagers()) throw new Error('Wait for your outstanding wager to settle before resetting.');
+          await pendingWrite;
+          if (user() !== player) return;
+          if (guest) guestRecords.delete(player);
+          else {
+            const next = structuredClone(profile()); next.epoch = crypto.randomUUID(); next.resetAt = Date.now();
+            api.commit(next, api.balance());
+          }
+          insights();
+        });
+      }
     } catch (error) { status(error.message); }
   });
 
@@ -248,15 +276,21 @@ export function mountClub(api) {
   return {
     open, update: updateShowcase,
     settled(round, definitions, feed) {
-      if (!user() || !profile() || round.outcome === null) return;
-      const owner = user().sub, epoch = profile().epoch;
+      const player = user(), scope = recordScope(player);
+      if (!scope || round.outcome === null) return;
+      const owner = player.sub, epoch = scope.epoch;
       const copy = { ...round, bets: round.bets.map(b => ({ ...b })) };
       const bets = copy.bets.map(b => ({ ...b, ...definitions.get(b.id) }));
       pendingWrite = pendingWrite.then(async () => {
         const source = await sourceFor(copy, feed);
         const record = makeRecord({ owner, epoch, round: copy, bets, ...source });
-        if (record) await saveRecord(record);
-      }).catch(error => { recordError = error.message; api.toast(`${error.message} The history may be incomplete.`); });
+        if (!record) return;
+        if (player.type === 'guest') scope.rounds.set(record.id, record);
+        else await saveRecord(record);
+      }).catch(error => {
+        if (player.type !== 'guest') recordError = error.message;
+        api.toast(`${error.message} The history may be incomplete.`);
+      });
       pendingWrite.then(() => { updateShowcase(); if (dialog.open && page === 'insights') refreshAnalysis(); });
     },
   };
