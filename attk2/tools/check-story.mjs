@@ -28,6 +28,7 @@ function storyBlocks(text, allowOpen, report) {
       report('after ending',line,site);
       break;
     }
+    if (line === '---') { block = null; letter = false; continue; }
     if (line.startsWith('**')) {
       block = null;
       const heading = /^\*\*([^*]+)\*\*$/.exec(line)?.[1];

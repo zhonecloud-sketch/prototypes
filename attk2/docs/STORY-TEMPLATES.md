@@ -7,9 +7,10 @@ into one passage. The Court memoir and Witness account use the same events and
 add their own observations when a fresh one is available.
 
 **Export story** writes a UTF-8 text file named `[nation]_story.txt`. Its title
-uses the realm’s starting name. A finished campaign ends with the literal
-heading `**End of chronicle**`. Exports taken during play may end at the current
-month. A file preview can show an excerpt of a much longer export.
+uses the realm’s starting name. The reader offers a continuation button after
+each page. A finished campaign ends with **End of chronicle** in the reader and
+with the heading `**End of chronicle**` in the download. Exports taken during
+play can end at the current month.
 
 | YAML location | What to edit |
 | --- | --- |
@@ -27,36 +28,40 @@ month. A file preview can show an excerpt of a much longer export.
 Every item in a `variants` list contains the paragraphs for one scene. Use the
 YAML marker `>-` for a paragraph that spans several source lines. Reviewers can
 cite a YAML path and its variant number, starting at 1.
+Complete paragraphs, letters, and epigraphs end with sentence punctuation.
+The catalog validator names the YAML path when a prose passage ends mid-sentence.
 
-The generator spends each optional passage once across the whole book. Later
-epigraphs, letters, battle scenes, and research scenes are spaced by elapsed
-campaign time. Capital losses and sustained supply disasters use their own
+The generator spends each optional passage once across the whole book. Each
+chapter opens with an epigraph. Letters, battle scenes, and research scenes are
+spaced by elapsed campaign time. Capital losses and sustained supply disasters use their own
 passages. Accessions show the appointment of the marshal. Write alternatives
 around different choices and consequences. The four front-shift vignettes
 describe four distinct situations and each can occur once.
 
-The export groups routine engagements and strings of captures on the same
-front into dated summaries. A separately narrated battle or supply loss closes
-the batch for that war or post. A series of failed assaults can appear with its
-treaty and total losses. Changes of theater name the opposing polity and both
-theaters. Simultaneous moves keep separate opponent names. Time bridges measure
-the interval from the last month heading in the export. The reader's index
-keeps the individual events.
+The export groups routine engagements and strings of captures on the same front
+into dated summaries. A separately narrated battle, move, or supply loss can
+close the batch for that war or post. The capture goes before any published
+redeployment it enabled. Changes of theater name both theaters and simultaneous
+moves name their respective opponents. Time bridges measure from the last
+printed month to the first action a report covers. Supply disasters itemize
+recorded monthly losses. The reader’s index keeps the individual events.
 
 Keep court figures in the capital and use `{{fieldCommander}}` for actions
 on the front. Treaty locations come from the engagement record. The prose uses
 period place names, corrected spellings, and stable polity names. The source entry
 keeps the map and simulation labels. Regional commanders rotate on succession
 and after a long posting. Marshal appointment restrictions belong to the holder
-who was censured. The cast records changes of office. Faction culture selects
-the names for generated rulers and envoys when a culture is configured.
+who was censured. The cast records changes of office. Court scenes use the
+current appointee when someone acts with the authority of that office. Faction
+culture guides the names of generated rulers and envoys where configured.
 
 For a treaty, compare the battle outcomes, troop strengths, overall casualties,
 and troops released directly with the archive. A larger army can lose more
-people while successfully holding the front. The counts of troops released
-cover the forces assigned to that front. Keep an explicit zero when the archive
-has one. Use the scheduled expiry date from the entry. If the signed term
-already gives that date, the export can fold a matching expiry back into it.
+people while successfully holding the front. The withdrawal roll covers forces
+assigned to the war, including reserves when the same-month field muster
+accounts for fewer men. Render a recorded zero as “none.” Use the scheduled
+expiry date from the entry. If the signed term already gives that date, the
+export can fold a matching expiry back into it.
 
 ## Following a plot
 
@@ -86,6 +91,10 @@ start, conquest, seed `first-age`, with the Byzantine Empire selected and random
 spawns suppressed. Keep that archive as evidence for the review. Add a second
 fixture if a different campaign exposes a new defect. The suite also runs on
 pushes and pull requests that change ATTK2.
+
+The direct-file UI test follows every page in all three narration styles and
+compares the displayed passages with the generated text. It also checks that
+the download contains every byte through the last entry.
 
 The checker reports the chapter, date, and line for each kind of finding. It
 looks for duplicate paragraphs, repeated sentences of five or more words,

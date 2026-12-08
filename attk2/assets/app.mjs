@@ -2,12 +2,13 @@ import {makeMap} from './geography.mjs';
 import {MapView} from './map-view.mjs';
 import {clamp, historicalScenario, minimumRebelArmy, monthNames, Simulation, stabilityLimit, validateConfig, workforce} from './simulation.mjs';
 import {eventSettings, eventTitles, validatePresentation} from './event-display.mjs';
-import {exportStoryText, readStoryScene, RealmNovel, validateStoryCatalog} from './story.mjs';
+import {exportStoryText, readStoryScene, RealmNovel, storyFinished, validateStoryCatalog} from './story.mjs';
 
 const $ = id => document.getElementById(id);
 const form = $('settings'), presentation = $('presentation'), court = $('court'), panel = $('campaign-panel');
 const menu = $('atlas-menu'), menuToggle = $('menu-toggle'), rules = $('rules'), armyView = $('army-view');
 const storyButton = $('story-button'), storyDialog = $('realm-story');
+const storyShell = $('story-shell');
 const storySearch = $('story-search'), storyStyle = $('story-style'), storyPages = $('story-pages');
 const selectionMode = $('selection-mode');
 const attributeFiles = ['countries','leaders','provinces','territories','scenarios','eras','events','presentation','story'];
@@ -283,7 +284,8 @@ function showStoryPage(index, eventId) {
   novel.pageIndex = index;
   $('story-chapter').value = String(index);
   $('story-prev').disabled = index === 0;
-  $('story-next').disabled = index === novel.pages.length - 1;
+  const next = novel.pages[index + 1];
+  $('story-next').disabled = !next;
   storyPages.innerHTML = `<header class="story-chapter-heading">
     <p>Chapter ${page.chapter}${page.part > 1 ? ` · Part ${page.part}` : ''}</p>
     <h3>${esc(page.title)}</h3>
@@ -301,8 +303,11 @@ function showStoryPage(index, eventId) {
       ${memo ? `<details class="story-source"><summary>Court reflection</summary><p>${esc(memo)}</p></details>` : ''}
       <details class="story-source"><summary>Chronicle entry</summary><p>${esc(entry.text)}</p></details>
     </article>`;
-  }).join('');
-  storyPages.scrollTop = 0;
+  }).join('') + `<footer class="story-page-footer">
+    ${next ? `<button class="quiet" type="button" data-story-continue>Continue to Chapter ${next.chapter}${next.part > 1 ? ` · Part ${next.part}` : ''} →</button>` :
+      storyFinished(novel.archive) ? '<p>End of chronicle</p>' : '<p>Latest entry</p>'}
+    </footer>`;
+  storyShell.scrollTop = 0;
   if (eventId !== undefined) {
     const event = $(`story-event-${eventId}`);
     event.scrollIntoView({block:'start'});
@@ -336,7 +341,7 @@ function showStoryCast() {
         <time>${eventDate(person.first)} – ${eventDate(person.last)}</time>${note}
         </button></li>`;
     }).join('') + '</ul>';
-  storyPages.scrollTop = 0;
+  storyShell.scrollTop = 0;
 }
 
 function openStory() {
@@ -933,7 +938,7 @@ storySearch.addEventListener('input',() => {
   }
   selectStoryView('index');
   showStoryMatches();
-  storyPages.scrollTop = 0;
+  storyShell.scrollTop = 0;
 });
 storyStyle.addEventListener('change',() => {
   if (storyView !== 'reading') return;
@@ -949,10 +954,15 @@ $('story-index').addEventListener('click',() => {
   storySearch.value = '';
   storyMatchLimit = eventPageSize;
   showStoryMatches();
-  storyPages.scrollTop = 0;
+  storyShell.scrollTop = 0;
 });
 storyPages.addEventListener('click',event => {
   const button = event.target.closest('button');
+  if (button?.hasAttribute('data-story-continue')) {
+    showStoryPage(currentNovel().pageIndex + 1);
+    storyPages.focus({preventScroll:true});
+    return;
+  }
   if (button?.hasAttribute('data-more-story')) {
     storyMatchLimit += eventPageSize;
     showStoryMatches();

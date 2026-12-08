@@ -5,29 +5,36 @@ story:
   version: 1
   factions:
     Byzantine Empire: {needs_the: true, culture: byzantine}
-    Fatimid Caliphate: {needs_the: true, culture: arabic}
-    First Bulgarian Empire: {needs_the: true}
+    Fatimid Caliphate: {needs_the: true, culture: arabic, rulerTitle: Caliph}
+    First Bulgarian Empire: {needs_the: true, culture: bulgarian, rulerTitle: Tsar}
+    Bagratid Armenia: {needs_the: false, culture: armenian, rulerTitle: King}
     Kingdom of Croatia: {needs_the: true}
-    Buyid dynasty: {needs_the: true, culture: persian}
+    Buyid dynasty: {needs_the: true, culture: persian, rulerTitle: Emir}
     Georgia: {needs_the: false}
     Armenia: {needs_the: false}
-    Avendem: {display: Court of Makkah, needs_the: true, culture: arabic}
-    Avenessa: {display: Lordship of Aleppo, needs_the: true, culture: arabic}
-    Irivale: {display: Crown of Ohrid, needs_the: true}
-    Selora: {display: March of Kars, needs_the: true}
+    Avendem: {display: Court of Makkah, needs_the: true, culture: arabic, rulerTitle: Sharif}
+    Avenessa: {display: Lordship of Aleppo, needs_the: true, culture: arabic, rulerTitle: Emir}
+    Irivale: {display: Crown of Ohrid, needs_the: true, culture: bulgarian, rulerTitle: Tsar}
+    Selora: {display: March of Kars, needs_the: true, culture: armenian, rulerTitle: Prince}
     Yaressa: {display: Principality of Idlib, needs_the: true, culture: arabic}
     Saravia: {display: Lordship of Cosenza, needs_the: true}
     Belhaven: {display: Court of Hamah, needs_the: true, culture: arabic}
     Marisar: {display: Lordship of Knin, needs_the: true}
     Morion 2: {display: March of the Munzur, needs_the: true}
-    Abbasid Caliphate: {needs_the: true, culture: arabic}
-    Emirate of Sicily: {needs_the: true, culture: arabic}
-    Zengid dynasty: {needs_the: true, culture: arabic}
-    Shirvan: {needs_the: false, culture: persian}
-    Ghaznavid Empire: {needs_the: true, culture: persian}
+    Abbasid Caliphate: {needs_the: true, culture: arabic, rulerTitle: Caliph}
+    Emirate of Sicily: {needs_the: true, culture: arabic, rulerTitle: Emir}
+    Zengid dynasty: {needs_the: true, culture: arabic, rulerTitle: Atabeg}
+    Shirvan: {needs_the: false, culture: persian, rulerTitle: Shah}
+    Ghaznavid Empire: {needs_the: true, culture: ghaznavid, rulerTitle: Sultan}
   places:
     spellings:
       Crotene: Crotone
+      Nikšic: Nikšić
+      Mus: Muş
+      Elazig: Elazığ
+      Tekirdag: Tekirdağ
+      Diyarbakir: Diyarbakır
+      "As Suwayda'": As Suwaydā’
     aliases:
       Istanbul: Constantinople
       Tel Aviv: Jaffa
@@ -210,14 +217,27 @@ story:
         rulers: [Alexios, Andronikos, Nikephoros, Romanos, Theodore, Manuel, Isaakios, Anastasios, Constantine, Michael, John, Leon]
         regnal: {Nikephoros: 2, Romanos: 2, Theodore: 0, Isaakios: 0, Anastasios: 2, Constantine: 8, Michael: 4, John: 1, Leon: 6}
         envoys: [Anna, Eudokia, Maria, Theodora, Zoe, Eirene, Helena, Pulcheria, Sophia, Gregorios, Leon, Ioannes, Methodios, Petros]
+        openingCourt:
+          firstNames: [Alexandra, Aikaterine, Anastasios, Christodoulos, Eustratios, Konstantinos, Kyriakos, Makrina, Nikolaos,
+                       Philothea, Sergios, Tais, Theophanes, Theophylaktos, Thoukydides]
+          familyNames: [Argyros, Batatzes, Bryennios, Kalligas, Doukas, Gavra, Kourkouas, Melissenos, Maleinos, Phokas, Skleros, Taronites]
       arabic:
         rulers: [Abdallah, Ahmad, Hasan, Husayn, Ismail, Mahmud, Marwan, Nasr, Qasim, Salman, Umar, Uthman, Yahya, Yusuf, Zayd, Talha]
         envoys: [Aisha, Amira, Asma, Fatima, Hind, Khadija, Layla, Mariam, Nura, Rabi'a, Rukayya, Safiyya, Salma, Sumayya, Zaynab,
                  Amr, Bashir, Faraj, Hamid, Harun, Ibrahim, Idris, Khalid, Nafi, Rashid, Sa'id, Sa'd, Tariq, Walid, Zaki]
       persian:
         rulers: [Ardashir, Bahram, Daryush, Firuz, Kaykavus, Khusraw, Manuchihr, Nushirvan, Rustam, Shapur, Siyavash, Yezdegerd]
-        envoys: [Azarmidokht, Banu, Burandukht, Farangis, Farrokh, Gurdafarid, Mahin, Mihr, Parisa, Rudaba, Shirin, Tahmina,
+        envoys: &persianEnvoys [Azarmidokht, Banu, Burandukht, Farangis, Farrokh, Gurdafarid, Mahin, Mihr, Parisa, Rudaba, Shirin, Tahmina,
                  Arash, Babak, Behruz, Farrukh, Mahyar, Saman, Shahin, Vahan, Yazdan]
+      ghaznavid:
+        rulers: [Abd al-Rashid, Bahram Shah, Farrukhzad, Ibrahim, Mahmud, Masud, Mawdud, Muhammad, Tughril]
+        envoys: *persianEnvoys
+      armenian:
+        rulers: [Abas, Ashot, Gagik, Hovhannes, Mushegh, Smbat, Tiridates, Vahram]
+        envoys: [Anahit, Arshak, Astghik, Grigor, Hayk, Mariam, Nerses, Satenik, Sebouh, Tigran, Vagharsh, Vardan]
+      bulgarian:
+        rulers: [Boris, Gavril, Georgi, Ivan, Konstantin, Petar, Samuil, Simeon]
+        envoys: [Asen, Bogdan, Bozhana, Boyan, Dobromir, Dragomir, Kalina, Militsa, Nedelya, Rada, Stoyan, Zlata]
     laterNames: [Achaia, Adria, Aemilia, Agatha, Agnellus, Agneta, Alara, Alda, Alderic, Alena,
       Alodia, Amalia, Anania, Andronike, Anika, Anselm, Antiochos, Apollonios, Aram, Arete,
       Ariadne, Arsenio, Asen, Asterios, Athina, Aurelia, Avra, Barlaam, Bastian, Belisarios,
@@ -295,7 +315,7 @@ story:
       supply:
         - >-
           The returns from {{place}} put losses for {{supplyPeriod}} at {{supplyLosses}}.
-          The last report put the supply ceiling at {{supplyLimit}}. A courier arriving at
+          {{supplyBreakdown}} The last report put the supply ceiling at {{supplyLimit}}. A courier arriving at
           {{capital}} had to wait while the rolls were brought in from different offices.
         - >-
           At the ration gate, men who had already given up their places in the column were
@@ -340,7 +360,7 @@ story:
       supplyLater:
         - >-
           The rolls from {{place}} recorded {{supplyLosses}} lost over {{supplyPeriod}}, with supply for {{supplyLimit}}
-          in the last account. A woman asking for her son's wages could tell them which bread card they had
+          in the last account. {{supplyBreakdown}} A woman asking for her son's wages could tell them which bread card they had
           given him. Nobody who had signed the card remembered which camp he had been sent to after it ran out.
         - >-
           At the hearing {{chancellor}} gave the woman a copy of the roll. She went out to the people waiting for news
@@ -350,6 +370,28 @@ story:
         Taking the gate settled the outcome at {{place}}. The musters explain the rolls.
         The attackers drew {{attackStrength}} against {{defenseStrength}} defenders, so a
         smaller share of the assault meant more people on its casualty list.
+      repulseMath: >-
+        At {{place}}, the assault drew {{attackStrength}} men against a garrison of {{defenseStrength}}.
+        The defenders could concentrate at the point of attack. The casualties of the much larger force
+        mounted among the men exposed on the approach, while the garrison kept its position.
+      attrition:
+        - >-
+          The officers who brought the surviving column in from {{place}} went to the storekeepers before they
+          went to their billets. The wagons had come in one at a time, each with too little to feed the men who
+          reached it. At the hearing a carter emptied his measure on the floor. It held enough grain for one horse.
+        - >-
+          When the men came home from {{place}}, families collected them at the place where rations were issued.
+          A cook went out with a ladle and an empty sack. She asked for names before she asked what the court would pay for supper.
+        - >-
+          The first question put to the officers from {{place}} was where they could have turned back. A man who
+          had driven the lead wagon described a slope he could barely have climbed empty. The surviving men were
+          given quarters before the hearing asked them to describe the rest of the road.
+        - >-
+          The supply yard sent its oldest baker to meet the column returning from {{place}}. He put his table
+          outside so the men who could still walk could bring food to the ones who had sat down.
+        - >-
+          A woman brought a receipt for flour to the hearing over {{place}}. The paper said the grain had left
+          the storehouse. She asked to see the man who had been there when it should have arrived.
     later:
       epigraphs:
         - ['A door may be let down for a bridge. Ask what the people who lived behind it did that night.', 'From a carpenter’s bill at {{chapterTopic}}']
@@ -409,6 +451,45 @@ story:
         - ['Bring the loud geese back to the pen. Tomorrow they will show us whether anyone comes down the path.', 'An instruction sent home from {{chapterTopic}}']
         - ['Salt kept the meat through winter. It could do nothing for the hands that divided it.', 'A line from a kitchen account at {{chapterTopic}}']
         - ['Let us go down before we light the lamp. The people behind us will know the way by its reflection.', 'A refrain from the dark road near {{chapterTopic}}']
+        - ['Open the shutters before you count the lamps.', 'A stationer’s instruction from {{chapterTopic}}']
+        - ['My best compass was the smell of the wet sails. You could tell the men nearest home by the first one to turn his head.', 'From a pilot’s account of {{chapterTopic}}']
+        - ['The horses would not cross until the women took the bells off the first cart.', 'A carrier’s tale from the outskirts of {{chapterTopic}}']
+        - ['Nothing we could carry would stop the river. We carried the names anyway.', 'Words remembered after a flood near {{chapterTopic}}']
+        - ['She always sent the smaller loaf. If the boy came home with half of it, we knew he had found his brother.', 'A letter folded into a kitchen tally at {{chapterTopic}}']
+        - ['The signal was a white cloth. The woman who supplied it asked for the washing to be paid.', 'Copied from a watch expense at {{chapterTopic}}']
+        - ['There was still wool in the gate hinge when the new guard learned to shut it gently.', 'From a herder’s notes on {{chapterTopic}}']
+        - ['A loaf owed is smaller than a loaf laid on the table. The difference is what we sell.', 'A baker’s testimony recorded near {{chapterTopic}}']
+        - ['I knew the old officer by the song he would stop before the last verse.', 'A field recollection filed at {{chapterTopic}}']
+        - ['Even the children knew where the river used to be. Only the man making the new map needed to ask.', 'From an account of the river near {{chapterTopic}}']
+        - ['At noon we set one stool out for the interpreter. By dusk two physicians were sitting where the stool had been.', 'Copied from a householder’s account in {{chapterTopic}}']
+        - ['Three nights of waiting wore away the bright brass on the whistle.', 'An inscription left at an outpost near {{chapterTopic}}']
+        - ['I had tools enough to mend any door that had stayed in its frame.', 'From a carpenter’s account of a return to {{chapterTopic}}']
+        - ['When the first mare came home riderless, the boy put her back into the old stall. A new owner had painted over its number.', 'An entry in the stable book at {{chapterTopic}}']
+        - ['We were sent for the strongbox. Nobody could remember where the man with the key had gone.', 'From the return of a guard at {{chapterTopic}}']
+        - ['A good stone can be weighed again in any market. It is the measure that has to learn to travel.', 'A saying collected from a carrier near {{chapterTopic}}']
+        - ['She saved one candle for the night when people would begin to come back.', 'In a house book brought to {{chapterTopic}}']
+        - ['Count the empty places after the evening meal. In the morning everybody has a reason to stand somewhere else.', 'A kitchen account marked by a child at {{chapterTopic}}']
+        - ['The last man across knew how deep it was. We had sent the first man to measure it.', 'A boat keeper’s testimony at {{chapterTopic}}']
+        - ['Nobody at the new gate knew the old password. A dog heard it and came running.', 'A border recollection from {{chapterTopic}}']
+        - ['Read the small print through the tears in the big map.', 'A printer’s note kept at {{chapterTopic}}']
+        - ['The empty carts passed me at a trot. I had never heard the drivers going so quietly.', 'A road count kept outside {{chapterTopic}}']
+        - ['The wall kept the worst of the wind off the dead. We had to take turns walking on the other side.', 'Words recorded by a burial party near {{chapterTopic}}']
+        - ['I would know my field in the dark if they let me walk to it.', 'A petition carried in an undyed sleeve to {{chapterTopic}}']
+        - ['In the quiet after the bell, we heard someone in the courtyard warming up for another song.', 'A verse remembered in the yards of {{chapterTopic}}']
+        - ['Somebody returned the borrowed winter coat with an extra button sewn in the lining.', 'A passage on a bundle kept in {{chapterTopic}}']
+        - ['They wanted us to dig to the old stakes. At low water we could see where a village had done the same thing before us.', 'From a ditch worker’s notes at {{chapterTopic}}']
+        - ['The noon shade was just wide enough for the man asked to wait. When it moved he took a step without looking up.', 'A porter remembers the yard at {{chapterTopic}}']
+        - ['The lock worked perfectly as long as there was somebody inside to lift the door.', 'From a survey of rented rooms at {{chapterTopic}}']
+        - ['I was glad to meet the man who still called it home. He had carried away less than any of us.', 'In a letter returned unopened from {{chapterTopic}}']
+        - ['A fine feather tells you how low you ducked under the branch.', 'A soldier’s saying set down near {{chapterTopic}}']
+        - ['I could have read what they wanted if the whole room had kept still for the lamp.', 'From the papers of a copyist at {{chapterTopic}}']
+        - ['Make sure the barber’s shutters are fast. He lends his customers stools when the steps are crowded.', 'From a neighborhood watch at {{chapterTopic}}']
+        - ['We put the canoe high enough that the children could find their own seats when the water came.', 'A note from a household by the water at {{chapterTopic}}']
+        - ['After the trial the two men sat opposite one another so long that the guard brought an extra cup.', 'An evening expense entered at {{chapterTopic}}']
+        - ['Smoke showed us which people had stayed. The next morning we sought the ones who had left no fire.', 'A field report copied at {{chapterTopic}}']
+        - ['A long answer was what he gave the officer. The child needed only the name of the right road.', 'From a deposition sealed at {{chapterTopic}}']
+        - ['The smallest spoon went into the oldest chest. It was the thing we borrowed most often on the road.', 'In the inventory of a family arrived at {{chapterTopic}}']
+        - ['All three shades of ink showed on the old parchment. The names could still be read through any one of them.', 'A restorer’s note among the accounts of {{chapterTopic}}']
       epitaphs:
         - 'Someone left the door to {{previousRuler}}’s hearing open until the people inside had noticed the empty seat.'
         - 'An old map of the reign still hung above the bench. Only the carpenter who lowered it had permission to say what it weighed.'
@@ -692,36 +773,61 @@ story:
         - 'The new marshal’s staff was brought over to {{marshal}} with two writs from the frontier. Neither could be deferred until the next time the officers came to swear.'
         - 'They announced the marshal’s name as {{marshal}} while there was room to ask who would command the posts. Nobody had brought the answer in writing until that day.'
         - 'The clerk returned from the oath with a warrant for {{marshal}} as marshal. A supplier made sure to hear whether it carried the old levy rate before he brought his teams forward.'
+    commandReviews:
+      suspended:
+        - 'After the loss of {{reviewPlace}}, {{ruler}} took the officers’ appointments out of Marshal {{marshal}}’s hands. The marshal kept field command until the court could hear from the garrison.'
+        - '{{marshal}} asked for the next vacancies to be filled before the retreat ended. {{ruler}} heard what had happened at {{reviewPlace}} and reserved those appointments to the court.'
+        - 'The officers who escaped {{reviewPlace}} brought their commissions to the council. {{ruler}} let {{marshal}} keep the army and put the naming of its officers under review.'
+        - 'The gate officers from {{reviewPlace}} asked the court to review their commissions. Until they could speak, appointments under {{marshal}} had to go through {{chancellor}}.'
+        - '{{ruler}} withdrew the appointment seal after hearing the survivors of {{reviewPlace}}. {{marshal}} would still issue orders to the officers already in the field.'
+        - 'At the inquiry over {{reviewPlace}}, {{marshal}} had to give up the right to fill vacant commands. The army’s orders still went out in the marshal’s name.'
+      restored:
+        - 'The garrison’s return from {{reviewPlace}} answered the charges against {{marshal}}. {{ruler}} gave the marshal back the right to appoint officers.'
+        - '{{marshal}} brought the defense of {{reviewPlace}} before the court. The appointment register came back with the restraint struck off in {{ruler}}’s hand.'
+        - 'With {{reviewPlace}} held, the court let {{marshal}} fill the vacant posts again. Two officers who had waited for a ruling gave their names in person.'
+        - '{{ruler}} let the next commission pass under {{marshal}}’s seal. The men who had held {{reviewPlace}} saw their own names entered first.'
+      dismissed:
+        - 'The second loss settled what the first hearing had left open. {{ruler}} took the marshal’s warrant from {{formerMarshal}} at the hearing over {{reviewPlace}} and gave it to {{newMarshal}}.'
+        - 'When the survivors of the defeat at {{reviewPlace}} asked who would lead them, {{formerMarshal}} had already surrendered the marshal’s seal. They went back to the ranks under {{newMarshal}}.'
+        - '{{ruler}} removed Marshal {{formerMarshal}} after the loss at {{reviewPlace}}. {{newMarshal}} went straight from the appointment to hear which companies had made it home.'
+        - 'The report of the defeat at {{reviewPlace}} cost {{formerMarshal}} the command. The new marshal, {{newMarshal}}, took the roll out to the officers who had brought the news.'
     courtConflicts:
       - title: The Winter Bread
+        subject: the palace bread contracts
         aftermathAfter: 6
         opening: >-
           The bakers sent their youngest and their oldest to {{ruler}}’s first audience. The younger one had
-          burns up both arms. The older said the palace would have to pay cash for bread this winter. {{marshal}}
+          burns up both arms. The older said the bakers would stop extending credit to the palace. {{marshal}}
           wanted the ovens requisitioned. {{chancellor}} asked the baker with the burns how many soldiers knew how to light one.
         pressure: >-
-          A captain locked an oven and posted two spearmen at the door. Before daybreak {{chancellor}}
-          was there with the bakers' children. The soldiers would have to decide which of them to turn away first.
+          The argument outlasted the first deliveries bought for cash. A captain locked an oven when the steward tried
+          to take bread on the old terms. {{chancellor}} went to the shop with the bakers’ children. The spearmen had
+          to decide which of them to turn away first.
         decision: >-
-          “My guard can hold a door. It cannot feed a street,” said {{ruler}}. The guard brought the baker his key.
-          {{marshal}} had three days to bring flour out of the army stores. {{chancellor}} had until the ovens were hot to find the money.
+          “My guard can hold a door. It cannot feed a street,” said {{ruler}}. The baker got back his key.
+          {{marshal}} took responsibility for flour from the army stores. {{chancellor}} would pay the bakers
+          at each delivery from then on. {{envoy}} took that promise to the women who had offered to sell flour
+          while the other merchants held back.
         aftermath: >-
-          The first loaves went to the soldiers who had stood outside the bakery. They paid at the counter.
-          When the palace steward arrived with his old exemption, the baker sent him to the back of the queue.
+          By the time the palace steward tried his old exemption again, the soldiers had grown used to paying
+          at the counter. One of the men who had stood at the locked door stepped aside so the baker could see him.
+          The steward counted out his money at the back of the queue.
       - title: The Key to the Common Stair
+        subject: access to the public stair
         opening: >-
           Each of the old houses had a private stair into the palace. In the crush after the accession, a porter
           opened a service stair and let the petitioners come up past their doors. {{marshal}} wanted the porter flogged.
           {{chancellor}} stood on the bottom step and asked the officer to name the law he would use.
         pressure: >-
-          On the following audience day a great household stationed four bearers at the stair. {{chancellor}}
-          walked past them on foot with a woman carrying her rent in eggs. The oldest bearer put down his pole to catch the basket.
+          The porter’s punishment was still in dispute when a great household stationed four bearers at the stair.
+          {{chancellor}} walked past them on foot with a woman carrying her rent in eggs. The oldest bearer put down
+          his pole to catch the basket.
         decision: >-
           The householders could have their stairs if they maintained them at their own expense. {{ruler}} put the
           service stair under the public guard. {{marshal}} had wanted a punishment. The marshal was given the key and ordered to turn it at dawn.
         aftermath: >-
-          The porter came back to work. On the first cold morning he saw a senator waiting with the rent woman.
-          Neither had eaten. They split a hot cake while they waited for the key to turn.
+          The porter was working at the public stair again. In the shade he saw the rent woman waiting beside a
+          senator. Neither had eaten. They split a cake while they waited for the key to turn.
       - title: The Empty Lodgings
         opening: >-
           Men who had held palace offices arrived for the oath with strings of keys to houses they no longer occupied.
@@ -738,19 +844,23 @@ story:
           Some of the officers paid. Others thought better of it and went to help with the roofs.
           When the woman came to collect for her spare bed, one of the men who had threatened her was standing on a ladder.
       - title: The Water Gate
+        subject: the sluice at the potters’ bank
         opening: >-
           The palace gardens and the potters drew water through the same opening in the bank. {{marshal}}
           wanted the army to hold the sluice. {{chancellor}} brought a cracked jar from the last week the potters
           had gone without water and set it down where a new ruler might mistake it for a coronation gift.
         pressure: >-
-          Before the court could decide, someone drove a wedge beneath the gate. Cold water spilled down the steps.
+          Two seasons of petitions settled nothing. Then someone drove a wedge beneath the gate. Cold water spilled down the steps.
           {{marshal}} and the potters pulled together on a rope while the crowd above them argued over who had opened it.
         decision: >-
-          The sluice went to the people who had to repair it. {{ruler}} allotted the garrison its hours in daylight
-          and let the potters choose the night watch. {{chancellor}} offered to be the first to stand it in the rain.
+          Repairs had held since the wedge came out. In dry years the potters and the garrison still argued over
+          the hours. {{ruler}} gave the sluice to the people who maintained it and set aside daylight hours for the
+          garrison. {{chancellor}} let the potters choose their own night watch. At their request {{keeper}}
+          marked the hours on the sluice house where the soldiers would have to read them.
         aftermath: >-
-          The cracked jar came back filled with clay for sealing the gate. On the third night the officer sent
-          two men down with a lantern and a pot of stew. They knew by then which step went under first.
+          By the time the watch needed another repair, the potters had kept the old cracked jar long enough to
+          make it a measure for clay. The officer sent down two men with a lantern and a pot of stew.
+          They knew which step went under first.
       - title: A Road Kept Open
         opening: >-
           Two riders offered to guide the new ruler's messengers. One belonged to a road brotherhood that took
@@ -993,31 +1103,36 @@ story:
           out of the rain. The old woman teased the wool free and left a tuft on the hook.
     courtAftershocks:
       - title: The Salt at the Gate
+        subject: the salt toll
         opening: >-
-          The guard turned back a salt wagon because it belonged to a house out of favor. {{chancellor}} walked
-          out past the gate and bought the load in front of the men who had stopped it. {{marshal}} sent word to bring the wagon back under arrest.
+          The guard turned back a salt wagon because it belonged to a house out of favor. {{chancellor}} bought the load
+          outside the gate. {{marshal}} threatened to arrest the driver on any future crossing. The carriers began using a longer road.
         pressure: >-
-          The driver called through the gate and asked whether the mule was included in his arrest. Nobody
-          answered quickly enough. The beast smelled the stable and went inside without him.
+          Years later the driver came back with a fresh load and asked if the old warrant covered his mule.
+          The new watch did not know about the affair. By the time it found the earlier order, the beast had caught
+          the smell of the stable and gone inside without him.
         decision: >-
-          The audience heard the driver before it heard the officer. {{marshal}} could guard the road. The duty
-          would be levied by a person who had no interest in which driver made the crossing.
+          The salt carriers used the incident to petition against the old toll. The court let {{marshal}} guard the road
+          and assigned the duty to someone who had no stake in which driver made the crossing.
         aftermath: >-
-          Some of the salt went to the guardhouse, paid for in copper. The mule began to come by itself when it had a load it knew how to carry.
+          The guardhouse was buying its salt at the public rate by the next time the carrier came through.
+          A young guard helped put the sacks on the scales and gave the old mule a handful of feed.
       - title: The Oath at the Second Door
+        subject: the rival oath registers
         opening: >-
-          A lance bearer took his oath twice after two guards led him to different doors. {{marshal}} said
-          the first oath stood. {{chancellor}} asked which one he could have refused and let the man choose where to stand.
+          A lance bearer took his oath twice after two guards led him to different doors. {{marshal}} upheld
+          the first oath. {{chancellor}} kept a copy of the second so the men who followed could contest that ruling.
         pressure: >-
-          He chose the outer door, where the men behind him could hear. The guard standing there had never been asked
-          to witness a public promise and sent his runner for someone who could show him what to do.
+          At a later muster the men brought the two oath rolls back. They chose the outer door for the new recruits
+          so the ranks behind them could hear. The guard sent for the older lance bearer to show him what to do.
         decision: >-
-          {{ruler}} heard the oath outside and charged the guard with keeping the door open during the ceremony.
-          Anyone still waiting inside could come out to swear with the infantry.
+          At the next regular review {{ruler}} heard a fresh company swear outside. From then on the door would
+          stay open during the ceremony. People waiting inside could come out to swear with the infantry.
         aftermath: >-
           At the next swearing a polished breastplate hung unused on a post inside. The man who had brought
           it had left the hall before the guard could give it back.
       - title: Two Seals on One Harness
+        subject: the defective cavalry harness
         opening: >-
           A remount officer walked into the audience with two seals dangling from a cut harness. The stronger
           leather had gone to one of {{marshal}}'s captains. The other strap had broken under a sick rider.
@@ -1030,6 +1145,10 @@ story:
         aftermath: >-
           The bootmaker did the new work while the saddle shop paid off the leather. The sick rider was one
           of the people he taught to use an awl that winter.
+        handover: >-
+          The damaged harness came back before the incoming court. {{ruler}} ordered the suppliers to replace the
+          weak straps at their own expense. {{marshal}} gave the repaired harness to the company that had brought
+          the complaint and had the captains draw from the same stack as their riders.
       - title: The Claim of the Shepherds
         opening: >-
           The court wanted to quarter a patrol in a half-empty village. {{marshal}} rode in and found
@@ -1380,6 +1499,17 @@ story:
           To {{foreignCourt}}. The household opposite mine has put its shutters up. The daughter sent her little brother
           to ask whether there would be a way back along {{frontRoad}}. It was the first question all day I was ashamed to leave unanswered.
     bonds:
+      overseasCourt: >-
+        The old quarrels with the dukes at Salerno filled a separate book. The other file began with
+        letters from {{formerPolity}} and now carried a seal from {{otherSeat}}. Its garrison in {{place}}
+        was an overseas holding. The pilots were asked about the island channels before anyone spoke of the roads in Italy.
+      polityChanges:
+        Irivale: >-
+          The chancery still kept the Bulgarian treaties under the same docket. A messenger came from
+          {{otherSeat}} with a different seal. It named {{other}} where the older papers had named {{formerPolity}}.
+        Selora: >-
+          {{keeper}} brought the old Armenian agreements out when the new letter from {{otherSeat}} came.
+          It spoke for {{other}}. The court had to decide which undertakings of {{formerPolity}} could still be called in.
       marshal: >-
         Long before any of these officers knew them, {{marshal}} had carried {{ruler}} away from
         an overturned riverboat. The ruler still handed the marshal the better chair when they
@@ -1465,6 +1595,15 @@ story:
         have a hearing. The pension was read aloud with the new appointment. A young supplier asked if
         it would be entered with the other charges on the levy. The retiring chancellor asked for a pen
         and entered it personally.
+      retirementFollowup: >-
+        At the settlement {{chancellor}} paid the retiring chancellor’s pension from the domestic account.
+        A supply house tried to have the payment written off against what it owed the troops.
+        The new chancellor gave it back its receipt and sent its agent to the waiting veterans.
+      evacuationClaims: >-
+        In {{capital}} the weighers refused a debt certificate carried out of {{oldCapital}} because the old
+        seal was worn smooth. {{keeper}} asked the man waiting to be paid what he had carried on the road.
+        A mason beside him could tell how many people had lain on the door he brought. The keeper took down
+        their names before asking the weighers to examine the paper again.
       familyEnding: >-
         A descendant of the {{family}} household carried a packet out of {{place}} under a coat.
         Inside were the scraps on which the court's creditors had written their own addresses.
@@ -1529,20 +1668,20 @@ story:
           - >-
             The sudden death of {{details.previousLeader}} brought the household out into the yard.
             A cook was still looking for someone to take the old ruler’s meal when she heard
-            {{ruler}} proclaimed the heir to {{realm}}.
+            {{heir}} proclaimed the heir to {{realm}}.
         death:
           - >-
             The bearers carrying {{details.previousLeader}} passed the doors of {{era.room}} just as
-            {{ruler}} came to inherit {{realm}}. One slipped. The new ruler caught the corner with
+            {{heir}} came to inherit {{realm}}. One slipped. The new ruler caught the corner with
             both hands. The guards kept their eyes forward while the two processions waited for
             someone to decide which one went first.
           - >-
             Word that {{details.previousLeader}} had died went first to the guards. They opened the
-            road to {{era.room}} for {{ruler}}, who came to inherit {{realm}} on foot among the
+            road to {{era.room}} for {{heir}}, who came to inherit {{realm}} on foot among the
             people who had hoped to see the old ruler one last time.
           - >-
             The family of {{details.previousLeader}} asked for the yard to themselves after the
-            death. Outside the gate, {{ruler}} received the first oath as ruler of {{realm}}. The
+            death. Outside the gate, {{heir}} received the first oath as ruler of {{realm}}. The
             guard who swore it had to ask the crowd for room to raise a hand.
         defending:
           - >-
@@ -1574,7 +1713,7 @@ story:
           - >-
             {{formerKeeper}} had left a bundle tied with a cord worn smooth at the knot. Inside,
             {{keeper}} found the names of the people who had never made it past the gate. The new
-            ruler had already walked through it. The keeper took the bundle and went after them.
+            ruler had already walked through it. The keeper took the bundle and hurried to catch up.
           - >-
             {{formerKeeper}} left the keys on a low shelf that a child could reach. The key for the
             disputed petitions was missing. {{keeper}} sent the guards home and went looking for the
@@ -2064,7 +2203,7 @@ story:
         shortage: >-
           For six months {{attacker.ruler}} had waited for enough troops to keep the offensive going.
           They never came. The army withdrew, and {{defender.ruler}} let the line go quiet.
-        battles: After {{details.battles}} engagements, {{ruler}} and {{otherRuler}} agreed to a truce.
+        battles: After {{battleCount}}, {{ruler}} and {{otherRuler}} agreed to a truce.
       motives:
         territoryAhead:
           - '{{side.ruler}} could afford to stop and hold the ground the army had gained.'
@@ -2073,8 +2212,8 @@ story:
           - '{{side.ruler}} had lost ground and needed time before the line could be tested again.'
           - 'The army of {{side.name}} had yielded ground. {{side.ruler}} needed to stop the losses before asking what could be recovered.'
         costAhead:
-          - '{{side.ruler}} had lost fewer soldiers, but the advantage in men had yet to buy a new frontier.'
-          - 'The army of {{side.name}} had paid the lower price in lives. {{side.ruler}} could rest it before that advantage was spent.'
+          - '{{side.ruler}} had lost fewer soldiers. The court could use the respite to tend the wounded and keep the companies together.'
+          - 'The army of {{side.name}} had paid the lower price in lives. {{side.ruler}} chose to give the survivors time at home.'
         costBehind:
           - '{{side.ruler}} had taken the heavier casualties and needed time to rebuild the ranks.'
           - 'The heavier losses fell on {{side.name}}. {{side.ruler}} could use the pause to bring units up to strength.'
@@ -2864,7 +3003,7 @@ story:
           him exactly which part of their claim he could make in his own name.
         renewedWar:
           - >-
-            {{envoy}} brought out the question {{foreignEnvoy}} had asked when the truce ran out.
+            {{envoy}} brought out the question {{foreignEnvoy}} had asked when the truce was signed.
             The people who could have answered it were back on the frontier in uniform.
           - >-
             {{keeper}} found the terms of the old truce still hanging at the toll house. Someone

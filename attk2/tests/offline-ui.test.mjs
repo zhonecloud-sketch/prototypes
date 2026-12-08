@@ -5,7 +5,7 @@ import {gunzipSync} from 'node:zlib';
 import {runInNewContext} from 'node:vm';
 import yaml from '../assets/js-yaml.js';
 import {landAreaInView, outline} from '../assets/geography.mjs';
-import {exportStoryText, RealmNovel} from '../assets/story.mjs';
+import {exportStoryText, readStoryScene, RealmNovel} from '../assets/story.mjs';
 import {auditStory} from '../tools/check-story.mjs';
 
 const read = path => readFileSync(new URL(path,import.meta.url),'utf8');
@@ -669,7 +669,7 @@ test('the offline reader downloads a complete, nonrepeating chronicle after a fa
   assert.equal(get('story-prev').disabled,true);
 });
 
-test('the direct-file download contains every exported byte of the reviewed Byzantine chronicle', async () => {
+test('the direct-file reader displays every passage and downloads the complete Byzantine chronicle', async () => {
   const {get,currentWorld,downloads} = launch({...timed,settlement:'divided',years:'1000'});
   get('settings').send('submit');
   get('take-realm').value = '1';
@@ -685,17 +685,56 @@ test('the direct-file download contains every exported byte of the reviewed Byza
   get('story-style').value = 'novel';
   get('story-button').send('click');
   assert.equal(get('realm-story').open,true);
-  get('story-export').send('click');
 
   const {story} = yaml.load(read('../attributes/story.yaml'));
-  const expected = exportStoryText(new RealmNovel(archive,seed,story));
+  const replay = new RealmNovel(archive,seed,story);
+  replay.update();
+  const contents = get('story-pages');
+  const decode = html => html.replace(/&(amp|lt|gt|quot|#39);/g,(_,key) =>
+    ({amp:'&',lt:'<',gt:'>',quot:'"','#39':"'"})[key]);
+  const sentinels = new Set([36758,232521]);
+  for (const style of ['novel','court','witness']) {
+    get('story-style').value = style;
+    get('story-chapter').value = '0';
+    get('story-chapter').send('change');
+    for (const [index,page] of replay.pages.entries()) {
+      const html = contents.innerHTML;
+      const articles = [...html.matchAll(/<article\b[^>]*data-event-id="(\d+)"[^>]*>([\s\S]*?)<\/article>/g)];
+      assert.deepEqual(articles.map(m => Number(m[1])),page.scenes.map(scene => scene.entry.id),`${style} page ${index + 1}`);
+      if (page.part === 1 && page.epigraph) {
+        assert.ok(decode(html).includes(page.epigraph));
+        assert.ok(decode(html).includes(page.attribution));
+      }
+      for (const [offset,scene] of page.scenes.entries()) {
+        const article = articles[offset][2];
+        const body = article.split(/<(?:aside|details)\b/)[0];
+        const displayed = [...body.matchAll(/<p>([\s\S]*?)<\/p>/g)].map(m => decode(m[1]));
+        assert.deepEqual(displayed,readStoryScene(scene,style,story),`${style} event ${scene.entry.id}`);
+        if (scene.interlude) assert.ok(decode(article).includes(scene.interlude.text),scene.interlude.heading);
+        for (const line of scene.epitaph ?? []) assert.ok(decode(article).includes(line),line);
+        if (style === 'novel') sentinels.delete(scene.entry.id);
+      }
+      if (index < replay.pages.length - 1) {
+        assert.match(html,/<button\b[^>]+data-story-continue/,`${style} page ${index + 1} has further passages`);
+        const continuation = {dataset:{storyContinue:''},hasAttribute:name => name === 'data-story-continue'};
+        contents.send('click',{closest:() => continuation});
+      } else {
+        assert.match(html,/End of chronicle/);
+        assert.equal(get('story-next').disabled,true);
+      }
+    }
+  }
+  assert.equal(sentinels.size,0);
+  get('story-style').value = 'novel';
+  get('story-export').send('click');
+  const expected = exportStoryText(replay);
   assert.equal(downloads.length,1);
   const [{name,blob}] = downloads;
   assert.equal(name,expected.filename);
   assert.equal(blob.size,Buffer.byteLength(expected.text));
   const actual = await blob.text();
   assert.equal(actual,expected.text);
-  assert.match(actual,/Oct 1137 CE[\s\S]+Nov 1149 CE[\s\S]+May 1729 CE[\s\S]+\*\*End of chronicle\*\*\n$/);
+  assert.match(actual,/Aug 1138 CE[\s\S]+Nov 1149 CE[\s\S]+May 1729 CE[\s\S]+\*\*End of chronicle\*\*\n$/);
 });
 
 test('the BCE setup and chronicle roll over to CE without displaying year zero', () => {

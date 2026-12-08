@@ -411,9 +411,9 @@ dialog::backdrop { background: #0a100eb5; }
   color: #32251e;
 }
 .story-shell {
-  display: grid;
-  grid-template-rows: auto minmax(0,1fr);
-  height: min(86dvh, 760px);
+  max-height: min(86dvh, 740px);
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 .story-header {
   display: grid;
@@ -443,10 +443,15 @@ dialog::backdrop { background: #0a100eb5; }
 .realm-story .quiet:hover:not(:disabled) { background: #e6cfab; color: #32251e; }
 .realm-story :focus-visible { outline-color: #784425; }
 .story-pages {
-  overflow: auto;
-  overscroll-behavior: contain;
   padding: clamp(14px, 4vw, 30px) clamp(14px, 5vw, 43px);
 }
+.story-page-footer {
+  margin-top: 24px;
+  padding-top: 12px;
+  border-top: 1px solid #c9b595;
+  color: #65482f;
+}
+.story-page-footer button { white-space: normal; text-align: start; }
 .story-pages:focus-visible { outline-offset: -3px; }
 .story-pages h3 { font: 500 clamp(1.25rem, 3.5vw, 1.75rem)/1.2 Georgia, serif; overflow-wrap: anywhere; }
 .story-matches { list-style: none; margin: 10px 0 0; padding: 0; }

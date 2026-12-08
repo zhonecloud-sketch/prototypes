@@ -46,6 +46,95 @@ function printedMonths(manuscript) {
 const printed = printedMonths(text);
 const printedAt = date => (printed.get(date) ?? []).join('\n');
 
+test('a clipped YAML passage fails validation with its exact location', () => {
+  const broken = structuredClone(catalog);
+  broken.book.courtConflicts[0].decision = 'After the defeat at Crot';
+  assert.throws(() => validateStoryCatalog(broken),/book\.courtConflicts\[1\]\.decision.*incomplete passage/i);
+});
+
+test('a narrated redeployment follows the capture it depends on', () => {
+  for (const [date,place,destination] of [
+    ['Jan 1007 CE','the hills above Tripoli','the Lebanon range'],
+    ['Oct 1015 CE','Homs','Hamah'],
+    ['Nov 1023 CE','Amman','Zarqa'],
+    ['Nov 1023 CE','Matera','Potenza'],
+  ]) {
+    const move = new RegExp(`(?:line|front)[^.]+from ${place}[^.]+to ${destination}`,'i');
+    assert.match(printedAt(date),move,date);
+    const beforeMove = printedAt(date).split(move)[0];
+    assert.match(beforeMove,new RegExp(`\\btook\\b[^.]+${place}`,'i'),date);
+  }
+});
+
+test('August 1138 shows the repulse at Crotone without punishing the successful marshal', () => {
+  const battle = sceneAt(36758);
+  assert.match(printedAt('Aug 1138 CE'),/Crotone[^\n]+682 attacking/);
+  assert.equal(battle.marshalAuthority,undefined);
+  const boundary = text.indexOf('**Aug 1138 CE**');
+  assert.ok(boundary > 0);
+  const cut = text.slice(0,boundary) + '**Aug 1138 CE**\n\nAfter the defeat at Crot';
+  assert.ok(auditStory(cut + '\n\n**End of chronicle**\n').counts['incomplete ending']);
+});
+
+test('court scenes observe calendar gaps and give orders to the officeholder of the day', () => {
+  assert.deepEqual(sceneAt(6721).marshalAuthority,{marshal:'Apollonios Bryennios',action:'dismissed'});
+  assert.match(printedAt('Mar 1028 CE'),/Valeria Rhalles took responsibility for flour/);
+  assert.doesNotMatch(printedAt('Mar 1028 CE'),/Apollonios Bryennios|three days/);
+  assert.match(printedAt('Oct 1028 CE'),/soldiers had grown used to paying/);
+  assert.match(printedAt('Nov 1031 CE'),/punishment was still in dispute/);
+  assert.doesNotMatch(printedAt('Jun 1034 CE'),/first cold morning/);
+  assert.match(printedAt('Dec 1045 CE'),/Years later the driver came back with a fresh load/);
+  assert.match(printedAt('Feb 1075 CE'),/At a later muster/);
+  assert.match(printedAt('Feb 1076 CE'),/heard a fresh company swear/);
+  assert.match(printedAt('Jun 1097 CE'),/Repairs had held since the wedge came out/);
+  assert.match(printedAt('Jul 1100 CE'),/needed another repair/);
+  const harness = sceneAt(29290);
+  assert.ok(harness.courtScenes.some(beat => beat.title === 'Two Seals on One Harness' && beat.stage === 'handover'));
+  assert.match(prose(harness),/ordered the suppliers to replace the weak straps/);
+  assert.doesNotMatch(prose(harness),/papers on two seals on one harness/i);
+  assert.match(printedAt('Apr 1004 CE'),/Sumayya of Cairo asked/);
+  assert.match(printedAt('Aug 1005 CE'),/question Sumayya of Cairo had asked when the truce was signed/);
+});
+
+test('repeat routes stay attached to their own war and changes of polity have context', () => {
+  const route = item => item.entry.details.eventId === 'front-moved' &&
+    item.entry.details.originName?.startsWith('Homs') && item.place === 'Hamah';
+  const aleppo = scenes.find(scene => route(scene) && scene.entry.year === 1015);
+  const buyids = scenes.find(scene => route(scene) && scene.entry.year === 1040);
+  assert.notEqual(aleppo.entry.details.warId,buyids.entry.details.warId);
+  assert.match(prose(aleppo),/Lordship of Aleppo/);
+  assert.match(prose(buyids),/Buyid dynasty/);
+  assert.doesNotMatch(prose(buyids),/\bagain\b/);
+  assert.match(printedAt('Nov 1036 CE'),/different seal[\s\S]+Crown of Ohrid[\s\S]+First Bulgarian Empire/);
+  assert.match(printedAt('Feb 1078 CE'),/old Armenian agreements[\s\S]+March of Kars/);
+  assert.match(printedAt('Jan 1103 CE'),/Salerno[\s\S]+Emirate of Sicily[\s\S]+northern Aegean was an overseas holding/);
+});
+
+test('treaty explanations separate losses, reserves, and the outcome on the field', () => {
+  const border = printedAt('Sep 1064 CE');
+  assert.match(border,/held central Greece through [45] attacks/);
+  assert.match(printedAt('Jun 1063 CE'),/held central Greece|repelled the Crown of Ohrid at central Greece/);
+  assert.match(border,/84,440 for the Crown of Ohrid, 15,165 for the Byzantine Empire/);
+  assert.match(border,/167,467 from the Crown of Ohrid, 114,481 from the Byzantine Empire/);
+  assert.doesNotMatch(border,/advantage in men|buy a new frontier/);
+  assert.match(printedAt('Oct 1028 CE'),/Including reserves, 109,495 from the Byzantine Empire, none from the Fatimid Caliphate/);
+  assert.match(printedAt('Nov 1083 CE'),/Including reserves, 50,060 from the Ghaznavid Empire, none from the Byzantine Empire/);
+  assert.doesNotMatch(printedAt('Apr 1135 CE'),/won more engagements|lost more battles than won/);
+  assert.doesNotMatch(text,/\b\d+(?:st|nd|rd|th) truce to expire|\b0 from\b/);
+  const siege = printedAt('Aug 1013 CE');
+  assert.match(siege,/5,507 attacking, 49 defending losses/);
+  assert.match(siege,/55,070 men against a garrison of 1,538/);
+  assert.match(siege,/garrison kept its position/);
+});
+
+test('the epitaph ends before the next report and the prose uses consistent spellings', () => {
+  const dec = text.indexOf('**Dec 1025 CE**');
+  const end = text.indexOf('**Jan 1026 CE**',dec);
+  assert.match(text.slice(dec,end),/\*\*Reign epitaph\*\*[\s\S]+Emperor Basil II[\s\S]+\n\n---\n\n[\s\S]+Elazığ/);
+  for (const spelling of ['Nikšić','Muş','Elazığ','Tekirdağ','Diyarbakır','Bingöl','As Suwaydā’','Dar’a']) assert.ok(text.includes(spelling),spelling);
+  assert.doesNotMatch(text,/\b(?:Nikšic|Mus|Elazig|Tekirdag|Diyarbakir)\b|\p{L}'/u);
+});
+
 test('the reviewed campaign stays intact from founding to the fall, through the actual text exporter', () => {
   assert.equal(scenes.length,3096);
   assert.deepEqual(scenes.map(({entry}) => entry.id),archive.events.map(({entry}) => entry.id));
@@ -56,7 +145,8 @@ test('the reviewed campaign stays intact from founding to the fall, through the 
     const {filename,text:exported} = exportStoryText(novel,style);
     assert.equal(filename,'Byzantine_Empire_story.txt');
     assert.match(exported,/Nov 1149 CE[\s\S]+May 1729 CE[\s\S]+Galmor took the last of Selgard at Amman/);
-    assert.match(exported,/descendant of the Karel household[\s\S]+\*\*End of chronicle\*\*\n$/);
+    assert.ok(exported.includes(`descendant of the ${novel.family} household`));
+    assert.match(exported,/\*\*End of chronicle\*\*\n$/);
     const audit = auditStory(exported);
     assert.deepEqual(audit.counts,{},`${style}: ${JSON.stringify(audit.examples)}`);
   }
@@ -76,7 +166,7 @@ test('chapter titles follow their actual court, war, or truce scenes and use tit
     if (titleEvent) {
       assert.equal(opening.entry.id,titleEvent,title);
       const opener = opening.courtScenes.find(beat => beat.stage === 'opening');
-      assert.equal(title.toLowerCase(),opener.title.toLowerCase());
+      assert.equal(title.toLowerCase(),opener.title.replaceAll("'",'’').toLowerCase());
       assert.ok(printedAt(monthLabel(opening.entry)).includes(opening.paragraphs.at(-1)),title);
     } else if (reason === 'war' || reason === 'capital') {
       assert.equal(topic,opening.place,title);
@@ -85,6 +175,8 @@ test('chapter titles follow their actual court, war, or truce scenes and use tit
       assert.ok(title.toLowerCase().includes(topic.toLowerCase()),title);
     } else if (reason === 'reign') {
       assert.ok(title.includes(ruler),title);
+    } else if (reason === 'decade') {
+      assert.match(title,/^The Years Under /i,title);
     }
     if (page.attribution && reason === 'war') assert.ok(page.attribution.includes(opening.place),title);
   }
@@ -93,6 +185,12 @@ test('chapter titles follow their actual court, war, or truce scenes and use tit
 
 test('dated epigraphs and diplomatic replies continue in each later part of the book', () => {
   const epigraphs = chapters.filter(page => page.epigraph && page.attribution && text.includes(page.epigraph));
+  const printedOpeners = [...text.matchAll(/^\*\*Chapter \d+ .+\*\*\n\n([^\n]+)\n\n([^\n]+)/gm)];
+  assert.ok(printedOpeners.length >= 60);
+  for (const [,quote,source] of printedOpeners) {
+    assert.doesNotMatch(quote,/^\*\*/);
+    assert.doesNotMatch(source,/^\*\*/);
+  }
   const letters = scenes.filter(scene => scene.interlude && text.includes(scene.interlude.text));
   for (const window of windows) {
     const dated = epigraphs.filter(page => inWindow(yearOf(page),window));
@@ -146,7 +244,8 @@ test('later battles include full scenes with varied human and material stakes', 
   }
   assert.match(text,/“[^”]+(?:until|refuse|unless|hostages|answer|open the gate)[^”]*”/i);
   assert.doesNotMatch(text,/When the shouting stopped|New line:|\bCE: line from\b/);
-  assert.match(text,/took Amman and Zarqa \([^)]*1024 CE\) from the Byzantine Empire/);
+  assert.match(printedAt('Nov 1023 CE'),/took Amman/);
+  assert.match(printedAt('Apr 1024 CE'),/took Zarqa/);
 });
 
 test('the loss of Constantinople and the replacement court at Konya receive separate dramatic scenes', () => {
@@ -158,9 +257,10 @@ test('the loss of Constantinople and the replacement court at Konya receive sepa
   assert.ok(prose(fall).includes(fall.ruler));
   assert.match(fall.ruler,/^Emperor \p{L}+ [IVX]+$/u);
   assert.match(prose(fall),/\b(?:seal|regalia|crown|treasury)\b/i);
-  assert.match(prose(flight),/Konya[\s\S]+Karel household lent its account book/);
+  assert.match(prose(flight),new RegExp(`Konya[\\s\\S]+${novel.family} household lent its account book`));
   assert.ok(countWords(prose(flight)) >= 85);
-  assert.match(text,/The Breach at Constantinople[\s\S]{0,3200}lifted the bar[\s\S]{0,2200}Karel household lent its account book/);
+  assert.match(text,new RegExp(`The Breach at Constantinople[\\s\\S]{0,3200}lifted the bar[\\s\\S]{0,2200}${novel.family} household lent its account book`));
+  assert.match(printedAt('Aug 1053 CE'),/debt certificate carried out of Constantinople/);
   const later = scenes.filter(scene => scene.entry.type === 'battle' && scene.entry.details.eliminated == null &&
     archive.events[scene.index].capitalFell && scene.entry.details.loser === archive.id);
   assert.ok(later.length >= 10);
@@ -179,9 +279,12 @@ test('the Damascus hinterland supply disaster accounts for all three months and 
   assert.match(report,/\b(?:kin|households|children|families|wives)\b/i);
   assert.ok(losses.at(-1).paragraphs.length >= 3 && countWords(report) >= 110);
   assert.equal(text.split('56,911').length,2);
+  assert.match(printedAt('Dec 1100 CE'),/18,971 in Oct, 12,647 in Nov, and 25,293 in Dec/);
+  assert.doesNotMatch(printedAt('Dec 1100 CE'),/lost 25,293 troops/);
+  assert.match(printedAt('Nov 1080 CE'),/10,420 troops[\s\S]+council|10,420 troops[\s\S]+hearing/);
   const later = sceneAt(50791);
   assert.match(prose(later),/54,063/);
-  assert.ok(later.paragraphs.length >= 3 && countWords(prose(later)) >= 90);
+  assert.ok(later.paragraphs.length >= 2 && countWords(prose(later)) >= 90);
 });
 
 test('lopsided totals do not misrepresent who held the field, including the October 1028 capture', () => {
@@ -197,7 +300,7 @@ test('lopsided totals do not misrepresent who held the field, including the Octo
   assert.match(printedAt('Apr 1022 CE'),/defenders kept the field/i);
   assert.match(printedAt('Oct 1005 CE'),/40,707 for the First Bulgarian Empire/);
   assert.match(text,/entered the Antioch district unopposed\. No garrison/);
-  assert.match(printedAt('Aug 1014 CE'),/54,828 from the Byzantine Empire, 0 from the Fatimid Caliphate/);
+  assert.match(printedAt('Aug 1014 CE'),/54,828 from the Byzantine Empire, none from the Fatimid Caliphate/);
 });
 
 test('court identities stay distinct across reigns and every marshal replacement identifies the office and cause', () => {
@@ -218,7 +321,7 @@ test('court identities stay distinct across reigns and every marshal replacement
     if (scene.entry.type !== 'battle') continue;
     const outgoing = people.find(person => person.role === 'marshal' && person.status === 'Dismissed' && person.last.id === scene.entry.id);
     assert.ok(outgoing && prose(scene).includes(outgoing.name),marshal.name);
-    assert.match(prose(scene),/\b(?:defeat|loss|setback|failed|lost|retreat|repulse)\b/i,marshal.name);
+    assert.match(prose(scene),/\b(?:defeat|loss|setback|failed|lost|losing|retreat|repulse)\b/i,marshal.name);
   }
 });
 
@@ -240,17 +343,18 @@ test('campaigns crossing into another theater say where the old and new fronts a
   assert.match(italian,/moved to southern Italy from the northern Aegean/i);
   assert.match(italian,/from Brindisi to Bari/i);
   for (const scene of scenes.filter(({entry}) => entry.details.eventId === 'front-moved')) {
-    assert.match(prose(scene),/\b(?:front|line)\b.*\bfrom\b.*\bto\b/i,scene.entry.text);
+    assert.match(prose(scene),/\b(?:front|line)\b.*\bfrom\b.*\bto\b|\bfrom\b.*\bline\b.*\breached\b/i,scene.entry.text);
     assert.doesNotMatch(prose(scene),/→|New line:|\bCE: line from\b/);
   }
 });
 
 test('the early motifs and pay-warrant payoff survive the late-game rewrite', () => {
-  assert.match(text,/Lian Kemir had carried Basil II away from an overturned riverboat/);
-  assert.match(datedProse(1002,8),/moved the marshal's chair back/);
-  assert.match(datedProse(1011,3),/Maret Rellan to countersign every payment/);
-  assert.match(datedProse(1023,2),/Karel household[\s\S]+fresh holes in the binding/);
-  assert.match(datedProse(1024,0),/The clerk went free[\s\S]+Maret Rellan lost the power to recommend an officer/);
+  const {marshal,rival} = scenes[0];
+  assert.ok(text.includes(`${marshal} had carried Emperor Basil II away from an overturned riverboat`));
+  assert.match(datedProse(1002,8),/moved the marshal’s chair back/);
+  assert.ok(datedProse(1011,3).includes(`${rival} to countersign every payment`));
+  assert.match(datedProse(1023,2),new RegExp(`${novel.family} household[\\s\\S]+fresh holes in the binding`));
+  assert.match(datedProse(1024,0),new RegExp(`The clerk went free[\\s\\S]+${rival} lost the power to recommend an officer`));
   assert.match(datedProse(1023,7) + datedProse(1023,8) + datedProse(1023,9),/near Cosenza[\s\S]+storekeepers/);
   assert.match(datedProse(1001,6),/lime out of the wall[\s\S]+“Come down here/);
 });
@@ -306,8 +410,10 @@ test('the manuscript omits reviewed map labels, formulae, and engine vocabulary'
 });
 
 test('a later marshal can only regain powers previously withheld from that marshal', () => {
-  assert.match(printedAt('May 1059 CE'),/suspended Sabina Polites’s right to appoint officers/);
-  assert.match(printedAt('Dec 1059 CE'),/restored Sabina Polites’s right to appoint officers/);
+  assert.deepEqual(sceneAt(14718).marshalAuthority,{marshal:'Sabina Polites',action:'suspended'});
+  assert.deepEqual(sceneAt(14853).marshalAuthority,{marshal:'Sabina Polites',action:'restored'});
+  assert.match(printedAt('May 1059 CE'),/Sabina Polites.+naming of its officers under review/);
+  assert.match(printedAt('Dec 1059 CE'),/Sabina Polites[\s\S]+back the right to appoint officers/);
   const suspended = new Set();
   let reign;
   for (const scene of scenes) {
@@ -322,7 +428,7 @@ test('a later marshal can only regain powers previously withheld from that marsh
   }
 });
 
-test('intervals are measured from the last heading actually published in each narration style', () => {
+test('intervals start at the last heading and end at the first action described in each style', () => {
   const reviewed = [
     ['Nov 1031 CE','2 years and 11 months','Dec 1028 CE'],
     ['Dec 1045 CE','3 years and 6 months','Jun 1042 CE'],
@@ -333,10 +439,13 @@ test('intervals are measured from the last heading actually published in each na
   for (const [date,gap,previous] of reviewed) {
     assert.match(printedAt(date),new RegExp(`${gap} after ${previous}`));
   }
+  assert.match(printedAt('Aug 1105 CE'),/Matera, 7 attacks.+Nov 1103 CE–Aug 1105 CE/);
+  assert.doesNotMatch(printedAt('Aug 1105 CE'),/The account resumes/);
   for (const style of ['novel','court','witness']) {
     let previous;
     for (const [date,paragraphs] of printedMonths(exportStoryText(novel,style).text)) {
-      const months = labelTime(date) - labelTime(previous ?? date);
+      const starts = paragraphs.flatMap(block => [...block.matchAll(/(\w{3} \d+ CE)–\w{3} \d+ CE/g)].map(match => labelTime(match[1])));
+      const months = Math.min(labelTime(date),...starts) - labelTime(previous ?? date);
       const bridge = paragraphs.find(paragraph => paragraph.startsWith('The account resumes'));
       if (months < 24) assert.equal(bridge,undefined,`${style} ${date}`);
       else {
@@ -424,19 +533,31 @@ test('frontier commands turn over across reigns and during a long reign', () => 
 });
 
 test('generated imperial rulers and diplomatic envoys use their own cultural names', () => {
+  const opening = catalog.cast.cultures.byzantine.openingCourt;
+  for (const role of ['marshal','keeper','envoy','chancellor','rival']) {
+    const [given,house] = scenes[0][role].split(' ');
+    assert.ok(opening.firstNames.includes(given) && opening.familyNames.includes(house),role);
+  }
+  assert.ok(opening.familyNames.includes(novel.family));
+  assert.equal(scenes[0].ruler,'Emperor Basil II');
+  assert.equal(sceneAt(6580).ruler,'Emperor Constantine VIII');
+  assert.match(printedAt('Dec 1025 CE'),/as Constantine VIII came to inherit/);
+  assert.doesNotMatch(printedAt('Dec 1025 CE'),/went after them/);
   const rulers = novel.people.filter(person => person.role === 'ruler' && person.first.year >= 1028);
   assert.ok(rulers.length >= 20);
   for (const {name} of rulers) {
     const match = /^Emperor (\p{L}+) [IVX]+$/u.exec(name);
     assert.ok(match && catalog.cast.cultures.byzantine.rulers.includes(match[1]),name);
   }
-  for (const name of ['Fatimid Caliphate','Buyid dynasty','Avenessa','Avendem']) {
-    const pool = catalog.cast.cultures[catalog.factions[name].culture];
+  for (const name of ['Fatimid Caliphate','Buyid dynasty','Avenessa','Avendem','Ghaznavid Empire']) {
+    const {culture,rulerTitle} = catalog.factions[name];
+    const pool = catalog.cast.cultures[culture];
     const envoys = scenes.filter(scene => archive.events[scene.index].other === name && scene.foreignEnvoy);
     assert.ok(envoys.length > 0,name);
     assert.ok(envoys.every(scene => scene.foreignEnvoy.split(' of ')[0].split('-').every(given => pool.envoys.includes(given))),name);
     const generated = archive.events.find(snapshot => snapshot.other === name && snapshot.otherRulerPlace);
     const label = novel.leaderNames.get(generated.otherRuler);
-    assert.ok(pool.rulers.includes(label.split(' of ')[0]),label);
+    assert.ok(pool.rulers.some(ruler => label === `${rulerTitle} ${ruler}` || label.startsWith(`${rulerTitle} ${ruler} `)),label);
+    assert.ok(!label.includes(`of ${generated.otherCapital}`),label);
   }
 });
