@@ -132,6 +132,40 @@ test('the reset is available during loading, needs confirmation and clears the c
   h.insights.close();
 });
 
+test('the first Live Replay wagers after reset show their actual 14-pocket profile without reloading',async()=>{
+  const sourceId='replay:saved-feed';
+  const bets=[
+    {id:'dozen1',amount:100,nums:Array.from({length:12},(_,i)=>i+1),gross:3},
+    {id:'n:13',amount:5,nums:[13],gross:36},
+    {id:'n:14',amount:5,nums:[14],gross:36},
+  ];
+  let records=[record(1)];
+  const h=harness(async(action)=>{
+    if(action==='reset-insights'){
+      records=[];
+      h.player.profile.epoch='new';
+      h.changed(0);
+      return {};
+    }
+    return page(records);
+  });
+  h.insights.open(h.root);await flush();
+  assert.match(h.root.innerHTML,/18\/37 profitable pockets · 1 rounds/);
+  await h.click('reset');await h.click('confirm');await flush();
+  assert.match(h.root.innerHTML,/data-insight-cohort disabled/);
+  assert.doesNotMatch(h.root.innerHTML,/18\/37 profitable pockets/);
+  records=[
+    {...record(2),sourceId,drawKey:sourceId+':2',bets,stake:110,number:1,returned:300,net:190},
+    {...record(3),sourceId,drawKey:sourceId+':3',bets,stake:110,number:13,returned:180,net:70},
+  ];
+  h.changed(3);await flush();
+  assert.equal(h.jobs.at(-1).options.sourceId,sourceId);
+  assert.match(h.root.innerHTML,/14\/37 profitable pockets · 2 rounds/);
+  assert.doesNotMatch(h.root.innerHTML,/18\/37 profitable pockets/);
+  assert.match(h.root.innerHTML,/2 settled wagered rounds in this source/);
+  h.insights.close();
+});
+
 test('a pending wager leaves the reset confirmation open and lets the player retry',async()=>{
   const h=harness(async action=>{
     if(action==='reset-insights')throw Error('Wait for your accepted wager to settle before resetting Insights.');
