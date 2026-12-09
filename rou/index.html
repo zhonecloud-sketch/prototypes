@@ -295,9 +295,11 @@ for(const event of ['visibilitychange','pointerup','keydown'])document.addEventL
 void syncScreenWakeLock();
 let toastTimer,engine=null,THREE=null,rafHandle=0,scrollTween=null,gameAccounts=null,tableResults=null;
 let wheelVisible=false,previewVisible=false,lastRender=0,buttonKey='';
+let lastGameScroll=-Infinity;
+for(const id of ['landscapeViewport','gamePage'])$(id).addEventListener('scroll',()=>{lastGameScroll=performance.now();},{passive:true});
 function wheelPresentation(){if(document.hidden||!state.active||$('app').classList.contains('hide')||$('app').classList.contains('show-statistics')||document.documentElement.classList.contains('account-open')||document.querySelector('dialog[open]'))return 'none';return wheelVisible?'full':previewVisible?'preview':'none';}
 function tableResultVisible(){
-  if(scrollTween||document.hidden||!state.active||$('app').classList.contains('hide')||$('app').classList.contains('show-statistics')||document.documentElement.classList.contains('account-open')||document.querySelector('dialog[open]'))return false;
+  if(scrollTween||performance.now()-lastGameScroll<100||document.hidden||!state.active||$('app').classList.contains('hide')||$('app').classList.contains('show-statistics')||document.documentElement.classList.contains('account-open')||document.querySelector('dialog[open]'))return false;
   const table=$('bettingView').getBoundingClientRect(),view=scrollHost().getBoundingClientRect();
   const rotated=document.documentElement.classList.contains('portrait-landscape');
   const [start,end,extent]=rotated?['left','right','width']:['top','bottom','height'];
