@@ -17,7 +17,7 @@ function details(r){
     <details class="club-details"><summary>Wheel patterns · numbers, outside groups and sectors</summary><p>These describe distinct draws on which you wagered. Holm-adjusted p-values cover 53 categories at this look.</p><div class="club-table-scroll"><table><thead><tr><th>Pattern</th><th>Hits</th><th>Fair</th><th>Observed</th><th>Adjusted p</th></tr></thead><tbody>${r.patterns.map(p=>`<tr><td>${esc(p.name)}</td><td>${money(p.wins)}</td><td>${pct(p.p0)}</td><td>${p.n?pct(p.wins/p.n):'—'}</td><td>${p.adjustedP.toPrecision(3)}</td></tr>`).join('')}</tbody></table></div></details><button data-insight-report>Download analysis report</button>`;
 }
 export function createServerInsights(){
-  let root=null,worker=null,generation=0,job=0,loading=false,queued=false,calculating=false,cache=null,source=null,pockets=null,mode='monitor',result=null,premium=false,renderedPremium=null,resetting=false,lastRecord='',retryTimer=null,retryAfter=0,evaluatedKey='',requestedKey='',checkedAt=0;
+  let root=null,resetUI=null,resetOwner=null,worker=null,generation=0,job=0,loading=false,queued=false,calculating=false,cache=null,source=null,pockets=null,mode='monitor',result=null,premium=false,renderedPremium=null,lastRecord='',retryTimer=null,retryAfter=0,evaluatedKey='',requestedKey='',checkedAt=0;
   const evaluationKey=()=>JSON.stringify([cache?.identity,cache?.records.length,source,pockets,mode]);
   const active=()=>root?.isConnected&&document.documentElement.classList.contains('account-open');
   const identity=()=>account.player&&account.player.id+':'+account.player.profile.epoch;
@@ -48,7 +48,7 @@ export function createServerInsights(){
       <section class="club-chart"><div class="club-section-heading"><h2>Your record, in perspective.</h2><span>— Actual &nbsp; ⋯ Expected</span></div>${chart(r.curve)}</section>
       ${premium?details(r):''}
       <details class="club-details"><summary>How this review works</summary><p>We compare how often your settled bets made a profit with the usual odds for those bets. Each round counts once. Bets with different chances of winning are reviewed separately, and roulette’s zero is included.</p><p>Alpha controls how cautious the check is about false alerts. At 0.001, the benchmark is roughly one false alert in 1,000 separate fair-wheel records checked once each. At 0.05, it is roughly one in 20. This does not mean a flagged conclusion has only a 1-in-1,000 chance of being wrong. Rechecking the same record or trying several bet profiles can produce more false alerts.</p><p>The round target is planned around a real, steady 5-point difference. At the default 80% goal, the statistical check aims to spot that difference in about 8 out of 10 separate records once enough rounds are counted; it could miss it in about 2 out of 10. An alert also needs your recorded win rate to reach the 5-point gap, so fewer records may raise an alert. This is not an 80% chance of winning or a guarantee about your record. Your past results do not predict future spins or make reversing your bets profitable.</p><p>A gap of 10 percentage points or more is described as a “Very large difference”. That describes its size; it still needs the same sample-size and statistical checks before raising an alert.</p><p>Repeated saved draws count once in the win-rate check. All settled stakes and returns still count in your financial totals.</p></details>
-      <div class="account-actions"><button data-insight-export>Export my raw records</button><button data-insight-reset>Start new record…</button></div>${resetting?'<div class="account-note">Restart profit and analysis from now? Your wealth, collectibles and pass stay unchanged. Earlier records remain archived on the server.<div class="account-actions"><button data-insight-confirm>Confirm reset</button><button data-insight-cancel>Cancel</button></div></div>':''}<p class="account-note account-error" data-insight-error hidden role="status"></p>`;
+      <div class="account-actions"><button data-insight-export>Export my raw records</button></div><p class="account-note account-error" data-insight-error hidden role="status"></p>`;
     syncNote();
   }
   function evaluate(){
@@ -60,7 +60,7 @@ export function createServerInsights(){
   }
   function error(message){if(!active())return;const el=root.querySelector('[data-insight-error]');if(el){el.textContent=message;el.hidden=false;}else root.innerHTML=`<p class="account-note account-error" role="status">${esc(message)}</p><button data-insight-refresh>Retry</button>`;}
   async function refresh(){
-    if(!active()||!account.player)return;if(retryAfter>Date.now()){schedule(retryAfter-Date.now());return;}if(document.hidden){schedule();return;}if(loading){queued=true;return;}loading=true;queued=false;const token=generation,p=account.player,recordIdentity=identity();let delay=10000;
+    if(!active()||!account.player||resetOwner===account.player.id)return;if(retryAfter>Date.now()){schedule(retryAfter-Date.now());return;}if(document.hidden){schedule();return;}if(loading){queued=true;return;}loading=true;queued=false;const token=generation,p=account.player,recordIdentity=identity();let delay=10000;
     clearTimeout(retryTimer);syncNote();
     if(cache?.identity!==recordIdentity){cache=null;source=null;pockets=null;result=null;calculating=false;job++;root.innerHTML='<p role="status">Reading your settled server wagers…</p>';}
     let cursor=cache?.cursor||0,until=cache?.complete===false?cache.until:undefined,records=cache?.records.slice()||[],latestSettledAt=cache?.latestSettledAt||0,epoch=p.profile.epoch;
@@ -72,14 +72,69 @@ export function createServerInsights(){
       }while(true);checkedAt=Date.now();evaluate();
     }catch(e){if(token===generation){const limited=e.message.startsWith('Too many attempts');error(limited?`Loaded ${money(records.length)} saved rounds. The server paused requests; continuing automatically in one minute.`:e.message);if(limited){delay=60000;retryAfter=Date.now()+delay;}}}finally{if(token===generation){loading=false;syncNote();if(queued&&delay===10000){queued=false;void refresh();}else schedule(delay);}}
   }
-  function open(element){clearTimeout(retryTimer);root=element;generation++;loading=false;queued=false;calculating=false;if(result&&cache?.identity===identity()){premium=account.player.profile.insightsUntil>Date.now();paint();}refresh();}
-  function close(){clearTimeout(retryTimer);root=null;generation++;job++;loading=false;queued=false;calculating=false;resetting=false;}
+  function resetFeedback(message,failed=false){
+    resetUI.feedback.textContent=message;
+    resetUI.feedback.classList.toggle('account-error',failed);
+    resetUI.feedback.hidden=!message;
+  }
+  function showResetPrompt(show){
+    resetUI.scope=show?identity():null;
+    resetUI.prompt.hidden=!show;
+    resetUI.trigger.setAttribute('aria-expanded',String(show));
+    (show?resetUI.cancel:resetUI.trigger).focus();
+  }
+  function setResetBusy(busy){
+    if(!resetUI)return;
+    for(const button of [resetUI.trigger,resetUI.confirm,resetUI.cancel])button.disabled=busy;
+  }
+  async function resetRecord(){
+    if(resetOwner!==null||!resetUI.scope)return;
+    if(resetUI.scope!==identity()){
+      showResetPrompt(false);
+      resetFeedback('Your record changed. Open the reset confirmation again.',true);
+      return;
+    }
+    const owner=account.player.id,controls=resetUI;
+    resetOwner=owner;setResetBusy(true);resetFeedback('Resetting your Insights record…');
+    try{
+      await accountRequest('reset-insights',{confirmation:'RESET'});
+    }catch(e){
+      if(resetUI===controls)resetFeedback(e.message,true);
+      if(active()&&account.player?.id===owner)schedule();
+      return;
+    }finally{
+      resetOwner=null;setResetBusy(false);
+    }
+    if(!active()||account.player?.id!==owner)return;
+    if(resetUI===controls){showResetPrompt(false);resetFeedback('Insights record reset.');}
+    // Invalidate any old record download or calculation still in flight.
+    generation++;job++;loading=queued=calculating=false;cache=result=null;retryAfter=0;
+    await refresh();
+  }
+  function open(element){
+    clearTimeout(retryTimer);
+    element.innerHTML=`<div class="account-actions"><button type="button" data-insight-reset aria-expanded="false" aria-controls="insightsResetPrompt">Reset Insights record…</button></div>
+      <div id="insightsResetPrompt" class="account-note" data-insight-reset-prompt hidden>
+        Start your Multiplayer profit and analysis totals from zero. Earlier wagers stay archived. You keep your bankroll, collectibles and Insights access.
+        <div class="account-actions"><button type="button" data-insight-confirm>Reset record</button><button type="button" data-insight-cancel>Cancel</button></div>
+      </div><p class="account-note" data-insight-reset-feedback hidden role="status"></p><div data-insight-content></div>`;
+    resetUI={
+      trigger:element.querySelector('[data-insight-reset]'),prompt:element.querySelector('[data-insight-reset-prompt]'),
+      confirm:element.querySelector('[data-insight-confirm]'),cancel:element.querySelector('[data-insight-cancel]'),
+      feedback:element.querySelector('[data-insight-reset-feedback]'),scope:null
+    };
+    setResetBusy(resetOwner!==null);
+    root=element.querySelector('[data-insight-content]');generation++;loading=false;queued=false;calculating=false;
+    if(result&&cache?.identity===identity()){premium=account.player.profile.insightsUntil>Date.now();paint();}
+    refresh();
+  }
+  function close(){clearTimeout(retryTimer);root=null;resetUI=null;generation++;job++;loading=false;queued=false;calculating=false;}
   async function click(e){
     const b=e.target.closest('button');if(!b||!active())return;
     if(b.hasAttribute('data-insight-refresh')){try{await accountRequest('session');if(result)paint();await refresh();}catch(e){error(e.message);}}
-    if(b.hasAttribute('data-insight-reset')){resetting=true;paint();}
-    if(b.hasAttribute('data-insight-cancel')){resetting=false;paint();}
-    if(b.hasAttribute('data-insight-confirm')){b.disabled=true;try{await accountRequest('reset-insights',{confirmation:'RESET'});cache=null;resetting=false;await refresh();}catch(e){error(e.message);b.disabled=false;}}
+    if(b.hasAttribute('data-insight-reset')&&resetOwner===null){resetFeedback('');showResetPrompt(resetUI.prompt.hidden);}
+    if(b.hasAttribute('data-insight-cancel')&&resetOwner===null){resetFeedback('');showResetPrompt(false);}
+    if(b.hasAttribute('data-insight-confirm'))await resetRecord();
     if(b.hasAttribute('data-insight-export')&&cache)download('atelier-server-records.json',JSON.stringify({schema:1,epoch:cache.epoch,resetAt:cache.resetAt,records:cache.records},null,2),'application/json');
     if(b.hasAttribute('data-insight-report')&&premium&&result)download('atelier-insights.md',`# Atelier personal play report\n\nSince reset: ${new Date(cache.resetAt).toISOString()}\nSource: ${sourceName(source)}\nModel: ${MODEL.version}\n\nStatus: ${result.evaluation.status}\nEligible rounds: ${result.evaluation.n}\nFixed 5-point round target: ${result.evaluation.required??'No finite target'}\nMinimum observed gap: 5 percentage points (0.05)\nObserved gap: ${result.evaluation.gap}\nGap description: ${result.evaluation.veryLargeGap ? "Very large difference" : result.evaluation.meetsEffectThreshold ? "At least 5 percentage points" : "Small difference from the usual odds"}\nLower win-rate threshold: ${result.evaluation.lowerTarget ?? "Not possible"}\nUpper win-rate threshold: ${result.evaluation.upperTarget ?? "Not possible"}\nObserved win rate: ${result.evaluation.observed}\nFair win rate: ${result.evaluation.p0}\nTwo-sided p: ${result.evaluation.p}\nFalse-alarm cutoff for this check: ${pct(result.evaluation.alpha)}\nStatistical-check power goal at a 5-point difference: ${pct(MODEL.power)}\nAttained statistical-check power at the planned target: ${result.evaluation.attainedPower ?? "No sample"}\nActual net: ${result.net}\nExpected net: ${result.expected}\nDifference: ${result.difference}\n\nPlan: p1 = p0 +/- 0.05, using feasible directions only; the shared round target covers both.\nAlert: abs(observed - fair) >= 0.05 AND rounds >= target AND two-sided p < alpha.\nThe 80% power goal applies to the statistical check, before the observed-gap filter.\nThis describes your past record, not your next spin. Checking repeatedly can still flag results by chance.\n`,'text/markdown');
   }

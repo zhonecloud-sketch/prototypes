@@ -12,7 +12,14 @@ function harness(request){
   const source=readFileSync(new URL('../client/server-insights.js',import.meta.url),'utf8').replace(/^import .*\r?\n/gm,'').replaceAll('export ','').replaceAll('import.meta.url',"'https://example.test/client/server-insights.js'");
   const events=new Map(),timers=new Map(),jobs=[];let timerId=0;
   const player={id:'p',username:'TestPlayer',profile:{epoch:'e',insightsUntil:0,game:{wager:null}}};
-  const message={textContent:'',hidden:true},root={isConnected:true,innerHTML:'',querySelector:()=>message};
+  const node=()=>({textContent:'',hidden:true,disabled:false,classList:{toggle(){}},setAttribute(){},focus(){}});
+  const message=node(),feedback=node(),prompt=node(),trigger=node(),confirm=node(),cancel=node();
+  const content={isConnected:true,innerHTML:'',querySelector:()=>message};
+  const elements={'data-insight-content':content,'data-insight-reset':trigger,
+    'data-insight-reset-prompt':prompt,'data-insight-confirm':confirm,'data-insight-cancel':cancel,'data-insight-reset-feedback':feedback};
+  let markup='';
+  const root={get innerHTML(){return markup+content.innerHTML;},set innerHTML(value){markup=value;content.innerHTML='';},
+    querySelector:selector=>elements[selector.slice(1,-1)]};
   const document={hidden:false,documentElement:{classList:{contains:()=>true}},addEventListener:(name,fn)=>events.set(name,fn)};
   const create=vm.runInNewContext(source+';createServerInsights',{
     account:{player},MODEL,INSIGHTS_PASS:{cents:490},URL,Date,Intl,document,
@@ -21,7 +28,8 @@ function harness(request){
     accountRequest:request
   });
   const insights=create();
-  return {insights,root,player,jobs,timers,document,message,
+  return {insights,root,player,jobs,timers,document,message,prompt,feedback,confirm,
+    click(name){return insights.click({target:{closest:()=>({hasAttribute:attr=>attr==='data-insight-'+name})}});},
     changed(i){player.profile.game.wager={record:{roundId:i,roomId:1}};events.get('atelier-account')();},
     visible(){events.get('visibilitychange')?.();}
   };
@@ -96,6 +104,45 @@ test('resetting during a download cannot publish records from the old epoch',asy
   await flush();await flush();assert.equal(calls.length,2);assert.equal(calls[1].epoch,'new');
   assert.equal(calls[1].cursor,0);assert.equal(h.jobs.length,1);assert.equal(h.jobs[0].epoch,'new');
   assert.equal(h.jobs[0].records.length,0);h.insights.close();
+});
+
+test('the reset is available during loading, needs confirmation and clears the current report once',async()=>{
+  const old=deferred(),reset=deferred(),calls=[];
+  const h=harness((action,body)=>{
+    calls.push({action,body});
+    if(action==='reset-insights')return reset.promise;
+    return body.epoch==='e'?old.promise:Promise.resolve(page([]));
+  });
+  h.insights.open(h.root);
+  assert.match(h.root.innerHTML,/Reset Insights record…/);
+  await h.click('reset');assert.equal(h.prompt.hidden,false);
+  await h.click('cancel');assert.equal(h.prompt.hidden,true);
+  assert.equal(calls.length,1);
+  await h.click('reset');const action=h.click('confirm');
+  assert.equal(h.confirm.disabled,true);
+  await h.click('confirm');assert.equal(calls.filter(c=>c.action==='reset-insights').length,1);
+  h.player.profile.epoch='new';h.changed(0);
+  reset.resolve({});await action;
+  old.resolve(page([record(1)]));await flush();
+  assert.equal(h.prompt.hidden,true);assert.equal(h.confirm.disabled,false);
+  assert.equal(h.feedback.textContent,'Insights record reset.');
+  assert.deepEqual(calls.map(c=>c.action),['insights-records','reset-insights','insights-records']);
+  assert.equal(calls[2].body.epoch,'new');
+  assert.equal(h.jobs.length,1);assert.equal(h.jobs[0].records.length,0);
+  h.insights.close();
+});
+
+test('a pending wager leaves the reset confirmation open and lets the player retry',async()=>{
+  const h=harness(async action=>{
+    if(action==='reset-insights')throw Error('Wait for your accepted wager to settle before resetting Insights.');
+    return page([record(1)]);
+  });
+  h.insights.open(h.root);await flush();
+  await h.click('reset');await h.click('confirm');
+  assert.match(h.feedback.textContent,/Wait for your accepted wager to settle/);
+  assert.equal(h.prompt.hidden,false);assert.equal(h.confirm.disabled,false);
+  assert.match(h.root.innerHTML,/1 settled wagered rounds/);
+  h.insights.close();
 });
 
 test('a rate-limited refresh backs off even when another settlement is queued',async()=>{
