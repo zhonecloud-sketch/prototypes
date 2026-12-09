@@ -7,9 +7,9 @@ import {analyse,MODEL} from '../client/insights-model.js';
 const index=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 test('table effects work without an on-screen wheel preview and stop behind other pages',()=>{
   const source=index.match(/^function tableResultVisible\(\).*$/m)[0];
-  for(const mode of ['table-without-preview','table-with-preview','wheel','account','menu','statistics','dialog','hidden']){
+  for(const mode of ['table-without-preview','table-with-preview','wheel','between-pages','account','menu','statistics','dialog','hidden']){
     const run=vm.runInNewContext(source+';tableResultVisible',{
-      wheelVisible:mode==='wheel',previewVisible:mode==='table-with-preview',state:{active:true},
+      bettingViewVisible:mode!=='between-pages',wheelVisible:mode==='wheel',state:{active:true},
       document:{hidden:mode==='hidden',documentElement:{classList:{contains:()=>mode==='account'}},querySelector:()=>mode==='dialog'},
       $:()=>({classList:{contains:c=>c==='hide'?mode==='menu':mode==='statistics'}})
     });
