@@ -36,24 +36,24 @@ test('high-refresh displays respect wheel budgets and covered pages do not rende
   }
 });
 
+const wheelSizing=index.match(/^ hideFullFrame\(\)\{[\s\S]*?(?=^ angleAt)/m)[0];
 test('solo and multiplayer use the same partial wheel crop on desktop and mobile',()=>{
-  const source=index.match(/^ resize\(\)\{[\s\S]*?^ \}/m)[0];
   let rotated=false,phone=false,ratio=2,size,crop;
   const preview={width:240,height:110},state={user:{type:'multiplayer'}};
-  const resize=vm.runInNewContext('({'+source+'}).resize',{
+  const Wheel=vm.runInNewContext('(class {'+wheelSizing+'})',{
     $:()=>({getBoundingClientRect:()=>rotated?{width:preview.height,height:preview.width}:preview}),
     document:{documentElement:{classList:{contains:name=>name==='phone-layout'?phone:rotated}}},
     devicePixelRatio:3,TAU:Math.PI*2,state
   });
-  const wheel={
+  const wheel=Object.assign(new Wheel(),{
     presentation:'preview',canvas:{parentElement:{clientWidth:1000,clientHeight:600}},
     camera:{position:{set(){}},lookAt(){},updateProjectionMatrix(){},updateMatrixWorld(){}},
     previewCamera:{copy(){},setViewOffset(...bounds){crop=bounds;}},
-    renderer:{getPixelRatio:()=>ratio,setPixelRatio(value){ratio=value;},setSize(width,height){size=[width,height];}},
+    renderer:{setDrawingBufferSize(width,height,pixelRatio){size=[width,height];ratio=pixelRatio;}},
     T:{Vector3:class{constructor(x,y,z){this.x=x/5;this.y=z/5;}project(){return this;}}}
-  };
+  });
   for(rotated of [false,true]){
-    resize.call(wheel);
+    wheel.resize();
     assert.equal(wheel.renderPreview,true);
     assert.deepEqual(size,[720,330]);
     assert.equal(ratio,1);
@@ -63,17 +63,44 @@ test('solo and multiplayer use the same partial wheel crop on desktop and mobile
   }
   for(const [mobile,portrait,height] of [[false,false,60],[true,false,60],[true,true,220]]){
     phone=mobile;rotated=portrait;preview.height=height;
-    state.user.type='guest';resize.call(wheel);const soloCrop=crop.slice();
-    state.user.type='multiplayer';resize.call(wheel);
+    state.user.type='guest';wheel.resize();const soloCrop=crop.slice();
+    state.user.type='multiplayer';wheel.resize();
     assert.deepEqual(crop,soloCrop);
     assert.deepEqual(size,[720,height*3]);
     assert.ok(crop[3]+crop[5]<546,'the near edge stays outside the preview');
   }
-  wheel.presentation='full';
-  resize.call(wheel);
+  wheel.setPresentation('full');
   assert.equal(wheel.renderPreview,false);
   assert.deepEqual(size,[1000,600]);
   assert.equal(ratio,2);
+});
+
+test('the stage reveals a full-size frame and never displays the shared preview buffer',()=>{
+  const update=index.match(/^ update\(timeMs,r,copyPreview=false\)\{[\s\S]*?^ \}/m)[0];
+  const Wheel=vm.runInNewContext('(class {'+wheelSizing+update+'})',{
+    clamp:(n,min,max)=>Math.min(max,Math.max(min,n)),audioAction(){}
+  });
+  const calls=[],camera={},previewCamera={};
+  const wheel=Object.assign(new Wheel(),{camera,previewCamera,lastTime:0,ball:{},ballGlow:{},rotor:{rotation:{}},pocketMaterials:[],deflectors:[],
+    fullSize:{width:1096,height:363,ratio:2},previewSize:{width:468,height:95,ratio:1},previewCrop:{},
+    canvas:{classList:{add:()=>calls.push('reveal'),remove:()=>calls.push('hide')}},
+    angleAt:()=>0,visualTime:()=>0,
+    renderer:{
+      setDrawingBufferSize:(...size)=>calls.push(size),
+      render:(_,view)=>calls.push(view===previewCamera?'preview':'full'),
+      getContext:()=>({isContextLost:()=>false})
+    }
+  });
+  assert.match(index,/#wheelCanvas:not\(\.wheel-frame-ready\)\{visibility:hidden\}/);
+  wheel.setPresentation('preview');
+  wheel.update(42,null);
+  wheel.setPresentation('full');
+  wheel.configureDrawingBuffer();
+  assert.deepEqual(calls,[[468,95,1],'preview',[1096,363,2]]);
+  wheel.update(59,null);
+  wheel.update(76,null);
+  wheel.setPresentation('preview');
+  assert.deepEqual(calls,[[468,95,1],'preview',[1096,363,2],'full','reveal','full','hide',[468,95,1]]);
 });
 
 function deferred(){let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};}
