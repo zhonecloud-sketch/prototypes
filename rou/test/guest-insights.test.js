@@ -101,13 +101,14 @@ test('guest resets are temporary and signed-in solo play saves its own record', 
 
 test('guest bankroll saves and restores without persisting completed spins', () => {
   const snapshot = index.match(/^ snapshot\(revision\).*?(?=,$)/m)[0];
+  const readGuest = index.match(/^function readGuestBankroll\(\).*$/m)[0];
   const startGuest = index.match(/^function startGuestSession\(\).*$/m)[0];
   const profile = { items: [] };
   const pending = { id: 1, source: 'rng', outcome: 1, bets: [{ id: 'n:1', amount: 25 }] };
   const state = { user: { sub: 'guest', type: 'guest' }, club: profile, balance: 9975, round: pending, history: [2, 3] };
   let restored;
   const { drive, startGuestSession } = vm.runInNewContext(
-    `const drive={${snapshot},validate(data){return data;}}; ${startGuest}; ({drive,startGuestSession})`, {
+    `const drive={${snapshot},validate(data){return data;}}; ${readGuest}; ${startGuest}; ({drive,startGuestSession})`, {
       CONFIG: { statisticsWindow: 222 },
       localStorage: { getItem: () => JSON.stringify({ bankroll: 9975, pending, recentSpins: [5, 6], club: profile }) },
       state, startSession: (...args) => { restored = args; },
