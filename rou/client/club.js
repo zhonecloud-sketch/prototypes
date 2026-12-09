@@ -188,7 +188,7 @@ export function mountClub(api) {
     const e = result.evaluation, p = recordScope(user());
     const sourceSelect = dialog.querySelector('#clubSource');
     const sources = result.sources.length ? result.sources : ['rng'];
-    sourceSelect.innerHTML = sources.map(s => `<option value="${escape(s)}">${s === 'rng' ? 'Random draws · solo play' : `Live replay · ${escape(s.slice(7,15))}`}</option>`).join('');
+    sourceSelect.innerHTML = sources.map(s => `<option value="${escape(s)}">${s === 'rng' ? 'Random draws · solo play' : `Live Replay · ${escape(s.slice(7,15))}`}</option>`).join('');
     sourceSelect.value = result.sourceId;
     const cohort = dialog.querySelector('#clubCohort');
     cohort.innerHTML = (result.groups.length ? result.groups : [{pockets:18,n:0}]).map(g => `<option value="${g.pockets}">${g.pockets} profitable pockets / 37 · ${money(g.n)} rounds</option>`).join('');

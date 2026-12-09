@@ -1,5 +1,5 @@
 import { account,accountRequest } from './account-api.js?v=20261209-solo-records';
-import { mountAccount } from './account.js?v=20261209-insights-scroll';
+import { mountAccount } from './account.js?v=20261209-live-replay';
 import { createMultiplayer } from './multiplayer.js?v=20261209-solo-records';
 import { toggleWideView } from './wide-view.js?v=20261024-wide-proportions';
 const $=id=>document.getElementById(id);
@@ -127,7 +127,7 @@ export function installAccounts(api){
     if(landed&&wheel.outcome!==null){const number=wheel.outcome;api.text('winnerNumber',number);$('winnerNumber').className='winner-disc '+api.color(number);
       const status=presentation.pending?'SETTLING':!wheel.bets.length?'WINNING NUMBER':wheel.net>0?'WIN':wheel.net<0?'LOSS':'BREAK EVEN';
       api.text('winnerLabel',api.color(number).toUpperCase()+' · '+status);api.text('payoutLabel',presentation.pending?'Confirming server settlement…':wheel.bets.length?`Return ${api.money(wheel.returned)} · Net ${api.signed(wheel.net)}`:'Watching this round');$('winner').classList.add('visible');}
-    api.text('connectionStatus',snapshot.running===false?'Multiplayer stopped by developer · accepted wagers will settle':multi.busy?'Sending wager…':multi.fresh?(snapshot.source==='recorded'?(snapshot.feed?.repeated?'Connected · recorded replay · REPEATED DATA · pass '+snapshot.feed.cycle:'Connected · recorded replay · week '+(snapshot.feed?.week||1)):'Connected · previously accepted draw'):'Reconnecting · betting paused');
+    api.text('connectionStatus',snapshot.running===false?'Multiplayer stopped by developer · accepted wagers will settle':multi.busy?'Sending wager…':multi.fresh?(snapshot.source==='recorded'?(snapshot.feed?.repeated?'Connected · Live Replay · REPEATED DATA · pass '+snapshot.feed.cycle:'Connected · Live Replay · week '+(snapshot.feed?.week||1)):'Connected · previously accepted draw'):'Reconnecting · betting paused');
     api.text('roundMessage',confirmed&&wheel.bets.length?`Return ${api.money(wheel.returned)} · Net ${api.signed(wheel.net)}`:'');api.updateButtons();
   }
   function canBet(){return multi.active&&multi.fresh&&!multi.busy&&!presentation.previousPending&&snapshot&&snapshot.running!==false&&Date.now()+state.offset<snapshot.round.start+20000;}
