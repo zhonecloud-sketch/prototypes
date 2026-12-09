@@ -2,6 +2,7 @@ import { COLLECTIBLES, CHIP_PACKS, INSIGHTS_PASS, collectionWealth } from './cat
 import { openMultiplayer } from './multiplayer.js?v=20261209-solo-records';
 import { makeRecord, MODEL } from './insights-model.js?v=20261023-insights-gaps';
 import { saveRecord, readRecords } from './insights-records.js';
+import { installAccountScroll } from './account-scroll.js?v=20261209-insights-scroll';
 
 const money = n => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(n);
 const usd = cents => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents/100);
@@ -21,6 +22,7 @@ export function mountClub(api) {
   confirmation.id = 'clubConfirm'; confirmation.setAttribute('aria-labelledby', 'clubConfirmTitle');
   document.body.append(confirmation);
   let page = 'collection', tab = 'collection', onlyOwned = false, sourceId = 'rng', pockets = 18;
+  installAccountScroll(dialog, target => page === 'insights' && target.closest('.club-main') ? dialog : null);
   let mode = 'monitor', power = MODEL.power, worker, requestId = 0, latest = null, recordError = '';
   let pendingWrite = Promise.resolve(), busy = false;
   const feedHashes = new WeakMap();
@@ -66,6 +68,7 @@ export function mountClub(api) {
   };
 
   function frame(title, subtitle, content) {
+    dialog.setAttribute('data-club-page', page);
     dialog.innerHTML = `<div class="club-shell">
       <header class="club-header"><button class="club-back" data-club="close">${page === 'insights' && user() ? '← Game room' : '← Back'}</button><span class="club-wordmark">ATELIER</span><span class="page-tools"><button data-wide-view>Wide view ↗</button><button data-launch-menu aria-label="Menu — return to launch" title="Menu">⚙</button></span><button class="club-wallet" data-club="chips"><span data-club-wallet>${money(api.balance())}</span> <small>PLAY CHIPS</small> <b>+</b></button></header>
       <main class="club-main"><div class="club-heading"><div><p class="club-eyebrow">${page === 'insights' ? 'YOUR PERSONAL RECORD' : 'THE ATELIER COLLECTION'}</p><h1 id="clubTitle">${title}</h1><p>${subtitle}</p></div><span class="club-preview-label">LOCAL PREVIEW</span></div>

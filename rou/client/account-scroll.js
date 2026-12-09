@@ -1,15 +1,18 @@
-// Default view keeps the account inside the scaled, sometimes rotated frame.
+// Default view keeps the panel inside the scaled, sometimes rotated frame.
 // Handle its finger swipes in that frame's coordinates instead of relying on
 // the browser to pan a transformed, nested scroll container.
-export function installAccountScroll(page){
+export function installAccountScroll(page,scrollContent=target=>{
+  const main=target.closest('main');
+  return main?.parentElement===page?main:null;
+}){
   const root=document.documentElement;
   let gesture=null,suppressClick=false;
   const nativeScroll=()=>!root.classList.contains('phone-layout')||!!document.fullscreenElement;
   page.addEventListener('touchstart',e=>{
     gesture=null;suppressClick=false;
     if(nativeScroll()||e.touches.length!==1)return;
-    const content=e.target.closest('main');
-    if(content?.parentElement!==page||content.scrollHeight<=content.clientHeight)return;
+    const content=scrollContent(e.target);
+    if(!content||content.scrollHeight<=content.clientHeight)return;
     const touch=e.touches[0],rotated=root.classList.contains('portrait-landscape'),rect=content.getBoundingClientRect();
     const scale=(rotated?rect.width:rect.height)/content.offsetHeight;
     if(!(scale>0))return;

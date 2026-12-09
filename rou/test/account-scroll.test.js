@@ -3,13 +3,15 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 
-function harness({phone=true,rotated=false,scale=.75,wide=false}={}){
+function harness({phone=true,rotated=false,scale=.75,wide=false,dialog=false}={}){
   const events=new Map(),page={addEventListener:(name,fn,options)=>events.set(name,{fn,options})};
   const document={fullscreenElement:wide?{}:null,documentElement:{classList:{contains:name=>name==='phone-layout'?phone:name==='portrait-landscape'&&rotated}}};
-  const content={parentElement:page,isConnected:true,scrollTop:0,scrollHeight:1400,clientHeight:400,offsetHeight:400,
-    getBoundingClientRect:()=>({width:(rotated?400:1120)*scale,height:(rotated?1120:400)*scale})};
+  const content=Object.assign(dialog?page:{parentElement:page},{
+    isConnected:true,scrollTop:0,scrollHeight:1400,clientHeight:400,offsetHeight:400,
+    getBoundingClientRect:()=>({width:(rotated?400:1120)*scale,height:(rotated?1120:400)*scale})});
   const source=readFileSync(new URL('../client/account-scroll.js',import.meta.url),'utf8').replace('export ','');
-  vm.runInNewContext(source+';installAccountScroll(page)',{document,page});
+  const handler=dialog?'installAccountScroll(page,target=>target.closest(".club-main")?page:null)':'installAccountScroll(page)';
+  vm.runInNewContext(source+';'+handler,{document,page});
   function dispatch(name,touches=[],extra={}){
     const e={touches,target:{closest:()=>content},cancelable:true,detail:1,prevented:false,stopped:false,
       preventDefault(){this.prevented=true;},stopImmediatePropagation(){this.stopped=true;},...extra};
@@ -42,6 +44,16 @@ test('the portrait fallback converts screen swipes into the rotated content axis
   h.dispatch('touchstart',[finger(220,200)]);
   h.dispatch('touchmove',[finger(160,200)]);
   assert.equal(h.content.scrollTop,80);
+});
+
+test('a scaled dialog scrolls the dialog itself when the swipe starts in Insights content',()=>{
+  const h=harness({dialog:true,rotated:true});
+  h.dispatch('touchstart',[finger(100,200)],{target:{closest:()=>null}});
+  assert.equal(h.dispatch('touchmove',[finger(220,200)]).prevented,false);
+  assert.equal(h.content.scrollTop,0);
+  h.dispatch('touchstart',[finger(100,200)]);
+  assert.equal(h.dispatch('touchmove',[finger(220,200)]).prevented,true);
+  assert.equal(h.content.scrollTop,160);
 });
 
 test('a swipe reaches each end without scrolling past the available content',()=>{

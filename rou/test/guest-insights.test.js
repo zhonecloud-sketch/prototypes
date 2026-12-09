@@ -34,7 +34,7 @@ function harness({ accountId = null, writes = [], preferences = new Map() } = {}
     querySelector: () => null, querySelectorAll: () => [], addEventListener() {},
   };
   const mount = vm.runInNewContext(clubSource + ';mountClub', {
-    document, MODEL, crypto, makeRecord, URL, COLLECTIBLES,
+    document, MODEL, crypto, makeRecord, URL, COLLECTIBLES, installAccountScroll() {},
     localStorage: { getItem: key => preferences.get(key), setItem: (key, value) => preferences.set(key, value) },
     readRecords(owner, epoch) {
       reads.push([owner, epoch]);

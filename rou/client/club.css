@@ -127,6 +127,7 @@
 /* Match the game's 1120px landscape surface, including its portrait fallback. */
 .phone-layout #clubDialog,.phone-layout #clubConfirm{inset:auto;left:50%;top:50%;margin:0;transform-origin:center;transform:translate(-50%,-50%) scale(var(--desktop-scale))}
 .phone-layout #clubDialog{width:var(--surface-width);height:var(--surface-height);max-width:none;max-height:none;overflow-x:hidden;overflow-y:scroll;scrollbar-width:auto;scrollbar-gutter:stable;scrollbar-color:#bca46c #18271f;touch-action:auto}
+.phone-layout:not(:fullscreen) #clubDialog[data-club-page="insights"]{touch-action:pinch-zoom}
 .phone-layout #clubDialog::-webkit-scrollbar{display:block;width:14px}
 .phone-layout #clubDialog::-webkit-scrollbar-thumb{background:#bca46c;border:3px solid #18271f;border-radius:8px}
 .phone-layout #clubDialog::-webkit-scrollbar-track{background:#18271f}
