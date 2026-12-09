@@ -1,0 +1,24 @@
+{
+  "name": "atelier-roulette-vps",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env start.mjs",
+    "migrate": "node --env-file-if-exists=.env migrate.mjs",
+    "test": "node --test test/*.test.mjs",
+    "release": "node release.mjs",
+    "manager": "node manager.mjs",
+    "backup": "sh backup.sh",
+    "restore": "sh restore.sh",
+    "wasm:build": "node build-wasm.mjs",
+    "import:d1": "node --env-file-if-exists=.env import-sqlite.mjs",
+    "perf": "node ../perf/simulate.mjs"
+  },
+  "dependencies": {
+    "pg": "8.23.1"
+  }
+}

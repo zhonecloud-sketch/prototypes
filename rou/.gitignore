@@ -1,5 +1,7 @@
 node_modules/
 .env
 *.log
-# Separate source repository managed and published by Sites.
-/sites-server/
+# Hosted checkout and generated deployment inputs.
+/sites-server/.sites-checkout/
+/sites-server/.openai/hosting.json
+/sites-server/rust/data/2m-rng.bin

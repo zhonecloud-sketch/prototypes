@@ -1,0 +1,17 @@
+**/node_modules
+**/.git
+**/target
+.next
+.vinext
+.wrangler
+.sites-runtime
+dist
+work
+outputs
+releases
+vps/.env
+vps/.env.*
+vps/data
+vps/backups
+vps/.test-runtime
+vps/.deploy-state

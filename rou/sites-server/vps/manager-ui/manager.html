@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Atelier · VPS Manager</title><link rel="stylesheet" href="/manager.css"><script src="/manager.js" defer></script></head>
+<body>
+<div class="shell">
+  <header><a class="brand" href="/">A<span>ATELIER <small>SERVER TOOLS</small></span></a><span class="local"><i></i> Running on your computer</span></header>
+  <main>
+    <div class="intro"><div><p class="eyebrow">DEPLOYMENT MANAGER</p><h1>Your server. Ready to move.</h1><p>Package the latest changes, transfer them securely, and get your VPS running.</p></div><span class="badge">ON DEMAND</span></div>
+    <ol class="steps"><li><b>01</b><span>Package<small>Current source + compiled Rust</small></span></li><li><b>02</b><span>Transfer<small>Encrypted SSH / SCP</small></span></li><li><b>03</b><span>Set up<small>Dependencies + services</small></span></li><li><b>04</b><span>Verify<small>Database, HTTPS + access</small></span></li></ol>
+    <div class="columns">
+      <div class="setup">
+        <section class="card package-card"><div class="section-title"><span class="number">01</span><h2>Create a package</h2><span id="readyBadge" class="tag">Checking</span></div><p>Build a fresh snapshot whenever you need one. Opening this manager creates no archive.</p><div id="readiness" class="readiness">Checking local tools…</div><div class="package-actions"><button id="package" type="button">Create package only <span>↗</span></button><button id="rust" class="text-button" type="button">Rebuild Rust module</button></div><p class="hint">Rebuild Rust after Rust source or recorded archive changes. Server script changes only need a new package.</p></section>
+        <section class="card"><div class="section-title"><span class="number">02</span><h2>Connect your VPS</h2><span class="tag plain">Ubuntu / Debian</span></div>
+          <form id="settings" autocomplete="off">
+            <div class="fields connection-fields"><label class="host">VPS address<input name="host" placeholder="203.0.113.10 or vps.example.com" spellcheck="false"></label><label>SSH user<input name="user" value="root" spellcheck="false"></label><label>Port<input name="port" value="22" type="number" min="1" max="65535"></label></div>
+            <label>SSH private key path <span class="optional">optional if your SSH agent is ready</span><input name="key" placeholder="C:\Users\you\.ssh\id_ed25519" spellcheck="false"></label>
+            <p class="hint">The key stays on your computer. Verify the VPS fingerprint in your SSH client first. Use root or an account with passwordless sudo.</p>
+            <button id="connection" class="secondary small" type="button">Check connection</button>
+            <div class="divider"></div>
+            <div class="section-title compact"><span class="number">03</span><h2>Set up the server</h2></div>
+            <div class="fields"><label>API domain<input name="domain" placeholder="api.your-domain.com" spellcheck="false"></label><label>Frontend origin<input name="origin" value="https://zhonecloud-sketch.github.io" spellcheck="false"></label></div>
+            <p class="hint">Point the API domain to this VPS and allow TCP ports 80 and 443 before deploying. Use only the frontend's origin, without its page path.</p>
+            <label>VPS installation folder<input name="directory" value="/opt/atelier-roulette" spellcheck="false"></label>
+            <details><summary>Administrator setup<span>+</span></summary><div class="details-body"><p class="hint">Registration codes appear in the game. Password changes require the current password. On updates, blank fields keep the saved administrator settings.</p><label>Administrator emails<input name="ADMIN_EMAILS" placeholder="Comma-separated account email addresses"></label><label>Administrator key SHA-256<input name="ADMIN_KEY_HASH" placeholder="64-character hash, not the private key" spellcheck="false"></label></div></details>
+            <details><summary>Move existing player data<span>+</span></summary><div class="details-body"><label>Local database export path<input name="databaseFile" placeholder="C:\Backups\atelier.dump" spellcheck="false"></label><p class="hint">Optional, for a new installation only: PostgreSQL .dump, or a D1/SQLite .sql, .sqlite or .db export. The file is transferred privately. Obtain the final hosted D1 export separately; it is not part of the source package.</p></div></details>
+          </form>
+          <div class="deploy-footer"><p>Each deployment creates a fresh package. Existing VPS data and settings are retained; updates take a database backup first.</p><button id="deploy" type="button">Package &amp; deploy <span>→</span></button></div>
+        </section>
+      </div>
+      <aside>
+        <section class="card activity"><div class="section-title"><h2>Activity</h2><span id="jobBadge" class="tag plain">Ready</span></div><div id="idle"><div class="idle-icon">↗</div><h3>Ready when you are</h3><p>Create a package to save for later, or connect a VPS and deploy in one step.</p><span>No action has started.</span></div><pre id="log" aria-live="polite" hidden></pre><div id="result" hidden></div><div id="message" role="alert" hidden></div></section>
+        <div class="note"><span>i</span><p><strong>One folder, separate from your data.</strong> Releases stay editable. Database files, settings and backups live under the VPS installation's <code>shared</code> folder.</p></div>
+        <div class="note"><span>↗</span><p><strong>Frontend cutover is separate.</strong> After verification, update the frontend API address if the domain changed. Keeping the same API domain avoids that change.</p></div>
+      </aside>
+    </div>
+    <footer>ATELIER ROULETTE <span>Local deployment tools · Your current hosting stays active until cutover.</span></footer>
+  </main>
+</div>
+</body></html>

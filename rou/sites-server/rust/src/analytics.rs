@@ -1,0 +1,173 @@
+use crate::{model::*, service::App};
+use serde_json::{Value, json};
+
+const REPORT_DAYS: i64 = 30;
+const HOUR: i64 = 3_600_000;
+const GMT_PLUS_8: i64 = 8 * HOUR;
+const PAGE_SIZE: usize = 50;
+
+impl App {
+    fn analytics_day(&self) -> i64 {
+        (self.now() + GMT_PLUS_8).div_euclid(DAY)
+    }
+
+    fn analytics_country(&self) -> Option<&str> {
+        let value = text(&self.input, "country");
+        (value.len() == 2 && value.bytes().all(|b| b.is_ascii_uppercase())
+            && !["XX", "ZZ"].contains(&value))
+        .then_some(value)
+    }
+
+    fn player_country_sql(player_id: &str, country: &str) -> Value {
+        Self::statement(
+            "INSERT INTO analytics_player_origins (player_id,country) SELECT id,? FROM players WHERE id=?
+             ON CONFLICT(player_id) DO UPDATE SET country=excluded.country WHERE excluded.country<>country",
+            json!([country, player_id]),
+        )
+    }
+
+    pub async fn analytics_visit(&self) -> R<Value> {
+        let country = self.analytics_country();
+        let visitor = digest(&self.who);
+        let player = self.session().await?;
+        let day = self.analytics_day();
+        let mut statements = vec![Self::statement(
+            "DELETE FROM analytics_guest_visits WHERE seen_day < ?",
+            json!([day - REPORT_DAYS + 1]),
+        )];
+        if player.is_null() {
+            statements.push(Self::statement(
+                "INSERT INTO analytics_guest_visits (visitor,country,seen_day) VALUES (?,?,?)
+                 ON CONFLICT(visitor) DO UPDATE SET country=coalesce(excluded.country,country), seen_day=excluded.seen_day
+                 WHERE excluded.seen_day > seen_day OR (excluded.country IS NOT NULL AND excluded.country IS NOT country)",
+                json!([visitor, country, day]),
+            ));
+        } else {
+            if let Some(country) = country {
+                statements.push(Self::player_country_sql(text(&player, "id"), country));
+            }
+            statements.push(Self::statement(
+                "DELETE FROM analytics_guest_visits WHERE visitor=?",
+                json!([visitor]),
+            ));
+        }
+        self.batch(json!(statements)).await?;
+        Ok(json!({"recorded":true,"countryCaptured":country.is_some()}))
+    }
+
+    pub async fn analytics_solo(&self, id: &str) -> R<Value> {
+        let round_ref = text(&self.body, "roundRef");
+        let number = &self.body["number"];
+        if self.body["playerId"] != id
+            || !regex::Regex::new("^[a-zA-Z0-9-]{5,80}$").unwrap().is_match(round_ref)
+            || !integer(number, 0, 36)
+        {
+            return fail("Invalid solo result.");
+        }
+        let bets = self.body["bets"]
+            .as_array()
+            .filter(|bets| !bets.is_empty())
+            .ok_or_else(|| Fault::new(400, "A settled solo wager is required."))?;
+        let mut stake = 0;
+        for bet in bets {
+            if bet_numbers(text(bet, "id")).is_none() {
+                return fail("Invalid solo bet.");
+            }
+            if !integer(&bet["amount"], 1, MAX / 36 - stake) {
+                return fail("Invalid solo stake.");
+            }
+            stake += num(bet, "amount");
+        }
+        let payout = returned(&self.body["bets"], num(&self.body, "number"));
+        self.run(
+            "INSERT INTO analytics_solo_rounds (player_id,round_ref,settled_at,stake,net)
+             SELECT id,?,?,?,? FROM players WHERE id=? ON CONFLICT(player_id,round_ref) DO NOTHING",
+            json!([round_ref, self.now(), stake, payout - stake, id]),
+        ).await?;
+        Ok(json!({"recorded":true}))
+    }
+
+    pub async fn analytics(&self, operator_id: &str) -> R<Value> {
+        let now = self.now();
+        let today = (now + GMT_PLUS_8).div_euclid(DAY);
+        let range = &self.body["range"];
+        let (start_day, end_day) = if range.is_null() || range == "last30" {
+            (today - REPORT_DAYS + 1, today)
+        } else if range == "today" {
+            (today, today)
+        } else if integer(&range["fromDay"], 0, today) && integer(&range["toDay"], 0, today) {
+            (num(range, "fromDay"), num(range, "toDay"))
+        } else {
+            return fail("Choose valid analytics dates up to today.");
+        };
+        if start_day > end_day {
+            return fail("The start date must be on or before the end date.");
+        }
+        let period_days = end_day - start_day + 1;
+        let start = start_day * DAY - GMT_PLUS_8;
+        let end = ((end_day + 1) * DAY - GMT_PLUS_8).min(now + 1);
+        // Keep an intraday chart for one date and a bounded number of points for longer ranges.
+        let bucket_ms = if period_days == 1 { HOUR } else { (period_days + 365) / 366 * DAY };
+        let bucket_count = (end - start + bucket_ms - 1) / bucket_ms;
+        let offset = self.body["offset"].as_u64().unwrap_or(0).min(10_000_000);
+        let selected = self.body["playerId"].as_str();
+        let player = if let Some(id) = selected {
+            let player = self.first("SELECT id,username FROM players WHERE id=?", json!([id])).await?;
+            if player.is_null() {
+                return Err(Fault::new(404, "Player account not found."));
+            }
+            player
+        } else {
+            Value::Null
+        };
+        if let Some(country) = self.analytics_country() {
+            self.batch(json!([Self::player_country_sql(operator_id, country)])).await?;
+        }
+        let registered = self.rows(
+            "SELECT o.country,count(*) AS count FROM players p LEFT JOIN analytics_player_origins o ON o.player_id=p.id
+             GROUP BY o.country ORDER BY count DESC,o.country",
+            json!([]),
+        ).await?;
+        let guests = self.rows(
+            "SELECT country,count(*) AS count FROM analytics_guest_visits WHERE seen_day BETWEEN ? AND ?
+             GROUP BY country ORDER BY count DESC,country",
+            json!([start_day.max(today - REPORT_DAYS + 1), end_day]),
+        ).await?;
+        let players = self.rows(
+            "SELECT p.id,p.username,p.created_at AS createdAt,o.country,
+                (SELECT count(*) FROM game_records WHERE player_id=p.id
+                   AND json_extract(record,'$.settledAt')>=?1 AND json_extract(record,'$.settledAt')<?2) AS multiplayer,
+                (SELECT count(*) FROM analytics_solo_rounds WHERE player_id=p.id
+                   AND settled_at>=?1 AND settled_at<?2) AS solo
+             FROM players p LEFT JOIN analytics_player_origins o ON o.player_id=p.id
+             ORDER BY p.created_at,p.id LIMIT ? OFFSET ?",
+            json!([start, end, PAGE_SIZE + 1, offset]),
+        ).await?;
+        let players = players.as_array().unwrap();
+        let totals = self.first(
+            "SELECT (SELECT count(*) FROM game_records WHERE json_extract(record,'$.settledAt')>=?1 AND json_extract(record,'$.settledAt')<?2) AS multiplayer,
+                    (SELECT count(*) FROM analytics_solo_rounds WHERE settled_at>=?1 AND settled_at<?2) AS solo",
+            json!([start, end]),
+        ).await?;
+        let days = self.rows(
+            "WITH plays AS (
+               SELECT CAST((json_extract(record,'$.settledAt')-?1)/?2 AS INTEGER) AS day,
+                      total(json_extract(record,'$.stake')) AS stake,total(json_extract(record,'$.net')) AS net,count(*) AS count
+               FROM game_records WHERE json_extract(record,'$.settledAt')>=?1 AND json_extract(record,'$.settledAt')<?3
+                      AND (?4 IS NULL OR player_id=?4) GROUP BY day
+               UNION ALL
+               SELECT CAST((settled_at-?1)/?2 AS INTEGER) AS day,total(stake),total(net),count(*)
+               FROM analytics_solo_rounds WHERE settled_at>=?1 AND settled_at<?3
+                      AND (?4 IS NULL OR player_id=?4) GROUP BY day
+             )
+             SELECT day,total(stake) AS stake,total(net) AS net,sum(count) AS count FROM plays GROUP BY day ORDER BY day",
+            json!([start, bucket_ms, end, selected]),
+        ).await?;
+        Ok(json!({
+            "registered":registered, "guests":guests, "players":players.iter().take(PAGE_SIZE).collect::<Vec<_>>(),
+            "hasMore":players.len()>PAGE_SIZE, "totals":totals, "player":player,
+            "start":start, "periodDays":period_days, "today":today,
+            "bucketMs":bucket_ms, "bucketCount":bucket_count, "days":days
+        }))
+    }
+}

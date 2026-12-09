@@ -1,0 +1,64 @@
+name: atelier-roulette
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-atelier}
+      POSTGRES_USER: ${POSTGRES_USER:-atelier}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - ${ATELIER_DATA_DIR:-./data}/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  api:
+    build:
+      context: ..
+      dockerfile: vps/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8787
+      PGHOST: db
+      PGPORT: 5432
+      PGDATABASE: ${POSTGRES_DB:-atelier}
+      PGUSER: ${POSTGRES_USER:-atelier}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-20}
+      PUBLIC_API_ORIGIN: https://${API_DOMAIN:?Set API_DOMAIN in .env}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:?Set FRONTEND_ORIGIN in .env}
+      ACCOUNT_MODE: ${ACCOUNT_MODE:-standard}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      ADMIN_KEY_HASH: ${ADMIN_KEY_HASH:-}
+      ROOM_CAPACITY_LIMIT: ${ROOM_CAPACITY_LIMIT:-100}
+      TRUST_PROXY: '1'
+      VPS_RELEASE_ID: ${VPS_RELEASE_ID:-manual}
+    ports:
+      - 127.0.0.1:8787:8787
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8787/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?Set API_DOMAIN in .env}
+    ports:
+      - 80:80
+      - 443:443
+      - 443:443/udp
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${ATELIER_DATA_DIR:-./data}/caddy:/data
+      - ${ATELIER_DATA_DIR:-./data}/caddy-config:/config
