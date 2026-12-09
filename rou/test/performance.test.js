@@ -7,9 +7,9 @@ import {analyse,MODEL} from '../client/insights-model.js';
 const index=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 test('table effects work without an on-screen wheel preview and stop behind other pages',()=>{
   const source=index.match(/^function tableResultVisible\(\).*$/m)[0];
-  for(const mode of ['table-without-preview','table-with-preview','wheel','between-pages','account','menu','statistics','dialog','hidden']){
+  for(const mode of ['table-without-preview','table-with-preview','table-with-wheel-in-view','wheel','between-pages','account','menu','statistics','dialog','hidden']){
     const run=vm.runInNewContext(source+';tableResultVisible',{
-      bettingViewVisible:mode!=='between-pages',wheelVisible:mode==='wheel',state:{active:true},
+      bettingViewVisible:!['wheel','between-pages'].includes(mode),wheelVisible:['wheel','table-with-wheel-in-view'].includes(mode),state:{active:true},
       document:{hidden:mode==='hidden',documentElement:{classList:{contains:()=>mode==='account'}},querySelector:()=>mode==='dialog'},
       $:()=>({classList:{contains:c=>c==='hide'?mode==='menu':mode==='statistics'}})
     });
@@ -57,15 +57,12 @@ test('solo and multiplayer use the same partial wheel crop on desktop and mobile
     assert.ok(crop[4]<1000);
     assert.ok(Math.abs(crop[5]-crop[4]*330/720)<1e-9);
   }
-  phone=true;
-  preview.height=60;
-  rotated=false;
-  for(const mobile of [false,true]){
-    phone=mobile;
+  for(const [mobile,portrait,height] of [[false,false,60],[true,false,60],[true,true,220]]){
+    phone=mobile;rotated=portrait;preview.height=height;
     state.user.type='guest';resize.call(wheel);const soloCrop=crop.slice();
     state.user.type='multiplayer';resize.call(wheel);
     assert.deepEqual(crop,soloCrop);
-    assert.deepEqual(size,[720,180]);
+    assert.deepEqual(size,[720,height*3]);
     assert.ok(crop[3]+crop[5]<546,'the near edge stays outside the preview');
   }
   wheel.presentation='full';
