@@ -32,6 +32,37 @@ test('high-refresh displays respect wheel budgets and covered pages do not rende
   }
 });
 
+test('the live wheel crop renders at the displayed pixel size',()=>{
+  const source=index.match(/^ resize\(\)\{[\s\S]*?^ \}/m)[0];
+  let rotated=false,ratio=2,size,crop;
+  const resize=vm.runInNewContext('({'+source+'}).resize',{
+    $:()=>({getBoundingClientRect:()=>rotated?{width:110,height:240}:{width:240,height:110}}),
+    document:{documentElement:{classList:{contains:()=>rotated}}},
+    devicePixelRatio:3,TAU:Math.PI*2
+  });
+  const wheel={
+    presentation:'preview',canvas:{parentElement:{clientWidth:1000,clientHeight:600}},
+    camera:{position:{set(){}},lookAt(){},updateProjectionMatrix(){},updateMatrixWorld(){}},
+    previewCamera:{copy(){},setViewOffset(...bounds){crop=bounds;}},
+    renderer:{getPixelRatio:()=>ratio,setPixelRatio(value){ratio=value;},setSize(width,height){size=[width,height];}},
+    T:{Vector3:class{constructor(x,y,z){this.x=x/5;this.y=z/5;}project(){return this;}}}
+  };
+  for(rotated of [false,true]){
+    resize.call(wheel);
+    assert.equal(wheel.renderPreview,true);
+    assert.deepEqual(size,[720,330]);
+    assert.equal(ratio,1);
+    assert.deepEqual(crop.slice(0,2),[1000,600]);
+    assert.ok(crop[4]<1000);
+    assert.equal(crop[5],crop[4]*330/720);
+  }
+  wheel.presentation='full';
+  resize.call(wheel);
+  assert.equal(wheel.renderPreview,false);
+  assert.deepEqual(size,[1000,600]);
+  assert.equal(ratio,2);
+});
+
 function deferred(){let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};}
 test('a pending poll never blocks a wager or overwrites its confirmed result',async()=>{
   const source=readFileSync(new URL('../client/multiplayer.js',import.meta.url),'utf8').replace(/^import .*\r?\n/,'').replaceAll('export ','');
