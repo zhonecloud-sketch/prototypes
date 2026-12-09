@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import {createTableResults} from '../client/table-results.js';
 
 function harness({ids=['a','b','c'],viewer='a'}={}){
-  let visible=false,reduced=false,placements=0;
+  let visible=false,wheelVisible=false,reduced=false,placements=0;
   const make=()=>({textContent:'',dataset:{},style:{},children:[],attrs:{},
     classList:{values:new Set(),add(x){this.values.add(x);},remove(x){this.values.delete(x);},contains(x){return this.values.has(x);}},
     setAttribute(k,v){this.attrs[k]=v;},getAttribute(k){return this.attrs[k];},
-    appendChild(e){this.children.push(e);e.parent=this;},remove(){if(this.parent)this.parent.children=this.parent.children.filter(e=>e!==this);},
+    appendChild(e){this.children.push(e);e.parent=this;},remove(){if(this.parent)this.parent.children=this.parent.children.filter(e=>e!==this);},replaceChildren(){this.children=[];},
     getBoundingClientRect:()=>({left:20,top:20,width:40,height:20}),
     querySelector:()=>({animate(){placements++;}})});
   const body=make(),wallet=make(),extraWallet=make(),seats=ids.map((id,i)=>Object.assign(make(),{dataset:{roomBankroll:id},parentElement:make(),getBoundingClientRect:()=>({left:100+i*120,top:40,width:60,height:20})})),svgs=[make(),make()],cells=new Map();
@@ -15,20 +15,22 @@ function harness({ids=['a','b','c'],viewer='a'}={}){
     const text=make();text.attrs={x:String(50+n),y:'30'};
     const cell=make();cell.ownerSVGElement=svgs[i];cell.querySelector=()=>text;cells.set(selector,cell);
   }
-  const doc={body,getElementById:()=>wallet,createElement:make,createElementNS:make,
+  const wheelPayouts=make(),tablePayouts=make(),winnerNumber=make(),elements={balance:wallet,wheelPayouts,tablePayouts,winnerNumber};
+  const doc={body,getElementById:id=>elements[id],createElement:make,createElementNS:make,
     querySelector:selector=>cells.get(selector),querySelectorAll(selector){
       if(selector==='[data-wallet-balance]')return [extraWallet];
       if(selector==='[data-room-bankroll]')return seats;
       if(selector==='.table-dolly')return svgs.flatMap(s=>s.children);
+      if(selector==='.room-payouts')return [wheelPayouts,tablePayouts];
       if(selector==='.bet-target.hit,.track-cell.hit')return [...cells.values()].filter(c=>c.classList.contains('hit'));
       return [];
     }};
-  const fx=createTableResults({doc,visible:()=>visible,reduceMotion:()=>reduced,later(){}});
+  const fx=createTableResults({doc,visible:()=>visible,wheelVisible:()=>wheelVisible,reduceMotion:()=>reduced,later(){}});
   const payout={roomId:1,roundId:10,number:5,returned:50,net:25};
   const room=(paid=false)=>({roomId:1,seats:ids.map((id,i)=>({id,username:'Player '+id,balance:i===0?(paid?125:75):i===1?(paid?250:200):100,payout:paid&&i<2?payout:null}))});
   const receive=r=>fx.receive(r,{id:viewer,balance:r.seats.find(s=>s.id===viewer)?.balance??10000});
-  return {fx,doc,wallet,extraWallet,seats,room,receive,body,cells,
-    visible(v){visible=v;},reduced(v){reduced=v;},get placements(){return placements;},
+  return {fx,doc,wallet,extraWallet,seats,room,receive,body,cells,wheelPayouts,
+    visible(v){visible=v;},wheel(v){wheelVisible=v;},reduced(v){reduced=v;},get placements(){return placements;},
     result(number=5){fx.result({id:10,roomId:1,outcome:number});},get chips(){return body.children.length;}};
 }
 
@@ -119,6 +121,19 @@ test('a spectating player sees every winner flow and receives no chips or bankro
   const h=harness({viewer:'c'});h.visible(true);h.receive(h.room());h.receive(h.room(true));h.result();h.fx.tick(0);
   assert.equal(h.chips,18);assert.deepEqual([...new Set(h.body.children.map(c=>c.dataset.payoutRecipient))].sort(),['a','b']);
   h.fx.tick(1500);assert.equal(h.wallet.textContent,'100');assert.equal(h.seats[2].textContent,'100');
+});
+
+test('a viewer on the wheel sees payouts for every winner, including an NPC who changed seats',()=>{
+  const h=harness({viewer:'c'});
+  const before=h.room(),after=h.room(true);
+  const npc={id:'npc-my',username:'KC Liew',balance:25100,payout:{roomId:1,roundId:10,number:5,returned:200,net:100}};
+  after.payouts=[npc];
+  h.wheel(true);h.receive(before);h.receive(after);h.result();h.fx.tick(0);
+  assert.equal(h.chips,27);
+  assert.deepEqual(h.wheelPayouts.children.map(b=>b.children[0].textContent),['Player a','Player b','KC Liew']);
+  assert.equal(h.placements,0,'the table dolly stays paused while the wheel is on screen');
+  h.receive(after);h.fx.tick(1500);
+  assert.equal(h.chips,27);assert.equal(h.wallet.textContent,'100');
 });
 
 test('partial returns on a losing round and break-even returns do not create winner flows',()=>{

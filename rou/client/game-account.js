@@ -10,7 +10,7 @@ function resultPresentation(){
   const same=(a,b)=>a&&b&&a.id===b.id&&a.roomId===b.roomId;
   const pending=()=>!!round?.bets.length&&!round.settled;
   function reset(){round=latest=null;visibleMs=0;lastVisible=null;landed=false;dismissed=false;}
-  function receive(next,wager){
+  function receive(next,wager,payouts=[]){
     latest=next;
     if(!round)round={...next};
     else if(same(round,next))round={...next,outcome:next.outcome??round.outcome,
@@ -19,6 +19,10 @@ function resultPresentation(){
     if(wager?.settled&&record&&record.roundId===round.id&&(record.roomId||wager.roomId||1)===round.roomId){
       round={...round,bets:wager.bets||record.bets||round.bets,outcome:record.number,
         settled:true,record,returned:record.returned,net:record.net};
+    }
+    if(round.outcome===null){
+      const payout=payouts.find(p=>p?.roundId===round.id&&p.roomId===round.roomId);
+      if(payout)round.outcome=payout.number;
     }
   }
   function tick(serverTime,visualTime,visible){
@@ -69,9 +73,9 @@ export function installAccounts(api){
     const current=room.round,wager=room.wager?.roundId===current.id&&(room.wager.roomId||1)===room.roomId?room.wager:null,elapsed=Date.now()+state.offset-current.start;
     const prior=state.round;
     state.round={id:current.id,roomId:room.roomId,start:current.start,bets:wager?.bets||[],locked:elapsed>=20000,settled:!!wager?.settled,outcome:current.number??null,source:'multiplayer',available:true,late:false,record:wager?.record,returned:wager?.record?.returned||0,net:wager?.record?.net||0};
-    presentation.receive(state.round,room.wager);syncWheel();
+    presentation.receive(state.round,room.wager,[...room.seats,...(room.payouts??[])].map(seat=>seat.payout));syncWheel();
     if(historyChanged){state.history=room.recent;state.counts=Array(37).fill(0);for(const n of room.recent)state.counts[n]++;state.rounds=room.recent.length;}
-    strip.hidden=false;const nextSeats=JSON.stringify(api.tableResults?room.seats.map(s=>[s.seat,s.id,s.username,s.showcase]):room.seats)+player.id;if(nextSeats!==seatKey){seatKey=nextSeats;strip.innerHTML=Array.from({length:6},(_,i)=>{const member=room.seats.find(s=>s.seat===i+1),name=member?escape(member.username):'Empty seat';return `<div class="room-seat ${member?.id===player.id?'self':member?'':'empty'}"><div class="room-player"><span class="room-portrait" aria-hidden="true">${member?escape(Array.from(member.username)[0].toUpperCase()):'♙'}</span><b title="${name}">${name}${member?.id===player.id?' · You':''}</b></div><span class="room-bankroll" aria-label="${member?`${name} bankroll ${api.money(member.balance)} chips`:'Waiting for a player'}"><strong ${member?`data-room-bankroll="${escape(member.id)}"`:''}>${member?api.money(member.balance):'—'}</strong>${member?'':' <small>OPEN SEAT</small>'}</span></div>`;}).join('');}
+    strip.hidden=false;const nextSeats=JSON.stringify(api.tableResults?room.seats.map(s=>[s.seat,s.id,s.username,s.showcase,s.npc,s.country]):room.seats)+player.id;if(nextSeats!==seatKey){seatKey=nextSeats;strip.innerHTML=Array.from({length:6},(_,i)=>{const member=room.seats.find(s=>s.seat===i+1),name=member?escape(member.username):'Empty seat';return `<div class="room-seat ${member?.id===player.id?'self':member?'':'empty'}"><div class="room-player"><span class="room-portrait${member?.npc?' room-npc':''}" aria-hidden="true">${member?.npc?'NPC':member?escape(Array.from(member.username)[0].toUpperCase()):'♙'}</span><b title="${member?.npc?`${name} · NPC · ${escape(member.country)}`:name}">${name}${member?.id===player.id?' · You':''}</b></div><span class="room-bankroll" aria-label="${member?`${name} bankroll ${api.money(member.balance)} chips`:'Waiting for a player'}"><strong ${member?`data-room-bankroll="${escape(member.id)}"`:''}>${member?api.money(member.balance):'—'}</strong>${member?'':' <small>OPEN SEAT</small>'}</span></div>`;}).join('');}
     api.tableResults?.receive(room,player);
     $('headerSource').textContent='ROOM '+room.roomId;$('saveStatus').textContent='Multiplayer account';$('accountDetails').textContent=player.username+' · Multiplayer account · chips and records saved on the server';$('sourceSelect').disabled=true;if(betsBefore!==JSON.stringify(state.round.bets)||prior?.id!==current.id||prior?.roomId!==room.roomId)api.paintBets();api.paintMoney();if(historyChanged)api.paintHistory();launchInfo();tick();
   },updated:()=>{api.updateButtons();tick();},error:api.toast,disconnected(){api.launch();api.toast('Room connection lost. Choose Multiplayer to reconnect.');}});
