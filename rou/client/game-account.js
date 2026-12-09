@@ -54,7 +54,7 @@ export function installAccounts(api){
     const send=()=>accountRequest('analytics-solo',body);
     send().catch(()=>setTimeout(()=>{if(account.player?.id===playerId)send().catch(()=>{});},1500));
   }
-  const strip=document.createElement('div');strip.id='roomPlayers';strip.className='account-room-strip';strip.hidden=true;$('bettingView').prepend(strip);
+  const strip=document.createElement('div');strip.id='roomPlayers';strip.className='account-room-strip';strip.hidden=true;$('bettingColumn').prepend(strip);
   function launchInfo(){
     $('accountSignIn').textContent=account.player?`♙ ${account.player.username}`:'♙ Sign in';
     $('accountSignIn').setAttribute('aria-label',account.player?'View player information':'Sign in or create account');
