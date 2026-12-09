@@ -124,9 +124,20 @@ main{padding:0 24px;max-width:1500px}.intro{justify-content:flex-end;padding:13p
   & .outside-row button{min-height:34px}
   & .table-actions{margin-top:4px}
   & .status-strip{padding:5px 1px 8px}
-  & .sidebar{align-self:start;max-height:100%;overflow-y:auto;gap:8px}
-  & .sidebar .card{padding:10px 14px}
-  & .sidebar .wheel-preview{height:clamp(0px,100dvh - 555px,112px);margin:8px 0 0}
+  & .sidebar{display:flex;flex-direction:column;min-height:0;container-type:size;gap:clamp(5px,1.5cqh,8px)}
+  & .sidebar .card{flex:none;padding:clamp(6px,1.75cqh,10px) 12px}
+  & .sidebar .balance{font-size:clamp(21px,6cqh,27px);margin:4px 0 0}
+  & .sidebar .club-wallet-entry{margin-top:6px;padding:3px 10px;min-height:26px}
+  & .sidebar .session-change{margin-top:6px;padding-top:5px}
+  & .sidebar .history{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:7px;min-height:0}
+  & .sidebar .history>.empty{grid-column:1/-1}
+  & .sidebar .result-pill{width:auto;height:clamp(20px,5.5cqh,31px);font-size:clamp(12px,3.45cqh,15px)}
+  & .sidebar .result-pill:first-child{outline-offset:1px;margin-right:0}
+  & .sidebar .stats-card{display:flex;flex-direction:column;flex:0 1 auto;min-height:0}
+  & .sidebar .stat-bars{flex:none;margin:6px 0 4px}
+  & .sidebar .statistics-button{flex:none;margin-top:6px;padding:4px 8px;min-height:28px}
+  & .sidebar .wheel-preview{flex:0 1 112px;min-height:0;height:112px;margin:6px 0 0}
+  & .sidebar .preview-caption{padding-top:4px}
  }
 }
 </style>
