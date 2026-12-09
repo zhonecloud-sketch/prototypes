@@ -100,6 +100,35 @@ main{padding:0 24px;max-width:1500px}.intro{justify-content:flex-end;padding:13p
 @media(prefers-reduced-motion:reduce){#appPages{transition:none}.coin-fx{display:none}.winner{transition:none}}
 
 .audio-toggle{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;font-size:10px;white-space:nowrap;color:var(--gold)}.audio-toggle svg{width:16px;height:16px;fill:currentColor}.audio-toggle[aria-pressed="false"]{color:#8d9b90;background:transparent}.audio-preferences{padding-top:8px}.audio-level{display:grid;grid-template-columns:90px minmax(90px,1fr) 40px;align-items:center;gap:10px;font-size:11px;color:var(--muted);margin:4px 0 14px}.audio-level input{width:100%;padding:0;accent-color:var(--gold)}.audio-level output{text-align:right;font-variant-numeric:tabular-nums}.audio-preferences .field{margin-bottom:5px}.audio-preferences #previewVoice{margin-bottom:12px}
+@media (max-height:880px){
+ :root:not(.phone-layout) #bettingView:has(> #roomPlayers:not([hidden])){
+  display:flex;flex-direction:column;height:calc(100dvh - 64px);min-height:440px;
+  & #roomPlayers,& .intro,& .status-strip{flex:none}
+  & .room-seat{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:40px;padding:4px 8px}
+  & .room-player{min-width:0}
+  & .room-bankroll{margin-top:0}
+  & .intro{padding:4px 0}
+  & .intro-meta{display:flex;align-items:baseline;gap:14px}
+  & .game-grid{flex:1;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
+  & .game-grid>div,& .table-card,& .felt{display:flex;flex-direction:column;min-height:0}
+  & .table-card,& .felt,& .bet-slot{flex:1}
+  & .table-toolbar{flex:none;padding:6px 16px}
+  & .chips-tray,& #outsidePanel,& .table-actions{flex:none}
+  & .chips-tray{padding-block:4px}
+  & .chip-trigger{min-height:48px}
+  /* Keep the inside and outside bets aligned as the available height changes. */
+  & .felt{container-type:size;padding:8px 16px;--inside-height:calc(100cqh - 68px);--board-width:min(100%,calc(var(--inside-height)*840/263))}
+  &[data-pane="french"] .felt{--board-width:min(100%,calc((var(--inside-height) - 70px)*920/200))}
+  & .bet-slot,& #outsidePanel{width:var(--board-width);margin-inline:auto}
+  & .bet-slot{aspect-ratio:auto}
+  & .outside-row button{min-height:34px}
+  & .table-actions{margin-top:4px}
+  & .status-strip{padding:5px 1px 8px}
+  & .sidebar{align-self:start;max-height:100%;overflow-y:auto;gap:8px}
+  & .sidebar .card{padding:10px 14px}
+  & .sidebar .wheel-preview{height:clamp(0px,100dvh - 555px,112px);margin:8px 0 0}
+ }
+}
 </style>
 <link rel="stylesheet" href="client/club.css?v=20261209-insights-scroll">
 <link rel="stylesheet" href="client/account.css?v=20261024-touch-scroll">
