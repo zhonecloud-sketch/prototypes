@@ -10,7 +10,7 @@ test('the shared NPC lineup leaves room for humans and settles the same payout f
   try{
     const joined=await f.call(a,'room-join');assert.equal(joined.status,200);
     const bots=room=>room.seats.filter(s=>s.npc);
-    assert.ok(bots(joined.data.room).length>=1&&bots(joined.data.room).length<=5);
+    assert.ok(bots(joined.data.room).length>=1&&bots(joined.data.room).length<=3);
     assert.equal((await f.call(b,'room-join')).status,200);
     const [left,right]=await Promise.all([f.call(a,'room-poll'),f.call(b,'room-poll')]);
     assert.deepEqual(left.data.room.seats,right.data.room.seats);

@@ -32,7 +32,7 @@ test('high-refresh displays respect wheel budgets and covered pages do not rende
   }
 });
 
-test('the live wheel crop renders at the displayed pixel size',()=>{
+test('solo and multiplayer use the same partial wheel crop on desktop and mobile',()=>{
   const source=index.match(/^ resize\(\)\{[\s\S]*?^ \}/m)[0];
   let rotated=false,phone=false,ratio=2,size,crop;
   const preview={width:240,height:110},state={user:{type:'multiplayer'}};
@@ -57,14 +57,17 @@ test('the live wheel crop renders at the displayed pixel size',()=>{
     assert.ok(crop[4]<1000);
     assert.ok(Math.abs(crop[5]-crop[4]*330/720)<1e-9);
   }
-  // A wide, short mobile multiplayer preview must fit both edges of the projected wheel.
   phone=true;
   preview.height=60;
-  resize.call(wheel);
-  assert.deepEqual(size,[720,180]);
-  const [,,x,y,width,height]=crop;
-  assert.ok(x<90&&x+width>910);
-  assert.ok(y<54&&y+height>546);
+  rotated=false;
+  for(const mobile of [false,true]){
+    phone=mobile;
+    state.user.type='guest';resize.call(wheel);const soloCrop=crop.slice();
+    state.user.type='multiplayer';resize.call(wheel);
+    assert.deepEqual(crop,soloCrop);
+    assert.deepEqual(size,[720,180]);
+    assert.ok(crop[3]+crop[5]<546,'the near edge stays outside the preview');
+  }
   wheel.presentation='full';
   resize.call(wheel);
   assert.equal(wheel.renderPreview,false);

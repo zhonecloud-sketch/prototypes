@@ -1,5 +1,5 @@
 // Presentation only: every balance and chip return comes from the settled game.
-export function createTableResults({formatMoney=String,visible=()=>true,wheelVisible=()=>false,reduceMotion=()=>false,onResult,doc=document,later=setTimeout}={}){
+export function createTableResults({formatMoney=String,visible=()=>true,reduceMotion=()=>false,onResult,doc=document,later=setTimeout}={}){
   const balances=new Map(),seen=new Map(),pending=new Map(),active=new Map(),chips=new Set();
   let roomId=null,playerId='solo',wallet=0,readyKey='',dollyKey='',dollyPending=false;
   const key=p=>`${p.roomId}:${p.roundId}`;
@@ -20,8 +20,9 @@ export function createTableResults({formatMoney=String,visible=()=>true,wheelVis
     doc.querySelectorAll('.room-payouts').forEach(e=>e.replaceChildren());
     dollyKey='';dollyPending=false;
   }
+  function clearChips(){for(const chip of chips)chip.remove();chips.clear();}
   function reset(){
-    clear();for(const chip of chips)chip.remove();chips.clear();
+    clear();clearChips();
     balances.clear();seen.clear();pending.clear();active.clear();roomId=null;readyKey='';playerId='solo';
   }
   function result(round){
@@ -114,10 +115,9 @@ export function createTableResults({formatMoney=String,visible=()=>true,wheelVis
     }
   }
   function tick(time){
-    if(!pending.size&&!active.size&&!dollyPending)return;
-    const table=visible(),wheel=roomId>0&&wheelVisible();
-    if(!table&&!wheel)return;
-    if(table&&dollyPending){
+    if(!pending.size&&!active.size&&!dollyPending&&!chips.size)return;
+    if(!visible()){clearChips();return;}
+    if(dollyPending){
       dollyPending=false;
       if(!reduceMotion())for(const marker of doc.querySelectorAll('.table-dolly'))marker.querySelector('.dolly-body')?.animate?.([{transform:'translateY(-25px)',opacity:0},{transform:'translateY(2px)',opacity:1,offset:.75},{transform:'translateY(0)',opacity:1}],{duration:550,easing:'ease-out'});
     }
@@ -125,12 +125,12 @@ export function createTableResults({formatMoney=String,visible=()=>true,wheelVis
       if(key(p)!==readyKey)continue;
       pending.delete(id);
       const list=targets(id),seat=list.find(e=>e.dataset.roomBankroll===id);
-      const destination=roomId===0?wallets()[0]:wheel?payoutBadge(doc.getElementById('wheelPayouts'),p):seat??payoutBadge(doc.getElementById('tablePayouts'),p);
+      const destination=roomId===0?wallets()[0]:seat??payoutBadge(doc.getElementById('tablePayouts'),p);
       if(reduceMotion()){paint(id);continue;}
       active.set(id,{from:p.balance-p.returned,to:p.balance,value:p.balance-p.returned,start:time});
       for(const target of list){target.classList.remove('win-flash');void target.offsetWidth;target.classList.add('win-flash');}
       // Multiplayer has exactly one shared flow per winning seat for every viewer.
-      const source=wheel?doc.getElementById('winnerNumber'):[...doc.querySelectorAll('.table-dolly')].find(e=>e.getBoundingClientRect().width>0);
+      const source=[...doc.querySelectorAll('.table-dolly')].find(e=>e.getBoundingClientRect().width>0);
       if(destination)fly(destination,id,source);
     }
     for(const [id,a] of active){

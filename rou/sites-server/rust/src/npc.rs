@@ -47,7 +47,7 @@ const PLAYERS: [(&str, &str, &str); 40] = [
     ("npc-us", "Avery Reed", "United States"),
 ];
 const START_BALANCE: i64 = 25_000;
-const MAX_SEATS: usize = 5;
+const MAX_SEATS: usize = 3;
 const MIN_STAY: i64 = 3;
 const MAX_STAY: i64 = 16;
 const MIN_BREAK: i64 = 24;
@@ -112,13 +112,15 @@ impl NpcTable {
                 })
                 .collect()
         });
+        let mut staying = 0;
         sessions.retain(|session| {
-            if session.leave_round > round {
+            if session.leave_round > round && staying < MAX_SEATS {
+                staying += 1;
                 return true;
             }
             let cooldown = MIN_BREAK + random((MAX_BREAK - MIN_BREAK + 1) as u32) as i64;
             self.cooldowns
-                .insert(session.index, session.leave_round + cooldown);
+                .insert(session.index, session.leave_round.min(round) + cooldown);
             false
         });
         let free: Vec<_> = vacancies
@@ -224,6 +226,7 @@ impl NpcTable {
         let occupied: Vec<_> = match &self.sessions {
             Some(sessions) => sessions
                 .iter()
+                .take(MAX_SEATS)
                 .filter(|session| vacancies.contains(&session.seat))
                 .map(|session| (session.index, session.seat))
                 .collect(),
@@ -231,6 +234,7 @@ impl NpcTable {
                 .lineup
                 .iter()
                 .zip(vacancies)
+                .take(MAX_SEATS)
                 .map(|(&(index, _), &seat)| (index, seat))
                 .collect(),
         };
@@ -256,16 +260,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn five_unique_npcs_can_fill_vacancies_and_leave_human_seats_free() {
+    fn three_unique_npcs_can_fill_vacancies_and_leave_human_seats_free() {
         let mut table = NpcTable::default();
         table.open(10, &[1, 2, 4, 5, 6], true, |max| max - 1);
         let (seats, _) = table.snapshots(10, &[1, 2, 4, 5, 6]);
-        assert_eq!(seats.len(), 5);
+        assert_eq!(seats.len(), 3);
         assert_eq!(seats.iter().filter(|seat| seat["seat"] == 3).count(), 0);
         let ids: std::collections::HashSet<_> =
             seats.iter().map(|seat| seat["id"].as_str()).collect();
-        assert_eq!(ids.len(), 5);
-        assert_eq!(table.snapshots(10, &[6]).0.len(), 1);
+        assert_eq!(ids.len(), 3);
+        assert_eq!(table.snapshots(10, &[4]).0.len(), 1);
         assert!(table.snapshots(10, &[]).0.is_empty());
         assert!(
             table
@@ -280,6 +284,23 @@ mod tests {
                 .iter()
                 .all(|seat| !PLAYERS[..5].iter().any(|(id, _, _)| seat["id"] == *id))
         );
+    }
+
+    #[test]
+    fn an_existing_five_npc_table_obeys_the_cap_without_losing_accepted_wagers() {
+        let mut legacy: NpcTable = serde_json::from_value(json!({
+            "round_id":10,"settled":false,"balances":[24900,24900,24900,24900,24900],
+            "lineup":(0..5).map(|index| json!([index,[{"id":"n:1","amount":100}]] )).collect::<Vec<_>>(),
+            "payouts":[]
+        })).unwrap();
+        let vacancies = [2, 3, 4, 5, 6];
+        assert_eq!(legacy.snapshots(10, &vacancies).0.len(), 3);
+        legacy.settle(1, 10, 1);
+        assert_eq!(legacy.snapshots(10, &vacancies).1.len(), 5);
+        legacy.open(11, &vacancies, true, |_| 0);
+        assert_eq!(legacy.lineup.len(), 3);
+        assert_eq!(legacy.snapshots(11, &vacancies).0.len(), 3);
+        assert_eq!(legacy.cooldowns[&4], 35);
     }
 
     #[test]

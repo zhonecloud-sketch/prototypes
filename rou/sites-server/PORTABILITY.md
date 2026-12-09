@@ -1,8 +1,8 @@
 # Moving the Atelier Roulette backend
 
-This directory preserves the Rust multiplayer backend, the Sites and VPS adapters, database migrations, dependency locks, and regression tests. It was imported from backend commit `174eaf3fbc78cb7b6666b79e75ea6b0587077c10`. The public source does not contain production secrets, a database export, or generated build outputs.
+This directory preserves the Rust multiplayer backend, the Sites and VPS adapters, database migrations, dependency locks, and regression tests. This copy includes backend commit `7dfd8375b27f7bd3263d2e034c14a04fbc2fbe44`. The public source does not contain production secrets, a database export, or generated build outputs.
 
-The 40 NPC profiles and their round-based join, leave, and cooldown logic live in `rust/src/npc.rs`. `rust/src/room.rs` advances the state on room requests and settles bets. There is no separate NPC scheduler to migrate. Both hosting adapters use the same Rust module.
+The 40 NPC profiles and their round-based join, leave, and cooldown logic live in `rust/src/npc.rs`. `rust/src/room.rs` advances the state on room requests and settles bets. There is no separate NPC scheduler to migrate. Both hosting adapters use the same Rust module and enforce a maximum of three NPCs per room.
 
 ## Build from a fresh clone
 
