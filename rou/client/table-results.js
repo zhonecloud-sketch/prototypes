@@ -1,7 +1,7 @@
 // Presentation only: every balance and chip return comes from the settled game.
 export function createTableResults({formatMoney=String,visible=()=>true,reduceMotion=()=>false,onResult,doc=document,later=setTimeout}={}){
   const balances=new Map(),seen=new Map(),pending=new Map(),active=new Map(),chips=new Set();
-  let roomId=null,playerId='solo',wallet=0,readyKey='',dollyKey='',dollyPending=false;
+  let roomId=null,playerId='solo',wallet=0,dollyKey='',dollyPending=false;
   const key=p=>`${p.roomId}:${p.roundId}`;
   const valid=p=>p&&Number.isSafeInteger(p.roundId)&&Number.isInteger(p.number)&&p.number>=0&&p.number<=36&&Number.isSafeInteger(p.returned)&&p.returned>0&&Number.isSafeInteger(p.net)&&p.net>0;
   const wallets=()=>[doc.getElementById('balance'),...doc.querySelectorAll('[data-wallet-balance]')].filter(Boolean);
@@ -23,14 +23,13 @@ export function createTableResults({formatMoney=String,visible=()=>true,reduceMo
   function clearChips(){for(const chip of chips)chip.remove();chips.clear();}
   function reset(){
     clear();clearChips();
-    balances.clear();seen.clear();pending.clear();active.clear();roomId=null;readyKey='';playerId='solo';
+    balances.clear();seen.clear();pending.clear();active.clear();roomId=null;playerId='solo';
   }
   function result(round){
     const number=round.outcome??round.number;if(!Number.isInteger(number)||number<0||number>36)return;
-    readyKey=key({roomId:round.roomId??0,roundId:round.id??round.roundId});
-    for(const [id,p] of pending)if(p.roomId===(round.roomId??0)&&p.roundId<(round.id??round.roundId)){pending.delete(id);paint(id);}
-    if(dollyKey===readyKey)return;
-    clear();dollyKey=readyKey;
+    const resultKey=key({roomId:round.roomId??0,roundId:round.id??round.roundId});
+    if(dollyKey===resultKey)return;
+    clear();dollyKey=resultKey;
     onResult?.(round);
     for(const [layout,selector] of [`[data-bet="n:${number}"]`,`[data-track-number="${number}"]`].entries()){
       const cell=doc.querySelector(selector),text=cell?.querySelector('text'),svg=cell?.ownerSVGElement;
@@ -81,7 +80,7 @@ export function createTableResults({formatMoney=String,visible=()=>true,reduceMo
       update(id,seat.balance);paint(id);
       for(const el of targets(id))if(el.dataset.roomBankroll===id)el.parentElement?.setAttribute('aria-label',`${seat.username} bankroll ${formatMoney(seat.balance)} chips`);
     }
-    for(const id of balances.keys())if(!present.has(id)){balances.delete(id);seen.delete(id);pending.delete(id);active.delete(id);}
+    for(const id of balances.keys())if(!present.has(id)){balances.delete(id);active.delete(id);}
     paintWallet(wallet);
   }
   function paintWallet(value){
@@ -117,12 +116,15 @@ export function createTableResults({formatMoney=String,visible=()=>true,reduceMo
   function tick(time){
     if(!pending.size&&!active.size&&!dollyPending&&!chips.size)return;
     if(!visible()){clearChips();return;}
+    // A confirmed payout carries its own winning number, even after the wheel moves on.
+    const payout=pending.values().next().value;
+    if(payout)result(payout);
     if(dollyPending){
       dollyPending=false;
       if(!reduceMotion())for(const marker of doc.querySelectorAll('.table-dolly'))marker.querySelector('.dolly-body')?.animate?.([{transform:'translateY(-25px)',opacity:0},{transform:'translateY(2px)',opacity:1,offset:.75},{transform:'translateY(0)',opacity:1}],{duration:550,easing:'ease-out'});
     }
     for(const [id,p] of pending){
-      if(key(p)!==readyKey)continue;
+      if(key(p)!==dollyKey)continue;
       pending.delete(id);
       const list=targets(id),seat=list.find(e=>e.dataset.roomBankroll===id);
       const destination=roomId===0?wallets()[0]:seat??payoutBadge(doc.getElementById('tablePayouts'),p);

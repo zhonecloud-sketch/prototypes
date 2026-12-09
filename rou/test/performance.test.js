@@ -5,13 +5,16 @@ import vm from 'node:vm';
 import {analyse,MODEL} from '../client/insights-model.js';
 
 const index=readFileSync(new URL('../index.html',import.meta.url),'utf8');
-test('table effects work without an on-screen wheel preview and stop behind other pages',()=>{
-  const source=index.match(/^function tableResultVisible\(\).*$/m)[0];
-  for(const mode of ['table-without-preview','table-with-preview','table-with-wheel-in-view','wheel','between-pages','account','menu','statistics','dialog','hidden']){
+test('table effects follow the visible betting area in short and rotated views',()=>{
+  const source=index.match(/^function tableResultVisible\(\)\{[\s\S]*?^\}/m)[0];
+  const view={top:0,bottom:300,height:300,left:0,right:400,width:400};
+  for(const mode of ['table','table-rotated','table-with-wheel-in-view','wheel','between-pages','moving','account','menu','statistics','dialog','hidden']){
+    const table=mode==='wheel'?{top:-700,bottom:20,height:720}:mode==='between-pages'?{top:320,bottom:1040,height:720}:{top:55,bottom:775,height:720};
+    if(mode==='table-rotated')Object.assign(table,{top:-660,bottom:-20,left:-300,right:360,width:660});
     const run=vm.runInNewContext(source+';tableResultVisible',{
-      bettingViewVisible:!['wheel','between-pages'].includes(mode),wheelVisible:['wheel','table-with-wheel-in-view'].includes(mode),state:{active:true},
-      document:{hidden:mode==='hidden',documentElement:{classList:{contains:()=>mode==='account'}},querySelector:()=>mode==='dialog'},
-      $:()=>({classList:{contains:c=>c==='hide'?mode==='menu':mode==='statistics'}})
+      scrollTween:mode==='moving',scrollHost:()=>({getBoundingClientRect:()=>view}),state:{active:true},
+      document:{hidden:mode==='hidden',documentElement:{classList:{contains:c=>c==='account-open'?mode==='account':mode==='table-rotated'}},querySelector:()=>mode==='dialog'},
+      $:id=>id==='bettingView'?{getBoundingClientRect:()=>table}:{classList:{contains:c=>c==='hide'?mode==='menu':mode==='statistics'}}
     });
     assert.equal(run(),mode.startsWith('table'),mode);
   }

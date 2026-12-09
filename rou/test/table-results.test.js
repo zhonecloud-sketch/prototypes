@@ -65,9 +65,12 @@ test('joining after settlement shows the current balances without replaying hist
   assert.equal(h.chips,0);assert.equal(h.wallet.textContent,'125');
 });
 
-test('a late settlement animates only after its winning number has been presented',()=>{
-  const h=harness();h.visible(true);h.receive(h.room());h.receive(h.room(true));h.fx.tick(0);
-  assert.equal(h.chips,0);h.result();h.fx.tick(100);assert.equal(h.chips,18);
+test('a late settlement supplies the winning number without waiting for the wheel',()=>{
+  const h=harness();h.visible(true);h.receive(h.room());h.fx.tick(0);
+  assert.equal(h.chips,0);
+  h.receive(h.room(true));h.fx.tick(100);
+  assert.equal(h.chips,18);
+  assert.ok(h.doc.querySelectorAll('.table-dolly').every(marker=>marker.attrs['aria-label']==='Winning number 5'));
 });
 
 test('zero gets a dolly on both layouts, and repeated ticks do not replace it',()=>{
@@ -129,6 +132,7 @@ test('a viewer on the wheel sees the winners’ chip flows only after returning 
   const npc={id:'npc-my',username:'KC Liew',balance:25100,payout:{roomId:1,roundId:10,number:5,returned:200,net:100}};
   after.payouts=[npc];
   h.receive(before);h.receive(after);h.result();h.fx.tick(0);
+  h.receive({...after,payouts:[]});
   assert.equal(h.chips,0);assert.equal(h.placements,0);
   h.visible(true);h.fx.tick(100);
   assert.equal(h.chips,27);
@@ -136,6 +140,24 @@ test('a viewer on the wheel sees the winners’ chip flows only after returning 
   h.visible(false);h.fx.tick(200);assert.equal(h.chips,0);
   h.receive(after);h.visible(true);h.fx.tick(1600);
   assert.equal(h.chips,0);assert.equal(h.wallet.textContent,'100');
+});
+
+test('three winners retain their seat streams after the table marker advances on the wheel page',()=>{
+  const h=harness(),after=h.room(true);
+  after.seats[2].balance=150;
+  after.seats[2].payout=after.seats[0].payout;
+  h.receive(h.room());h.receive(after);h.result();h.fx.clear();
+  h.fx.result({id:11,roomId:1,outcome:0});h.fx.tick(0);
+  assert.equal(h.chips,0);
+  h.visible(true);h.fx.tick(100);
+  assert.equal(h.chips,27);
+  for(const id of ['a','b','c']){
+    const stream=h.body.children.filter(chip=>chip.dataset.payoutRecipient===id);
+    assert.equal(stream.length,9);
+    const target=h.seats.find(seat=>seat.dataset.roomBankroll===id).getBoundingClientRect();
+    assert.deepEqual(endPoint(stream[0]),{x:target.left+target.width/2,y:target.top+target.height/2});
+  }
+  assert.equal(h.doc.querySelectorAll('.table-dolly')[0].attrs['aria-label'],'Winning number 5');
 });
 
 test('partial returns on a losing round and break-even returns do not create winner flows',()=>{
@@ -148,6 +170,8 @@ test('partial returns on a losing round and break-even returns do not create win
 });
 
 test('solo play retains its single flow to the player wallet',()=>{
-  const h=harness();h.visible(true);h.fx.solo({id:10,outcome:5,bets:[{id:'red',amount:25}],returned:50,net:25},125);h.fx.tick(0);
+  const h=harness();h.fx.solo({id:10,outcome:5,bets:[{id:'red',amount:25}],returned:50,net:25},125);h.fx.tick(0);
+  assert.equal(h.chips,0);
+  h.fx.clear();h.visible(true);h.fx.tick(100);
   assert.equal(h.chips,9);assert.ok(h.body.children.every(c=>c.dataset.payoutRecipient==='solo'));
 });
