@@ -71,6 +71,25 @@ main{padding:0 24px;max-width:1500px}.intro{justify-content:flex-end;padding:13p
 .phone-layout .balance{font-size:25px;margin:4px 0 0}.phone-layout .session-change{margin-top:6px;padding-top:5px}.phone-layout .history{margin-top:8px;gap:4px;max-height:64px;overflow-y:auto}
 .phone-layout .stats-card{display:flex;flex-direction:column}.phone-layout .statistics-button{flex:none;margin-top:7px;padding:7px}.phone-layout .stat-bars{margin:8px 0 5px;flex:none}
 .phone-layout .wheel-preview{flex:1;min-height:0;height:auto;margin-top:8px}.phone-layout .status-strip{flex:none;min-height:34px;height:34px;padding:3px 0;font-size:9px;overflow:hidden}
+.phone-layout #bettingView:has(> #roomPlayers:not([hidden])){
+ & .room-seat{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:40px;padding:4px 8px}
+ & .room-player{min-width:0}
+ & .room-bankroll{margin-top:0}
+ & .sidebar .card{padding:6px 12px}
+ & .sidebar .card:first-child{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px}
+ & .sidebar .card:first-child .card-title,& .sidebar .session-change{grid-column:1/-1}
+ & .sidebar .club-wallet-entry{grid-column:2;grid-row:2/span 2;width:auto;min-height:36px;margin:0;padding:6px 12px;white-space:nowrap}
+ & .sidebar .history{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;max-height:none;margin-top:6px;overflow:visible}
+ & .sidebar .history>.empty{grid-column:1/-1}
+ & .sidebar .result-pill{width:auto;height:21px}
+ & .sidebar .result-pill:first-child{outline-offset:1px;margin-right:0}
+ & .sidebar .stats-card{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr);align-items:center;row-gap:5px}
+ & .sidebar .spin-distribution{grid-column:1/-1}
+ & .sidebar .stat-bars{margin:0 0 4px}
+ & .sidebar .statistics-button{grid-column:2;grid-row:1;width:auto;min-height:32px;margin:0;padding:5px 10px}
+ & .sidebar .wheel-preview{display:grid;grid-template-rows:minmax(0,1fr) auto;align-self:stretch;margin:0}
+ & .sidebar .preview-caption{position:static;background:none;padding:2px 0 0}
+}
 .phone-layout .source-control{font-size:10px}.phone-layout .source-control select{padding:3px 7px}.phone-layout #gamePage footer{display:none}
 .phone-layout .stage{display:grid;grid-template-rows:44px minmax(0,1fr) auto 34px;overflow:hidden;border-top:0}
 .phone-layout .stage-top{height:44px;padding:4px 0}.phone-layout .stage-title{font-size:22px}.phone-layout .stage-caption{font-size:9px;margin-top:0}
@@ -175,7 +194,7 @@ main{padding:0 24px;max-width:1500px}.intro{justify-content:flex-end;padding:13p
     <div class="desktop-bet-actions" role="group" aria-label="Betting actions"><button type="button" data-bet-action="undo" title="Undo last placement">↶ Undo</button><button type="button" data-bet-action="clear">Clear</button><button type="button" data-bet-action="repeat">↻ Repeat</button><button type="button" data-bet-action="double">×2 Double</button></div>
    </div></div>
    <div class="table-actions"><div class="row"><button id="undoBet" title="Undo last placement">↶ Undo</button><button id="clearBets">Clear</button><button id="repeatBets">↻ Repeat</button><button id="doubleBets">×2 Double</button></div><div class="bet-total">TOTAL BET <strong id="totalBet">0</strong></div></div>
-  </div><aside class="sidebar"><div class="card"><div class="card-title">AVAILABLE BANKROLL</div><div class="balance" id="balance">10,000</div><div class="balance-unit">PLAY CREDITS</div><button class="club-wallet-entry" data-club-open="chips">+ Chips</button><div class="session-change">Session <span class="mono" id="sessionChange">+0</span></div></div><div class="card"><div class="row spread"><div class="card-title">RECENT SPINS</div><span class="muted" id="spinCount" style="font-size:9px">0 SPINS</span></div><div class="history" id="history"><span class="empty">No completed spins yet.</span></div></div><div class="card stats-card"><div class="card-title">LAST 222 SPINS</div><div><div class="stat-bars"><span class="red" id="redBar"></span><span class="black" id="blackBar"></span><span class="green" id="greenBar"></span></div><div class="stat-labels"><span id="redStat">Red —</span><span id="blackStat">Black —</span><span id="zeroStat">0 —</span></div></div><button id="statisticsBtn" class="statistics-button">Insights →</button><div class="wheel-preview"><canvas id="wheelPreview" aria-label="Partial live wheel preview"></canvas><span class="preview-caption">THE WHEEL · LIVE PREVIEW</span></div></div></aside></div>
+  </div><aside class="sidebar"><div class="card"><div class="card-title">AVAILABLE BANKROLL</div><div class="balance" id="balance">10,000</div><div class="balance-unit">PLAY CREDITS</div><button class="club-wallet-entry" data-club-open="chips">+ Chips</button><div class="session-change">Session <span class="mono" id="sessionChange">+0</span></div></div><div class="card"><div class="row spread"><div class="card-title">RECENT SPINS</div><span class="muted" id="spinCount" style="font-size:9px">0 SPINS</span></div><div class="history" id="history"><span class="empty">No completed spins yet.</span></div></div><div class="card stats-card"><div class="card-title">LAST 222 SPINS</div><div class="spin-distribution"><div class="stat-bars"><span class="red" id="redBar"></span><span class="black" id="blackBar"></span><span class="green" id="greenBar"></span></div><div class="stat-labels"><span id="redStat">Red —</span><span id="blackStat">Black —</span><span id="zeroStat">0 —</span></div></div><button id="statisticsBtn" class="statistics-button">Insights →</button><div class="wheel-preview"><canvas id="wheelPreview" aria-label="Partial live wheel preview"></canvas><span class="preview-caption">THE WHEEL · LIVE PREVIEW</span></div></div></aside></div>
   <div class="status-strip"><div class="source-control"><label for="sourceSelect">SPIN SOURCE</label><select id="sourceSelect"><option value="rng">Random draws · solo play</option><option value="real" selected>Live Replay</option></select><button id="feedBtn">Feed details ↗</button></div><div id="tablePayouts" class="room-payouts" role="status"></div><span id="connectionStatus">Device clock · ready</span></div>
  </section>
  <section class="stage" id="wheelStage" aria-label="Roulette wheel"><div class="stage-top"><div><div class="stage-title" id="wheelTitle">Roulette</div><div class="stage-caption" id="wheelSubtitle">GMT+8 · 30 SECOND ROUNDS</div></div><div id="wheelPayouts" class="room-payouts" role="status"></div><span class="badge"><span id="wheelPhase">BETTING OPEN</span><span class="stage-timer mono" id="wheelTimer">20</span></span></div><div class="canvas-wrap"><canvas id="wheelCanvas" aria-label="3D single-zero roulette wheel"></canvas><div id="wheelError" class="wheel-error hide"><div><strong>3D rendering unavailable</strong><p id="wheelErrorText"></p><button id="retry3D">Retry 3D</button></div></div><div class="winner" id="winner"><div class="winner-disc" id="winnerNumber">0</div><div class="winner-label" id="winnerLabel">GREEN · ZERO</div><div class="payout" id="payoutLabel"></div></div></div><div class="wheel-caption"><div class="eyebrow" id="motionLabel">SINGLE ZERO</div><p id="motionCaption">Place your bets above.</p></div><div class="stage-bottom"><p id="roundMessage"></p><button class="quiet" id="backToTable">↑ Back to the table</button></div></section>
@@ -850,14 +869,20 @@ class RouletteWheel{
   this.camera.updateProjectionMatrix();
   this.camera.updateMatrixWorld(true);
   if(previewWidth&&previewHeight){
+   const fitWheel=document.documentElement.classList.contains('phone-layout')&&state.user?.type==='multiplayer';
+   // Include the base and rim when fitting the whole wheel into a short preview.
+   const rimHeights=fitWheel?[-.58,.34]:[.15];
    let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
-   for(let i=0;i<48;i++){
-    const a=i*TAU/48,p=new this.T.Vector3(4.1*Math.cos(a),.15,4.1*Math.sin(a)).project(this.camera);
+   for(const rimHeight of rimHeights)for(let i=0;i<48;i++){
+    const a=i*TAU/48,p=new this.T.Vector3(4.1*Math.cos(a),rimHeight,4.1*Math.sin(a)).project(this.camera);
     const x=(p.x+1)*width/2,y=(1-p.y)*height/2;
     left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y);
    }
-   const diameter=right-left,cropWidth=diameter*1.06;
-   this.previewCrop={x:left-diameter*.03,y:top-(bottom-top)*.015,width:cropWidth,height:cropWidth*previewHeight/previewWidth,viewWidth:width,viewHeight:height};
+   const diameter=right-left,depth=bottom-top,aspect=previewWidth/previewHeight;
+   const cropWidth=(fitWheel?Math.max(diameter,depth*aspect):diameter)*1.06,cropHeight=cropWidth/aspect;
+   const x=fitWheel?(left+right-cropWidth)/2:left-diameter*.03;
+   const y=fitWheel?(top+bottom-cropHeight)/2:top-depth*.015;
+   this.previewCrop={x,y,width:cropWidth,height:cropHeight,viewWidth:width,viewHeight:height};
   }
   this.renderPreview=this.presentation==='preview'&&!!this.previewCrop;
   if(this.renderPreview){
