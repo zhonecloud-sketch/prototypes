@@ -104,7 +104,7 @@ story:
       - {bounds: [35, 30.5, 39, 37], front: the Syrian frontier, road: the Syrian caravan road}
       - {bounds: [38.5, 40.6, 41.7, 41.55], provinces: [Ordu, Giresun, Trabzon, Rize, Artvin], front: the Pontic coast, road: the road above the Black Sea}
       - {bounds: [40.8, 39, 51, 45], front: the Caucasus passes, road: the road through the Caucasus foothills}
-      - {bounds: [29, 36, 40, 42.5], front: the Anatolian frontier, road: the road across the Anatolian uplands}
+      - {bounds: [29, 36, 40, 42.5], provinces: [Muş, Mus, Bingöl, Bingol, Erzurum], front: the Anatolian frontier, road: the road across the Anatolian uplands}
   eras:
     - fromYear: null
       name: Ancient world
@@ -294,6 +294,52 @@ story:
       - Valen
       - Zari
   book:
+    courtLateConflicts:
+      - title: Water at the Boundary
+        subject: the irrigation gate
+        opening: >-
+          Ditch keepers brought two marked sticks to {{ruler}}. {{chancellor}} could show that the marks disagreed,
+          but {{marshal}} wanted the gate opened before the lower fields burned.
+        pressure: >-
+          The woman who had cut the older mark brought in a lump of dry earth from her plot.
+          She asked {{keeper}} to put it beside the account instead of sending it back to the village.
+        decision: >-
+          {{ruler}} gave the first night’s water to the lower fields. {{rival}} secured a witness from
+          the upper plots to stand at the gate and measure the flow.
+        aftermath: >-
+          At harvest both villages sent grain to pay that witness. A child carried the two sticks
+          to {{capital}} and asked which one the court would need again.
+        handover: The disputed marks went into the new court’s account with the name of the witness beside them.
+      - title: The Bell of the Night Watch
+        subject: the night watch
+        opening: >-
+          A dyer refused to take a turn on the night watch because the guards had kept his daughter
+          outside the gate. {{marshal}} brought the watch list to {{ruler}} with the dyer’s row blank.
+        pressure: >-
+          {{envoy}} found the girl sleeping under a table in the dye house. She had heard the bell
+          from the lane and knew exactly how much earlier the guards had shut their door.
+        decision: >-
+          {{chancellor}} ordered a second bell before the closing. In return the dyer sent two apprentices
+          to take a watch between them.
+        aftermath: >-
+          One apprentice started bringing a stool to the gate because the oldest guard could no
+          longer stand through the whole shift. The dyer never took his name off the roll.
+        handover: The new watch kept the second bell and gave its key to the ward.
+      - title: The Laden Scales
+        subject: the market weights
+        opening: >-
+          At {{capital}}, vendors brought a pair of crooked balance pans to {{keeper}}.
+          The stamp was the court’s. The lead that tilted the pans came from a shop beside the gate.
+        pressure: >-
+          The shop’s owner said the extra lead paid for the packing. {{rival}} found a vendor
+          who had been charged for both packing and weight and invited her to the next hearing.
+        decision: >-
+          {{ruler}} returned the proper pans to the market and required buyers to be told
+          how much each empty basket weighed.
+        aftermath: >-
+          Some of the baskets went back to the weavers to have their handles mended.
+          The vendors asked the court to stamp the new empty weights on a strip of wood.
+        handover: By the time the warrants changed hands, the market had agreed who would keep the weights overnight.
     disasters:
       capital:
         - >-
@@ -1113,7 +1159,7 @@ story:
           the smell of the stable and gone inside without him.
         decision: >-
           The salt carriers used the incident to petition against the old toll. The court let {{marshal}} guard the road
-          and assigned the duty to someone who had no stake in which driver made the crossing.
+          and assigned the toll collection to someone who had no stake in which driver made the crossing.
         aftermath: >-
           The guardhouse was buying its salt at the public rate by the next time the carrier came through.
           A young guard helped put the sacks on the scales and gave the old mule a handful of feed.
@@ -1500,7 +1546,7 @@ story:
           to ask whether there would be a way back along {{frontRoad}}. It was the first question all day I was ashamed to leave unanswered.
     bonds:
       overseasCourt: >-
-        The old quarrels with the dukes at Salerno filled a separate book. The other file began with
+        The old quarrels with {{salernoCourt}} filled a separate book. The other file began with
         letters from {{formerPolity}} and now carried a seal from {{otherSeat}}. Its garrison in {{place}}
         was an overseas holding. The pilots were asked about the island channels before anyone spoke of the roads in Italy.
       polityChanges:
@@ -1563,7 +1609,7 @@ story:
       marshalPledge: >-
         At {{era.news}}, {{marshal}} guaranteed the wages the supply houses had left unpaid. Tradespeople
         asked for the pledge in the marshal’s own hand. When the copy reached {{ruler}}, it carried more names
-        than the last petition the court had called in its own.
+        than the last petition the court had called in its own name.
       marshalInquiry: >-
         In {{era.room}}, {{rival}} set the marshal’s pledge beside the orders issued by the treasury.
         {{ruler}} asked {{marshal}} to read the names aloud. Halfway down, the marshal reached the household
@@ -2201,7 +2247,7 @@ story:
           The two armies could no longer reach one another on this front. {{realm}} and {{other}}
           withdrew from the fighting.
         shortage: >-
-          For six months {{attacker.ruler}} had waited for enough troops to keep the offensive going.
+          {{shortageWait}}, {{attacker.ruler}} had waited for enough troops to keep the offensive going.
           They never came. The army withdrew, and {{defender.ruler}} let the line go quiet.
         battles: After {{battleCount}}, {{ruler}} and {{otherRuler}} agreed to a truce.
       motives:

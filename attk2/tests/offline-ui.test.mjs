@@ -131,7 +131,7 @@ function launch(fields,{edits, viewport} = {}) {
   document.head = new Element('head');
   document.head.append = script => {
     assert.equal(script.src,'./assets/offline.js');
-    const source = read('../assets/offline.js').replace(/\n\}\)\(\);\n$/, '\nwindow.testWorld = () => world;\n})();\n');
+    const source = read('../assets/offline.js').replace(/\r?\n\}\)\(\);\r?\n$/, '\nwindow.testWorld = () => world;\n})();\n');
     runInNewContext(source,context,{filename:'offline.js'});
   };
   get('speed').value = '120';

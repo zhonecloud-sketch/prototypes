@@ -18,7 +18,7 @@ const recurringTags = [
 function storyBlocks(text, allowOpen, report) {
   const blocks = [];
   const seenTitles = new Map();
-  let chapter = 0, date = '', block = null, ended = false, letter = false, chapterHasDate = false, lastDate;
+  let chapter = 0, date = '', block = null, ended = false, letter = false, chapterHasDate = false, lastDate, epitaph = false, afterEpitaph = false;
   const lines = text.replace(/^\uFEFF/,'').split(/\r?\n/);
   for (const [index, raw] of lines.entries()) {
     const line = raw.trim();
@@ -28,7 +28,12 @@ function storyBlocks(text, allowOpen, report) {
       report('after ending',line,site);
       break;
     }
-    if (line === '---') { block = null; letter = false; continue; }
+    if (line === '---') {
+      afterEpitaph = epitaph;
+      epitaph = letter = false;
+      block = null;
+      continue;
+    }
     if (line.startsWith('**')) {
       block = null;
       const heading = /^\*\*([^*]+)\*\*$/.exec(line)?.[1];
@@ -45,13 +50,17 @@ function storyBlocks(text, allowOpen, report) {
       if (month) {
         const time = (month[3] === 'CE' ? Number(month[2]) : 1 - Number(month[2])) * 12 + months.indexOf(month[1]);
         site.date = heading;
-        if (lastDate && time <= lastDate.time) report('repeated or out-of-order date',heading,site,lastDate.site);
+        if (lastDate && (time < lastDate.time || time === lastDate.time && !afterEpitaph)) {
+          report('repeated or out-of-order date',heading,site,lastDate.site);
+        }
+        epitaph = afterEpitaph = false;
         lastDate = {time,site};
         date = heading;
         chapterHasDate = true;
         letter = false;
         continue;
       }
+      epitaph = heading === 'Reign epitaph';
       letter = heading.startsWith('A private letter from ');
       if (!heading.startsWith('Chapter ')) continue;
       const match = /^Chapter (\d+) (\S.*)$/.exec(heading);
