@@ -1,21 +1,16 @@
 import { twoSidedP, requiredN, exactPower, incBeta, betaQuantile } from './bias-math.js';
 
-export const MODEL = Object.freeze({ version: 'insights-gap-labels-2026-10-23', alpha: 0.05, monitorAlpha: 0.001, power: 0.8, minimumEffect: 0.05, veryLargeEffect: 0.10 });
+export const MODEL = Object.freeze({ version: 'insights-observed-gap-target-2026-12-11', alpha: 0.05, monitorAlpha: 0.001, power: 0.8, minimumEffect: 0.05, veryLargeEffect: 0.10 });
 const MAX_PLAN = 100_000_000;
 
-function fixedEffectPlan(p0, alpha, power) {
-  // Five percentage points, not five percent of the fair win probability.
-  const targets = [p0 - MODEL.minimumEffect, p0 + MODEL.minimumEffect].filter(p => p >= 0 && p <= 1);
-  let required = Math.max(...targets.map(p1 => requiredN(p1, p0, alpha, power)));
-  if (!Number.isSafeInteger(required) || required > MAX_PLAN) return { required: null, attainedPower: null };
-  let attainedPower = Math.min(...targets.map(p1 => exactPower(required, p1, p0, alpha)));
-  // Exact binomial power has discrete steps. Verify both directions at the
-  // shared target instead of assuming the larger directional N covers both.
-  while (attainedPower < power && required < MAX_PLAN) {
-    required++;
-    attainedPower = Math.min(...targets.map(p1 => exactPower(required, p1, p0, alpha)));
-  }
-  return attainedPower >= power ? { required, attainedPower } : { required: null, attainedPower: null };
+function effectPlan(observed, p0, alpha, power) {
+  const unavailable = { required: null, attainedPower: null };
+  // Very small gaps can send the calculator beyond its supported search range.
+  if (observed === p0 || exactPower(MAX_PLAN, observed, p0, alpha) < power) return unavailable;
+  const required = requiredN(observed, p0, alpha, power);
+  if (!Number.isSafeInteger(required) || required > MAX_PLAN) return unavailable;
+  const attainedPower = exactPower(required, observed, p0, alpha);
+  return attainedPower >= power ? { required, attainedPower } : unavailable;
 }
 
 export function evaluateBinomial(wins, n, p0, { alpha = MODEL.monitorAlpha, power = MODEL.power } = {}) {
@@ -33,7 +28,7 @@ export function evaluateBinomial(wins, n, p0, { alpha = MODEL.monitorAlpha, powe
   // Only absorb floating-point roundoff at the inclusive five-point boundary.
   const meetsEffectThreshold = Math.abs(gap) + 4 * Number.EPSILON >= minimumEffect;
   const veryLargeGap = Math.abs(gap) + 4 * Number.EPSILON >= MODEL.veryLargeEffect;
-  const { required, attainedPower } = fixedEffectPlan(p0, alpha, power);
+  const { required, attainedPower } = effectPlan(observed, p0, alpha, power);
   const p = twoSidedP(wins, n, p0);
   const ready = required !== null && n >= required;
   const status = !meetsEffectThreshold ? 'ordinary' : !ready ? 'insufficient' : p < alpha ? (gap > 0 ? 'advantage' : 'inverted') : 'ordinary';

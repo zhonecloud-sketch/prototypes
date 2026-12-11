@@ -32,24 +32,24 @@ test('binomial tails and Beta interval match independently calculated reference 
   close(betaQuantile(.975,31,71),.39614713,1e-8);
 });
 
-test('model gates the five-point gap, fixed sample target and significance', () => {
+test('model gates the five-point gap, estimated sample target and significance', () => {
   const short = evaluateBinomial(3,10,.5);
   assert.equal(short.status,'insufficient');
   assert.ok(short.required > short.n);
   const lowHundred=evaluateBinomial(30,100,.5);
   assert.ok(lowHundred.p < lowHundred.alpha);
-  assert.equal(lowHundred.required,1739);
+  assert.equal(lowHundred.required,107);
+  assert.equal(lowHundred.remaining,7);
   assert.equal(lowHundred.status,'insufficient');
-  assert.equal(evaluateBinomial(30,100,18/37).required,1740);
-  assert.equal(evaluateBinomial(300,1000,.5).status,'insufficient');
+  assert.equal(evaluateBinomial(30,100,18/37).required,123);
+  assert.equal(evaluateBinomial(300,1000,.5).status,'inverted');
   assert.equal(evaluateBinomial(600,2000,.5).status,'inverted');
   assert.equal(evaluateBinomial(1400,2000,.5).status,'advantage');
   assert.ok(requiredN(.3,.5,.001,.8) > requiredN(.3,.5,.05,.8));
-  assert.equal(evaluateBinomial(50,100,.5).required,1739);
+  assert.equal(evaluateBinomial(50,100,.5).required,null);
   assert.equal(evaluateBinomial(0,0,.5).status,'empty');
   assert.equal(evaluateBinomial(499999,1000000,.5).status,'ordinary');
-  const weakPlan=evaluateBinomial(0,1,.5,{power:.01});
-  const notSignificant=evaluateBinomial(Math.ceil(weakPlan.required*.55),weakPlan.required,.5,{power:.01});
+  const notSignificant=evaluateBinomial(111,200,.5,{power:.01});
   assert.equal(notSignificant.ready,true);
   assert.equal(notSignificant.meetsEffectThreshold,true);
   assert.ok(notSignificant.p>notSignificant.alpha);
@@ -70,32 +70,47 @@ test('five percentage points is absolute and includes either boundary', () => {
   // A tiny p-value cannot turn a small observed difference into an alert.
   const small=evaluateBinomial(36670,100000,p0);
   assert.ok(small.p<small.alpha);
-  assert.equal(small.ready,true);
+  assert.ok(small.required>0);
   assert.equal(small.meetsEffectThreshold,false);
   assert.equal(small.status,'ordinary');
   assert.equal(evaluateBinomial(11,30,p0).status,'ordinary');
 });
 
-test('fixed planning covers feasible five-point alternatives at the chosen power', () => {
-  assert.equal(MODEL.minimumEffect,.05);
-  for (let pockets=1;pockets<37;pockets++) {
-    const p0=pockets/37;
+test('sample estimates use the observed gap in either direction, including below five points', () => {
+  const p0=14/37, n=37_000;
+  for (const direction of [-1,1]) {
     for (const alpha of [.001,.05]) {
-      const e=evaluateBinomial(0,10,p0,{alpha});
-      assert.ok(e.required>0);
-      for (const p1 of [e.lowerTarget,e.upperTarget].filter(p=>p!==null)) {
-        assert.ok(exactPower(e.required,p1,p0,alpha)>=MODEL.power,`pockets=${pockets}, alpha=${alpha}, p1=${p1}`);
+      const [small,slightlyLarger,large,larger]=[.011,.012,.051,.055].map(gap=>
+        evaluateBinomial(Math.round(n*(p0+direction*gap)),n,p0,{alpha}));
+      assert.ok(small.required>slightlyLarger.required);
+      assert.ok(large.required>larger.required);
+      for(const e of [small,slightlyLarger,large,larger]) {
+        assert.ok(e.required>0);
+        assert.ok(exactPower(e.required,e.observed,p0,alpha)>=MODEL.power);
       }
-      for (const wins of [3,5,7]) assert.equal(evaluateBinomial(wins,10,p0,{alpha}).required,e.required);
-      assert.ok(e.attainedPower>=MODEL.power);
+      assert.equal(small.status,'ordinary','the alert still requires a five-point gap');
+      assert.equal(slightlyLarger.status,'ordinary');
     }
   }
   assert.equal(evaluateBinomial(1,10,1/37).lowerTarget,null);
   assert.equal(evaluateBinomial(9,10,36/37).upperTarget,null);
-  const monitor=evaluateBinomial(11,30,14/37),snapshot=evaluateBinomial(11,30,14/37,{alpha:.05});
-  assert.equal(monitor.required,1652);
-  assert.equal(snapshot.required,773);
-  assert.ok(evaluateBinomial(11,30,14/37,{power:.9}).required>monitor.required);
+  const monitor=evaluateBinomial(11,30,p0),snapshot=evaluateBinomial(11,30,p0,{alpha:.05});
+  assert.ok(monitor.required>snapshot.required);
+  assert.ok(evaluateBinomial(11,30,p0,{power:.9}).required>monitor.required);
+  assert.equal(evaluateBinomial(499_999,1_000_000,.5).required,null);
+});
+
+test('a ten-point gap needs fewer rounds in either direction at the same power and alpha', () => {
+  const p0=14/37;
+  for (const [fivePointWins,tenPointWins] of [[1215,1030],[1585,1770]]) {
+    const five=evaluateBinomial(fivePointWins,3700,p0);
+    const ten=evaluateBinomial(tenPointWins,3700,p0);
+    assert.ok(ten.required<five.required/2);
+    close(ten.attainedPower,exactPower(ten.required,ten.observed,p0,ten.alpha));
+    assert.ok(ten.attainedPower>=MODEL.power);
+  }
+  assert.equal(evaluateBinomial(1030,3700,p0).required,387);
+  assert.equal(evaluateBinomial(1770,3700,p0).required,425);
 });
 
 test('ten-point descriptions include both boundaries without bypassing evidence checks', () => {
@@ -104,7 +119,6 @@ test('ten-point descriptions include both boundaries without bypassing evidence 
     const e=evaluateBinomial(wins,3700,p0);
     assert.equal(e.veryLargeGap,veryLarge,`wins=${wins}`);
     assert.equal(e.status,wins<1400?'inverted':'advantage');
-    assert.equal(e.required,1652,'the ten-point description does not change the fixed plan');
   }
   const short=evaluateBinomial(7,10,.5);
   assert.equal(short.veryLargeGap,true);

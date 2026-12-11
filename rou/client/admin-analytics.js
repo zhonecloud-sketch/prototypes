@@ -94,13 +94,16 @@ export function mountAnalytics({request,run,esc,money}){
   function renderChart(){
     const {player,playerInsights}=report;
     const {start,periodDays,bucketMs,bucketCount,days:allDays}=playerInsights||report;
-    const days=player?playerInsights?.days.filter(day=>day.source===source.value)||[]:allDays;
-    $('analyticsChartTitle').textContent=player?`Multiplayer Insights · ${player.username}`:'Net return · All players';
+    const days=playerInsights?allDays.filter(day=>day.source===source.value):allDays;
+    $('analyticsChartTitle').textContent=player
+      ? `${playerInsights?'Multiplayer Insights':'Recorded net return'} · ${player.username}`
+      : 'Net return · All players';
     const plays=days.reduce((total,day)=>total+day.count,0);
     const lastDate=start+(periodDays-1)*DAY;
     const period=playerInsights?`Since last reset ${registeredOn.format(playerInsights.resetAt)}`:fullDates.formatRange(start,lastDate);
-    $('analyticsPeriod').textContent=player&&!playerInsights?'':`${period} · GMT+8 · ${money(plays)} wagered ${plays===1?'round':'rounds'}`;
-    $('analyticsChartEmpty').textContent=playerInsights?'No settled wagers since the last reset.':player?'Multiplayer Insights is unavailable on this server.':'No wagered rounds in this period.';
+    const scope=player&&!playerInsights?' · multiplayer and solo history':'';
+    $('analyticsPeriod').textContent=`${period} · GMT+8 · ${money(plays)} wagered ${plays===1?'round':'rounds'}${scope}`;
+    $('analyticsChartEmpty').textContent=playerInsights?'No settled wagers since the last reset.':'No wagered rounds in this period.';
     $('analyticsChartContent').hidden=!days.length;
     $('analyticsChartEmpty').hidden=!!days.length;
     const byDay=new Map(days.map(row=>[row.day,row]));

@@ -46,11 +46,12 @@ test('the chart is available without an Insights pass',async()=>{
 });
 
 test('a very large difference stays descriptive until the alert checks pass',async()=>{
-  for(const [n,wins,confirmed] of [[10,7,false],[2000,1400,true],[2000,600,true]]){
+  for(const [n,wins,confirmed] of [[10,7,false],[500,300,true],[500,190,true]]){
     const records=Array.from({length:n},(_,i)=>({...record(i+1),number:i<wins?1:2,returned:i<wins?50:0,net:i<wins?25:-25}));
     const h=harness(async()=>page(records));
     h.insights.open(h.root);await flush();
     assert.match(h.root.innerHTML,/<strong>Very large difference:<\/strong>/);
+    assert.ok(h.root.innerHTML.includes(`This estimate assumes the current ${(Math.abs(wins/n-18/37)*100).toFixed(2)}-point gap holds.`));
     if(confirmed)assert.match(h.root.innerHTML,/The sample-size and statistical checks also pass for this record/);
     else{
       assert.match(h.root.innerHTML,/Not enough rounds to tell yet/);

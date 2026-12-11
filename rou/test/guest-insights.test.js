@@ -8,7 +8,7 @@ import { analyse, makeRecord, MODEL } from '../client/insights-model.js';
 const clubSource = readFileSync(new URL('../client/club.js', import.meta.url), 'utf8')
   .replace(/^import .*\r?\n/gm, '').replace('export function', 'function')
   .replace('import.meta.url', "'https://example.test/client/club.js'");
-const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const flush = () => new Promise(setImmediate);
 const bets = new Map([['n:1', { nums: [1], gross: 36 }]]);
 const round = id => ({ id, start: id * 30000, source: 'rng', outcome: 1, bets: [{ id: 'n:1', amount: 25 }] });
@@ -70,6 +70,7 @@ test('the guest chart starts at the first wager and uses only in-memory session 
   assert.match(h.markup(), /Actual and expected net result/);
   assert.match(h.markup(), /<polyline points="18,[^ ]+ 762,[^"]+"/);
   assert.match(h.markup(), /1 total wagered rounds/);
+  assert.match(h.markup(), /This estimate assumes the current 97\.30-point gap holds/);
   assert.deepEqual(h.reads, []);
   assert.deepEqual(h.writes, []);
 

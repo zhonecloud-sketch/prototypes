@@ -93,7 +93,7 @@ while the overall saved-wager count grows. A verdict may remain the same
 even as its underlying sample and result figures update.
 
 The free summary shows the observed-record signal, eligible sample size,
-fixed-effect round target, observed versus fair profitable-round
+estimated round target, observed versus fair profitable-round
 rates, actual net result and theoretical expected net result. An active
 30-day Insights pass adds the chart, uncertainty, bet mix, source patterns
 and downloadable analysis report. Payments remain clearly simulated.
@@ -115,9 +115,9 @@ At a fair win rate of 14/37 (37.84%), eligible observed rates are at or below
 p-value. Smaller gaps show a descriptive result without declaring fairness.
 Gaps of at least **10 percentage points** also show **Very large difference**
 in solo and multiplayer Insights and their reports. This describes magnitude
-in either direction, including the exact ten-point boundary. It does not
-change the five-point sample-size plan or bypass the statistical check. A
-short record still says there are not enough rounds to raise an alert.
+in either direction, including the exact ten-point boundary. The target
+uses the size and direction of the observed gap. A short record can still
+fall below that target, and the alert also requires statistical significance.
 **Ongoing review · stricter** uses alpha 0.001;
 **One-time check · more sensitive** uses alpha 0.05. Descriptions explain when
 to choose each mode. These are per-check false-alarm settings, rather than
@@ -131,14 +131,17 @@ false-alert risk. See the [NIST significance-level definition][alpha].
 The player explanation uses separate fair-wheel records checked once each.
 Each record is assessed on its own; an alert does not require a second
 extreme record, and the number of false alerts is not a fixed quota.
-The default statistical-check power remains 80%, with a fixed planning
-effect of 0.05. The round target covers both feasible directions and stays
-fixed for the same fair probability, alpha and power. At 14/37, alpha 0.001
-and power 0.80, it is 1,652 rounds; alpha 0.05 gives 773 rounds. These values
-come from `evaluateBinomial` and its regression tests.
+The default statistical-check power is 80%. The planned target uses the
+observed win rate for every nonzero gap. An equal observed and fair win rate
+has no sample-size target. Very small gaps can exceed the supported planning
+limit of 100 million rounds.
+At 14/37, with alpha 0.001 and power 0.80, the target is 1,652 rounds at a
+five-point increase, 425 rounds at a ten-point increase, and 387 rounds at a
+ten-point decrease. `evaluateBinomial` and its regression tests produce
+these values.
 
 The 80% goal means the statistical check aims to detect a real, steady
-five-point difference in about 8 out of 10 separate records at the planned
+gap of the estimated size in about 8 out of 10 separate records at the planned
 target. It may miss it in about 2 out of 10. The additional observed-gap
 filter can suppress statistically significant results; 80% is **not** the
 power of the combined alert rule. In particular, at a true gap of exactly
@@ -155,21 +158,16 @@ The current planning and alert equations are:
 p0 = profitable pockets / 37
 p_hat = winning rounds / eligible rounds
 d = 0.05
-A = {p0 - d, p0 + d} intersect [0, 1]
-N_start = max(requiredN(p1, p0, alpha, power) for p1 in A)
-N_plan = first N >= N_start with exactPower(N, p1, p0, alpha) >= power
-         for every p1 in A
+N_plan = requiredN(p_hat, p0, alpha, power) for nonzero gaps within the limit
 p_two = min(1, 2 * min(P[X <= wins], P[X >= wins])), X ~ Binomial(N, p0)
 alert = (abs(p_hat - p0) >= d) AND (N >= N_plan) AND (p_two < alpha)
 direction = sign(p_hat - p0)
 very_large_description = abs(p_hat - p0) >= 0.10
 ```
 
-The calculator's exact-tail kernel is unchanged. Its discrete sample-size
-search provides a starting target; the wrapper checks power in both
-directions at the shared target and advances if needed. Impossible
-alternatives are omitted rather than clamped. The result is a planning
-target, not a proven global minimum across all discrete sample sizes.
+The calculator uses exact binomial tails for the selected false-alarm cutoff.
+The wrapper checks the detection goal at the returned sample size. The
+estimate can move as new rounds change the observed gap.
 The alert tests departure from the fair probability and filters the
 observed gap. It does not establish that the true gap is at least five
 points. The 95% Bayesian interval remains a separate descriptive interval;
@@ -213,7 +211,7 @@ run `npm run test:rust` after building the Rust module. The suites cover:
 - Database work bounded to at most fifty statements for full-room
   settlement in the tested no-contention case.
 - Current-epoch ownership, pagination, reset safety and wallet preservation.
-- Calculator parity, fixed five-point planning, inclusive gap boundaries,
+- Calculator parity, dynamic round targets, inclusive gap boundaries,
   small-gap suppression, both advantage directions, insufficient samples,
   replay duplicate handling and server settlement validation.
 
