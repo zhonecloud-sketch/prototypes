@@ -61,6 +61,8 @@ export const analyticsSoloRounds = sqliteTable('analytics_solo_rounds', {
   settledAt: integer('settled_at').notNull(),
   stake: integer('stake').notNull(),
   net: integer('net').notNull(),
+  winningPockets: integer('winning_pockets'),
+  breakEvenPockets: integer('break_even_pockets'),
 }, table => [
   primaryKey({columns:[table.playerId,table.roundRef]}),
   index('analytics_solo_settled_at').on(table.settledAt),

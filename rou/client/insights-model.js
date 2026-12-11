@@ -1,6 +1,6 @@
 import { twoSidedP, requiredN, exactPower, incBeta, betaQuantile } from './bias-math.js';
 
-export const MODEL = Object.freeze({ version: 'insights-round-outcomes-2026-12-11', alpha: 0.05, monitorAlpha: 0.001, power: 0.8, minimumEffect: 0.05, veryLargeEffect: 0.10 });
+export const MODEL = Object.freeze({ version: 'insights-expected-outcomes-2026-12-11', alpha: 0.05, monitorAlpha: 0.001, power: 0.8, minimumEffect: 0.05, veryLargeEffect: 0.10 });
 const MAX_PLAN = 100_000_000;
 
 function effectPlan(observed, p0, alpha, power) {
@@ -42,10 +42,19 @@ export function evaluateBinomial(wins, n, p0, { alpha = MODEL.monitorAlpha, powe
   };
 }
 
+function pocketReturns(bets) {
+  const gross = Array(37).fill(0);
+  for (const bet of bets) {
+    const payout = bet.amount * bet.gross;
+    for (const pocket of bet.nums) gross[pocket] += payout;
+  }
+  return gross;
+}
+
 export function makeRecord({ owner, epoch, round, bets, sourceId, drawKey }) {
   if (!Number.isInteger(round.outcome) || round.outcome < 0 || round.outcome > 36) return null;
   const stake = bets.reduce((s, b) => s + b.amount, 0);
-  const gross = Array.from({ length: 37 }, (_, j) => bets.reduce((s, b) => s + (b.nums.includes(j) ? b.amount * b.gross : 0), 0));
+  const gross = pocketReturns(bets);
   if (!Number.isSafeInteger(stake) || gross.some(v => !Number.isSafeInteger(v))) throw new Error('Invalid recorded payoff.');
   const expected = gross.reduce((s, v) => s + v, 0) / 37 - stake;
   const variance = gross.reduce((s, v) => s + (v - stake - expected) ** 2, 0) / 37;
@@ -55,6 +64,7 @@ export function makeRecord({ owner, epoch, round, bets, sourceId, drawKey }) {
     outcome: round.outcome, stake, returned: gross[round.outcome],
     net: gross[round.outcome] - stake, expected, variance,
     winningPockets: gross.filter(v => v > stake).length,
+    breakEvenPockets: gross.filter(v => v === stake).length,
     bets: bets.map(({ id, label, amount, nums, gross: payout }) => ({ id, label, amount, nums, gross: payout })),
   };
 }
@@ -81,6 +91,7 @@ export function analyse(records, { sourceId = 'rng', pockets = null, alpha = MOD
   let stake = 0, returned = 0, expected = 0, variance = 0, wagered = 0, repeatDraws = 0, peak = 0, drawdown = 0;
   const outcomeCurve = [];
   let wins = 0, losses = 0, breakEven = 0;
+  let winPockets = 0, evenPockets = 0;
   for (const r of selected) {
     if (r.stake) {
       stake += r.stake; returned += r.returned; expected += r.expected; variance += r.variance; wagered++;
@@ -88,6 +99,8 @@ export function analyse(records, { sourceId = 'rng', pockets = null, alpha = MOD
       if (r.net > 0) wins++;
       else if (r.net < 0) losses++;
       else breakEven++;
+      winPockets += r.winningPockets;
+      evenPockets += r.breakEvenPockets ?? pocketReturns(r.bets).filter(gross => gross === r.stake).length;
       outcomeCurve.push({ round: wagered, wins, losses, breakEven });
       for (const b of r.bets) {
         const key = b.nums.length;
@@ -118,6 +131,7 @@ export function analyse(records, { sourceId = 'rng', pockets = null, alpha = MOD
     stake, returned, net: returned - stake, expected, difference: returned - stake - expected,
     riskScore: variance > 0 ? (returned - stake - expected)/Math.sqrt(variance) : null,
     wagered, distinctDraws: seen.size, repeatDraws, drawdown,
+    expectedOutcomes: { rounds: wagered, wins: winPockets/37, losses: (wagered*37-winPockets-evenPockets)/37, breakEven: evenPockets/37 },
     outcomeCurve: outcomeCurve.filter((_, i) => i % Math.max(1, Math.ceil(outcomeCurve.length/80)) === 0 || i === outcomeCurve.length-1),
     mix: [...mix.values()].sort((a, b) => b.stake - a.stake), patterns,
   };

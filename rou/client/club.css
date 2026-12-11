@@ -105,6 +105,8 @@
 .club-section-heading h2,.club-data-card h2{font:23px Georgia,serif;margin:0 0 20px}
 .club-section-heading>span{font-size:10px;color:#b3bfad}
 .club-chart svg{width:100%;display:block}
+.round-outcome-comparison{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 12px;font-size:12px}
+.round-outcome-comparison small{display:block;color:#a9b9b0}
 .club-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .club-data-card{padding:25px;background:#16261d;border:1px solid #c4b17a25;border-radius:10px}
 .club-data-card dl{font-size:12px;margin:0}

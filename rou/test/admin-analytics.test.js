@@ -17,6 +17,7 @@ test('View chart shows date-based history during rollout and uses the Insights r
   const analytics=mountAnalytics({esc:String,money:String,run:work=>work(),request:async(_,body)=>({
     player:body.playerId?player:null,playerInsights:body.playerId?playerInsights:undefined,
     registered:[],guests:[],players:[player],totals:{multiplayer:6,solo:0},
+    expectedOutcomes:{rounds:5,wins:2,losses:2.5,breakEven:.5},
     today,start,periodDays:1,bucketCount:1,bucketMs:DAY,days:[history],
   })});
 
@@ -24,18 +25,21 @@ test('View chart shows date-based history during rollout and uses the Insights r
   await element('analyticsPlayers').onclick({target:{closest:()=>({dataset:{analyticsPlayer:player.id}})}});
   assert.equal(element('analyticsChartTitle').textContent,'Recorded round outcomes · Player');
   assert.match(element('analyticsPeriod').textContent,/6 wagered rounds · multiplayer and solo history/);
-  assert.equal(element('analytics-wins').textContent,'2');
-  assert.equal(element('analytics-losses').textContent,'3');
-  assert.equal(element('analytics-breakEven').textContent,'1');
+  assert.match(element('analyticsOutcomes').innerHTML,/Observed wins \/ losses <strong[^>]*>2<\/strong> \/ <strong[^>]*>3<\/strong>/);
+  assert.match(element('analyticsOutcomes').innerHTML,/Expected wins \/ losses <strong>2\.00 \/ 2\.50<\/strong>/);
+  assert.match(element('analyticsOutcomes').innerHTML,/Odds available for 5 of 6 rounds/);
+  assert.match(element('analyticsOutcomes').innerHTML,/Break-even <strong>1<\/strong> observed · 0\.50 expected/);
   assert.equal(element('analyticsChartEmpty').hidden,true);
 
   playerInsights={resetAt:start,start,periodDays:1,bucketCount:1,bucketMs:DAY,
-    days:[{day:0,source:'replay:archive',count:1,wins:1,losses:0,breakEven:0}]};
+    days:[{day:0,source:'replay:archive',count:24,wins:11,losses:13,breakEven:0}],
+    expectedOutcomes:{'replay:archive':{rounds:24,wins:336/37,losses:552/37,breakEven:0}}};
   await analytics.load();
   assert.equal(element('analyticsChartTitle').textContent,'Multiplayer Insights · Player');
-  assert.match(element('analyticsPeriod').textContent,/Since last reset.*1 wagered round/);
-  assert.equal(element('analytics-wins').textContent,'1');
-  assert.equal(element('analytics-losses').textContent,'0');
+  assert.match(element('analyticsPeriod').textContent,/Since last reset.*24 wagered rounds/);
+  assert.match(element('analyticsOutcomes').innerHTML,/Observed wins \/ losses <strong[^>]*>11<\/strong> \/ <strong[^>]*>13<\/strong>/);
+  assert.match(element('analyticsOutcomes').innerHTML,/Expected wins \/ losses <strong>9\.08 \/ 14\.92<\/strong>/);
+  assert.doesNotMatch(element('analyticsOutcomes').innerHTML,/Break-even/);
 
   playerInsights={...playerInsights,days:[]};
   await analytics.load();

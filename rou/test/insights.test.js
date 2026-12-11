@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { evaluateBinomial, makeRecord, analyse, PATTERNS, MODEL } from '../client/insights-model.js';
 import { twoSidedP, requiredN, exactPower, betaQuantile } from '../client/bias-math.js';
+import { roundOutcomeChart } from '../client/round-outcomes.js';
 
 const close = (actual, expected, tolerance = 1e-9) => assert.ok(Math.abs(actual-expected) <= tolerance, `${actual} != ${expected}`);
 const red = { id:'red', label:'Red', amount:25, gross:2, nums:[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36] };
@@ -189,4 +190,17 @@ test('round outcomes give equal weight to small wins, large losses and break-eve
     {round:3,wins:1,losses:1,breakEven:1},
   ]);
   assert.equal(result.net,-999);
+  assert.deepEqual(result.expectedOutcomes,{rounds:3,wins:36/37,losses:39/37,breakEven:36/37});
+});
+
+test('a fourteen-pocket portfolio shows the fair expected counts alongside 11 wins and 13 losses', () => {
+  const bets=[
+    {id:'dozen1',amount:2,nums:Array.from({length:12},(_,i)=>i+1),gross:3},
+    {id:'n:13',amount:1,nums:[13],gross:36},
+    {id:'n:14',amount:1,nums:[14],gross:36},
+  ];
+  const records=Array.from({length:24},(_,i)=>record(i,i<11?1:0,bets));
+  const result=analyse(records);
+  assert.deepEqual(result.expectedOutcomes,{rounds:24,wins:336/37,losses:552/37,breakEven:0});
+  assert.match(roundOutcomeChart(result.outcomeCurve,result.expectedOutcomes),/Expected wins \/ losses <strong>9\.08 \/ 14\.92<\/strong>/);
 });

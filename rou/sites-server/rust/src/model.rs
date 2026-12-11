@@ -243,6 +243,26 @@ pub fn returned(bets: &Value, number: i64) -> i64 {
         .sum()
 }
 
+pub fn outcome_pockets(bets: &Value) -> Option<(i64, i64)> {
+    let mut stake = 0_i64;
+    let mut gross = [0_i64; 37];
+    for bet in bets.as_array()?.iter() {
+        let pockets = bet_numbers(text(bet, "id"))?;
+        let amount = bet["amount"].as_i64().filter(|amount| *amount > 0)?;
+        stake = stake.checked_add(amount)?;
+        let payout = amount.checked_mul(36 / pockets.len() as i64)?;
+        for pocket in pockets {
+            let total = &mut gross[pocket as usize];
+            *total = total.checked_add(payout)?;
+        }
+    }
+    (stake > 0).then(|| {
+        let wins = gross.iter().filter(|&&payout| payout > stake).count() as i64;
+        let even = gross.iter().filter(|&&payout| payout == stake).count() as i64;
+        (wins, even)
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

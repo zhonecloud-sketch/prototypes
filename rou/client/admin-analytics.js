@@ -1,4 +1,4 @@
-import {ROUND_OUTCOMES} from './round-outcomes.js?v=20261211-round-outcomes';
+import {ROUND_OUTCOMES,roundOutcomeSummary} from './round-outcomes.js?v=20261211-expected-outcomes';
 
 const DAY=86400000,GMT_PLUS_8=8*3600000,PAGE_SIZE=50;
 const $=id=>document.getElementById(id);
@@ -121,7 +121,8 @@ export function mountAnalytics({request,run,esc,money}){
       points.push({date:start+i*bucketMs,count:day?.count||0,
         wins:previous.wins+counts.wins,losses:previous.losses+counts.losses,breakEven:previous.breakEven+counts.breakEven});
     }
-    for(const {key} of ROUND_OUTCOMES)$(`analytics-${key}`).textContent=money(points.at(-1)[key]);
+    const expected=playerInsights?playerInsights.expectedOutcomes?.[source.value]:report.expectedOutcomes;
+    $('analyticsOutcomes').innerHTML=roundOutcomeSummary(points.at(-1),expected,plays);
     $('analyticsDays').innerHTML=points.slice(1).map(p=>`<tr><th scope="row">${bucketLabel(p.date)}</th><td>${money(p.count)}</td>${ROUND_OUTCOMES.map(({key})=>`<td>${money(p[key])}</td>`).join('')}</tr>`).join('');
   }
 
@@ -183,7 +184,7 @@ export function mountAnalytics({request,run,esc,money}){
     points=[];
     canvas.width=0;
     source.innerHTML='';
-    for(const id of ['analyticsRegisteredCountries','analyticsGuestCountries','analyticsPlayers','analyticsDays','analyticsAccounts','analyticsGuests','analyticsPlays','analyticsPlayModes','analyticsChartTitle','analyticsPeriod',...ROUND_OUTCOMES.map(({key})=>`analytics-${key}`)])$(id).textContent='';
+    for(const id of ['analyticsRegisteredCountries','analyticsGuestCountries','analyticsPlayers','analyticsDays','analyticsAccounts','analyticsGuests','analyticsPlays','analyticsPlayModes','analyticsChartTitle','analyticsPeriod','analyticsOutcomes'])$(id).textContent='';
     $('analyticsReport').hidden=true;
   }
   return {load,reset};

@@ -69,7 +69,7 @@ test('the guest chart starts at the first wager and uses only in-memory session 
   assert.match(h.markup(), /Your first settled wager starts this chart/);
   h.settle(1); await flush();
   assert.match(h.markup(), /Cumulative wins, losses and break-even rounds/);
-  assert.match(h.markup(), /Wins <strong>1<\/strong>/);
+  assert.match(h.markup(), /Observed wins \/ losses <strong[^>]*>1<\/strong> \/ <strong[^>]*>0<\/strong>/);
   assert.match(h.markup(), /<polyline points="32,160 752,16"/);
   assert.match(h.markup(), /1 total wagered rounds/);
   assert.match(h.markup(), /This estimate assumes the current 97\.30-point gap holds/);

@@ -183,6 +183,11 @@ total stake. Personal Insights includes every wagered round for the selected
 source in the current record. The admin player chart uses that same
 multiplayer record and source. The admin date-range chart also includes
 reported solo wagers during the selected period.
+Expected counts come from the number of winning, losing and break-even
+pockets for each round’s bet portfolio. For 24 rounds with 14 winning
+pockets and zero break-even pockets, the expected counts are 9.08 wins
+and 14.92 losses. Admin date-range reports show how many rounds have known
+odds when earlier solo records contain only stake and settlement totals.
 Repeated replay draw keys are excluded from statistical sample counts;
 each separate wager still appears in the outcome chart and financial totals.
 Source IDs and duplicate detection keys retain their original format;

@@ -123,7 +123,11 @@ impl App {
             if w.is_null()||w["settled"]==true||num(w,"roundId")!=num(&draw,"id")||w["roomId"].as_i64().unwrap_or(1)!=room{return Ok((p,b,None));}
             let stake:i64=w["bets"].as_array().unwrap().iter().map(|v|num(v,"amount")).sum();
             let returned=returned(&w["bets"],num(&draw,"number"));
-            let record=json!({"roundId":w["roundId"],"roomId":room,"sourceId":draw["source_id"],"drawKey":draw["draw_key"].as_str().map(str::to_string).unwrap_or_else(||format!("legacy:{}",num(&draw,"id"))),"number":draw["number"],"bets":w["bets"],"stake":stake,"returned":returned,"net":returned-stake,"settledAt":num(&draw,"id")*30000+27000});
+            let mut record=json!({"roundId":w["roundId"],"roomId":room,"sourceId":draw["source_id"],"drawKey":draw["draw_key"].as_str().map(str::to_string).unwrap_or_else(||format!("legacy:{}",num(&draw,"id"))),"number":draw["number"],"bets":w["bets"],"stake":stake,"returned":returned,"net":returned-stake,"settledAt":num(&draw,"id")*30000+27000});
+            if let Some((wins,even))=outcome_pockets(&w["bets"]){
+                record["winningPockets"]=json!(wins);
+                record["breakEvenPockets"]=json!(even);
+            }
             let bets=w["bets"].clone();p["game"]["wager"]["settled"]=json!(true);p["game"]["wager"]["record"]=record.clone();
             p["game"]["lastPayout"]=json!({"roomId":room,"roundId":record["roundId"],"number":draw["number"],"returned":returned,"net":returned-stake});
             p["game"]["net"]=json!(num(&p["game"],"net")+returned-stake);p["game"]["lastBets"]=bets;

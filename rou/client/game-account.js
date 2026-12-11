@@ -1,5 +1,5 @@
 import { account,accountRequest } from './account-api.js?v=20261209-solo-records';
-import { mountAccount } from './account.js?v=20261211-round-outcomes';
+import { mountAccount } from './account.js?v=20261211-expected-outcomes';
 import { createMultiplayer } from './multiplayer.js?v=20261209-solo-records';
 import { toggleWideView } from './wide-view.js?v=20261024-wide-proportions';
 const $=id=>document.getElementById(id);

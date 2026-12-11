@@ -11,7 +11,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261029" sizes="any">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=20261029" sizes="180x180">
 <link rel="manifest" href="site.webmanifest?v=20261029">
-<link rel="stylesheet" href="client/admin.css?v=20261211-round-outcomes">
+<link rel="stylesheet" href="client/admin.css?v=20261211-expected-outcomes">
 </head>
 <body>
 <header><a href="index.html">← Game</a><span class="wordmark">ATELIER</span><button data-wide-view>Wide view ↗</button></header>
@@ -95,9 +95,9 @@
 <p id="analyticsPeriod" class="small"></p>
 <p id="analyticsChartEmpty" hidden>No wagered rounds in this period.</p>
 <div id="analyticsChartContent" hidden>
-<div class="analytics-legend"><span>Wins <b id="analytics-wins"></b></span><span>Losses <b id="analytics-losses"></b></span><span>Break-even <b id="analytics-breakEven"></b></span></div>
+<div class="analytics-legend" id="analyticsOutcomes"></div>
 <canvas id="analyticsChart" role="img" aria-label="Cumulative wins, losses and break-even rounds" aria-describedby="analyticsChartNote"></canvas>
-<p id="analyticsChartNote" class="small">Each settled wagered round counts once. Break-even rounds return exactly the stake.</p>
+<p id="analyticsChartNote" class="small">Expected counts use the fair-wheel odds of each round’s bets. A break-even round returns exactly the stake.</p>
 <details><summary>Chart values</summary><div class="table-scroll"><table><thead><tr><th id="analyticsBucketLabel" scope="col">Date</th><th scope="col">Plays</th><th scope="col">Cumulative wins</th><th scope="col">Cumulative losses</th><th scope="col">Cumulative break-even rounds</th></tr></thead><tbody id="analyticsDays"></tbody></table></div></details>
 </div>
 </div>
@@ -127,7 +127,7 @@ if(location.protocol==='file:'){
   document.getElementById('notice').textContent='';
   document.querySelector('[data-wide-view]').hidden=true;
 }else{
-  import('./client/admin.js?v=20261211-round-outcomes').catch(()=>{
+  import('./client/admin.js?v=20261211-expected-outcomes').catch(()=>{
     document.getElementById('notice').textContent='Developer controls could not start. Reload the online page and check your connection.';
   });
 }
