@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { COLLECTIBLES } from '../client/catalogue.js';
 import { analyse, makeRecord, MODEL } from '../client/insights-model.js';
+import { roundOutcomeChart } from '../client/round-outcomes.js';
 
 const clubSource = readFileSync(new URL('../client/club.js', import.meta.url), 'utf8')
   .replace(/^import .*\r?\n/gm, '').replace('export function', 'function')
@@ -34,7 +35,7 @@ function harness({ accountId = null, writes = [], preferences = new Map() } = {}
     querySelector: () => null, querySelectorAll: () => [], addEventListener() {},
   };
   const mount = vm.runInNewContext(clubSource + ';mountClub', {
-    document, MODEL, crypto, makeRecord, URL, COLLECTIBLES, installAccountScroll() {},
+    document, MODEL, crypto, makeRecord, roundOutcomeChart, URL, COLLECTIBLES, installAccountScroll() {},
     localStorage: { getItem: key => preferences.get(key), setItem: (key, value) => preferences.set(key, value) },
     readRecords(owner, epoch) {
       reads.push([owner, epoch]);
@@ -65,10 +66,11 @@ function harness({ accountId = null, writes = [], preferences = new Map() } = {}
 test('the guest chart starts at the first wager and uses only in-memory session records', async () => {
   const h = harness();
   h.club.open('insights'); await flush();
-  assert.match(h.markup(), /Your first settled wager will start this chart/);
+  assert.match(h.markup(), /Your first settled wager starts this chart/);
   h.settle(1); await flush();
-  assert.match(h.markup(), /Actual and expected net result/);
-  assert.match(h.markup(), /<polyline points="18,[^ ]+ 762,[^"]+"/);
+  assert.match(h.markup(), /Cumulative wins, losses and break-even rounds/);
+  assert.match(h.markup(), /Wins <strong>1<\/strong>/);
+  assert.match(h.markup(), /<polyline points="32,160 752,16"/);
   assert.match(h.markup(), /1 total wagered rounds/);
   assert.match(h.markup(), /This estimate assumes the current 97\.30-point gap holds/);
   assert.deepEqual(h.reads, []);
@@ -79,7 +81,7 @@ test('the guest chart starts at the first wager and uses only in-memory session 
   assert.match(h.markup(), /1 total wagered rounds/);
   h.setPlayer({ type: 'guest', sub: 'guest' });
   h.club.open('insights'); await flush();
-  assert.match(h.markup(), /Your first settled wager will start this chart/);
+  assert.match(h.markup(), /Your first settled wager starts this chart/);
   assert.deepEqual(h.reads, []);
 });
 

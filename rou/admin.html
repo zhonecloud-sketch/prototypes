@@ -11,7 +11,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261029" sizes="any">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=20261029" sizes="180x180">
 <link rel="manifest" href="site.webmanifest?v=20261029">
-<link rel="stylesheet" href="client/admin.css?v=20261118-user-confirmation">
+<link rel="stylesheet" href="client/admin.css?v=20261211-round-outcomes">
 </head>
 <body>
 <header><a href="index.html">← Game</a><span class="wordmark">ATELIER</span><button data-wide-view>Wide view ↗</button></header>
@@ -90,21 +90,21 @@
 </div>
 </div>
 <div class="analytics-section">
-<div class="analytics-heading"><h3 id="analyticsChartTitle" tabindex="-1">Net return</h3><button id="analyticsAllPlayers" hidden>Show all players</button></div>
+<div class="analytics-heading"><h3 id="analyticsChartTitle" tabindex="-1">Round outcomes</h3><button id="analyticsAllPlayers" hidden>Show all players</button></div>
 <div id="analyticsSourceField" hidden><label>Source <select id="analyticsSource"></select></label></div>
 <p id="analyticsPeriod" class="small"></p>
 <p id="analyticsChartEmpty" hidden>No wagered rounds in this period.</p>
 <div id="analyticsChartContent" hidden>
-<div class="analytics-legend"><span>Actual net <b id="analyticsActual"></b></span><span>Expected net <b id="analyticsExpected"></b></span></div>
-<canvas id="analyticsChart" role="img" aria-label="Cumulative actual and expected net return in chips" aria-describedby="analyticsChartNote"></canvas>
-<p id="analyticsChartNote" class="small">Cumulative chips after stakes. The expected line uses the 37-pocket wheel’s average net return of −1/37 of each wager.</p>
-<details><summary>Chart values</summary><div class="table-scroll"><table><thead><tr><th id="analyticsBucketLabel" scope="col">Date</th><th scope="col">Plays</th><th scope="col">Cumulative actual net</th><th scope="col">Cumulative expected net</th></tr></thead><tbody id="analyticsDays"></tbody></table></div></details>
+<div class="analytics-legend"><span>Wins <b id="analytics-wins"></b></span><span>Losses <b id="analytics-losses"></b></span><span>Break-even <b id="analytics-breakEven"></b></span></div>
+<canvas id="analyticsChart" role="img" aria-label="Cumulative wins, losses and break-even rounds" aria-describedby="analyticsChartNote"></canvas>
+<p id="analyticsChartNote" class="small">Each settled wagered round counts once. Break-even rounds return exactly the stake.</p>
+<details><summary>Chart values</summary><div class="table-scroll"><table><thead><tr><th id="analyticsBucketLabel" scope="col">Date</th><th scope="col">Plays</th><th scope="col">Cumulative wins</th><th scope="col">Cumulative losses</th><th scope="col">Cumulative break-even rounds</th></tr></thead><tbody id="analyticsDays"></tbody></table></div></details>
 </div>
 </div>
 <div class="analytics-section">
 <h3>Plays by registered player</h3>
 <p class="small">Wager counts follow the selected dates. View chart opens the player’s Multiplayer Insights record since their last reset. Registration dates use GMT+8. Signed-in solo reporting began on 17 November 2026.</p>
-<div class="table-scroll"><table><thead><tr><th scope="col">Player</th><th scope="col">Country</th><th scope="col">Registered on</th><th scope="col">Multiplayer</th><th scope="col">Solo</th><th scope="col">Total</th><th scope="col">Net return</th></tr></thead><tbody id="analyticsPlayers"></tbody></table></div>
+<div class="table-scroll"><table><thead><tr><th scope="col">Player</th><th scope="col">Country</th><th scope="col">Registered on</th><th scope="col">Multiplayer</th><th scope="col">Solo</th><th scope="col">Total</th><th scope="col">Round outcomes</th></tr></thead><tbody id="analyticsPlayers"></tbody></table></div>
 <div class="actions"><button id="analyticsPrevious" hidden>← Previous</button><button id="analyticsNext" hidden>Next →</button></div>
 </div>
 </div>
@@ -127,7 +127,7 @@ if(location.protocol==='file:'){
   document.getElementById('notice').textContent='';
   document.querySelector('[data-wide-view]').hidden=true;
 }else{
-  import('./client/admin.js?v=20261211-player-chart-history').catch(()=>{
+  import('./client/admin.js?v=20261211-round-outcomes').catch(()=>{
     document.getElementById('notice').textContent='Developer controls could not start. Reload the online page and check your connection.';
   });
 }

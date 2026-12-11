@@ -1,6 +1,6 @@
 import { twoSidedP, requiredN, exactPower, incBeta, betaQuantile } from './bias-math.js';
 
-export const MODEL = Object.freeze({ version: 'insights-observed-gap-target-2026-12-11', alpha: 0.05, monitorAlpha: 0.001, power: 0.8, minimumEffect: 0.05, veryLargeEffect: 0.10 });
+export const MODEL = Object.freeze({ version: 'insights-round-outcomes-2026-12-11', alpha: 0.05, monitorAlpha: 0.001, power: 0.8, minimumEffect: 0.05, veryLargeEffect: 0.10 });
 const MAX_PLAN = 100_000_000;
 
 function effectPlan(observed, p0, alpha, power) {
@@ -79,12 +79,16 @@ export function analyse(records, { sourceId = 'rng', pockets = null, alpha = MOD
   const selected = records.filter(r => r.sourceId === sourceId).sort((a, b) => a.settledAt - b.settledAt);
   const cohorts = new Map(), seen = new Set(), counts = Array(37).fill(0), mix = new Map();
   let stake = 0, returned = 0, expected = 0, variance = 0, wagered = 0, repeatDraws = 0, peak = 0, drawdown = 0;
-  const curve = [];
+  const outcomeCurve = [];
+  let wins = 0, losses = 0, breakEven = 0;
   for (const r of selected) {
     if (r.stake) {
       stake += r.stake; returned += r.returned; expected += r.expected; variance += r.variance; wagered++;
       const net = returned - stake; peak = Math.max(peak, net); drawdown = Math.max(drawdown, peak - net);
-      curve.push({ actual: net, expected });
+      if (r.net > 0) wins++;
+      else if (r.net < 0) losses++;
+      else breakEven++;
+      outcomeCurve.push({ round: wagered, wins, losses, breakEven });
       for (const b of r.bets) {
         const key = b.nums.length;
         const entry = mix.get(key) || { coverage: key, stake: 0, returned: 0 };
@@ -114,7 +118,7 @@ export function analyse(records, { sourceId = 'rng', pockets = null, alpha = MOD
     stake, returned, net: returned - stake, expected, difference: returned - stake - expected,
     riskScore: variance > 0 ? (returned - stake - expected)/Math.sqrt(variance) : null,
     wagered, distinctDraws: seen.size, repeatDraws, drawdown,
-    curve: curve.filter((_, i) => i % Math.max(1, Math.ceil(curve.length/80)) === 0 || i === curve.length-1),
+    outcomeCurve: outcomeCurve.filter((_, i) => i % Math.max(1, Math.ceil(outcomeCurve.length/80)) === 0 || i === outcomeCurve.length-1),
     mix: [...mix.values()].sort((a, b) => b.stake - a.stake), patterns,
   };
 }

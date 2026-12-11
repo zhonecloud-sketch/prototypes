@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {analyse,MODEL} from '../client/insights-model.js';
+import {roundOutcomeChart} from '../client/round-outcomes.js';
 
 const index=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 test('table effects follow the visible betting area in short and rotated views',()=>{
@@ -143,7 +144,7 @@ test('Insights reuses unchanged analysis but recalculates filters and a reset ep
   const source=readFileSync(new URL('../client/server-insights.js',import.meta.url),'utf8').replace(/^import .*\r?\n/gm,'').replaceAll('export ','').replaceAll('import.meta.url',"'https://example.test/client/server-insights.js'");
   const jobs=[],workers=[],player={id:'p',profile:{epoch:'first',insightsUntil:0}};
   const create=vm.runInNewContext(source+';createServerInsights',{
-    account:{player},MODEL,INSIGHTS_PASS:{cents:490},URL,Date,Intl,setTimeout,clearTimeout,
+    account:{player},MODEL,INSIGHTS_PASS:{cents:490},roundOutcomeChart,URL,Date,Intl,setTimeout,clearTimeout,
     document:{documentElement:{classList:{contains:()=>true}},addEventListener(){}},
     Worker:class{constructor(){workers.push(this);}postMessage(data){jobs.push(data);}},
     accountRequest:async()=>({records:[],cursor:0,until:0,premium:false,resetAt:300001})

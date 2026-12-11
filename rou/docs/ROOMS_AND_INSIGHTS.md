@@ -94,9 +94,10 @@ even as its underlying sample and result figures update.
 
 The free summary shows the observed-record signal, eligible sample size,
 estimated round target, observed versus fair profitable-round
-rates, actual net result and theoretical expected net result. An active
-30-day Insights pass adds the chart, uncertainty, bet mix, source patterns
-and downloadable analysis report. Payments remain clearly simulated.
+rates, actual net result, theoretical expected net result and the round
+outcomes chart. An active 30-day Insights pass adds uncertainty, bet mix,
+source patterns and a downloadable analysis report. Payments remain clearly
+simulated.
 Players can export their own raw records without buying a pass.
 
 One settled round is one payoff portfolio. For each possible wheel number,
@@ -176,10 +177,16 @@ it does not replace the alpha 0.001 or 0.05 test.
 Actual net equals all returns minus all stakes. Expected net is calculated
 from the full round payoff, including overlapping bets and losing outcomes.
 Purchases, gifts and collectible values do not count as roulette profit.
+The outcome chart counts one win, loss, or break-even result per settled
+wagered round, based on whether returns exceed, fall below, or equal the
+total stake. Personal Insights includes every wagered round for the selected
+source in the current record. The admin player chart uses that same
+multiplayer record and source. The admin date-range chart also includes
+reported solo wagers during the selected period.
 Repeated replay draw keys are excluded from statistical sample counts;
-their actual stakes and returns remain in financial totals. Source IDs and
-duplicate detection keys retain their original format; **Live replay** changes
-only the displayed name.
+each separate wager still appears in the outcome chart and financial totals.
+Source IDs and duplicate detection keys retain their original format;
+**Live replay** changes only the displayed name.
 
 The owner-requested cleanup on 23 October 2026 removed 94 wager records with
 no saved source and 70 old server-RNG wagers across current and archived

@@ -12,7 +12,7 @@ test('View chart shows date-based history during rollout and uses the Insights r
   globalThis.ResizeObserver=class{observe(){}};
   const DAY=86400000,today=20000,start=today*DAY-8*3600000;
   const player={id:'p',username:'Player',createdAt:start,country:null,multiplayer:6,solo:0};
-  const history={day:0,count:6,stake:222,net:-74};
+  const history={day:0,count:6,wins:2,losses:3,breakEven:1};
   let playerInsights;
   const analytics=mountAnalytics({esc:String,money:String,run:work=>work(),request:async(_,body)=>({
     player:body.playerId?player:null,playerInsights:body.playerId?playerInsights:undefined,
@@ -22,17 +22,20 @@ test('View chart shows date-based history during rollout and uses the Insights r
 
   await analytics.load();
   await element('analyticsPlayers').onclick({target:{closest:()=>({dataset:{analyticsPlayer:player.id}})}});
-  assert.equal(element('analyticsChartTitle').textContent,'Recorded net return · Player');
+  assert.equal(element('analyticsChartTitle').textContent,'Recorded round outcomes · Player');
   assert.match(element('analyticsPeriod').textContent,/6 wagered rounds · multiplayer and solo history/);
-  assert.equal(element('analyticsActual').textContent,'-74');
+  assert.equal(element('analytics-wins').textContent,'2');
+  assert.equal(element('analytics-losses').textContent,'3');
+  assert.equal(element('analytics-breakEven').textContent,'1');
   assert.equal(element('analyticsChartEmpty').hidden,true);
 
   playerInsights={resetAt:start,start,periodDays:1,bucketCount:1,bucketMs:DAY,
-    days:[{day:0,source:'replay:archive',count:1,stake:37,net:37}]};
+    days:[{day:0,source:'replay:archive',count:1,wins:1,losses:0,breakEven:0}]};
   await analytics.load();
   assert.equal(element('analyticsChartTitle').textContent,'Multiplayer Insights · Player');
   assert.match(element('analyticsPeriod').textContent,/Since last reset.*1 wagered round/);
-  assert.equal(element('analyticsActual').textContent,'+37');
+  assert.equal(element('analytics-wins').textContent,'1');
+  assert.equal(element('analytics-losses').textContent,'0');
 
   playerInsights={...playerInsights,days:[]};
   await analytics.load();

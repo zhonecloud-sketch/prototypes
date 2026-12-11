@@ -115,7 +115,10 @@ impl App {
                        g.rowid AS cursor
                 FROM game_records g WHERE g.player_id=? AND g.epoch=? AND g.rowid<=?
              )
-             SELECT source,day,total(stake) AS stake,total(net) AS net,count(*) AS count
+             SELECT source,day,total(stake) AS stake,total(net) AS net,count(*) AS count,
+                    sum(CASE WHEN net>0 THEN 1 ELSE 0 END) AS wins,
+                    sum(CASE WHEN net<0 THEN 1 ELSE 0 END) AS losses,
+                    sum(CASE WHEN net=0 THEN 1 ELSE 0 END) AS breakEven
              FROM plays WHERE stake>0 GROUP BY source,day ORDER BY min(cursor)",
             json!([start, bucket_ms, id, profile["epoch"], bounds["last_cursor"]]),
         ).await?;
@@ -182,17 +185,21 @@ impl App {
             json!([start, end]),
         ).await?;
         let days = self.rows(
-            "WITH plays AS (
+            "WITH plays(day,stake,net) AS (
                SELECT CAST((json_extract(record,'$.settledAt')-?1)/?2 AS INTEGER) AS day,
-                      total(json_extract(record,'$.stake')) AS stake,total(json_extract(record,'$.net')) AS net,count(*) AS count
+                      json_extract(record,'$.stake'),json_extract(record,'$.net')
                FROM game_records WHERE json_extract(record,'$.settledAt')>=?1 AND json_extract(record,'$.settledAt')<?3
-                      AND (?4 IS NULL OR player_id=?4) GROUP BY day
+                      AND (?4 IS NULL OR player_id=?4)
                UNION ALL
-               SELECT CAST((settled_at-?1)/?2 AS INTEGER) AS day,total(stake),total(net),count(*)
+               SELECT CAST((settled_at-?1)/?2 AS INTEGER),stake,net
                FROM analytics_solo_rounds WHERE settled_at>=?1 AND settled_at<?3
-                      AND (?4 IS NULL OR player_id=?4) GROUP BY day
+                      AND (?4 IS NULL OR player_id=?4)
              )
-             SELECT day,total(stake) AS stake,total(net) AS net,sum(count) AS count FROM plays GROUP BY day ORDER BY day",
+             SELECT day,total(stake) AS stake,total(net) AS net,count(*) AS count,
+                    sum(CASE WHEN net>0 THEN 1 ELSE 0 END) AS wins,
+                    sum(CASE WHEN net<0 THEN 1 ELSE 0 END) AS losses,
+                    sum(CASE WHEN net=0 THEN 1 ELSE 0 END) AS breakEven
+             FROM plays GROUP BY day ORDER BY day",
             json!([start, bucket_ms, end, selected]),
         ).await?;
         Ok(json!({

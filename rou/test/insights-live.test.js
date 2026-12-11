@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {MODEL,analyse} from '../client/insights-model.js';
 import {serverRecords} from '../client/server-records.js';
+import {roundOutcomeChart} from '../client/round-outcomes.js';
 
 function deferred(){let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};}
 const flush=()=>new Promise(setImmediate);
@@ -22,7 +23,7 @@ function harness(request){
     querySelector:selector=>elements[selector.slice(1,-1)]};
   const document={hidden:false,documentElement:{classList:{contains:()=>true}},addEventListener:(name,fn)=>events.set(name,fn)};
   const create=vm.runInNewContext(source+';createServerInsights',{
-    account:{player},MODEL,INSIGHTS_PASS:{cents:490},URL,Date,Intl,document,
+    account:{player},MODEL,INSIGHTS_PASS:{cents:490},roundOutcomeChart,URL,Date,Intl,document,
     setTimeout:(fn,ms)=>{timers.set(++timerId,{fn,ms});return timerId;},clearTimeout:id=>timers.delete(id),
     Worker:class{postMessage(data){jobs.push(data);queueMicrotask(()=>this.onmessage({data:{id:data.id,result:analyse(serverRecords(data.records,data.owner,data.epoch),data.options)}}));}},
     accountRequest:request
@@ -39,8 +40,8 @@ const page=(records,extra={})=>({records,cursor:records.length?records.at(-1).ro
 test('the chart is available without an Insights pass',async()=>{
   const h=harness(async()=>page([record(1)]));
   h.insights.open(h.root);await flush();
-  assert.match(h.root.innerHTML,/aria-label="Actual and expected net results"/);
-  assert.match(h.root.innerHTML,/<polyline points="12,[^ ]+ 748,[^"]+"/);
+  assert.match(h.root.innerHTML,/aria-label="Cumulative wins, losses and break-even rounds"/);
+  assert.match(h.root.innerHTML,/<polyline points="32,160 752,16"/);
   assert.doesNotMatch(h.root.innerHTML,/data-buy-pack|data-insight-report/);
   h.insights.close();
 });

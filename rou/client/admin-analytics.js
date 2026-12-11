@@ -1,3 +1,5 @@
+import {ROUND_OUTCOMES} from './round-outcomes.js?v=20261211-round-outcomes';
+
 const DAY=86400000,GMT_PLUS_8=8*3600000,PAGE_SIZE=50;
 const $=id=>document.getElementById(id);
 const countries=new Intl.DisplayNames(['en'],{type:'region',fallback:'none'});
@@ -8,8 +10,8 @@ const dates=new Intl.DateTimeFormat('en-GB',dateParts);
 const fullDates=new Intl.DateTimeFormat('en-GB',{...dateParts,year:'numeric'});
 const clock=new Intl.DateTimeFormat('en-GB',timeParts);
 const registeredOn=new Intl.DateTimeFormat('en-GB',{...dateParts,...timeParts,year:'numeric'});
-const net=new Intl.NumberFormat('en-US',{signDisplay:'exceptZero',maximumFractionDigits:2});
 const ticks=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:1});
+const emptyCounts={wins:0,losses:0,breakEven:0};
 
 function countryName(code){return code?countries.of(code)||code:'Unknown';}
 function inputDate(day){return new Date(day*DAY).toISOString().slice(0,10);}
@@ -29,14 +31,12 @@ function draw(canvas,points,axisDates){
   if(!ctx)return;
   ctx.scale(ratio,ratio);
   ctx.font='11px Arial';
-  const values=points.flatMap(p=>[p.actual,p.expected]);
-  const min=Math.min(0,...values),max=Math.max(0,...values);
-  const range=max-min||1;
-  const marks=Array.from({length:5},(_,i)=>max-i*range/4);
+  const max=Math.max(1,...ROUND_OUTCOMES.map(({key})=>points.at(-1)[key]));
+  const marks=[...new Set(Array.from({length:5},(_,i)=>Math.floor(i*max/4)))];
   const left=12+Math.max(...marks.map(value=>ctx.measureText(ticks.format(value)).width));
   const top=14,bottom=height-30,right=width-23;
   const x=i=>left+i*(right-left)/(points.length-1);
-  const y=value=>top+(max-value)*(bottom-top)/range;
+  const y=value=>top+(1-value/max)*(bottom-top);
   ctx.fillStyle='#adc0b1';
   ctx.textBaseline='middle';
   ctx.textAlign='right';
@@ -51,9 +51,9 @@ function draw(canvas,points,axisDates){
     ctx.textAlign=i===last?'right':i===1?'left':'center';
     ctx.fillText(axisDates.format(points[i].date),x(i),height-12);
   }
-  function line(key,color,dash){
+  for(const {key,color,dash} of ROUND_OUTCOMES){
     ctx.strokeStyle=color;
-    ctx.lineWidth=key==='actual'?3:2;
+    ctx.lineWidth=3;
     ctx.lineJoin='round';
     ctx.setLineDash(dash);
     ctx.beginPath();
@@ -61,8 +61,6 @@ function draw(canvas,points,axisDates){
     points.slice(1).forEach((p,i)=>ctx.lineTo(x(i+1),y(p[key])));
     ctx.stroke();
   }
-  line('actual','#9ad8ba',[]);
-  line('expected','#d0bb7b',[5,4]);
 }
 
 export function mountAnalytics({request,run,esc,money}){
@@ -96,32 +94,35 @@ export function mountAnalytics({request,run,esc,money}){
     const {start,periodDays,bucketMs,bucketCount,days:allDays}=playerInsights||report;
     const days=playerInsights?allDays.filter(day=>day.source===source.value):allDays;
     $('analyticsChartTitle').textContent=player
-      ? `${playerInsights?'Multiplayer Insights':'Recorded net return'} · ${player.username}`
-      : 'Net return · All players';
+      ? `${playerInsights?'Multiplayer Insights':'Recorded round outcomes'} · ${player.username}`
+      : 'Round outcomes · All players';
     const plays=days.reduce((total,day)=>total+day.count,0);
     const lastDate=start+(periodDays-1)*DAY;
     const period=playerInsights?`Since last reset ${registeredOn.format(playerInsights.resetAt)}`:fullDates.formatRange(start,lastDate);
     const scope=player&&!playerInsights?' · multiplayer and solo history':'';
     $('analyticsPeriod').textContent=`${period} · GMT+8 · ${money(plays)} wagered ${plays===1?'round':'rounds'}${scope}`;
-    $('analyticsChartEmpty').textContent=playerInsights?'No settled wagers since the last reset.':'No wagered rounds in this period.';
-    $('analyticsChartContent').hidden=!days.length;
-    $('analyticsChartEmpty').hidden=!!days.length;
+    const missingCounts=days.some(day=>ROUND_OUTCOMES.some(({key})=>!Number.isInteger(day[key])));
+    const showChart=!!days.length&&!missingCounts;
+    $('analyticsChartEmpty').textContent=missingCounts?'Round outcome counts require an updated server.':playerInsights?'No settled wagers since the last reset.':'No wagered rounds in this period.';
+    $('analyticsChartContent').hidden=!showChart;
+    $('analyticsChartEmpty').hidden=showChart;
+    points=[];
+    if(!showChart)return;
     const byDay=new Map(days.map(row=>[row.day,row]));
     const hourly=bucketMs<DAY;
     axisDates=hourly?clock:bucketMs>DAY?fullDates:dates;
     $('analyticsBucketLabel').textContent=hourly?'Hour':bucketMs>DAY?'Dates':'Date';
     const bucketLabel=date=>hourly?clock.format(date):fullDates.formatRange(date,Math.min(date+bucketMs-DAY,lastDate));
-    let actual=0,stake=0;
-    points=[{actual:0,expected:0}];
+    points=[emptyCounts];
     for(let i=0;i<bucketCount;i++){
       const day=byDay.get(i);
-      actual+=day?.net||0;
-      stake+=day?.stake||0;
-      points.push({actual,expected:-stake/37,date:start+i*bucketMs,count:day?.count||0});
+      const previous=points.at(-1);
+      const counts=day||emptyCounts;
+      points.push({date:start+i*bucketMs,count:day?.count||0,
+        wins:previous.wins+counts.wins,losses:previous.losses+counts.losses,breakEven:previous.breakEven+counts.breakEven});
     }
-    $('analyticsActual').textContent=net.format(actual);
-    $('analyticsExpected').textContent=net.format(-stake/37);
-    $('analyticsDays').innerHTML=points.slice(1).map(p=>`<tr><th scope="row">${bucketLabel(p.date)}</th><td>${money(p.count)}</td><td>${net.format(p.actual)}</td><td>${net.format(p.expected)}</td></tr>`).join('');
+    for(const {key} of ROUND_OUTCOMES)$(`analytics-${key}`).textContent=money(points.at(-1)[key]);
+    $('analyticsDays').innerHTML=points.slice(1).map(p=>`<tr><th scope="row">${bucketLabel(p.date)}</th><td>${money(p.count)}</td>${ROUND_OUTCOMES.map(({key})=>`<td>${money(p[key])}</td>`).join('')}</tr>`).join('');
   }
 
   async function load(nextOffset=offset,nextPlayerId=playerId,nextRange=range){
@@ -139,7 +140,7 @@ export function mountAnalytics({request,run,esc,money}){
       guestsAvailable?'No signed-out sessions recorded for these dates.':'Visitor history is available for the latest 30 days.'));
     $('analyticsPlays').textContent=money(totals.multiplayer+totals.solo);
     $('analyticsPlayModes').textContent=`${money(totals.multiplayer)} multiplayer · ${money(totals.solo)} solo`;
-    $('analyticsPlayers').innerHTML=players.map(p=>`<tr><th scope="row">${esc(p.username)}</th><td>${esc(countryName(p.country))}</td><td><time datetime="${new Date(p.createdAt).toISOString()}">${registeredOn.format(p.createdAt)}</time></td><td>${money(p.multiplayer)}</td><td>${money(p.solo)}</td><td>${money(p.multiplayer+p.solo)}</td><td><button data-analytics-player="${esc(p.id)}" aria-label="View net return for ${esc(p.username)}">View chart</button></td></tr>`).join('')||
+    $('analyticsPlayers').innerHTML=players.map(p=>`<tr><th scope="row">${esc(p.username)}</th><td>${esc(countryName(p.country))}</td><td><time datetime="${new Date(p.createdAt).toISOString()}">${registeredOn.format(p.createdAt)}</time></td><td>${money(p.multiplayer)}</td><td>${money(p.solo)}</td><td>${money(p.multiplayer+p.solo)}</td><td><button data-analytics-player="${esc(p.id)}" aria-label="View round outcomes for ${esc(p.username)}">View chart</button></td></tr>`).join('')||
       '<tr><td colspan="7">No players on this page.</td></tr>';
     $('analyticsPrevious').hidden=!offset;
     $('analyticsNext').hidden=!report.hasMore;
@@ -182,7 +183,7 @@ export function mountAnalytics({request,run,esc,money}){
     points=[];
     canvas.width=0;
     source.innerHTML='';
-    for(const id of ['analyticsRegisteredCountries','analyticsGuestCountries','analyticsPlayers','analyticsDays','analyticsAccounts','analyticsGuests','analyticsPlays','analyticsPlayModes','analyticsChartTitle','analyticsPeriod','analyticsActual','analyticsExpected'])$(id).textContent='';
+    for(const id of ['analyticsRegisteredCountries','analyticsGuestCountries','analyticsPlayers','analyticsDays','analyticsAccounts','analyticsGuests','analyticsPlays','analyticsPlayModes','analyticsChartTitle','analyticsPeriod',...ROUND_OUTCOMES.map(({key})=>`analytics-${key}`)])$(id).textContent='';
     $('analyticsReport').hidden=true;
   }
   return {load,reset};

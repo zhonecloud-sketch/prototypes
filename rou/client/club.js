@@ -1,6 +1,7 @@
 import { COLLECTIBLES, CHIP_PACKS, INSIGHTS_PASS, collectionWealth } from './catalogue.js';
+import { roundOutcomeChart } from './round-outcomes.js?v=20261211-round-outcomes';
 import { openMultiplayer } from './multiplayer.js?v=20261209-solo-records';
-import { makeRecord, MODEL } from './insights-model.js?v=20261211-observed-gap-target';
+import { makeRecord, MODEL } from './insights-model.js?v=20261211-round-outcomes';
 import { saveRecord, readRecords } from './insights-records.js';
 import { installAccountScroll } from './account-scroll.js?v=20261209-insights-scroll';
 
@@ -162,7 +163,7 @@ export function mountClub(api) {
       const records = await recordsFor(scope);
       if (!current()) return;
       if (!worker) {
-        worker = new Worker(new URL('./insights-worker.js?v=20261211-observed-gap-target', import.meta.url), { type: 'module' });
+        worker = new Worker(new URL('./insights-worker.js?v=20261211-round-outcomes', import.meta.url), { type: 'module' });
         worker.onerror = () => status('The analysis worker could not start. Reload to try again.');
       }
       worker.onmessage = ({ data }) => {
@@ -174,14 +175,6 @@ export function mountClub(api) {
       worker.postMessage({ id, records, options: { sourceId, pockets, alpha: mode === 'monitor' ? MODEL.monitorAlpha : MODEL.alpha, power } });
       if (recordError && !scope.rounds) status(recordError);
     } catch (error) { if (current()) { status(error.message); dialog.querySelector('#clubAnalysis').textContent = 'Analysis is unavailable until the record can be read.'; } }
-  }
-
-  function chart(points) {
-    if (!points.length) return '<div class="club-empty">Your first settled wager will start this chart.</div>';
-    points = [{ actual: 0, expected: 0 }, ...points];
-    const values = points.flatMap(p => [p.actual, p.expected]), low = Math.min(0, ...values), high = Math.max(0, ...values), range = high-low || 1;
-    const x = i => 18 + i/Math.max(1, points.length-1)*744, y = n => 174-(n-low)/range*148;
-    return `<svg viewBox="0 0 780 210" role="img" aria-label="Actual and expected net result since reset"><line x1="18" y1="${y(0)}" x2="762" y2="${y(0)}" stroke="#ffffff20"/><polyline points="${points.map((p,i)=>`${x(i)},${y(p.expected)}`).join(' ')}" fill="none" stroke="#ba9f63" stroke-width="2" stroke-dasharray="5 5"/><polyline points="${points.map((p,i)=>`${x(i)},${y(p.actual)}`).join(' ')}" fill="none" stroke="#8ec8b1" stroke-width="3"/><text x="18" y="202" fill="#a9b9b0" font-size="11">Record start</text><text x="762" y="202" text-anchor="end" fill="#a9b9b0" font-size="11">Latest wager</text></svg>`;
   }
 
   function paintAnalysis(result) {
@@ -206,7 +199,7 @@ export function mountClub(api) {
       <p class="club-small">${e.required ? `${e.remaining ? `About ${money(e.remaining)} more matching rounds to reach the estimated target.` : "Your record has reached the estimated round target."} This estimate assumes the current ${(Math.abs(e.gap)*100).toFixed(2)}-point gap holds.` : !e.n ? "A round target will appear once there are settled bets to compare." : e.gap===0 ? "Your win rate matches the usual odds. A round estimate needs an observed difference." : "This gap has no round estimate within the planning limit."}</p>
       <p class="club-small">${money(result.wagered)} total wagered rounds · ${money(result.distinctDraws)} distinct observed draws · since ${date(p.resetAt)}${result.repeatDraws ? ` · ${money(result.repeatDraws)} replay duplicates excluded from inference` : ''}</p></section>
       <div class="club-metrics"><div><small>NET RESULT</small><strong>${signed(result.net)}</strong><span>play chips</span></div><div><small>EXPECTED RESULT</small><strong>${signedDecimal(result.expected)}</strong><span>for your actual stakes</span></div><div><small>DIFFERENCE</small><strong>${signedDecimal(result.difference)}</strong><span>above or below expectation</span></div></div>
-      <section class="club-chart"><div class="club-section-heading"><h2>Your record, in perspective.</h2><span>— Actual &nbsp; ⋯ Expected</span></div>${chart(result.curve)}</section>
+      ${roundOutcomeChart(result.outcomeCurve)}
       ${premium() ? `
       <div class="club-detail-grid"><section class="club-data-card"><h2>The evidence</h2><dl><div><dt>Two-sided p-value</dt><dd>${e.p?.toExponential(4) || '—'}</dd></div><div><dt>False-alarm threshold</dt><dd>${e.alpha}</dd></div><div><dt>Statistical check’s detection goal</dt><dd>${pct(e.power)}</dd></div><div><dt>95% Bayesian interval</dt><dd>${e.interval ? e.interval.map(pct).join(' – ') : '—'}</dd></div><div><dt>Descriptive risk score</dt><dd>${result.riskScore?.toFixed(2) ?? '—'}</dd></div><div><dt>Largest drawdown</dt><dd>${money(result.drawdown)} chips</dd></div></dl><p class="club-small">The interval assumes a stable probability and the calculator's Beta(1,1) prior. A signal describes this record; it does not establish permanent luck or future profit.</p></section>
       <section class="club-data-card"><h2>Your bet mix</h2>${result.mix.length ? result.mix.map(m => `<div class="club-mix-row"><span>${m.coverage === 1 ? 'Straight bets' : `${m.coverage}-number coverage`}</span><strong>${money(m.stake)} staked</strong><small>${signed(m.returned-m.stake)} net</small></div>`).join('') : '<p>No settled wagers yet.</p>'}</section></div>

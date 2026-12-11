@@ -159,6 +159,7 @@ test('different win probabilities stay separate and replay copies cannot inflate
   assert.equal(replay.wagered,2); assert.equal(replay.net,50);
   assert.equal(replay.evaluation.n,1); assert.equal(replay.distinctDraws,1);
   assert.equal(replay.repeatDraws,1);
+  assert.deepEqual(replay.outcomeCurve.at(-1),{round:2,wins:2,losses:0,breakEven:0});
 });
 
 test('record length exceeds 222 and wheel scan corrects all 53 categories', () => {
@@ -166,7 +167,9 @@ test('record length exceeds 222 and wheel scan corrects all 53 categories', () =
   assert.equal(results.wagered,500); assert.equal(results.evaluation.n,500);
   assert.equal(PATTERNS.length,53);
   for (const pattern of results.patterns) assert.ok(pattern.adjustedP>=pattern.p && pattern.adjustedP<=1);
-  assert.equal(results.curve.at(-1).actual,results.net);
+  const last=results.outcomeCurve.at(-1);
+  assert.equal(last.round,500);
+  assert.equal(last.wins+last.losses+last.breakEven,500);
 });
 
 test('empty and watched-only records have no invented player sample', () => {
@@ -174,4 +177,16 @@ test('empty and watched-only records have no invented player sample', () => {
   const result=analyse([record(1,4,[])]);
   assert.equal(result.distinctDraws,1);
   assert.equal(result.wagered,0); assert.equal(result.evaluation.n,0);
+  assert.deepEqual(result.outcomeCurve,[]);
+});
+
+test('round outcomes give equal weight to small wins, large losses and break-even rounds', () => {
+  const black={...red,id:'black',nums:Array.from({length:36},(_,i)=>i+1).filter(n=>!red.nums.includes(n))};
+  const result=analyse([record(1,1,[{...red,amount:1}]),record(2,0,[{...red,amount:1000}]),record(3,1,[red,black])]);
+  assert.deepEqual(result.outcomeCurve,[
+    {round:1,wins:1,losses:0,breakEven:0},
+    {round:2,wins:1,losses:1,breakEven:0},
+    {round:3,wins:1,losses:1,breakEven:1},
+  ]);
+  assert.equal(result.net,-999);
 });

@@ -49,23 +49,25 @@ test('the report combines retained multiplayer records with validated, idempoten
   assert.equal((await call(player,'analytics-solo',{...play,bets:[{id:'red',amount:Number.MAX_SAFE_INTEGER}]})).status,400);
   const duplicate=await Promise.all([call(player,'analytics-solo',play),call(player,'analytics-solo',play)]);
   assert.ok(duplicate.every(r=>r.status===200));
+  const push={...play,roundRef:crypto.randomUUID(),bets:[{id:'red',amount:1000},{id:'black',amount:1000}]};
+  assert.equal((await call(player,'analytics-solo',push)).status,200);
   assert.equal(sqlite.prepare('SELECT balance FROM players WHERE id=?').get(player.id).balance,10000);
 
   const overall=await call(operator,'admin-analytics',{},true);
   assert.equal(overall.status,200);
   assert.equal(overall.data.periodDays,30);
   assert.equal(overall.data.bucketMs,DAY);
-  assert.deepEqual(overall.data.totals,{multiplayer:2,solo:1});
-  assert.deepEqual(overall.data.days,[{day:27,stake:74,net:0,count:2},{day:29,stake:15,net:5,count:1}]);
+  assert.deepEqual(overall.data.totals,{multiplayer:2,solo:2});
+  assert.deepEqual(overall.data.days,[{day:27,stake:74,net:0,count:2,wins:1,losses:1,breakEven:0},{day:29,stake:2015,net:5,count:2,wins:1,losses:0,breakEven:1}]);
   const selected=await call(operator,'admin-analytics',{playerId:player.id},true);
   assert.equal(selected.status,200);
   assert.equal(selected.data.player.username,'Player_1');
-  assert.deepEqual(selected.data.days,[{day:27,stake:37,net:-37,count:1},{day:29,stake:15,net:5,count:1}]);
+  assert.deepEqual(selected.data.days,[{day:27,stake:37,net:-37,count:1,wins:0,losses:1,breakEven:0},{day:29,stake:2015,net:5,count:2,wins:1,losses:0,breakEven:1}]);
   const createdAt=sqlite.prepare('SELECT created_at FROM players WHERE id=?').get(player.id).created_at;
-  assert.deepEqual(selected.data.players.find(p=>p.id===player.id),{id:player.id,username:'Player_1',country:null,createdAt,multiplayer:1,solo:1});
+  assert.deepEqual(selected.data.players.find(p=>p.id===player.id),{id:player.id,username:'Player_1',country:null,createdAt,multiplayer:1,solo:2});
   const wider=await call(operator,'admin-analytics',{range:{fromDay:overall.data.today-35,toDay:overall.data.today}},true);
   assert.equal(wider.data.periodDays,36);
-  assert.deepEqual(wider.data.totals,{multiplayer:3,solo:1});
+  assert.deepEqual(wider.data.totals,{multiplayer:3,solo:2});
 
   sqlite.prepare('DELETE FROM players WHERE id=?').run(player.id);
   assert.equal(sqlite.prepare('SELECT count(*) AS n FROM analytics_solo_rounds').get().n,0);
@@ -94,7 +96,7 @@ test('today and custom ranges filter plays and guest visits at GMT+8 midnight',a
   assert.equal(current.data.bucketMs,HOUR);
   assert.deepEqual(current.data.totals,{multiplayer:1,solo:1});
   assert.deepEqual(current.data.guests,[{country:'MY',count:1}]);
-  assert.deepEqual(current.data.days,[{day:0,stake:74,net:0,count:2}]);
+  assert.deepEqual(current.data.days,[{day:0,stake:74,net:0,count:2,wins:1,losses:1,breakEven:0}]);
   assert.deepEqual(current.data.players[0],{id:player.id,username:'Player_1',country:'MY',createdAt,multiplayer:1,solo:1});
 
   const previous=await call(operator,'admin-analytics',{range:{fromDay:today-1,toDay:today-1}},true);
@@ -102,7 +104,7 @@ test('today and custom ranges filter plays and guest visits at GMT+8 midnight',a
   assert.equal(previous.data.bucketCount,24);
   assert.deepEqual(previous.data.totals,{multiplayer:1,solo:0});
   assert.deepEqual(previous.data.guests,[{country:'SG',count:1}]);
-  assert.deepEqual(previous.data.days,[{day:23,stake:37,net:37,count:1}]);
+  assert.deepEqual(previous.data.days,[{day:23,stake:37,net:37,count:1,wins:1,losses:0,breakEven:0}]);
   assert.deepEqual(previous.data.registered,current.data.registered);
   assert.equal(previous.data.players[0].createdAt,createdAt);
   assert.equal((await call(operator,'admin-analytics',{range:{fromDay:today,toDay:today-1}},true)).status,400);
@@ -112,16 +114,18 @@ test('today and custom ranges filter plays and guest visits at GMT+8 midnight',a
 test('player chart matches Multiplayer Insights by source across dates and resets',async()=>{
   const {sqlite,seed,call}=fixture(),operator=seed(0),player=seed(1),other=seed(2);
   const insert=sqlite.prepare('INSERT INTO game_records (id,player_id,epoch,record) VALUES (?,?,?,?)');
-  const record=(id,owner,epoch,sourceId,days,number,stake,drawKey)=>{
-    const settledAt=Date.now()-days*DAY-HOUR,returned=number===1?2*stake:0;
+  const record=(id,owner,epoch,sourceId,days,number,stake,drawKey,even=false)=>{
+    const settledAt=Date.now()-days*DAY-HOUR,returned=even?stake:number===1?2*stake:0;
+    const bets=even?[{id:'red',amount:stake/2},{id:'black',amount:stake/2}]:[{id:'red',amount:stake}];
     insert.run(`wager-${id}`,owner.id,epoch,JSON.stringify({roundId:id,settledAt,sourceId,drawKey,number,
-      bets:[{id:'red',amount:stake}],stake,returned,net:returned-stake}));
+      bets,stake,returned,net:returned-stake}));
   };
   record(1,player,'old-epoch','replay:archive',1,1,148,'old');
   record(2,player,'epoch-1','replay:archive',0,1,37,'repeat');
   record(3,player,'epoch-1',undefined,2,0,74,'legacy');
   record(4,player,'epoch-1','replay:archive',45,0,111,'repeat');
   record(5,other,'epoch-2','replay:archive',0,1,37,'other');
+  record(6,player,'epoch-1','replay:archive',44,1,2000,'even',true);
   sqlite.prepare('INSERT INTO analytics_solo_rounds VALUES (?,?,?,?,?)').run(player.id,'solo-round',Date.now()-HOUR,37,-37);
 
   const personal=await call(player,'insights-records');
@@ -136,11 +140,15 @@ test('player chart matches Multiplayer Insights by source across dates and reset
   assert.ok(chart.days.every(({day})=>Number.isInteger(day)&&day>=0&&day<chart.bucketCount));
   for(const sourceId of ['replay:archive','legacy']){
     const expected=analyse(records,{sourceId});
-    const totals=chart.days.filter(row=>row.source===sourceId).reduce((a,r)=>({
+    const rows=chart.days.filter(row=>row.source===sourceId);
+    const totals=rows.reduce((a,r)=>({
       count:a.count+r.count,net:a.net+r.net,stake:a.stake+r.stake,
     }),{count:0,net:0,stake:0});
     assert.deepEqual(totals,{count:expected.wagered,net:expected.net,stake:expected.stake});
-    assert.equal(-totals.stake/37,expected.expected);
+    assert.ok(Math.abs(totals.stake/37+expected.expected)<1e-8);
+    for(const key of ['wins','losses','breakEven']){
+      assert.equal(rows.reduce((total,row)=>total+row[key],0),expected.outcomeCurve.at(-1)[key]);
+    }
   }
 
   assert.equal((await call(player,'reset-insights',{confirmation:'RESET'})).status,200);
