@@ -91,6 +91,7 @@
 </div>
 <div class="analytics-section">
 <div class="analytics-heading"><h3 id="analyticsChartTitle" tabindex="-1">Net return</h3><button id="analyticsAllPlayers" hidden>Show all players</button></div>
+<div id="analyticsSourceField" hidden><label>Source <select id="analyticsSource"></select></label></div>
 <p id="analyticsPeriod" class="small"></p>
 <p id="analyticsChartEmpty" hidden>No wagered rounds in this period.</p>
 <div id="analyticsChartContent" hidden>
@@ -102,7 +103,7 @@
 </div>
 <div class="analytics-section">
 <h3>Plays by registered player</h3>
-<p class="small">Wager counts follow the selected dates. Registration dates use GMT+8. Signed-in solo reporting began on 17 November 2026.</p>
+<p class="small">Wager counts follow the selected dates. View chart opens the player’s Multiplayer Insights record since their last reset. Registration dates use GMT+8. Signed-in solo reporting began on 17 November 2026.</p>
 <div class="table-scroll"><table><thead><tr><th scope="col">Player</th><th scope="col">Country</th><th scope="col">Registered on</th><th scope="col">Multiplayer</th><th scope="col">Solo</th><th scope="col">Total</th><th scope="col">Net return</th></tr></thead><tbody id="analyticsPlayers"></tbody></table></div>
 <div class="actions"><button id="analyticsPrevious" hidden>← Previous</button><button id="analyticsNext" hidden>Next →</button></div>
 </div>
@@ -126,7 +127,7 @@ if(location.protocol==='file:'){
   document.getElementById('notice').textContent='';
   document.querySelector('[data-wide-view]').hidden=true;
 }else{
-  import('./client/admin.js?v=20261209-live-replay').catch(()=>{
+  import('./client/admin.js?v=20261211-player-insights').catch(()=>{
     document.getElementById('notice').textContent='Developer controls could not start. Reload the online page and check your connection.';
   });
 }

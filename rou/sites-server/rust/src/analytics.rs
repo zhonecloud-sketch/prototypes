@@ -87,6 +87,42 @@ impl App {
         Ok(json!({"recorded":true}))
     }
 
+    async fn player_insights_chart(&self, id: &str, now: i64) -> R<Value> {
+        self.settle(id).await?;
+        let player = self.player(id).await?;
+        if player.is_null() {
+            return Err(Fault::new(404, "Player account not found."));
+        }
+        let profile = Self::player_profile(&player)?;
+        let bounds = self.first(
+            "SELECT min(json_extract(g.record,'$.settledAt')) AS first_settlement,
+                    max(json_extract(g.record,'$.settledAt')) AS last_settlement, max(g.rowid) AS last_cursor
+             FROM game_records g WHERE g.player_id=? AND g.epoch=?",
+            json!([id, profile["epoch"]]),
+        ).await?;
+        let start_day = (bounds["first_settlement"].as_i64().unwrap_or(now) + GMT_PLUS_8).div_euclid(DAY);
+        let end = now.max(num(&bounds, "last_settlement"));
+        let period_days = (end + GMT_PLUS_8).div_euclid(DAY) - start_day + 1;
+        let start = start_day * DAY - GMT_PLUS_8;
+        let bucket_ms = if period_days == 1 { HOUR } else { (period_days + 365) / 366 * DAY };
+        let bucket_count = (end - start) / bucket_ms + 1;
+        // Insights lists sources in record cursor order and counts all wagers within each source.
+        let days = self.rows(
+            "WITH plays AS (
+                SELECT coalesce(nullif(json_extract(g.record,'$.sourceId'),''),'legacy') AS source,
+                       CAST((json_extract(g.record,'$.settledAt')-?)/? AS INTEGER) AS day,
+                       json_extract(g.record,'$.stake') AS stake,json_extract(g.record,'$.net') AS net,
+                       g.rowid AS cursor
+                FROM game_records g WHERE g.player_id=? AND g.epoch=? AND g.rowid<=?
+             )
+             SELECT source,day,total(stake) AS stake,total(net) AS net,count(*) AS count
+             FROM plays WHERE stake>0 GROUP BY source,day ORDER BY min(cursor)",
+            json!([start, bucket_ms, id, profile["epoch"], bounds["last_cursor"]]),
+        ).await?;
+        Ok(json!({"player":{"id":id,"username":player["username"]},"resetAt":profile["resetAt"],
+                  "start":start,"periodDays":period_days,"bucketMs":bucket_ms,"bucketCount":bucket_count,"days":days}))
+    }
+
     pub async fn analytics(&self, operator_id: &str) -> R<Value> {
         let now = self.now();
         let today = (now + GMT_PLUS_8).div_euclid(DAY);
@@ -111,12 +147,8 @@ impl App {
         let bucket_count = (end - start + bucket_ms - 1) / bucket_ms;
         let offset = self.body["offset"].as_u64().unwrap_or(0).min(10_000_000);
         let selected = self.body["playerId"].as_str();
-        let player = if let Some(id) = selected {
-            let player = self.first("SELECT id,username FROM players WHERE id=?", json!([id])).await?;
-            if player.is_null() {
-                return Err(Fault::new(404, "Player account not found."));
-            }
-            player
+        let player_insights = if let Some(id) = selected {
+            self.player_insights_chart(id, now).await?
         } else {
             Value::Null
         };
@@ -165,7 +197,7 @@ impl App {
         ).await?;
         Ok(json!({
             "registered":registered, "guests":guests, "players":players.iter().take(PAGE_SIZE).collect::<Vec<_>>(),
-            "hasMore":players.len()>PAGE_SIZE, "totals":totals, "player":player,
+            "hasMore":players.len()>PAGE_SIZE, "totals":totals, "player":player_insights["player"], "playerInsights":player_insights,
             "start":start, "periodDays":period_days, "today":today,
             "bucketMs":bucket_ms, "bucketCount":bucket_count, "days":days
         }))

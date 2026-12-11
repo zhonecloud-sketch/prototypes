@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fixture} from './rust-fixture.mjs';
+import {analyse} from '../../client/insights-model.js';
+import {serverRecords} from '../../client/server-records.js';
 
 const DAY=86400000,HOUR=3600000,GMT_PLUS_8=8*HOUR;
 const guest=()=>({clientId:crypto.randomUUID()});
@@ -105,4 +107,45 @@ test('today and custom ranges filter plays and guest visits at GMT+8 midnight',a
   assert.equal(previous.data.players[0].createdAt,createdAt);
   assert.equal((await call(operator,'admin-analytics',{range:{fromDay:today,toDay:today-1}},true)).status,400);
   assert.equal((await call(operator,'admin-analytics',{range:{fromDay:today,toDay:today+1}},true)).status,400);
+});
+
+test('player chart matches Multiplayer Insights by source across dates and resets',async()=>{
+  const {sqlite,seed,call}=fixture(),operator=seed(0),player=seed(1),other=seed(2);
+  const insert=sqlite.prepare('INSERT INTO game_records (id,player_id,epoch,record) VALUES (?,?,?,?)');
+  const record=(id,owner,epoch,sourceId,days,number,stake,drawKey)=>{
+    const settledAt=Date.now()-days*DAY-HOUR,returned=number===1?2*stake:0;
+    insert.run(`wager-${id}`,owner.id,epoch,JSON.stringify({roundId:id,settledAt,sourceId,drawKey,number,
+      bets:[{id:'red',amount:stake}],stake,returned,net:returned-stake}));
+  };
+  record(1,player,'old-epoch','replay:archive',1,1,148,'old');
+  record(2,player,'epoch-1','replay:archive',0,1,37,'repeat');
+  record(3,player,'epoch-1',undefined,2,0,74,'legacy');
+  record(4,player,'epoch-1','replay:archive',45,0,111,'repeat');
+  record(5,other,'epoch-2','replay:archive',0,1,37,'other');
+  sqlite.prepare('INSERT INTO analytics_solo_rounds VALUES (?,?,?,?,?)').run(player.id,'solo-round',Date.now()-HOUR,37,-37);
+
+  const personal=await call(player,'insights-records');
+  assert.equal(personal.status,200);
+  const records=serverRecords(personal.data.records,player.id,personal.data.epoch);
+  const admin=await call(operator,'admin-analytics',{playerId:player.id,range:'today'},true);
+  assert.equal(admin.status,200);
+  const chart=admin.data.playerInsights;
+  assert.equal(chart.resetAt,personal.data.resetAt);
+  assert.deepEqual([...new Set(chart.days.map(row=>row.source))],['replay:archive','legacy']);
+  assert.ok(chart.periodDays>30);
+  assert.ok(chart.days.every(({day})=>Number.isInteger(day)&&day>=0&&day<chart.bucketCount));
+  for(const sourceId of ['replay:archive','legacy']){
+    const expected=analyse(records,{sourceId});
+    const totals=chart.days.filter(row=>row.source===sourceId).reduce((a,r)=>({
+      count:a.count+r.count,net:a.net+r.net,stake:a.stake+r.stake,
+    }),{count:0,net:0,stake:0});
+    assert.deepEqual(totals,{count:expected.wagered,net:expected.net,stake:expected.stake});
+    assert.equal(-totals.stake/37,expected.expected);
+  }
+
+  assert.equal((await call(player,'reset-insights',{confirmation:'RESET'})).status,200);
+  const reset=await call(operator,'admin-analytics',{playerId:player.id},true);
+  assert.equal(reset.status,200);
+  assert.deepEqual(reset.data.playerInsights.days,[]);
+  assert.deepEqual(reset.data.totals,{multiplayer:4,solo:1});
 });

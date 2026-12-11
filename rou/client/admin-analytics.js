@@ -13,6 +13,11 @@ const ticks=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDig
 
 function countryName(code){return code?countries.of(code)||code:'Unknown';}
 function inputDate(day){return new Date(day*DAY).toISOString().slice(0,10);}
+function sourceName(source){
+  if(source==='server-rng')return 'Earlier live random draws';
+  if(source==='legacy')return 'Older play · source unknown';
+  return `Live Replay · ${source.slice(7,15)}`;
+}
 
 function draw(canvas,points,axisDates){
   const width=canvas.clientWidth,height=canvas.clientHeight;
@@ -63,8 +68,10 @@ function draw(canvas,points,axisDates){
 export function mountAnalytics({request,run,esc,money}){
   const canvas=$('analyticsChart');
   const from=$('analyticsFrom'),through=$('analyticsThrough');
+  const source=$('analyticsSource');
   const presets=document.querySelectorAll('[data-analytics-range]');
   let offset=0,playerId=null,range='last30',points=[],axisDates=dates;
+  let report;
   const redraw=()=>draw(canvas,points,axisDates);
   new ResizeObserver(redraw).observe(canvas);
 
@@ -84,12 +91,16 @@ export function mountAnalytics({request,run,esc,money}){
     return rows.reduce((total,row)=>total+row.count,0);
   }
 
-  function renderChart({player,start,periodDays,bucketMs,bucketCount,days}){
-    $('analyticsAllPlayers').hidden=!player;
-    $('analyticsChartTitle').textContent='Net return · '+(player?.username||'All players');
+  function renderChart(){
+    const {player,playerInsights}=report;
+    const {start,periodDays,bucketMs,bucketCount,days:allDays}=playerInsights||report;
+    const days=player?playerInsights?.days.filter(day=>day.source===source.value)||[]:allDays;
+    $('analyticsChartTitle').textContent=player?`Multiplayer Insights · ${player.username}`:'Net return · All players';
     const plays=days.reduce((total,day)=>total+day.count,0);
     const lastDate=start+(periodDays-1)*DAY;
-    $('analyticsPeriod').textContent=`${fullDates.formatRange(start,lastDate)} · GMT+8 · ${money(plays)} wagered ${plays===1?'round':'rounds'}`;
+    const period=playerInsights?`Since last reset ${registeredOn.format(playerInsights.resetAt)}`:fullDates.formatRange(start,lastDate);
+    $('analyticsPeriod').textContent=player&&!playerInsights?'':`${period} · GMT+8 · ${money(plays)} wagered ${plays===1?'round':'rounds'}`;
+    $('analyticsChartEmpty').textContent=playerInsights?'No settled wagers since the last reset.':player?'Multiplayer Insights is unavailable on this server.':'No wagered rounds in this period.';
     $('analyticsChartContent').hidden=!days.length;
     $('analyticsChartEmpty').hidden=!!days.length;
     const byDay=new Map(days.map(row=>[row.day,row]));
@@ -111,7 +122,9 @@ export function mountAnalytics({request,run,esc,money}){
   }
 
   async function load(nextOffset=offset,nextPlayerId=playerId,nextRange=range){
-    const report=await request('analytics',{offset:nextOffset,playerId:nextPlayerId,range:nextRange});
+    const nextReport=await request('analytics',{offset:nextOffset,playerId:nextPlayerId,range:nextRange});
+    const selectedSource=nextPlayerId===playerId?source.value:'';
+    report=nextReport;
     offset=nextOffset;
     playerId=nextPlayerId;
     range=nextRange;
@@ -127,7 +140,12 @@ export function mountAnalytics({request,run,esc,money}){
       '<tr><td colspan="7">No players on this page.</td></tr>';
     $('analyticsPrevious').hidden=!offset;
     $('analyticsNext').hidden=!report.hasMore;
-    renderChart(report);
+    const sources=[...new Set(report.playerInsights?.days.map(day=>day.source))];
+    $('analyticsAllPlayers').hidden=!report.player;
+    $('analyticsSourceField').hidden=!sources.length;
+    source.innerHTML=sources.map(id=>`<option value="${esc(id)}">${esc(sourceName(id))}</option>`).join('');
+    source.value=sources.includes(selectedSource)?selectedSource:sources[0]||'';
+    renderChart();
     $('analyticsReport').hidden=false;
     redraw();
   }
@@ -147,6 +165,7 @@ export function mountAnalytics({request,run,esc,money}){
   $('analyticsPrevious').onclick=()=>run(()=>load(Math.max(0,offset-PAGE_SIZE)));
   $('analyticsNext').onclick=()=>run(()=>load(offset+PAGE_SIZE));
   $('analyticsAllPlayers').onclick=()=>run(async()=>{await load(offset,null);focusChart();});
+  source.onchange=()=>{renderChart();redraw();};
   $('analyticsPlayers').onclick=e=>{
     const button=e.target.closest('[data-analytics-player]');
     if(button)run(async()=>{await load(offset,button.dataset.analyticsPlayer);focusChart();});
@@ -156,8 +175,10 @@ export function mountAnalytics({request,run,esc,money}){
     offset=0;
     playerId=null;
     range='last30';
+    report=null;
     points=[];
     canvas.width=0;
+    source.innerHTML='';
     for(const id of ['analyticsRegisteredCountries','analyticsGuestCountries','analyticsPlayers','analyticsDays','analyticsAccounts','analyticsGuests','analyticsPlays','analyticsPlayModes','analyticsChartTitle','analyticsPeriod','analyticsActual','analyticsExpected'])$(id).textContent='';
     $('analyticsReport').hidden=true;
   }
