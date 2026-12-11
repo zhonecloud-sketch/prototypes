@@ -1,6 +1,6 @@
 import {account,accountRequest} from './account-api.js?v=20261209-solo-records';
-import { roundOutcomeChart } from './round-outcomes.js?v=20261211-expected-outcomes';
-import {MODEL} from './insights-model.js?v=20261211-expected-outcomes';
+import { roundOutcomeChart } from './round-outcomes.js?v=20261211-win-rate';
+import {MODEL} from './insights-model.js?v=20261211-win-rate';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(n),pct=n=>(n*100).toFixed(2)+'%',signed=n=>(n<0?'−':'+')+money(Math.abs(n));
 const sourceName=s=>!s?'No saved wager source':s==='server-rng'?'Earlier live random draws':s==='legacy'?'Older play · source unknown':'Live Replay · '+s.slice(7,15);
@@ -56,7 +56,7 @@ export function createServerInsights(){
     }
     if(result&&evaluatedKey===evaluationKey()){if(renderedPremium!==premium)paint();else syncNote();return;}
     if(calculating&&requestedKey===evaluationKey())return;
-    if(!worker){worker=new Worker(new URL('./insights-worker.js?v=20261211-expected-outcomes',import.meta.url),{type:'module'});worker.onmessage=({data})=>{if(!active()||data.id!==job||requestedKey!==evaluationKey()||cache?.identity!==identity())return;calculating=false;if(data.error){error(data.error);return;}result=data.result;pockets=result.groups.length?Math.round(result.evaluation.p0*37):null;evaluatedKey=evaluationKey();paint();};worker.onerror=()=>{calculating=false;error('The analysis worker could not start. Reload Insights to try again.');};}
+    if(!worker){worker=new Worker(new URL('./insights-worker.js?v=20261211-win-rate',import.meta.url),{type:'module'});worker.onmessage=({data})=>{if(!active()||data.id!==job||requestedKey!==evaluationKey()||cache?.identity!==identity())return;calculating=false;if(data.error){error(data.error);return;}result=data.result;pockets=result.groups.length?Math.round(result.evaluation.p0*37):null;evaluatedKey=evaluationKey();paint();};worker.onerror=()=>{calculating=false;error('The analysis worker could not start. Reload Insights to try again.');};}
     calculating=true;requestedKey=evaluationKey();syncNote();worker.postMessage({id:++job,server:true,owner:cache.owner,epoch:cache.epoch,records,options:{sourceId:source,pockets,alpha:mode==='monitor'?MODEL.monitorAlpha:MODEL.alpha,power:MODEL.power}});
   }
   function error(message){if(!active())return;const el=root.querySelector('[data-insight-error]');if(el){el.textContent=message;el.hidden=false;}else root.innerHTML=`<p class="account-note account-error" role="status">${esc(message)}</p><button data-insight-refresh>Retry</button>`;}

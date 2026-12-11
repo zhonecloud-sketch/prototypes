@@ -12,9 +12,17 @@ struct ExpectedOutcomes {
     rounds: i64,
     win_pockets: i64,
     even_pockets: i64,
+    actual_wins: i64,
 }
 
 impl ExpectedOutcomes {
+    fn add(&mut self, other: &Self) {
+        self.rounds += other.rounds;
+        self.win_pockets += other.win_pockets;
+        self.even_pockets += other.even_pockets;
+        self.actual_wins += other.actual_wins;
+    }
+
     fn as_json(&self) -> Value {
         json!({
             "rounds":self.rounds,
@@ -26,14 +34,15 @@ impl ExpectedOutcomes {
 }
 
 impl App {
-    async fn analytics_expected_outcomes(&self, selection: &str, args: Value) -> R<Value> {
+    async fn analytics_expected_outcomes(&self, selection: &str, args: Value) -> R<(Value, Value)> {
         let sql=format!(
-            "WITH odds(source,winning_pockets,break_even_pockets,bets) AS ({selection})
-             SELECT source,winning_pockets,break_even_pockets,bets,count(*) AS count
-             FROM odds GROUP BY source,winning_pockets,break_even_pockets,bets"
+            "WITH odds(source,day,net,winning_pockets,break_even_pockets,bets) AS ({selection})
+             SELECT source,day,winning_pockets,break_even_pockets,bets,count(*) AS count,
+                    sum(CASE WHEN net>0 THEN 1 ELSE 0 END) AS actual_wins
+             FROM odds GROUP BY source,day,winning_pockets,break_even_pockets,bets"
         );
         let rows=self.rows(&sql,args).await?;
-        let mut totals: BTreeMap<String, ExpectedOutcomes> = BTreeMap::new();
+        let mut by_source: BTreeMap<String, BTreeMap<i64, ExpectedOutcomes>> = BTreeMap::new();
         for row in rows.as_array().unwrap() {
             let recorded = row["winning_pockets"].as_i64().zip(row["break_even_pockets"].as_i64());
             let pockets = recorded.or_else(|| {
@@ -42,13 +51,27 @@ impl App {
             });
             if let Some((wins, even)) = pockets {
                 let count = num(row, "count");
-                let total = totals.entry(text(row, "source").to_owned()).or_default();
-                total.rounds += count;
-                total.win_pockets += count*wins;
-                total.even_pockets += count*even;
+                let day = by_source.entry(text(row, "source").to_owned()).or_default()
+                    .entry(num(row, "day")).or_default();
+                day.add(&ExpectedOutcomes {
+                    rounds: count, win_pockets: count*wins, even_pockets: count*even,
+                    actual_wins: num(row, "actual_wins"),
+                });
             }
         }
-        Ok(Value::Object(totals.into_iter().map(|(source, total)| (source, total.as_json())).collect::<Map<_,_>>()))
+        let mut summaries = Map::new();
+        let mut chart = Map::new();
+        for (source, days) in by_source {
+            let mut summary = ExpectedOutcomes::default();
+            let points: Vec<_> = days.into_iter().map(|(day, odds)| {
+                summary.add(&odds);
+                json!({"day":day,"rounds":odds.rounds,"actualWins":odds.actual_wins,
+                       "expectedWins":odds.win_pockets as f64/37.0})
+            }).collect();
+            summaries.insert(source.clone(), summary.as_json());
+            chart.insert(source, json!(points));
+        }
+        Ok((Value::Object(summaries), Value::Object(chart)))
     }
 
     fn analytics_day(&self) -> i64 {
@@ -168,16 +191,17 @@ impl App {
              FROM plays WHERE stake>0 GROUP BY source,day ORDER BY min(cursor)",
             json!([start, bucket_ms, id, profile["epoch"], bounds["last_cursor"]]),
         ).await?;
-        let expected_outcomes = self.analytics_expected_outcomes(
+        let (expected_outcomes, win_rate_days) = self.analytics_expected_outcomes(
             "SELECT coalesce(nullif(json_extract(record,'$.sourceId'),''),'legacy'),
+                    CAST((json_extract(record,'$.settledAt')-?)/? AS INTEGER),json_extract(record,'$.net'),
                     json_extract(record,'$.winningPockets'),json_extract(record,'$.breakEvenPockets'),
                     CASE WHEN json_extract(record,'$.winningPockets') IS NULL THEN json_extract(record,'$.bets') END
              FROM game_records WHERE player_id=? AND epoch=? AND rowid<=? AND json_extract(record,'$.stake')>0",
-            json!([id,profile["epoch"],bounds["last_cursor"]]),
+            json!([start,bucket_ms,id,profile["epoch"],bounds["last_cursor"]]),
         ).await?;
         Ok(json!({"player":{"id":id,"username":player["username"]},"resetAt":profile["resetAt"],
                   "start":start,"periodDays":period_days,"bucketMs":bucket_ms,"bucketCount":bucket_count,"days":days,
-                  "expectedOutcomes":expected_outcomes}))
+                  "expectedOutcomes":expected_outcomes,"winRateDays":win_rate_days}))
     }
 
     pub async fn analytics(&self, operator_id: &str) -> R<Value> {
@@ -261,21 +285,23 @@ impl App {
              FROM plays GROUP BY day ORDER BY day",
             json!([start, bucket_ms, end, selected, chart_snapshot["multiplayer"], chart_snapshot["solo"]]),
         ).await?;
-        let expected_outcomes = self.analytics_expected_outcomes(
-            "SELECT '',json_extract(record,'$.winningPockets'),json_extract(record,'$.breakEvenPockets'),
+        let (expected_outcomes, win_rate_days) = self.analytics_expected_outcomes(
+            "SELECT '',CAST((json_extract(record,'$.settledAt')-?1)/?2 AS INTEGER),json_extract(record,'$.net'),
+                    json_extract(record,'$.winningPockets'),json_extract(record,'$.breakEvenPockets'),
                     CASE WHEN json_extract(record,'$.winningPockets') IS NULL THEN json_extract(record,'$.bets') END
-             FROM game_records WHERE json_extract(record,'$.settledAt')>=?1 AND json_extract(record,'$.settledAt')<?2
-                  AND (?3 IS NULL OR player_id=?3) AND rowid<=?4
+             FROM game_records WHERE json_extract(record,'$.settledAt')>=?1 AND json_extract(record,'$.settledAt')<?3
+                  AND (?4 IS NULL OR player_id=?4) AND rowid<=?5
              UNION ALL
-             SELECT '',winning_pockets,break_even_pockets,NULL FROM analytics_solo_rounds
-             WHERE settled_at>=?1 AND settled_at<?2 AND (?3 IS NULL OR player_id=?3) AND rowid<=?5",
-            json!([start,end,selected,chart_snapshot["multiplayer"],chart_snapshot["solo"]]),
+             SELECT '',CAST((settled_at-?1)/?2 AS INTEGER),net,winning_pockets,break_even_pockets,NULL FROM analytics_solo_rounds
+             WHERE settled_at>=?1 AND settled_at<?3 AND (?4 IS NULL OR player_id=?4) AND rowid<=?6",
+            json!([start,bucket_ms,end,selected,chart_snapshot["multiplayer"],chart_snapshot["solo"]]),
         ).await?;
         Ok(json!({
             "registered":registered, "guests":guests, "players":players.iter().take(PAGE_SIZE).collect::<Vec<_>>(),
             "hasMore":players.len()>PAGE_SIZE, "totals":totals, "player":player_insights["player"], "playerInsights":player_insights,
             "start":start, "periodDays":period_days, "today":today,
-            "bucketMs":bucket_ms, "bucketCount":bucket_count, "days":days, "expectedOutcomes":expected_outcomes[""]
+            "bucketMs":bucket_ms, "bucketCount":bucket_count, "days":days, "expectedOutcomes":expected_outcomes[""],
+            "winRateDays":win_rate_days[""]
         }))
     }
 }

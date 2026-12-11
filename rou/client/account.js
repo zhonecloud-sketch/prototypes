@@ -3,7 +3,7 @@ import { COLLECTIBLES,CHIP_PACKS,INSIGHTS_PASS } from './catalogue.js';
 import { toggleWideView,refreshWideView } from './wide-view.js?v=20261024-wide-proportions';
 import { installMobileEntry } from './mobile-entry.js?v=20261020-public2';
 import { installAccountScroll } from './account-scroll.js?v=20261209-insights-scroll';
-import { createServerInsights } from './server-insights.js?v=20261211-expected-outcomes';
+import { createServerInsights } from './server-insights.js?v=20261211-win-rate';
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>new Intl.NumberFormat('en-US').format(n||0),usd=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
 export function mountAccount(api){

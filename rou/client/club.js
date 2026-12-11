@@ -1,7 +1,7 @@
 import { COLLECTIBLES, CHIP_PACKS, INSIGHTS_PASS, collectionWealth } from './catalogue.js';
-import { roundOutcomeChart } from './round-outcomes.js?v=20261211-expected-outcomes';
+import { roundOutcomeChart } from './round-outcomes.js?v=20261211-win-rate';
 import { openMultiplayer } from './multiplayer.js?v=20261209-solo-records';
-import { makeRecord, MODEL } from './insights-model.js?v=20261211-expected-outcomes';
+import { makeRecord, MODEL } from './insights-model.js?v=20261211-win-rate';
 import { saveRecord, readRecords } from './insights-records.js';
 import { installAccountScroll } from './account-scroll.js?v=20261209-insights-scroll';
 
@@ -163,7 +163,7 @@ export function mountClub(api) {
       const records = await recordsFor(scope);
       if (!current()) return;
       if (!worker) {
-        worker = new Worker(new URL('./insights-worker.js?v=20261211-expected-outcomes', import.meta.url), { type: 'module' });
+        worker = new Worker(new URL('./insights-worker.js?v=20261211-win-rate', import.meta.url), { type: 'module' });
         worker.onerror = () => status('The analysis worker could not start. Reload to try again.');
       }
       worker.onmessage = ({ data }) => {

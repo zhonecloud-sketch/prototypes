@@ -60,6 +60,7 @@ test('the report combines retained multiplayer records with validated, idempoten
   assert.deepEqual(overall.data.totals,{multiplayer:2,solo:2});
   assert.deepEqual(overall.data.days,[{day:27,stake:74,net:0,count:2,wins:1,losses:1,breakEven:0},{day:29,stake:2015,net:5,count:2,wins:1,losses:0,breakEven:1}]);
   assert.deepEqual(overall.data.expectedOutcomes,{rounds:2,wins:19/37,losses:19/37,breakEven:36/37});
+  assert.deepEqual(overall.data.winRateDays,[{day:29,rounds:2,actualWins:1,expectedWins:19/37}]);
   const selected=await call(operator,'admin-analytics',{playerId:player.id},true);
   assert.equal(selected.status,200);
   assert.equal(selected.data.player.username,'Player_1');
@@ -142,6 +143,10 @@ test('player chart matches Multiplayer Insights by source across dates and reset
   for(const sourceId of ['replay:archive','legacy']){
     const expected=analyse(records,{sourceId});
     assert.deepEqual(chart.expectedOutcomes[sourceId],expected.expectedOutcomes);
+    const points=chart.winRateDays[sourceId];
+    assert.equal(points.reduce((total,row)=>total+row.rounds,0),expected.wagered);
+    assert.equal(points.reduce((total,row)=>total+row.actualWins,0),expected.outcomeCurve.at(-1).wins);
+    assert.ok(Math.abs(points.reduce((total,row)=>total+row.expectedWins,0)-expected.expectedOutcomes.wins)<1e-10);
     const rows=chart.days.filter(row=>row.source===sourceId);
     const totals=rows.reduce((a,r)=>({
       count:a.count+r.count,net:a.net+r.net,stake:a.stake+r.stake,

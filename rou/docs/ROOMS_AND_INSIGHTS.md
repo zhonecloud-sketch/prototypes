@@ -177,12 +177,15 @@ it does not replace the alpha 0.001 or 0.05 test.
 Actual net equals all returns minus all stakes. Expected net is calculated
 from the full round payoff, including overlapping bets and losing outcomes.
 Purchases, gifts and collectible values do not count as roulette profit.
-The outcome chart counts one win, loss, or break-even result per settled
-wagered round, based on whether returns exceed, fall below, or equal the
-total stake. Personal Insights includes every wagered round for the selected
-source in the current record. The admin player chart uses that same
-multiplayer record and source. The admin date-range chart also includes
-reported solo wagers during the selected period.
+The chart shows the running actual win rate and the running expected win
+rate. Each profitable round contributes one nominal unit, and a losing or
+break-even round contributes zero. The expected line averages each round’s
+fair-wheel win probability. The signed gap uses the ±5 percentage-point
+threshold. Personal Insights charts cover the selected source. The sample
+size and significance checks use the selected bet profile and deduplicate
+replayed draws. The admin player chart uses the same multiplayer record and
+source. The admin date-range chart also includes reported solo wagers during
+the selected period. Both admin lines use the same rounds with known odds.
 Expected counts come from the number of winning, losing and break-even
 pockets for each round’s bet portfolio. For 24 rounds with 14 winning
 pockets and zero break-even pockets, the expected counts are 9.08 wins

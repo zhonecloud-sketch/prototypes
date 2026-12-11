@@ -1,4 +1,4 @@
-import {makeRecord} from './insights-model.js?v=20261211-expected-outcomes';
+import {makeRecord} from './insights-model.js?v=20261211-win-rate';
 
 // Reconstruct a round's entire payoff; multiple chips are not extra samples.
 export function serverRecords(records,owner,epoch){

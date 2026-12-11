@@ -160,7 +160,7 @@ test('different win probabilities stay separate and replay copies cannot inflate
   assert.equal(replay.wagered,2); assert.equal(replay.net,50);
   assert.equal(replay.evaluation.n,1); assert.equal(replay.distinctDraws,1);
   assert.equal(replay.repeatDraws,1);
-  assert.deepEqual(replay.outcomeCurve.at(-1),{round:2,wins:2,losses:0,breakEven:0});
+  assert.deepEqual(replay.outcomeCurve.at(-1),{round:2,wins:2,losses:0,breakEven:0,expectedWins:36/37});
 });
 
 test('record length exceeds 222 and wheel scan corrects all 53 categories', () => {
@@ -185,9 +185,9 @@ test('round outcomes give equal weight to small wins, large losses and break-eve
   const black={...red,id:'black',nums:Array.from({length:36},(_,i)=>i+1).filter(n=>!red.nums.includes(n))};
   const result=analyse([record(1,1,[{...red,amount:1}]),record(2,0,[{...red,amount:1000}]),record(3,1,[red,black])]);
   assert.deepEqual(result.outcomeCurve,[
-    {round:1,wins:1,losses:0,breakEven:0},
-    {round:2,wins:1,losses:1,breakEven:0},
-    {round:3,wins:1,losses:1,breakEven:1},
+    {round:1,wins:1,losses:0,breakEven:0,expectedWins:18/37},
+    {round:2,wins:1,losses:1,breakEven:0,expectedWins:36/37},
+    {round:3,wins:1,losses:1,breakEven:1,expectedWins:36/37},
   ]);
   assert.equal(result.net,-999);
   assert.deepEqual(result.expectedOutcomes,{rounds:3,wins:36/37,losses:39/37,breakEven:36/37});
@@ -202,5 +202,10 @@ test('a fourteen-pocket portfolio shows the fair expected counts alongside 11 wi
   const records=Array.from({length:24},(_,i)=>record(i,i<11?1:0,bets));
   const result=analyse(records);
   assert.deepEqual(result.expectedOutcomes,{rounds:24,wins:336/37,losses:552/37,breakEven:0});
-  assert.match(roundOutcomeChart(result.outcomeCurve,result.expectedOutcomes),/Expected wins \/ losses <strong>9\.08 \/ 14\.92<\/strong>/);
+  const chart=roundOutcomeChart(result.outcomeCurve,result.expectedOutcomes);
+  assert.equal([...chart.matchAll(/<polyline\b/g)].length,2);
+  assert.match(chart,/Actual value <strong>45\.83%<\/strong>/);
+  assert.match(chart,/Expected value \(EV\) <strong>37\.84%<\/strong>/);
+  assert.match(chart,/\+8\.00 pp<\/strong> · At or beyond ±5 pp/);
+  assert.match(chart,/Expected wins \/ losses <strong>9\.08 \/ 14\.92<\/strong>/);
 });

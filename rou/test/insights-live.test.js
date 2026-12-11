@@ -40,8 +40,8 @@ const page=(records,extra={})=>({records,cursor:records.length?records.at(-1).ro
 test('the chart is available without an Insights pass',async()=>{
   const h=harness(async()=>page([record(1)]));
   h.insights.open(h.root);await flush();
-  assert.match(h.root.innerHTML,/aria-label="Cumulative wins, losses and break-even rounds"/);
-  assert.match(h.root.innerHTML,/<polyline points="32,160 752,16"/);
+  assert.match(h.root.innerHTML,/aria-label="Actual win rate and expected value"/);
+  assert.match(h.root.innerHTML,/<polyline points="42,16 752,16"/);
   assert.doesNotMatch(h.root.innerHTML,/data-buy-pack|data-insight-report/);
   h.insights.close();
 });

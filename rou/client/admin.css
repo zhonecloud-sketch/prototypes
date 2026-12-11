@@ -25,3 +25,4 @@ nav [aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
 .analytics-legend strong{font-variant-numeric:tabular-nums}
 .analytics-legend small{display:block;color:#adc0b1}
 #analyticsChart{display:block;width:100%;height:250px;background:#0f2117;border-radius:8px}
+#analyticsChart[hidden]{display:none}

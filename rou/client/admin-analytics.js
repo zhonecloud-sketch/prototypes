@@ -1,4 +1,4 @@
-import {ROUND_OUTCOMES,roundOutcomeSummary} from './round-outcomes.js?v=20261211-expected-outcomes';
+import {WIN_RATE_LINES,WIN_RATE_TICKS,roundOutcomeSummary,winRateSummary} from './round-outcomes.js?v=20261211-win-rate';
 
 const DAY=86400000,GMT_PLUS_8=8*3600000,PAGE_SIZE=50;
 const $=id=>document.getElementById(id);
@@ -10,8 +10,8 @@ const dates=new Intl.DateTimeFormat('en-GB',dateParts);
 const fullDates=new Intl.DateTimeFormat('en-GB',{...dateParts,year:'numeric'});
 const clock=new Intl.DateTimeFormat('en-GB',timeParts);
 const registeredOn=new Intl.DateTimeFormat('en-GB',{...dateParts,...timeParts,year:'numeric'});
-const ticks=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:1});
 const emptyCounts={wins:0,losses:0,breakEven:0};
+const percent=new Intl.NumberFormat('en-US',{style:'percent',maximumFractionDigits:2});
 
 function countryName(code){return code?countries.of(code)||code:'Unknown';}
 function inputDate(day){return new Date(day*DAY).toISOString().slice(0,10);}
@@ -31,34 +31,35 @@ function draw(canvas,points,axisDates){
   if(!ctx)return;
   ctx.scale(ratio,ratio);
   ctx.font='11px Arial';
-  const max=Math.max(1,...ROUND_OUTCOMES.map(({key})=>points.at(-1)[key]));
-  const marks=[...new Set(Array.from({length:5},(_,i)=>Math.floor(i*max/4)))];
-  const left=12+Math.max(...marks.map(value=>ctx.measureText(ticks.format(value)).width));
+  const left=12+ctx.measureText('100%').width;
   const top=14,bottom=height-30,right=width-23;
-  const x=i=>left+i*(right-left)/(points.length-1);
-  const y=value=>top+(1-value/max)*(bottom-top);
+  const x=i=>left+i*(right-left)/Math.max(1,points.length-1);
+  const y=value=>top+(1-value)*(bottom-top);
   ctx.fillStyle='#adc0b1';
   ctx.textBaseline='middle';
   ctx.textAlign='right';
-  for(const value of marks){
+  for(const value of WIN_RATE_TICKS){
     const line=y(value);
-    ctx.fillText(ticks.format(value),left-6,line);
+    ctx.fillText(percent.format(value),left-6,line);
     ctx.strokeStyle='#a3915c55';
     ctx.beginPath();ctx.moveTo(left,line);ctx.lineTo(right,line);ctx.stroke();
   }
   const last=points.length-1;
-  for(const i of new Set([1,Math.ceil(last/2),last])){
-    ctx.textAlign=i===last?'right':i===1?'left':'center';
+  for(const i of new Set([0,Math.floor(last/2),last])){
+    ctx.textAlign=i===0?'left':i===last?'right':'center';
     ctx.fillText(axisDates.format(points[i].date),x(i),height-12);
   }
-  for(const {key,color,dash} of ROUND_OUTCOMES){
+  const first=points.findIndex(point=>point.actual!==null);
+  if(first<0)return;
+  for(const {key,color,dash} of WIN_RATE_LINES){
     ctx.strokeStyle=color;
     ctx.lineWidth=3;
     ctx.lineJoin='round';
     ctx.setLineDash(dash);
     ctx.beginPath();
-    ctx.moveTo(x(0),y(0));
-    points.slice(1).forEach((p,i)=>ctx.lineTo(x(i+1),y(p[key])));
+    ctx.moveTo(x(first),y(points[first][key]));
+    for(let i=first+1;i<points.length;i++)ctx.lineTo(x(i),y(points[i][key]));
+    if(first===last)ctx.lineTo(last===0?right:x(last)-6,y(points[last][key]));
     ctx.stroke();
   }
 }
@@ -94,14 +95,14 @@ export function mountAnalytics({request,run,esc,money}){
     const {start,periodDays,bucketMs,bucketCount,days:allDays}=playerInsights||report;
     const days=playerInsights?allDays.filter(day=>day.source===source.value):allDays;
     $('analyticsChartTitle').textContent=player
-      ? `${playerInsights?'Multiplayer Insights':'Recorded round outcomes'} · ${player.username}`
-      : 'Round outcomes · All players';
+      ? `${playerInsights?'Multiplayer Insights':'Recorded win rates'} · ${player.username}`
+      : 'Actual vs expected win rate · All players';
     const plays=days.reduce((total,day)=>total+day.count,0);
     const lastDate=start+(periodDays-1)*DAY;
     const period=playerInsights?`Since last reset ${registeredOn.format(playerInsights.resetAt)}`:fullDates.formatRange(start,lastDate);
     const scope=player&&!playerInsights?' · multiplayer and solo history':'';
     $('analyticsPeriod').textContent=`${period} · GMT+8 · ${money(plays)} wagered ${plays===1?'round':'rounds'}${scope}`;
-    const missingCounts=days.some(day=>ROUND_OUTCOMES.some(({key})=>!Number.isInteger(day[key])));
+    const missingCounts=days.some(day=>Object.keys(emptyCounts).some(key=>!Number.isInteger(day[key])));
     const showChart=!!days.length&&!missingCounts;
     $('analyticsChartEmpty').textContent=missingCounts?'Round outcome counts require an updated server.':playerInsights?'No settled wagers since the last reset.':'No wagered rounds in this period.';
     $('analyticsChartContent').hidden=!showChart;
@@ -113,17 +114,31 @@ export function mountAnalytics({request,run,esc,money}){
     axisDates=hourly?clock:bucketMs>DAY?fullDates:dates;
     $('analyticsBucketLabel').textContent=hourly?'Hour':bucketMs>DAY?'Dates':'Date';
     const bucketLabel=date=>hourly?clock.format(date):fullDates.formatRange(date,Math.min(date+bucketMs-DAY,lastDate));
-    points=[emptyCounts];
+    const rateDays=playerInsights?playerInsights.winRateDays?.[source.value]:report.winRateDays;
+    const oddsByDay=new Map(rateDays?.map(row=>[row.day,row]));
+    const totals={...emptyCounts,rounds:0,actualWins:0,expectedWins:0};
     for(let i=0;i<bucketCount;i++){
       const day=byDay.get(i);
-      const previous=points.at(-1);
       const counts=day||emptyCounts;
-      points.push({date:start+i*bucketMs,count:day?.count||0,
-        wins:previous.wins+counts.wins,losses:previous.losses+counts.losses,breakEven:previous.breakEven+counts.breakEven});
+      totals.wins+=counts.wins;
+      totals.losses+=counts.losses;
+      totals.breakEven+=counts.breakEven;
+      const odds=oddsByDay.get(i);
+      if(odds){
+        totals.rounds+=odds.rounds;
+        totals.actualWins+=odds.actualWins;
+        totals.expectedWins+=odds.expectedWins;
+      }
+      points.push({date:start+i*bucketMs,count:day?.count||0,...totals,
+        actual:totals.rounds?totals.actualWins/totals.rounds:null,
+        expected:totals.rounds?totals.expectedWins/totals.rounds:null});
     }
     const expected=playerInsights?playerInsights.expectedOutcomes?.[source.value]:report.expectedOutcomes;
-    $('analyticsOutcomes').innerHTML=roundOutcomeSummary(points.at(-1),expected,plays);
-    $('analyticsDays').innerHTML=points.slice(1).map(p=>`<tr><th scope="row">${bucketLabel(p.date)}</th><td>${money(p.count)}</td>${ROUND_OUTCOMES.map(({key})=>`<td>${money(p[key])}</td>`).join('')}</tr>`).join('');
+    const last=points.at(-1);
+    canvas.hidden=last.actual===null;
+    $('analyticsWinRates').innerHTML=canvas.hidden?'Win-rate comparison is unavailable for this selection.':winRateSummary(last);
+    $('analyticsOutcomes').innerHTML=roundOutcomeSummary(last,expected,plays);
+    $('analyticsDays').innerHTML=points.map(p=>`<tr><th scope="row">${bucketLabel(p.date)}</th><td>${money(p.count)}</td><td>${money(p.wins)}</td><td>${money(p.losses)}</td><td>${money(p.breakEven)}</td><td>${p.actual===null?'—':percent.format(p.actual)}</td><td>${p.expected===null?'—':percent.format(p.expected)}</td></tr>`).join('');
   }
 
   async function load(nextOffset=offset,nextPlayerId=playerId,nextRange=range){
@@ -184,7 +199,7 @@ export function mountAnalytics({request,run,esc,money}){
     points=[];
     canvas.width=0;
     source.innerHTML='';
-    for(const id of ['analyticsRegisteredCountries','analyticsGuestCountries','analyticsPlayers','analyticsDays','analyticsAccounts','analyticsGuests','analyticsPlays','analyticsPlayModes','analyticsChartTitle','analyticsPeriod','analyticsOutcomes'])$(id).textContent='';
+    for(const id of ['analyticsRegisteredCountries','analyticsGuestCountries','analyticsPlayers','analyticsDays','analyticsAccounts','analyticsGuests','analyticsPlays','analyticsPlayModes','analyticsChartTitle','analyticsPeriod','analyticsOutcomes','analyticsWinRates'])$(id).textContent='';
     $('analyticsReport').hidden=true;
   }
   return {load,reset};

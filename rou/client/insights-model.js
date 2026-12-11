@@ -1,6 +1,6 @@
 import { twoSidedP, requiredN, exactPower, incBeta, betaQuantile } from './bias-math.js';
 
-export const MODEL = Object.freeze({ version: 'insights-expected-outcomes-2026-12-11', alpha: 0.05, monitorAlpha: 0.001, power: 0.8, minimumEffect: 0.05, veryLargeEffect: 0.10 });
+export const MODEL = Object.freeze({ version: 'insights-win-rate-2026-12-11', alpha: 0.05, monitorAlpha: 0.001, power: 0.8, minimumEffect: 0.05, veryLargeEffect: 0.10 });
 const MAX_PLAN = 100_000_000;
 
 function effectPlan(observed, p0, alpha, power) {
@@ -101,7 +101,7 @@ export function analyse(records, { sourceId = 'rng', pockets = null, alpha = MOD
       else breakEven++;
       winPockets += r.winningPockets;
       evenPockets += r.breakEvenPockets ?? pocketReturns(r.bets).filter(gross => gross === r.stake).length;
-      outcomeCurve.push({ round: wagered, wins, losses, breakEven });
+      outcomeCurve.push({ round: wagered, wins, losses, breakEven, expectedWins: winPockets/37 });
       for (const b of r.bets) {
         const key = b.nums.length;
         const entry = mix.get(key) || { coverage: key, stake: 0, returned: 0 };
