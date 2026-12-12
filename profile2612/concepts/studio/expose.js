@@ -1,8 +1,8 @@
-import { setup, scene, gpu, view } from './set.js';
-import { camera, portrait } from './optics.js';
-import { drive } from './road.js';
-import { bench } from './workshop.js';
-import { islands } from './islands.js';
+import { setup, scene, gpu, view } from '../../film/models/set.js';
+import { camera, portrait } from '../../film/models/optics.js';
+import { drive } from '../../film/models/road.js';
+import { bench } from '../../film/models/workshop.js';
+import { islands } from '../../film/models/islands.js';
 import { letter } from './titles.js';
 
 const params=new URLSearchParams(location.search);

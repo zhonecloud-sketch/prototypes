@@ -12,6 +12,7 @@ function engineer(side,kind) {
   const trouser=paint(0x202c3a,.1,.69);
   const hair=paint(guide?0x2d2423:0x1c1724,.04,.69);
   const actor=group(scene,side*1.04,0,guide?-.28:-.56);
+  actor.name=guide?'mentor':'engineer';
   actor.scale.x=-side;
   actor.rotation.y=side*(guide?.15:.3);
   // Weight moves towards the bench. One hand rests while the other points.
@@ -31,6 +32,7 @@ function engineer(side,kind) {
   bead(torso,collar,0,.93,0,.186,.07,.21);
   tube(torso,skin,[0,.9,0],[.071,1.13,0],.123);
   const head=group(torso,.098,1.259,0);
+  head.name='head';
   head.rotation.z=-.28;
   head.rotation.y=-.39;
   bead(head,skin,0,0,0,.265,.33,.244);
@@ -53,18 +55,22 @@ function engineer(side,kind) {
       glasses.scale.y=.68;
     }
     const leading=guide ? z===1 : z===-1;
+    const arm=group(actor);
+    arm.name=leading?'reach':'rest';
     const shoulder=[.155,2.095,z*.34];
     const elbow=leading?[.51,1.699,z*.422]:[.185,1.54,z*.385+.2];
     const hand=leading?[.992,1.52,z*.124+.493]:[.522,1.376,z*.34+.669];
-    tube(actor,shirt,shoulder,elbow,.175,.134,32);
-    bead(actor,shirt,...shoulder,.172);
-    bead(actor,shirt,...elbow,.136);
+    tube(arm,shirt,shoulder,elbow,.175,.134,32);
+    bead(arm,shirt,...shoulder,.172);
+    bead(arm,shirt,...elbow,.136);
     const elbow2=elbow.map((v,i)=>v*.36+hand[i]*.64);
-    tube(actor,shirt,elbow,elbow2,.133,.119,32);
-    tube(actor,collar,elbow2,elbow2.map((v,i)=>v*.84+hand[i]*.16),.119);
-    tube(actor,skin,elbow2,hand,.087,.059);
-    bead(actor,skin,...hand,.128,.067,.078);
-    if(leading) tube(actor,skin,hand,[hand[0]+.173,1.474,hand[2]],.04,.021);
+    tube(arm,shirt,elbow,elbow2,.133,.119,32);
+    tube(arm,collar,elbow2,elbow2.map((v,i)=>v*.84+hand[i]*.16),.119);
+    tube(arm,skin,elbow2,hand,.087,.059);
+    bead(arm,skin,...hand,.128,.067,.078);
+    if(leading) tube(arm,skin,hand,[hand[0]+.173,1.474,hand[2]],.04,.021);
+    arm.position.set(...shoulder);
+    for(const part of arm.children) part.position.sub(arm.position);
   }
 }
 

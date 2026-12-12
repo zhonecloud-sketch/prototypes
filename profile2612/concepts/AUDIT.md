@@ -123,9 +123,9 @@ Fade the score under voice cues and stop active sources on pause. [3]
 
 The workstation already has the Microsoft C++ compiler, Python and FFmpeg
 for processing sound and video. The static studies used Three.js in Chrome.
-No new compiler, library or executable was installed. The installed speech
-voices are candidates for internal timing tests only until a voice is
-chosen and its publication terms checked. [6]
+No compiler, library or executable was installed for those static studies.
+See [film production](../FILM.md) for the tools and voice subsequently used
+for the selected film. [6]
 
 ## What the review files establish
 
@@ -149,7 +149,7 @@ that metadata. [5]
 
 The studies demonstrate composition. They do not establish animation speed,
 battery use, playback timing, interaction fidelity or audio quality. The
-next test depends on the owner's choice of treatment. [3]
+moving version of C has its own [test report](../review/README.md). [3]
 
 ## Sources
 
@@ -168,7 +168,8 @@ YAML is a plain-text format for structured information.
 See [land mask](../../profile2609/js/landmask.js), first two lines.
 The browser observations came from local Chrome via Playwright.
 
-[5] [Studio](studio/) and [export script](studio/export.cjs). Original
+[5] [Studio](studio/), [models](../film/models/) and
+[export script](studio/export.cjs). Original
 procedural geometry, shaders and lettering. The unmodified portrait is from
 [the earlier profile](../../profile2609/assets/cbc.jpg). DM Sans and
 Newsreader came from `bef85bc:profile2612/assets/fonts` with the accompanying

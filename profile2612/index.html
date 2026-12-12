@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10132e">
+  <meta name="description" content="Chong Boo Chean · Engineering leadership, imaging and test automation.">
+  <title>Chong Boo Chean · The Engineering Universe</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="media/dusk.webp" as="image">
+  <script type="importmap">{"imports":{"three":"../lib/three.module.js"}}</script>
+  <script defer src="../lib/js-yaml.js"></script>
+</head>
+<body>
+  <main id="film" aria-label="The Engineering Universe">
+    <div id="horizon"></div>
+    <header>
+      <button id="identity" aria-label="Read the full profile">
+        <svg viewBox="0 0 24 24"><path d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0Z"/></svg>
+        <span>The Engineering Universe</span>
+      </button>
+      <button id="sound" aria-label="Enable sound" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M2 9H6L12 4V20L6 15H2Z"/>
+          <path id="waves" d="M16 9L22 15M22 9L16 15"/></svg>
+      </button>
+      <button id="menu" aria-label="Chapters, profile and audio settings">
+        <svg viewBox="0 0 24 24"><path d="M2 6H22M2 12H22M2 18H15"/></svg>
+      </button>
+    </header>
+    <button id="invite">Tap for sound</button>
+    <div id="art">
+      <div id="stage" aria-hidden="true"></div>
+      <button id="turnLeft" class="turn" hidden aria-label="Turn view left">
+        <svg viewBox="0 0 24 24"><path d="M8 6L4 10L8 14M4 10H15A4 4 0 0 1 15 18H11"/></svg>
+      </button>
+      <button id="turnRight" class="turn" hidden aria-label="Turn view right">
+        <svg viewBox="0 0 24 24"><path d="M16 6L20 10L16 14M20 10H9A4 4 0 0 0 9 18H13"/></svg>
+      </button>
+      <div id="sim" hidden>Illustrative simulation</div>
+      <div id="tag" hidden></div>
+      <div id="legend" hidden><span>● Work sites &nbsp; ○ Customer locations</span></div>
+    </div>
+    <section id="story" aria-label="Current chapter">
+      <div id="caption" hidden></div>
+      <div class="folio"><span id="ordinal">01 / 09</span><i></i><span id="topic">Penang, Malaysia</span></div>
+      <h1><span>Chong</span> <em>Boo Chean</em></h1>
+      <p id="message">Software &amp; Test Engineering Leader</p>
+    </section>
+    <footer>
+      <label class="timeline">
+        <output id="time">00:00</output>
+        <span class="scrub">
+          <input id="seek" aria-label="Seek film" type="range" min="0" max="71.999" step="0.001" value="0">
+        </span>
+        01:12
+      </label>
+      <div class="transport">
+        <button class="primary" id="explore">Explore
+          <svg viewBox="0 0 24 24"><path d="M5 19L19 5M6 5H19V18"/></svg>
+        </button>
+        <button id="previous" aria-label="Previous chapter">
+          <svg viewBox="0 0 24 24"><path d="M6 6V18M18 6L9 12L18 18Z"/></svg>
+        </button>
+        <button id="play" aria-label="Pause">
+          <svg viewBox="0 0 24 24"><path d="M9 6V18M15 6V18"/></svg>
+        </button>
+        <button id="next" aria-label="Next chapter">
+          <svg viewBox="0 0 24 24"><path d="M18 6V18M6 6L15 12L6 18Z"/></svg>
+        </button>
+      </div>
+    </footer>
+  </main>
+  <dialog id="drawer" aria-label="Chapters and preferences">
+    <div class="bar"><strong>Explore</strong><button id="dismiss" aria-label="Close menu">×</button></div>
+    <section>
+      <h2>Professional profile</h2>
+      <nav id="shortcuts"></nav>
+      <h2>Sound &amp; captions</h2>
+      <div id="switches"></div>
+      <h2>Film chapters</h2>
+      <nav id="chapters"></nav>
+    </section>
+  </dialog>
+  <dialog id="reader" aria-label="Professional profile">
+    <div class="bar">
+      <button id="contents">☰ &nbsp;Profile index</button>
+      <button id="close" aria-label="Close and stay paused">×</button>
+    </div>
+    <article tabindex="-1"></article>
+    <div class="exit"><button id="resume" class="primary">Close &amp; resume</button></div>
+  </dialog>
+  <div id="notice" role="status"></div>
+  <noscript><style>#film{display:none}</style>Enable JavaScript for the film or read the <a href="profile.yaml">profile text</a>.</noscript>
+  <script type="module">
+    if(location.protocol==='file:') {
+      document.getElementById('film').hidden=true;
+      document.getElementById('notice').innerHTML=
+        'Run <code>python -m http.server 8612 --bind 127.0.0.1</code> from the prototypes folder. '+
+        'Then <a href="http://127.0.0.1:8612/profile2612/">open the film</a> or <a href="review/universe.mp4">watch the recording offline</a>.';
+    } else import('./js/player.js');
+  </script>
+</body>
+</html>

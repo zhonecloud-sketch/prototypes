@@ -174,6 +174,7 @@ export function camera(kind, opening) {
     mount.position.y=opening?1:.6;
   }
   aim(0,6.2,12.3,0,0,0,opening?30:27);
+  return {mount,sensor,top};
 }
 
 export function tracks(kind) {
@@ -212,7 +213,7 @@ export function tracks(kind) {
 
 export async function portrait(kind) {
   const photo=new Image();
-  photo.src='../../assets/cbc.jpg';
+  photo.src=new URL('../../assets/cbc.jpg',import.meta.url);
   await photo.decode();
   const root=group(scene,0,kind==='A'?-.08:.1,0);
   if(kind==='B') {
@@ -270,4 +271,5 @@ export async function portrait(kind) {
   }
   aim(0,.65,12.8);
   if(cold) tracks(kind);
+  return {root,cloud};
 }

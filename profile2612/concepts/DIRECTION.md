@@ -2,7 +2,7 @@
 
 Open [the comparison](index.html) in a browser. Change **Scene** to compare
 one moment across all three films. Choose a title to inspect its full board.
-Reply with A, B or C to select the treatment for the moving prototype. [1]
+The owner selected **C · The Engineering Universe** for production. [1][4]
 
 ## What to look for
 
@@ -17,7 +17,7 @@ still proposals. Motion, sound and interaction are described below. [1][2]
 | [B · Engineering Core](B.jpg) | An instrument you can open | Repetition |
 | [C · Engineering Universe](C.jpg) | A career in places | Visual load |
 
-**I recommend A.** The glint in Chong's glasses becomes the light through the
+**Initial recommendation A.** The glint in Chong's glasses becomes light in the
 lens. The same light reaches the bench, where one engineer passes the work
 to another. It gives the two innovations a clear physical setting and makes
 the coaching scene feel like the destination. The sensor already has the
@@ -152,20 +152,21 @@ A separate table will link scenes to stable professional record IDs. The
 reader alone will load the YAML text file. This lets the film run without
 that file and the reader run without advanced graphics. [2]
 
-## Next decision
+## Selected direction
 
-Choose **A**, **B** or **C**. The first moving test will link the lens, both
-faults, the sound and a reversible transition. Its acceptance test is to
-seek into the middle of a fault, open the record, run the demonstration and
-return to the identical paused frame on a narrow screen. [2]
+The owner selected C. See the [finished film](../review/universe.mp4) and
+[return tests](../review/README.md). The boards preserve the three original
+proposals. The [film guide](../FILM.md) covers the final edit. [4]
 
 ## Sources
 
 [1] [Opening comparison](openings.jpg) and the three linked boards. Original
-3D studies in [studio](studio/), including the camera, car and workshop.
+3D studies in [studio](studio/) share the [film models](../film/models/).
 
 [2] Owner's supplied creative brief, sections 3, 6–12, 18 and 21–23.
 The visual treatments, sound choices and dialogue here are creative proposals.
 
 [3] [Original professional records](../../profile2609/profile.yaml), lines
 29–54 and 60–118. The history and customer corrections are in the audit.
+
+[4] Owner's selection on 12 December 2026, “C, the engineering universe.”

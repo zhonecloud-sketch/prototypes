@@ -3,7 +3,7 @@ import {
   brass, silver, dark, glow, light, aim, rand, accent, amber, view, gpu
 } from './set.js';
 
-function coupe() {
+export function coupe() {
   const car=group(scene);
   const enamel=paint(0xff9817,.48,.205);
   const rubber=paint(0x10111a,.1,.64);
@@ -43,7 +43,10 @@ function coupe() {
       indices.push(a,a+12,a+1,a+12,a+13,a+1);
       const isWindow=k>=6&&k<=7&&j>=3&&j<10;
       const windscreen=k>=9&&((j>=8&&j<10)||(j>=2&&j<5));
-      g.addGroup(i,6,isWindow||windscreen?1:k===0?2:0);
+      const materialIndex=isWindow||windscreen?1:k===0?2:0;
+      const last=g.groups.at(-1);
+      if(last?.materialIndex===materialIndex) last.count+=6;
+      else g.addGroup(i,6,materialIndex);
     }
     g.setIndex(indices);
     g.computeVertexNormals();
@@ -65,7 +68,8 @@ function coupe() {
       torus(tire,trim,0,0,.062,.305,.024);
       torus(tire,silver,0,0,.082,.274,.012);
       torus(tire,dark,0,0,.012,.195,.062);
-      if(side===1) torus(tire,enamel,0,0,.055,.425,.022,Math.PI);
+      tire.name='wheel';
+      if(side===1) torus(p,enamel,x,.391,.978,.425,.022,Math.PI);
       disc(tire,trim,0,0,.099,.096,.07).rotation.x=Math.PI/2;
       disc(tire,brass,0,0,.146,.044,.02).rotation.x=Math.PI/2;
       for(let j=0;j<10;j++) {

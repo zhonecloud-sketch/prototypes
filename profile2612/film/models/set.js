@@ -1,4 +1,4 @@
-// Static art department sets. One freshly loaded page per exposure.
+// Shared geometry and photographic lighting for the film and its studies.
 import * as T from '../../../lib/three.module.js';
 
 export { T };
@@ -7,9 +7,9 @@ export const V = (...xyz) => new T.Vector3(...xyz);
 export const scene = new T.Scene();
 export const view = new T.PerspectiveCamera(30, 390 / 480, .06, 140);
 export const gpu = new T.WebGLRenderer({
-  antialias: true, alpha: true, preserveDrawingBuffer: true,
+  antialias: true, alpha: true, preserveDrawingBuffer: !document.querySelector('#stage'),
 });
-gpu.setSize(1170, 1440, false);
+if (!document.querySelector('#stage')) gpu.setSize(1170, 1440, false);
 gpu.shadowMap.enabled = true;
 gpu.shadowMap.type = T.PCFShadowMap;
 gpu.toneMapping = T.ACESFilmicToneMapping;
@@ -59,9 +59,10 @@ export function box(p, m, x, y, z, w, h, d, bevel = 0) {
   return mesh(p, geo, m, x, y, z);
 }
 export function disc(p, m, x, y, z, r, h, bottom = r, n = 96) {
-  return mesh(p, new T.CylinderGeometry(r, bottom, h, n), m, x, y, z);
+  return mesh(p, new T.CylinderGeometry(r, bottom, h, Math.min(n,r<.2?12:48)), m, x, y, z);
 }
 export function bead(p, m, x, y, z, w, h = w, d = w, n = 32) {
+  n=Math.min(n,w<.17?12:36);
   const o = mesh(p, new T.SphereGeometry(1, n, Math.max(n / 2, 6)), m, x, y, z);
   o.scale.set(w, h, d);
   return o;
@@ -78,16 +79,16 @@ export function path(p, m, points, r = .01, curve = false) {
     line.curveType = 'catmullrom';
     line.tension = 0;
   }
-  return mesh(p, new T.TubeGeometry(line, points.length * 6, r, 6), m);
+  return mesh(p, new T.TubeGeometry(line, points.length * (curve?5:2), r, 5), m);
 }
 export function torus(p, m, x, y, z, r, thick, arc = TAU) {
-  return mesh(p, new T.TorusGeometry(r, thick, 12, 128, arc), m, x, y, z);
+  return mesh(p, new T.TorusGeometry(r, thick, 7, r<.5?36:72, arc), m, x, y, z);
 }
 export function ring(p, m, y, r, inner, h, bevel = .012) {
   const pts = [[r-bevel,-h/2],[r,-h/2+bevel],[r,h/2-bevel],
     [r-bevel,h/2],[inner+bevel,h/2],[inner,h/2-bevel],
     [inner,-h/2+bevel],[inner+bevel,-h/2],[r-bevel,-h/2]];
-  return mesh(p, new T.LatheGeometry(pts.map(a => new T.Vector2(...a)), 128), m, 0, y, 0);
+  return mesh(p, new T.LatheGeometry(pts.map(a => new T.Vector2(...a)), 72), m, 0, y, 0);
 }
 export function texture(w, h, draw) {
   const canvas = document.createElement('canvas');
@@ -143,7 +144,7 @@ export function setup(kind, people) {
   const key=put(scene,new T.DirectionalLight(warm?0xffdbad:0xf2fbff,day?2.12:1.7),-3,7,4);
   key.castShadow=true;
   Object.assign(key.shadow.camera,{left:-6,right:6,bottom:-6,top:6,far:30});
-  key.shadow.mapSize.set(2048,2048);
+  key.shadow.mapSize.set(1024,1024);
   key.shadow.normalBias=.009;
   key.shadow.bias=-.00015;
   key.shadow.radius=5;

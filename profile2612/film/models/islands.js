@@ -8,6 +8,7 @@ const stone=paint(0xad7c86,.32,.48);
 const night=paint(0x1e2d60,.2,.71);
 const dusk=paint(0x574982,.13,.53);
 const pine=paint(0x193954,.15,.72);
+const starlight=lit(0xffd9c4), ice=lit(0xa5e1ef);
 
 function island(parent,x,y,z,r) {
   const town=group(parent,x,y,z);
@@ -64,7 +65,7 @@ export function islands(shot) {
   for(let k=0;k<152;k++) {
     const x=(rand()-.5)*11;
     const y=.65+rand()*6;
-    bead(sky,lit(k%3?0xffd9c4:0xa5e1ef),x,y,-3.67,rand()**3*.018+.003,undefined,undefined,6);
+    bead(sky,k%3?starlight:ice,x,y,-3.67,rand()**3*.018+.003,undefined,undefined,6);
   }
   for(let i=0;i<54;i++) {
     const x=(rand()-.5)*23;
@@ -84,9 +85,10 @@ export function islands(shot) {
       bead(bank,tint,rand()-.5,rand()*.22,rand()*.4,r,r*.58,r*.81,12);
     }
   }
+  let town;
   if (!road) {
     const radius=shot===5?2.03:1.49;
-    const town=island(stage,0,shot===5?0:shot===1?-1.218:-1.771,0,radius);
+    town=island(stage,0,shot===5?0:shot===1?-1.218:-1.771,0,radius);
     trees(town,19,.94);
     if(shot===1) city(town);
     else if(shot!==5) {
@@ -101,4 +103,5 @@ export function islands(shot) {
   sky.position.y-=shot===5?.3:shot===2?1.21:shot===1?.39:0;
   light(stage,0xff8e7a,3.6,-2.41,2.1,-1.79);
   scene.fog=new T.Fog(0xbc849d,14.2,25);
+  return {stage,sky,town};
 }
