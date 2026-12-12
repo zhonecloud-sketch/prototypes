@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Chong Boo Chean · Three directions</title>
+  <style>
+    @font-face {
+      font-family: DM;
+      src: url(../assets/fonts/dmsans.woff2);
+      font-weight: 400 800;
+    }
+    @font-face {
+      font-family: News;
+      src: url(../assets/fonts/newsreader.woff2);
+      font-weight: 400 600;
+    }
+    * { box-sizing: border-box }
+    body {
+      margin: 0 auto;
+      max-width: 1240px;
+      padding: 2rem clamp(14px,4vw,52px);
+      color: #f5f3ef;
+      background: #101419;
+      font: 450 16px/1.45 DM, system-ui, sans-serif;
+    }
+    h1,h2,p { margin: 0 }
+    h1 { font: 500 clamp(35px,4vw,56px)/1.03 News, serif; letter-spacing: -.035em }
+    p { color: #b9c5d1 }
+    body > p { font-size: 15px }
+    header, label, a { display: flex; align-items: center; gap: 12px }
+    header { justify-content: space-between; margin: 9px 0 }
+    label { color: #a9b7c3; font-size: 14px }
+    select {
+      color: #f2f5f7;
+      background: #1d252e;
+      border: 1px solid #55606b;
+      border-radius: 8px;
+      padding: 10px 14px;
+      min-height: 46px;
+      font: 550 16px DM, system-ui, sans-serif;
+    }
+    main {
+      display: grid;
+      grid-template-columns: repeat(3,minmax(0,1fr));
+      gap: clamp(12px,3vw,42px);
+      margin-top: 24px;
+    }
+    article { --tone: #71f3e5; border-top: solid 2px var(--tone) }
+    article:nth-child(2) { --tone: #ff875b }
+    article:nth-child(3) { --tone: #ffcf92 }
+    a { color: inherit; text-decoration: none; min-height: 60px; padding: 8px 0 }
+    a:hover h2 { text-decoration: underline; text-underline-offset: 4px }
+    b,a::after { color: var(--tone); font-weight: 600 }
+    a::after { content: '↗'; margin-left: auto }
+    h2 { font-size: clamp(17px,1.55vw,22px); letter-spacing: -.04em }
+    .still {
+      position: relative;
+      margin: 0 auto 17px;
+      overflow: hidden;
+      width: min(100%,32vh,390px);
+      aspect-ratio: 390/844;
+      border-radius: 14px;
+      box-shadow: 0 0 0 1px #ffffff28,0 9px 20px #0002;
+    }
+    .narrow .still { width: min(100%,29vh,280px); aspect-ratio:280/653 }
+    img { position: absolute; max-width: none; display: block }
+    article p { font-size: 15px }
+    @media (max-width:760px) {
+      main { grid-template-columns: 1fr; gap: 32px }
+      header { align-items: flex-start; flex-direction: column }
+      label,select { width: 100% }
+      .still { width: min(100%,390px) }
+      .narrow .still { width: min(100%,280px) }
+    }
+    @media (max-width:340px) {
+      label { flex-direction: column; align-items: stretch; gap: 4px }
+      select { padding-inline: 7px }
+    }
+  </style>
+</head>
+<body>
+  <p>Chong Boo Chean &nbsp; / &nbsp; Mobile film studies</p>
+  <header>
+    <h1>Three directions</h1>
+    <label>Scene
+      <select>
+        <option>Opening portrait</option>
+        <option>Camera assembly</option>
+        <option>Colour corruption</option>
+        <option>Frame tearing</option>
+        <option>Coaching</option>
+        <option>Unfolding the sensor</option>
+        <option>Professional detail</option>
+        <option>Narrow · 280 × 653</option>
+      </select>
+    </label>
+  </header>
+  <p>Compare the stills, then open a title to see all eight frames.
+     The player controls are part of the artwork.</p>
+  <main>
+    <article>
+      <a href="A.jpg"><b>A</b><h2>The Living Signal</h2></a>
+      <div class="still"><img src="A.jpg" alt=""></div>
+      <p>Follow a pulse through the camera to the workbench. The sensor
+        turns towards you and opens into the driver story.</p>
+    </article>
+    <article>
+      <a href="B.jpg"><b>B</b><h2>The Engineering Core</h2></a>
+      <div class="still"><img src="B.jpg" alt=""></div>
+      <p>Open one precision instrument layer by layer. Each ring locks
+        into place, then unrolls into a chapter.</p>
+    </article>
+    <article>
+      <a href="C.jpg"><b>C</b><h2>The Engineering Universe</h2></a>
+      <div class="still"><img src="C.jpg" alt=""></div>
+      <p>Fly between miniature worlds. The camera descends to the bench,
+        and the island opens like a pop-up book.</p>
+    </article>
+  </main>
+  <script>
+    const menu = document.querySelector('select');
+    function compare() {
+      const i = menu.selectedIndex;
+      const narrow = i === 7;
+      const w = narrow ? 280 : 390;
+      const h = narrow ? 653 : 844;
+      const x = 64 + (i % 4) * 422 + (narrow ? 55 : 0);
+      const y = 210 + Math.floor(i / 4) * 937 + (narrow ? 95 : 0);
+      document.body.classList.toggle('narrow', narrow);
+      for (const image of document.images) {
+        image.style.width = (1784 / w * 100) + '%';
+        image.style.left = (-x / w * 100) + '%';
+        image.style.top = (-y / h * 100) + '%';
+        image.alt = image.closest('article').querySelector('h2').textContent
+          + ' · ' + menu.selectedOptions[0].text;
+      }
+    }
+    menu.addEventListener('change', compare);
+    compare();
+  </script>
+</body>
+</html>
