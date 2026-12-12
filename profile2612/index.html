@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf9f4">
+  <meta name="description" content="The Engineering Notebook">
+  <title>The Engineering Notebook</title>
+  <link rel="icon" href="assets/notebook.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="assets/js-yaml.js" defer></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#intro">Skip to introduction</a>
+  <div id="app" aria-busy="true">
+    <div class="notice">
+      <h1>The Engineering Notebook</h1>
+      <p role="status">Loading the profile…</p>
+      <noscript>Please enable JavaScript to read this profile.</noscript>
+    </div>
+  </div>
+  <script>
+    if (location.protocol === 'file:') {
+      document.querySelector('[role="status"]').textContent =
+        'Open a terminal in this folder and run python -m http.server 8000. ' +
+        'Then visit http://localhost:8000/ to load the profile.';
+      document.querySelector('#app').removeAttribute('aria-busy');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,746 @@
+# The Engineering Notebook
+# Edit here, then reload the page. See README.md for the field guide.
+# Source facts dated 2026-09-17. Customer corrections dated 2026-12-12.
+meta:
+  lastUpdated: "2026-12-12"
+
+basics:
+  name: Chong Boo Chean
+  label: Software & Test Engineering Leader
+  portrait: assets/cbc.jpg
+  location:
+    city: Penang
+    country: Malaysia
+    countryCode: MY
+  email: gzhone@yahoo.co.uk
+  phone: "+60-11 2600 8641"
+  profiles:
+    - network: LinkedIn
+      handle: chongboochean
+      url: https://www.linkedin.com/in/chongboochean
+    - network: Earlier profile
+      handle: zhonecloud-sketch
+      url: https://zhonecloud-sketch.github.io/prototypes/profile2609/
+
+intro:
+  nav: Introduction
+  headline:
+    - I build systems.
+    - I develop engineers.
+    - I still write code.
+  summary: >-
+    I’ve spent 20+ years in software, from car infotainment to chip
+    validation. At Intel, I moved from managing teams to leading automation
+    and prototyping with AI.
+
+# One record per outcome. The chapters below refer to these keys.
+# Durations are upper bounds. Employer-level claims have no inferred job dates.
+achievements:
+  customer-defects:
+    employer: Continental
+    from: "140+"
+    to: "5"
+    label: Customer-found defects
+    within: 3 years
+  weekly-defects:
+    employer: Intel
+    from: "12"
+    to: "4"
+    label: Logged defects per week
+    within: 2 years
+  camera-driver:
+    employer: Intel
+    label: GMSL2 camera driver enabled
+    detail: For a next-generation platform
+    within: 5 days
+  automation:
+    employer: Intel
+    count: 85
+    label: Manual test cases automated
+    detail: Validated at product milestones
+    within: 2 quarters
+  contributor:
+    employer: Intel
+    label: Coaching through a difficult stretch
+    story: >-
+      I coached an engineer who was struggling to meet expectations.
+      They went on to become a key contributor to the team.
+    within: 1 year
+  project-manager:
+    employer: Continental
+    label: Moving into project leadership
+    story: >-
+      I helped a validation engineer make the move from testing a product
+      to managing a project. They became a global Project Manager.
+    within: 3 years
+  test-site:
+    employer: Continental
+    story: >-
+      I led the functional test site in Penang and served as its Agile
+      Business Owner.
+  delivery:
+    employer: Blaupunkt
+    story: >-
+      I brought customers, research and development, procurement,
+      manufacturing and validation together to deliver automotive programmes.
+  software:
+    employer: Intel
+    story: I led software teams across Media and Imaging.
+  validation:
+    employer: Intel
+    story: >-
+      I led validation teams covering Media, Imaging and single root
+      I/O virtualisation (SR-IOV).
+  tearing:
+    employer: Intel
+    label: Video tearing
+    story: >-
+      I developed an algorithm to detect when parts of different video
+      frames appear together in one image.
+    within: 1 quarter
+  colour:
+    employer: Intel
+    label: Colour corruption
+    story: >-
+      I developed an algorithm to flag video frames with corrupted colours.
+    within: 1 quarter
+
+impact:
+  nav: Impact
+  title: Engineering impact
+  results: [customer-defects, weekly-defects, camera-driver, automation]
+  link: Compare video faults
+
+leadership:
+  nav: Leadership
+  title: How I lead
+  headline: I want engineers to own the next decision.
+  summary: >-
+    Before I managed software teams, I taught C++ and assembly language.
+    I still bring a teacher’s question to a manager’s job. What is this
+    person ready to take on next?
+  people: [contributor, project-manager]
+  collaboration: Leading across teams
+  teams: [test-site, delivery, software, validation]
+
+practice:
+  nav: Practice
+  title: Engineering in practice
+  headline: What went wrong in this frame?
+  summary: >-
+    I use artificial intelligence (AI) to turn a hypothesis into a working
+    prototype, then test it. Two problems from my video work at Intel show
+    why it matters to be precise about what’s wrong.
+  results: [tearing, colour]
+  demo:
+    title: Frame comparison
+    disclaimer: >-
+      This illustration uses a synthetic scene. It contains no product
+      footage, test data or proprietary detection code.
+    modes:
+      clean:
+        label: Clean
+        explanation: >-
+          Follow the bridge cables down to the road. Each line continues
+          smoothly across the frame.
+      tear:
+        label: Tearing
+        explanation: >-
+          The upper and lower parts show different moments. Move the split
+          to see where the cables and towers stop lining up.
+      colour:
+        label: Colour corruption
+        explanation: >-
+          The shapes still line up, but a band of colours has changed.
+          Move the band across the sky and the water.
+
+career:
+  nav: Career
+  title: The career journey
+  headline: From the classroom to the test bench.
+  summary: >-
+    I’ve moved between writing embedded software, running automotive
+    programmes and leading teams in test and measurement. Today I’m
+    back at the bench, getting drivers running on new chips.
+
+contact:
+  nav: Contact
+  title: Education and contact
+  headline: Let’s compare notes.
+  invitation: >-
+    If you’re building a software team, working through a validation
+    problem or exploring where AI can help, I’d like to hear from you.
+  education: Education
+
+# Work sites and customers are distinct. Unspecified locations have no pin.
+work:
+
+  - id: intel-2025
+    company: Intel Corporation
+    position: System Software Development Engineer · Automation Lead
+    kind: semiconductor
+
+    location:
+      city: Penang
+      country: Malaysia
+
+    locations:
+      work:
+        - name: Penang, Malaysia
+          city: Penang
+          country: Malaysia
+          lat: 5.42
+          lon: 100.27
+
+      customers:
+        - name: Global Intel customers · multiple locations
+
+    start: "2025-12"
+    end: null
+    current: true
+
+    story: >-
+      My work starts once a chip has been manufactured. In this post-silicon
+      phase, I bring up drivers, validate software on the hardware and
+      automate tests.
+    results: [tearing, colour]
+
+    attributes:
+      Languages:
+        - Python
+        - C#
+        - C
+        - C++
+        - Bash
+        - PowerShell
+      Process:
+        - JIRA
+        - Git
+      AI:
+        - Claude Opus
+
+    tags:
+      - test-automation
+      - post-silicon-validation
+      - driver-bring-up
+      - ai-prototyping
+
+  - id: intel-2022
+    company: Intel Corporation
+    position: Software Engineering Manager
+    kind: semiconductor
+
+    location:
+      city: Penang
+      country: Malaysia
+
+    locations:
+      work:
+        - name: Penang, Malaysia
+          city: Penang
+          country: Malaysia
+          lat: 5.42
+          lon: 100.27
+
+      customers:
+        - name: Global Intel customers · multiple locations
+
+    start: "2022-01"
+    end: "2025-12"
+
+    story: >-
+      I managed engineers and software projects for Media and Imaging after the
+      chips came back from fabrication.
+
+    attributes:
+      Component:
+        - Media
+        - Imaging
+      Process:
+        - Intel SW QRC
+        - JIRA
+
+    tags:
+      - sw-management
+      - people-development
+      - program-mgmt
+      - media-imaging
+
+  - id: continental-2017
+    company: Continental Automotive
+    position: Manager — Functional Test · Functional Test Site Lead
+    kind: automotive
+
+    location:
+      city: Penang
+      country: Malaysia
+
+    locations:
+      work:
+        - name: Penang, Malaysia
+          city: Penang
+          country: Malaysia
+          lat: 5.42
+          lon: 100.27
+
+      customers:
+        - name: Toyota · Tokyo, Japan
+          city: Tokyo
+          country: Japan
+          lat: 35.68
+          lon: 139.69
+
+        - name: Volkswagen Group · Wolfsburg, Germany
+          city: Wolfsburg
+          country: Germany
+          lat: 52.42
+          lon: 10.78
+
+        - name: Perodua · Kuala Lumpur, Malaysia
+          city: Kuala Lumpur
+          country: Malaysia
+          lat: 3.14
+          lon: 101.69
+
+        - name: Suzuki · Hamamatsu, Japan
+          city: Hamamatsu
+          country: Japan
+          lat: 34.71
+          lon: 137.73
+
+    start: "2017-09"
+    end: "2022-01"
+
+    story: >-
+      I worked on functional testing and test automation for automotive
+      instrument clusters, the displays that put vehicle information in
+      front of the driver.
+    results: [test-site, customer-defects, project-manager]
+
+    attributes:
+      Products:
+        - Instrument cluster
+      Process:
+        - AGILE
+        - Functional testing
+        - JIRA
+
+    tags:
+      - site-leadership
+      - agile-leadership
+      - test-automation
+      - automotive
+
+  - id: blaupunkt-2014
+    company: Blaupunkt / Premium Sound Solutions
+    position: Software Section Manager
+    kind: automotive
+
+    location:
+      city: Penang
+      country: Malaysia
+
+    locations:
+      work:
+        - name: Penang, Malaysia
+          city: Penang
+          country: Malaysia
+          lat: 5.42
+          lon: 100.27
+          link: true
+
+        - name: Hildesheim, Germany
+          city: Hildesheim
+          country: Germany
+          lat: 52.15
+          lon: 9.95
+          link: false
+
+      customers:
+        - name: Honda · New Delhi, India
+          city: New Delhi
+          country: India
+          lat: 28.61
+          lon: 77.21
+
+        - name: Proton · Kuala Lumpur, Malaysia
+          city: Kuala Lumpur
+          country: Malaysia
+          lat: 3.14
+          lon: 101.69
+
+    start: "2014-01"
+    end: "2017-07"
+
+    story: >-
+      I managed people and software projects, served as Scrum Master and gave
+      technical presentations to customers around the world.
+
+    attributes:
+      Process:
+        - Kanban
+        - SCRUM
+        - JIRA
+        - Vendor management
+
+    tags:
+      - sw-management
+      - people-development
+      - program-mgmt
+      - agile-leadership
+      - customer-engagement
+
+  - id: blaupunkt-2012
+    company: Blaupunkt / Premium Sound Solutions
+    position: Program Manager
+    kind: automotive
+
+    location:
+      city: Penang
+      country: Malaysia
+
+    locations:
+      work:
+        - name: Penang, Malaysia
+          city: Penang
+          country: Malaysia
+          lat: 5.42
+          lon: 100.27
+          link: true
+
+        - name: Hildesheim, Germany
+          city: Hildesheim
+          country: Germany
+          lat: 52.15
+          lon: 9.95
+          link: false
+
+      customers:
+        - name: Proton · Kuala Lumpur, Malaysia
+          city: Kuala Lumpur
+          country: Malaysia
+          lat: 3.14
+          lon: 101.69
+
+        - name: Volvo CE Korea · Seoul, South Korea
+          city: Seoul
+          country: South Korea
+          lat: 37.57
+          lon: 126.98
+
+        - name: Renault Iran · Tehran, Iran
+          city: Tehran
+          country: Iran
+          lat: 35.69
+          lon: 51.39
+
+        - name: ICL Japan · Tokyo, Japan
+          city: Tokyo
+          country: Japan
+          lat: 35.68
+          lon: 139.69
+
+        - name: Iran System · Tehran, Iran
+          city: Tehran
+          country: Iran
+          lat: 35.69
+          lon: 51.39
+
+        - name: Agco Fendt · Marktoberdorf, Germany
+          city: Marktoberdorf
+          country: Germany
+          lat: 47.78
+          lon: 10.62
+
+        - name: Belarfonte · Montevideo, Uruguay
+          city: Montevideo
+          country: Uruguay
+          lat: -34.90
+          lon: -56.16
+
+    start: "2012-01"
+    end: "2013-12"
+
+    story: >-
+      I managed Android and bare-metal infotainment programmes from research and
+      development through finance, procurement, printed circuit board assembly,
+      the parts supermarket, product assembly and reliability testing. I
+      presented technical proposals for requests for quotation and worked with
+      global customers on specifications, development requirements and project
+      status.
+
+    attributes:
+      Products:
+        - Android infotainment system
+        - Bare-metal infotainment system
+      Process:
+        - Vendor management
+
+    tags:
+      - program-mgmt
+      - customer-engagement
+      - automotive
+
+  - id: blaupunkt-2011
+    company: Blaupunkt / Premium Sound Solutions
+    position: Software Developer
+    kind: automotive
+
+    location:
+      city: Penang
+      country: Malaysia
+
+    locations:
+      work:
+        - name: Penang, Malaysia
+          city: Penang
+          country: Malaysia
+          lat: 5.42
+          lon: 100.27
+          link: true
+
+        - name: Hildesheim, Germany
+          city: Hildesheim
+          country: Germany
+          lat: 52.15
+          lon: 9.95
+          link: false
+
+      customers:
+        - name: Global customers · multiple locations
+
+    start: "2011-03"
+    end: "2011-12"
+
+    story: >-
+      I developed a proof of concept in C++ on Windows CE and gave a technical
+      presentation to an external customer.
+
+    attributes:
+      OS:
+        - WinCE
+      Languages:
+        - C++
+
+    tags:
+      - embedded-systems
+      - customer-engagement
+
+  - id: intel-2009
+    company: Intel Corporation
+    position: Project Manager — Software
+    kind: semiconductor
+
+    location:
+      city: Penang
+      country: Malaysia
+
+    locations:
+      work:
+        - name: Penang, Malaysia
+          city: Penang
+          country: Malaysia
+          lat: 5.42
+          lon: 100.27
+
+      customers:
+        - name: Global customers · multiple locations
+
+    start: "2009-07"
+    end: "2010-07"
+
+    story: >-
+      I managed software projects at Intel.
+
+    tags:
+      - program-mgmt
+
+  - id: agilent-2007
+    company: Agilent Technologies
+    position: Operating Manager — Software
+    kind: vision measurement
+
+    location:
+      city: Penang
+      country: Malaysia
+
+    locations:
+      work:
+        - name: Penang, Malaysia
+          city: Penang
+          country: Malaysia
+          lat: 5.42
+          lon: 100.27
+
+      customers:
+        - name: Nokia · Helsinki, Finland
+          city: Helsinki
+          country: Finland
+          lat: 60.17
+          lon: 24.94
+
+        - name: Jabil EMS · Penang, Malaysia
+          city: Penang
+          country: Malaysia
+          lat: 5.42
+          lon: 100.27
+          same: true
+
+        - name: Rockwell · Milwaukee, Wisconsin, USA
+          city: Milwaukee
+          country: USA
+          region: Wisconsin
+          lat: 43.04
+          lon: -87.91
+
+    start: "2007-07"
+    end: "2009-03"
+
+    story: >-
+      I managed people and software projects. My work included product knowledge
+      transfer from Ireland for automated optical inspection (AOI) and from
+      Singapore for analytics covering AOI and automated X-ray inspection (AXI).
+
+    attributes:
+      Process:
+        - Agilent PLC
+
+    tags:
+      - sw-management
+      - people-development
+      - program-mgmt
+
+  - id: bosch-2005
+    company: Bosch / Bosch–Blaupunkt
+    position: Project Manager — Software
+    kind: automotive
+
+    location:
+      city: Penang
+      country: Malaysia
+
+    locations:
+      work:
+        - name: Penang, Malaysia
+          city: Penang
+          country: Malaysia
+          lat: 5.42
+          lon: 100.27
+
+      customers:
+        - name: GM Daewoo · Seoul, South Korea
+          city: Seoul
+          country: South Korea
+          lat: 37.57
+          lon: 126.98
+
+        - name: Zao Volga · Moscow, Russia
+          city: Moscow
+          country: Russia
+          lat: 55.76
+          lon: 37.62
+
+        - name: Nissan Britain · London, United Kingdom
+          city: London
+          country: United Kingdom
+          lat: 51.51
+          lon: -0.13
+
+        - name: GM Holden · Melbourne, Australia
+          city: Melbourne
+          country: Australia
+          lat: -37.81
+          lon: 144.96
+
+    start: "2005-11"
+    end: "2007-07"
+
+    story: >-
+      I developed infotainment software and worked with global customers on
+      requirements and project progress.
+
+    attributes:
+      Process:
+        - PLC
+        - CMM L3
+      Languages:
+        - C
+
+    tags:
+      - program-mgmt
+      - customer-engagement
+      - embedded-systems
+      - automotive
+
+  - id: early-career-1995-2005
+    company: Early Career & Academia
+    position: Foundations in engineering & education
+    kind: academia
+
+    location:
+      city: Malaysia
+      country: Malaysia
+
+    locations:
+      work:
+        - name: Kuala Lumpur, Malaysia
+          city: Kuala Lumpur
+          country: Malaysia
+          lat: 3.14
+          lon: 101.69
+          link: false
+
+        - name: Wellington, New Zealand
+          city: Wellington
+          country: New Zealand
+          lat: -41.29
+          lon: 174.78
+          link: false
+
+      customers:
+        - name: Malaysia · Kuala Lumpur
+          city: Kuala Lumpur
+          country: Malaysia
+          lat: 3.14
+          lon: 101.69
+
+        - name: New Zealand · Wellington
+          city: Wellington
+          country: New Zealand
+          lat: -41.29
+          lon: 174.78
+
+    start: "1995"
+    end: "2005"
+
+    story: >-
+      I maintained Unix money-market systems and wrote RS-232 serial modules in
+      C++ for SIRAS swiping on OS/2. I worked in IT operations and
+      administration, set up campus computing infrastructure and established
+      pre-university IT programmes. I lectured in computer engineering,
+      C, C++, Java and assembly language.
+
+    attributes:
+      Languages:
+        - C
+        - C++
+        - Java
+        - Assembly
+      OS:
+        - Unix
+        - OS/2
+
+    tags:
+      - embedded-systems
+      - teaching
+      - IT operations
+      - infrastructure
+      - administration
+
+education:
+
+  - institution: University of Technology Malaysia
+    area: Computer Science Engineering (Systems/Industry)
+    studyType: Bachelor
+    start: "1989"
+    end: "1995"
