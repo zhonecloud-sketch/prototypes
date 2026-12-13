@@ -1,0 +1,64 @@
+1
+00:00:00,100 --> 00:00:01,830
+Fifteen minutes of video.
+
+2
+00:00:01,905 --> 00:00:03,979
+Nine seconds to scan for corruption.
+
+3
+00:00:04,230 --> 00:00:05,940
+I'm Chong Boo Chean.
+
+4
+00:00:06,020 --> 00:00:07,937
+I built that detector at Intel.
+
+5
+00:00:08,250 --> 00:00:11,840
+I got a camera system
+up and running in five days.
+
+6
+00:00:12,120 --> 00:00:15,890
+In two quarters, I automated
+eighty-five manual tests.
+
+7
+00:00:16,190 --> 00:00:19,860
+At Continental, I led
+a team of up to sixteen.
+
+8
+00:00:20,180 --> 00:00:23,700
+We went from testing
+one product line to four.
+
+9
+00:00:24,000 --> 00:00:25,920
+Customer-reported defects fell
+
+10
+00:00:26,000 --> 00:00:27,970
+from over a hundred and forty
+
+11
+00:00:28,140 --> 00:00:29,680
+to about five.
+
+12
+00:00:30,100 --> 00:00:32,260
+I helped a validation engineer
+
+13
+00:00:32,260 --> 00:00:35,660
+become a global project manager
+in three years.
+
+14
+00:00:36,100 --> 00:00:37,920
+I lead engineering teams.
+
+15
+00:00:38,090 --> 00:00:39,780
+And I still write code.
