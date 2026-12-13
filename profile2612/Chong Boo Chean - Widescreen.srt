@@ -1,18 +1,20 @@
 1
-00:00:00,100 --> 00:00:01,830
-Fifteen minutes of video.
+00:00:00,065 --> 00:00:02,255
+My detector checks
+fifteen minutes of footage
 
 2
-00:00:01,905 --> 00:00:03,979
-Nine seconds to scan for corruption.
+00:00:02,255 --> 00:00:04,955
+for visual glitches
+in just nine seconds.
 
 3
-00:00:04,230 --> 00:00:05,940
+00:00:05,030 --> 00:00:06,480
 I'm Chong Boo Chean.
 
 4
-00:00:06,020 --> 00:00:07,937
-I built that detector at Intel.
+00:00:06,560 --> 00:00:08,090
+I built it at Intel.
 
 5
 00:00:08,250 --> 00:00:11,840
