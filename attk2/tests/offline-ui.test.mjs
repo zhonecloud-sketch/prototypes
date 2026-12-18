@@ -693,11 +693,13 @@ test('the direct-file reader displays every passage and downloads the complete B
   const decode = html => html.replace(/&(amp|lt|gt|quot|#39);/g,(_,key) =>
     ({amp:'&',lt:'<',gt:'>',quot:'"','#39':"'"})[key]);
   const sentinels = new Set([36758,232521]);
-  for (const style of ['novel','court','witness']) {
+  for (const style of ['novel','chronicle','court','witness']) {
     get('story-style').value = style;
     get('story-chapter').value = '0';
     get('story-chapter').send('change');
-    for (const [index,page] of replay.pages.entries()) {
+    const pages = style === 'novel' ? replay.readingPages : replay.pages;
+    for (const [index,page] of pages.entries()) {
+      assert.ok(page.scenes.length);
       const html = contents.innerHTML;
       const articles = [...html.matchAll(/<article\b[^>]*data-event-id="(\d+)"[^>]*>([\s\S]*?)<\/article>/g)];
       assert.deepEqual(articles.map(m => Number(m[1])),page.scenes.map(scene => scene.entry.id),`${style} page ${index + 1}`);
@@ -712,9 +714,12 @@ test('the direct-file reader displays every passage and downloads the complete B
         assert.deepEqual(displayed,readStoryScene(scene,style,story),`${style} event ${scene.entry.id}`);
         if (scene.interlude) assert.ok(decode(article).includes(scene.interlude.text),scene.interlude.heading);
         for (const line of scene.epitaph ?? []) assert.ok(decode(article).includes(line),line);
-        if (style === 'novel') sentinels.delete(scene.entry.id);
+        if (style === 'novel') {
+          for (const line of scene.postscript) assert.ok(decode(article).includes(line));
+          assert.ok(displayed.length || scene.interlude || scene.epitaph || scene.bridge);
+        } else if (style === 'chronicle') sentinels.delete(scene.entry.id);
       }
-      if (index < replay.pages.length - 1) {
+      if (index < pages.length - 1) {
         assert.match(html,/<button\b[^>]+data-story-continue/,`${style} page ${index + 1} has further passages`);
         const continuation = {dataset:{storyContinue:''},hasAttribute:name => name === 'data-story-continue'};
         contents.send('click',{closest:() => continuation});
@@ -735,6 +740,12 @@ test('the direct-file reader displays every passage and downloads the complete B
   const actual = await blob.text();
   assert.equal(actual,expected.text);
   assert.match(actual,/Aug 1138 CE[\s\S]+Nov 1149 CE[\s\S]+May 1729 CE[\s\S]+\*\*End of chronicle\*\*\n$/);
+  const condensed = replay.scenes.find(s => s.entry.details.eventId === 'truce-expired' && !s.reading.length && !s.bridge);
+  get('story-index').send('click');
+  const hit = {dataset:{storyJump:String(condensed.entry.id)},hasAttribute:() => false,closest:() => hit};
+  contents.send('click',hit);
+  assert.equal(get('story-style').value,'chronicle');
+  assert.ok(get(`story-event-${condensed.entry.id}`).focused);
 });
 
 test('the BCE setup and chronicle roll over to CE without displaying year zero', () => {

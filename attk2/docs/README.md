@@ -311,9 +311,12 @@ eventOverrides:
 ```
 
 The World chronicle lists the most recent 1,200 entries. **Your realm**
-retains the chosen realm’s event history. Pause an Allegiance campaign to
-open **Story telling** and read the fictional scenes with their chronicle
-entries. See [Reviewing the narration](STORY-TEMPLATES.md) to edit the prose.
+retains the chosen realm’s event history. Pause an Allegiance campaign and
+open **Story telling**. **Novel** follows the people who lived through the
+campaign. **Detailed chronicle** includes the figures behind it. You can also
+read a **Court memoir** or **Witness account**. The index links back to each
+event. See [Reviewing the narration](STORY-TEMPLATES.md) to edit the prose,
+names and conditions or replay the reviewed campaign.
 
 ## Verify
 

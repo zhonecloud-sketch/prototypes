@@ -48,6 +48,11 @@ export const historicalScenario = (config,year) =>
 
 const randomItem = (values, random) => values[Math.floor(random() * values.length)];
 const name = (random) => randomItem(roots, random) + randomItem(ends, random);
+// Older story archives predate the explicit generated-name flags.
+export function isProceduralRealm(value) {
+  const base = value?.replace(/ \d+$/,'');
+  return !!base && roots.some(root => base.startsWith(root) && ends.includes(base.slice(root.length)));
+}
 
 export function normal(random, mean, spread, min, max) {
   const n = Math.sqrt(-2 * Math.log(Math.max(Number.MIN_VALUE, random()))) * Math.cos(2 * Math.PI * random());
@@ -783,6 +788,9 @@ export class Simulation {
     archive.events.push({
       entry, realm:country.name, capital:country.capital, ruler:country.leader.name,
       reign:country.reign, other:rival?.name, otherRuler:rival?.leader.name, place:place?.name,
+      rulerGenerated:!!country.leader.generated, otherRulerGenerated:!!rival?.leader.generated, otherReign:rival?.reign,
+      historical:this.options.settlement === 'historical',
+      realmGenerated:!country.key && !country.renamed, otherGenerated:!!rival && !rival.key && !rival.renamed,
       latitude, terrain, capitalFell,
       longitude:coordinates ? Math.atan2(coordinates[1],coordinates[0]) * 180 / Math.PI : undefined,
       theaterLatitude:coordinates ? Math.asin(coordinates[2]) * 180 / Math.PI : undefined,

@@ -275,16 +275,27 @@ function selectStoryView(view) {
   for (const id of ['reading','cast','index']) $(`story-${id}`).setAttribute('aria-pressed',String(id === view));
 }
 
+function readerPages(novel) {
+  return storyStyle.value === 'novel' ? novel.readingPages : novel.pages;
+}
+
 function showStoryPage(index, eventId) {
   const novel = currentNovel();
-  const page = novel?.pages[index];
+  const pages = readerPages(novel);
+  const page = pages[index];
   if (!page) return;
+  const picker = $('story-chapter');
+  if (picker.pages !== pages) {
+    picker.pages = pages;
+    picker.innerHTML = pages.map(({title,chapter,part,scenes},index) =>
+      `<option value="${index}">${chapter}. ${esc(title)}${part > 1 ? ` · Part ${part}` : ''} · ${eventDate(scenes[0].entry)}</option>`).join('');
+  }
   selectStoryView('reading');
   storySearch.value = '';
   novel.pageIndex = index;
   $('story-chapter').value = String(index);
   $('story-prev').disabled = index === 0;
-  const next = novel.pages[index + 1];
+  const next = pages[index + 1];
   $('story-next').disabled = !next;
   storyPages.innerHTML = `<header class="story-chapter-heading">
     <p>Chapter ${page.chapter}${page.part > 1 ? ` · Part ${page.part}` : ''}</p>
@@ -300,6 +311,7 @@ function showStoryPage(index, eventId) {
       ${readStoryScene(scene,style,config.story).map(paragraph => `<p>${esc(paragraph)}</p>`).join('')}
       ${interlude ? `<aside class="story-inset"><h4>${esc(interlude.heading)}</h4><p>${esc(interlude.text)}</p></aside>` : ''}
       ${epitaph ? `<aside class="story-inset"><h4>Reign epitaph</h4>${epitaph.map(line => `<p>${esc(line)}</p>`).join('')}</aside>` : ''}
+      ${style === 'novel' ? scene.postscript.map(line => `<p>${esc(line)}</p>`).join('') : ''}
       ${memo ? `<details class="story-source"><summary>Court reflection</summary><p>${esc(memo)}</p></details>` : ''}
       <details class="story-source"><summary>Chronicle entry</summary><p>${esc(entry.text)}</p></details>
     </article>`;
@@ -357,10 +369,10 @@ function openStory() {
     novels.set(archive,novel);
   }
   novel.update();
-  $('story-title').textContent = archive.events.at(-1).realm;
+  $('story-title').textContent = novel.displayRealm;
   $('story-status').textContent = archive.ended ? 'Campaign fiction · The realm has fallen' : 'Campaign fiction';
-  $('story-chapter').innerHTML = novel.pages.map(({title,chapter,part,scenes},index) =>
-    `<option value="${index}">${chapter}. ${esc(title)}${part > 1 ? ` · Part ${part}` : ''} · ${eventDate(scenes[0].entry)}</option>`).join('');
+  $('story-chapter').pages = null;
+  novel.pageIndex = Math.min(novel.pageIndex,readerPages(novel).length-1);
   showStoryPage(novel.pageIndex);
   storyDialog.showModal();
   timeline(world.ranking);
@@ -941,10 +953,12 @@ storySearch.addEventListener('input',() => {
   storyShell.scrollTop = 0;
 });
 storyStyle.addEventListener('change',() => {
-  if (storyView !== 'reading') return;
-  const scroll = storyPages.scrollTop;
-  showStoryPage(currentNovel().pageIndex);
-  storyPages.scrollTop = scroll;
+  const novel = currentNovel();
+  const first = $('story-chapter').pages?.[novel.pageIndex]?.scenes[0];
+  const pages = readerPages(novel);
+  const index = first ? pages.findIndex(page => page.scenes.at(-1).index >= first.index) : 0;
+  novel.pageIndex = index === -1 ? pages.length-1 : index;
+  if (storyView === 'reading') showStoryPage(novel.pageIndex);
 });
 $('story-reading').addEventListener('click',() => showStoryPage(currentNovel().pageIndex));
 $('story-export').addEventListener('click',downloadStory);
@@ -970,7 +984,15 @@ storyPages.addEventListener('click',event => {
   }
   const id = Number(button?.dataset.storyJump);
   const scene = id && currentNovel().scenes.find(candidate => candidate.entry.id === id);
-  if (scene) showStoryPage(scene.pageIndex,id);
+  if (scene) {
+    let index = readerPages(currentNovel()).findIndex(page => page.scenes.includes(scene));
+    // The index also contains dates condensed out of the novel.
+    if (index === -1) {
+      storyStyle.value = 'chronicle';
+      index = scene.pageIndex;
+    }
+    showStoryPage(index,id);
+  }
 });
 $('story-chapter').addEventListener('change',() => showStoryPage(Number($('story-chapter').value)));
 $('story-prev').addEventListener('click',() => showStoryPage(currentNovel().pageIndex - 1));
