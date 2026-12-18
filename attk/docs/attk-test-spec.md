@@ -82,21 +82,38 @@ The original `docs/test_spec.md` still describes the inherited v56 suite.
 - Success: all v56 integration assertions pass.
 - Platform: Linux CI. The inherited temporary paths are Linux-specific.
 
-## Actual compact browser boot
+## AI playtest regressions
 
-- Script: `node tests/attk-browser-tests.mjs`.
-- Inputs: Rust server, Chromium and WebKit through Playwright.
-- Viewports: 667x375, 844x390, 915x412 and 1280x720, plus 390x844 portrait.
-- Method: load the real HTTP index, await the launch screen, confirm the
-  live WASM ABI, inspect title and overflow, click New Game, then inspect
-  setup controls. Scroll scenario content and verify the footer stays
-  visible (BUG-ATTK-01), then complete setup and start a campaign.
-  Portrait checks verify rotation guidance.
-- Output: per-browser/viewport pass lines and setup screenshots.
-- Success: no page errors; engine ABI is 1; menu/setup controls fit;
-  no horizontal document overflow; rotation guidance is visible.
-- Limit: desktop Chromium is not Brave certification; desktop WebKit is
-  not branded Safari or a physical iOS device. No native APK/IPA is tested.
+Run `npm run test:playtest`. The suite uses the tracked WASM, a seeded
+189 campaign and the normal simulation. It checks roster validation,
+bounded issue notes, save restoration, human turn ownership and unchanged
+random draws for unassigned rulers. Temporary AI settings must be removed
+even if the engine replaces its state while rejecting an order.
+
+The comparison must produce identical results on repeated runs, preserve
+the supplied state and use matching seeds for all three strategies. The
+tests distinguish first gain, reaching the time limit, failure and victory.
+
+## Browser layout and local playtests
+
+Run `npm run test:browser` with Playwright and its Chromium and WebKit
+binaries installed. The runner prefers the native server and otherwise
+uses the loopback Node preview. Both paths load the compiled WASM.
+
+- Check ABI 1, launch, the setup footer after scrolling (BUG-ATTK-01)
+  and campaign start in portrait, landscape and desktop viewports.
+- Check all 41 province markers and the navigation controls with Orders
+  open and closed. Sizes range from 320x568 and 568x270 to 1440x900.
+  Route and order controls must also be reachable.
+- Assign and remove rivals, compare three strategies in the worker, then
+  verify the live save is unchanged. Export an issue report, pause and
+  step one AI action. Restore the test checkpoint after a page reload
+  and import the report. The ordinary checkpoint must remain intact.
+- Load a paused deployment, decline both opening challenges and inspect
+  combat orders. Adjacent unit centres must accept taps and both armies'
+  five stat rows must align with their labels.
+- Check for browser errors and save screenshots in `dist/screenshots`.
+  Physical phone gestures and audio still need the device checks below.
 
 ## Package integrity
 
@@ -123,9 +140,11 @@ The original `docs/test_spec.md` still describes the inherited v56 suite.
 ### P-ATTK-02: physical iOS/Android gameplay and audio
 
 - Gap: no physical phone is connected to CI.
-- Design: use the LAN URL; exercise deployment, move, charge, simultaneous
-  attacks, messenger audio, gestures, save/reload and background return.
-- Success: compact controls remain reachable; gestures and audio work.
+- Open the LAN URL in portrait and landscape. Try AI Playtest, add a
+  rival, pause, step, run a comparison and restore an exported report.
+  Check deployment, move, charge, simultaneous attacks, messenger audio,
+  pinch zoom, device rotation, save/reload and background return.
+- Verify controls stay reachable and gestures and audio work.
 - Suggested solution: complete the installation guide's device checklist.
   Add real-device automation later if maintenance cost is justified.
 

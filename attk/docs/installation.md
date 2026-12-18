@@ -1,6 +1,6 @@
 # ATTK installation, running and removal
 
-Updated: 14 October 2026.
+Updated 18 December 2026.
 
 Game title: **A Tale of the Three Kingdoms**.
 
@@ -18,9 +18,14 @@ This is a working incremental Rust port, not a full Rust rewrite.
 Each desktop OS needs its own server binary. The same WebAssembly file
 runs in the supported desktop and phone browsers.
 
-The game prioritises the existing compact landscape phone layout.
-Portrait phones show rotation guidance. Native iOS/Android packages,
-touchscreen certification and app-store releases are not included.
+On portrait phones the map sits above the current orders. In landscape
+and on desktop, the map and orders sit side by side. Rotate during play
+to change layouts. Native iOS and Android packages are outside this build.
+
+For a local preview with Node.js 24, run `npm run dev` in `attk` and
+open [the game](http://127.0.0.1:8765/index.html) on the same machine.
+The preview uses the tracked WASM and binds only to the loopback address.
+Use the Rust server instructions below to test on a separate phone.
 
 The authoring session cannot access your Windows filesystem or operate
 your computer. CI builds and tests do not establish that the game has
@@ -325,7 +330,8 @@ not silently switch the browser to the old calculation engine.
 3. Start a campaign, place units, move, attack, charge and use simultaneous
    attack. Check dialogs, result messages and audio after a user gesture.
 4. Check governance orders and messenger animation/galloping audio.
-5. Check all visible controls on your smallest landscape phone viewport.
+5. In both orientations, check map taps, orders and army selection. Try
+   **AI Playtest**, pause and step a rival, then export a report.
 6. Export a save before stopping. Relaunch and verify saved progress.
 7. On iOS/Android, background the page and return; check input and audio.
 8. Stop the server with Ctrl+C, then confirm the URL stops responding.

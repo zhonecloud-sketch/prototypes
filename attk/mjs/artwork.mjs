@@ -10,6 +10,13 @@ export function paintAtlas(canvas, image, columns, rows, cell, pixelRatio=1) {
  canvas.width=Math.round(width*pixelRatio);canvas.height=Math.round(height*pixelRatio);
  const ctx=canvas.getContext('2d'),sw=image.width/columns,sh=image.height/rows;
  const rect=containRect(sw,sh,canvas.width,canvas.height);
+ if(canvas.dataset?.fit==='cover'){
+  const scale=Math.max(canvas.width/sw,canvas.height/sh);
+  rect.width=sw*scale;rect.height=sh*scale;
+  const anchor=canvas.dataset.atlas==='launch' ? .73 : canvas.id==='eventArtwork' ? .32 : .5;
+  rect.x=(canvas.width-rect.width)*anchor;
+  rect.y=(canvas.height-rect.height)*.5;
+ }
  ctx.clearRect(0,0,canvas.width,canvas.height);
  ctx.drawImage(image,cell%columns*sw,Math.floor(cell/columns)*sh,sw,sh,rect.x,rect.y,rect.width,rect.height);
  return rect;

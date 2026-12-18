@@ -1,14 +1,12 @@
 import fs from 'node:fs';
-import path from 'node:path';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {spawn} from 'node:child_process';
+import {browserHost} from './browser-host.mjs';
 import {Game,createCampaign} from '../mjs/strategy.mjs';
 import {aiBattle} from '../mjs/battle.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
-const root=path.resolve('.'),scenarios=JSON.parse(fs.readFileSync('config/scenarios.json')),terrains=JSON.parse(fs.readFileSync('config/province-terrain.json'));
-const server=spawn(path.join(root,process.platform==='win32'?'bin/attk-server.exe':'bin/attk-server'),['--root',root,'--port','0','--no-open']);
-const base=await new Promise((resolve,reject)=>{let output='';server.once('error',reject);server.stdout.on('data',chunk=>{output+=chunk;const match=output.match(/Rust server: (http:\/\/\S+)\/index.html/);if(match)resolve(match[1]);});server.once('exit',code=>reject(Error('Server exited '+code)));});
+const scenarios=JSON.parse(fs.readFileSync('config/scenarios.json')),terrains=JSON.parse(fs.readFileSync('config/province-terrain.json'));
+const server=await browserHost(),{base}=server;
 fs.mkdirSync('dist/screenshots',{recursive:true});
 let browser;
 try{
@@ -25,6 +23,6 @@ try{
   await page.locator('#duelResponder').selectOption(String(responder.id));await page.locator('#acceptChallenge').click();await handoff();await page.locator('#personalCombat[data-stage=combat]').waitFor({state:'visible'});
   const boxes=await page.locator('#personalCombat').evaluate(panel=>{const r=panel.getBoundingClientRect();return {panel:{x:r.x,y:r.y,right:r.right,bottom:r.bottom},children:[...panel.children].map(node=>{const b=node.getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom};}),sides:[...panel.querySelectorAll('.personal-combat-general')].map(node=>node.dataset.side),pageOverflow:document.documentElement.scrollWidth>innerWidth};});
   assert.deepEqual(boxes.sides,['defend','attack']);assert(!boxes.pageOverflow);for(const box of boxes.children){assert(box.x>=boxes.panel.x&&box.right<=boxes.panel.right+1);assert(box.y>=boxes.panel.y&&box.bottom<=boxes.panel.bottom+1,JSON.stringify({width,height,box,panel:boxes.panel}));}
-  await page.screenshot({path:`dist/screenshots/personal-combat-animation-${width}.png`});await page.locator(`#personalCombat[data-stage=${side==='attack'?'win':'loss'}]`).waitFor({state:'visible',timeout:30000});await page.screenshot({path:`dist/screenshots/personal-combat-result-${width}.png`});assert.deepEqual(errors,[]);console.log(`PASS actual Edge/Chromium ${width}x${height}: human ${side}, full scene/counters/results fit, no browser errors`);await context.close();
+  await page.screenshot({path:`dist/screenshots/personal-combat-animation-${width}.png`});await page.locator(`#personalCombat[data-stage=${side==='attack'?'win':'loss'}]`).waitFor({state:'visible',timeout:30000});await page.screenshot({path:`dist/screenshots/personal-combat-result-${width}.png`});assert.deepEqual(errors,[]);console.log(`PASS Chromium ${width}x${height}: human ${side}, full scene/counters/results fit, no browser errors`);await context.close();
  }
-}finally{await browser?.close();server.kill();}
+}finally{await browser?.close();server.close();}
