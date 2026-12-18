@@ -1,13 +1,13 @@
 {
   "platform": "attk-windows-x64",
-  "commit": "0bdeb881ef09d10adeefd1087954422c273ef079",
+  "commit": "25c2658d924e53258aabeaf90c03c912c56da925",
   "rust": "1.90.0",
   "runtime": [
     {
       "path": "bin/attk-server.exe",
       "bytes": 367616,
-      "sha256": "10f4889f774ae45444b34087a7374bc58f28faf809e664465db8fe0a9b44e4b9",
-      "gitBlob": "0c0a25743f055dce7382d920469dfaf34a44b8b5"
+      "sha256": "f1ee9af3c7e1562fcc5af70419983a7a4082ea67591b3edb5984482afb1e080b",
+      "gitBlob": "81015e25d04984d730f84c2952159e9731117b03"
     },
     {
       "path": "wasm/attk_engine.wasm",
