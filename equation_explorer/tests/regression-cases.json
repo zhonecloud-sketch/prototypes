@@ -1,0 +1,15 @@
+[
+  {"description":"damped oscillation and polynomial trend","formula":"signal = sin(2.3*u)*exp(-0.4*u) + 0.2*u^2"},
+  {"description":"shifted nonlinear response and an independent wave","formula":"1.2*tanh(1.7*x-0.35) + 0.75*cos(4.3*x+0.7) + 0.5"},
+  {"description":"mixed inputs with a learned frequency","formula":"out = 1.6*cos(2.25*a-0.6)+0.5*log(1+b^2)+0.3*a*b-2"},
+  {"description":"independent inputs for amplitude and phase","formula":"exp(-0.35*t)*sin(2.1*x+0.4) + 0.2*t^2"},
+  {"description":"nonlinear response to a learned projection","formula":"out = 1.7*tanh(0.8*a-1.35*b+0.4)+0.3*c^2-2.5"},
+  {"description":"weaker oscillation under a strong trend","formula":"0.339*cos(3.407*u-0.61)*exp(-0.431*v)+0.876*v^2-1.658"},
+  {"description":"shifted cusp with a smooth peak","formula":"0.9*sqrt(abs(x-0.7))+2.2*exp(-0.7*x^2)"},
+  {"description":"three-input wave and trend","formula":"0.5*sin(2.3*x+0.9*t-1.2*z+0.4)+0.3*t"},
+  {"description":"rational surface","formula":"(2.5*x+0.6*t-1)/(1+0.35*t^2+0.12*x^2)"},
+  {"description":"composition on an input product","formula":"sin(1.5*x*t+0.3)+cos(0.5*x)+0.3*t"},
+  {"description":"polynomial and two independent waves","formula":"0.5*x^2-0.3*t^2+0.7*x*t+1.1*sin(3.7*x)+0.5*cos(1.6*t+0.25)+1"},
+  {"description":"staircase on a smooth trend","formula":"0.35*floor(1.7*x)+sin(2.3*x+0.5)","operatorSet":"full"},
+  {"description":"nested wave and independent oscillation","formula":"0.7*abs(sin(3*x)) + 0.4*cos(2.3*x)"}
+]

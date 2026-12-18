@@ -195,6 +195,109 @@
     .preview-long { display: none; }
     .range-row { grid-template-columns: minmax(35px,.45fr) repeat(2,minmax(0,1fr)) auto; }
   }
+  /* Keep the conclusion visible even when the expression is long. */
+  #check-form { gap: 10px; }
+  #check-form label { font-weight: 600; }
+  #check-form strong { overflow-wrap: anywhere; }
+  #check-input { max-height: 38vh; }
+  #check-equation[aria-expanded="true"] { background: var(--brand-light); border-color: var(--brand); }
+  .fit-summary {
+    --tone: #236567; --wash: #e4f3ef;
+    display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(355px, 1fr);
+    gap: 16px 24px; padding: 20px 22px; font-variant-numeric: tabular-nums;
+  }
+  .fit-summary[data-tone="weak"] { --tone: #8d470c; --wash: #fff0d7; }
+  .fit-summary[data-tone="poor"] { --tone: #99393c; --wash: #fde8e7; }
+  .fit-summary[data-tone="neutral"] { --tone: #485976; --wash: #ebf0f8; }
+  .fit-heading, .comparison-head { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
+  .fit-heading h2 { color: var(--tone); font-size: 1.28rem; line-height: 1.25; letter-spacing: -.025em; }
+  .fit-heading h2::before {
+    content: ""; display: inline-block; background: var(--tone); box-shadow: 0 0 0 5px var(--wash);
+    width: 10px; height: 10px; margin: 0 13px 3px 5px; border-radius: 50%;
+  }
+  .info-button { border-radius: 50%; color: var(--sub); background: transparent; border: 1px solid #a9bdcb; font-weight: 650; font-size: .8rem; width: 21px; height: 21px; padding: 0; }
+  .info-button:hover, .info-button[aria-expanded="true"] { background: var(--brand-light); color: var(--brand-dark); }
+  #fit-conclusion { text-wrap: pretty; margin: 7px 0 16px; font-size: .94rem; color: #354e62; }
+  .fit-values { display: grid; grid-template-columns: auto auto auto auto; gap: 10px; margin: 0; }
+  .fit-values div + div { border-left: 1px solid var(--stroke); padding-left: clamp(10px,1.4vw,22px); }
+  .fit-values dt { font-size: .8rem; color: var(--sub); font-weight: 550; }
+  .fit-values dd { margin: 2px 0 0; font-size: clamp(1.03rem,1.65vw,1.35rem); font-weight: 680; letter-spacing: -.03em; overflow-wrap: anywhere; }
+  .comparison { border-left: 1px solid var(--stroke); padding-left: 24px; align-self: stretch; display: grid; align-content: center; gap: 9px; }
+  .comparison-head { justify-content: space-between; }
+  .comparison h3 { margin: 0; font-size: .94rem; }
+  #comparison-delta { font-size: .79rem; color: var(--tone); background: var(--wash); padding: 4px 9px; border-radius: 6px; }
+  .error-bar { display: grid; grid-template-columns: 74px 1fr minmax(74px,auto); align-items: center; gap: 8px; font-size: .84rem; color: var(--sub); }
+  .error-bar b { text-align: right; font-weight: 650; color: var(--ink); }
+  .track, .track i { display: block; height: 9px; border-radius: 3px; background: #edf2f6; }
+  #mean-bar { background: #95a9bc; }
+  #model-bar { background: #237a77; }
+  #fit-help { grid-column: 1/-1; padding-top: 13px; border-top: 1px solid var(--stroke); display: grid; gap: 6px; }
+  .result .bar { align-items: center; }
+  .result .bar > div:first-child { flex: 1 1 190px; min-width: 0; }
+  #result-family { font-weight: 550; font-size: 1rem; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .result.finished { padding-block: 13px 16px; }
+  .result.finished .equation, .equation.long { font-size: clamp(.91rem,1.35vw,1.1rem); line-height: 1.55; max-height: 13em; overflow: auto; }
+  .result.finished .overline { color: #abe1d6; }
+  .result .button { font-size: .84rem; padding: 6px 11px; }
+  .training-table { table-layout: fixed; }
+  .training-table th:first-child { width: 7%; }
+  .training-table th:nth-child(2) { width: 18%; }
+  .training-table th:nth-child(n+4) { width: 16%; }
+  .training-table th, .training-table td { overflow: hidden; text-overflow: ellipsis; font-size: .8rem; padding-inline: 6px; }
+  .training-table td:nth-child(2), .row-action { overflow-wrap: anywhere; }
+  .row-action { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .switcher { display: flex; background: #edf2f6; border-radius: 8px; padding: 3px; }
+  .switcher button { border: 0; border-radius: 6px; padding: 6px 12px; color: var(--sub); background: transparent; font-size: .83rem; font-weight: 630; }
+  .switcher button[aria-pressed="true"] { color: var(--brand-dark); background: white; box-shadow: 0 1px 3px #16334920; }
+  .error-table { text-align: right; font-size: .83rem; }
+  .error-table td:first-child { color: var(--sub); }
+  .error-table td:last-child { font-weight: 600; }
+  .error-table tbody tr:nth-child(even) { background: #f7f9fb; }
+  .error-table tbody tr:hover { background: var(--brand-light); }
+  .error-table th { padding-block: 9px; }
+  #first-input { max-width: 135px; overflow: hidden; text-overflow: ellipsis; }
+  .error-footer { margin-top: 11px; gap: 8px; }
+  .error-footer .button-row { align-items: center; }
+  .error-footer .button, .error-footer .select { min-height: 33px; padding: 4px 10px; font-size: .8rem; }
+  .error-footer .button { padding: 0 11px; font-size: 1.15rem; }
+  #error-page { font-size: .8rem; font-variant-numeric: tabular-nums; }
+  #search-status { font-size: .81rem; }
+  @media (max-width: 1080px) {
+    .fit-summary { grid-template-columns: minmax(0,1.35fr) minmax(310px,1fr); gap: 16px; padding: 16px; }
+    .comparison { padding-left: 16px; }
+    .toolbar-actions { width: 100%; justify-content: space-between; }
+  }
+  @media (max-width: 910px) {
+    .fit-summary { grid-template-columns: minmax(0,1fr); }
+    .comparison { border-left: 0; border-top: 1px solid var(--stroke); padding: 13px 0 0; gap: 7px; }
+  }
+  @media (max-width: 700px) {
+    .toolbar-actions { grid-template-columns: minmax(0,1fr); }
+    .toolbar-actions .button-row:not(.playback) { display: flex; }
+    .toolbar-actions .button-row:not(.playback) .button { flex: auto; font-size: .8rem; padding-inline: 6px; }
+    .fit-values { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .fit-values div:nth-child(odd) { border: 0; padding: 0; }
+    .fit-values dd { font-size: 1.2rem; }
+    #fit-conclusion { font-size: .875rem; margin-bottom: 12px; }
+    .fit-heading { gap: 6px 10px; }
+    .fit-heading h2 { font-size: 1.1rem; }
+    .fit-summary { padding: 14px; }
+    .error-footer .select { width: auto; }
+    .error-footer .select, .error-footer .button, .switcher button { min-height: 39px; }
+    .error-table th, .error-table td { font-size: .76rem; padding-inline: 6px; }
+    .error-table th:nth-child(2), .error-table td:nth-child(2) { display: none; }
+    .training-table th:first-child { width: 11%; }
+    .training-table th:nth-child(2) { width: 22%; }
+    .training-table th:nth-child(4) { width: 24%; }
+    .result .bar { gap: 7px; }
+    .result .button { min-height: 38px; }
+  }
+  #fit-warning { grid-column: 1/-1; color: #784517; font-size: .875rem; overflow-wrap: anywhere; }
+  #return-result { padding: 5px 10px; min-height: 34px; font-size: .84rem; }
+  #step-detail { overflow-wrap: anywhere; }
+  .error-table td { white-space: nowrap; }
+  @media (max-width: 700px) { .playback .select { grid-column: 1/-1; } }
+  @media (max-width: 365px) { .toolbar-actions .button-row:not(.playback) .button { flex: 1; } }
 </style>
 </head>
 <body>
@@ -223,6 +326,7 @@
         <div class="button-row">
           <button class="button" id="open-file">Open file</button>
           <button class="button quiet" id="example">Load example</button>
+          <button class="button" id="check-equation" aria-controls="check-form" aria-expanded="false">Check equation</button>
           <input type="file" id="upload" accept=".csv,.tsv,.txt,.json" hidden>
         </div>
         <div class="button-row playback">
@@ -238,13 +342,59 @@
       </div>
       <p class="error" role="alert" id="search-error" hidden></p>
     </section>
-    <section class="card result">
+    <form id="check-form" class="card stack" hidden>
+      <label for="check-input">Check an equation against <strong id="check-target"></strong></label>
+      <textarea id="check-input" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste an equation using the input column names"></textarea>
+      <div class="bar">
+        <p class="secondary">Uses the coefficients you enter. All rows are included.</p>
+        <div class="button-row">
+          <button type="button" class="button quiet" id="cancel-check">Cancel</button>
+          <button type="submit" class="button primary">Evaluate equation</button>
+        </div>
+      </div>
+      <p class="error" id="check-error" role="alert" hidden></p>
+    </form>
+    <section class="card fit-summary" id="fit-summary" aria-labelledby="fit-verdict" hidden>
+      <div class="fit-overview">
+        <div class="fit-heading">
+          <h2 id="fit-verdict" role="status" tabindex="-1"></h2>
+          <span class="secondary" id="fit-rows"></span>
+          <button class="info-button" id="about-fit" aria-expanded="false" aria-controls="fit-help" aria-label="How to read the fit summary">?</button>
+        </div>
+        <p id="fit-conclusion"></p>
+        <dl class="fit-values">
+          <div><dt>R²</dt><dd id="fit-r2"></dd></div>
+          <div><dt>Mean absolute error</dt><dd id="fit-mae"></dd></div>
+          <div><dt>RMSE</dt><dd id="fit-rmse"></dd></div>
+          <div><dt id="fit-extra-label"></dt><dd id="fit-extra"></dd></div>
+        </dl>
+      </div>
+      <div class="comparison">
+        <div class="comparison-head">
+          <h3 id="comparison-title"></h3>
+          <strong id="comparison-delta"></strong>
+        </div>
+        <div class="error-bar"><span>Equation</span><span class="track"><i id="model-bar"></i></span><b id="model-error"></b></div>
+        <div class="error-bar"><span>Mean only</span><span class="track"><i id="mean-bar"></i></span><b id="mean-error"></b></div>
+        <p class="helper" id="comparison-note"></p>
+      </div>
+      <p id="fit-warning" hidden></p>
+      <div id="fit-help" class="helper" hidden>
+        <p><strong>All rows.</strong> R² is the fraction of variation explained. A negative value means the equation fits worse than the mean. R² is undefined for a constant result. Mean absolute error is the average distance from the observed result. Root mean squared error (RMSE) gives more weight to large errors. Lower errors are better.</p>
+        <p><strong>Comparison.</strong> During search, validation compares the original fit with the training mean on the same held-out rows. The displayed equation can change after refitting. Checking a pasted equation compares it with the all-row mean. The headline uses validation when available. “Weak fit” flags a positive RMSE reduction below 10%. This label does not affect the search.</p>
+        <p><strong>Rounded matches.</strong> For integer results, this counts predictions that equal the observation after rounding to the nearest integer. Continuous results show maximum absolute error instead. The download keeps the input order. Signed error equals prediction minus observation.</p>
+      </div>
+    </section>
+    <section class="card result" id="result-card">
       <div class="bar">
         <div>
           <p class="overline" id="result-kind">Fitted equation</p>
           <h2 id="result-family" hidden></h2>
         </div>
-        <button class="button" id="copy" disabled>Copy equation</button>
+        <div class="button-row">
+          <button class="button" id="export-errors" hidden>Save predictions</button>
+          <button class="button" id="copy" disabled>Copy equation</button>
+        </div>
       </div>
       <code class="equation placeholder" id="equation">The equation appears as you step through the search.</code>
       <div class="result-metrics" id="metrics"></div>
@@ -265,18 +415,46 @@
       </section>
       <section class="card history">
         <div class="section-head">
-          <h2>Training steps</h2>
+          <h2 id="history-title">Training steps</h2>
+          <button class="button" id="return-result" hidden>Back to result</button>
+          <div class="switcher" id="history-switch" role="group" aria-label="Result details" hidden>
+            <button id="show-errors" type="button" aria-pressed="true" aria-controls="errors-panel">Row errors</button>
+            <button id="show-steps" type="button" aria-pressed="false" aria-controls="steps-panel">Training steps</button>
+          </div>
           <p class="status" id="search-status" role="status">Ready to search</p>
         </div>
-        <div class="table-wrap" id="training-scroll" tabindex="0" aria-label="Training step history">
-          <table class="training-table" aria-label="Training steps">
-            <thead><tr><th scope="col">#</th><th scope="col">Phase</th><th scope="col">Candidate</th>
-              <th scope="col" class="numeric">Fit RMSE</th><th scope="col" class="numeric">Val. RMSE</th>
-              <th scope="col" class="numeric">Score</th></tr></thead>
-            <tbody id="training-rows"></tbody>
-          </table>
+        <div id="errors-panel" hidden>
+          <div class="table-wrap" id="error-scroll" tabindex="0" aria-label="Prediction errors">
+            <table class="error-table" aria-label="Observed and predicted results">
+              <thead><tr><th scope="col">Row</th><th scope="col" id="first-input"></th><th scope="col">Observed</th>
+                <th scope="col">Predicted</th><th scope="col">Abs. error</th></tr></thead>
+              <tbody id="error-rows"></tbody>
+            </table>
+          </div>
+          <div class="bar error-footer">
+            <select id="error-order" class="select" aria-label="Sort prediction errors">
+              <option value="row">Original order</option>
+              <option value="large">Largest errors</option>
+              <option value="small">Closest matches</option>
+            </select>
+            <div class="button-row">
+              <button class="button" id="earlier-errors" aria-label="Previous rows">‹</button>
+              <span class="secondary" id="error-page"></span>
+              <button class="button" id="later-errors" aria-label="Next rows">›</button>
+            </div>
+          </div>
         </div>
-        <p class="detail" id="step-detail" role="status">Run the search or advance one step at a time.</p>
+        <div id="steps-panel">
+          <div class="table-wrap" id="training-scroll" tabindex="0" aria-label="Training step history">
+            <table class="training-table" aria-label="Training steps">
+              <thead><tr><th scope="col">#</th><th scope="col">Phase</th><th scope="col">Candidate</th>
+                <th scope="col" class="numeric">RMSE</th><th scope="col" class="numeric">Val. RMSE</th>
+                <th scope="col" class="numeric">Score</th></tr></thead>
+              <tbody id="training-rows"></tbody>
+            </table>
+          </div>
+          <p class="detail" id="step-detail" role="status">Run the search or advance one step at a time.</p>
+        </div>
       </section>
     </div>
   </section>
@@ -1222,7 +1400,17 @@
     const x = lower.indexOf("x"), y = lower.indexOf("y");
     const explicit = labels.at(-1)?.startsWith("result:");
     if (explicit) labels[labels.length-1] = labels.at(-1).slice(7);
-    const legacyPair = () => makeDataset([labels[x], labels[y]], rows.map(row => [numeric(row[x]), numeric(row[y])]), name);
+    function withWidths(data, indices) {
+      // Preserve fixed-width integer codes for display and prediction downloads.
+      data.widths=indices.map(i=>{
+        const width=rows[0][i].length;
+        return width>1 && width<=16 && rows.some(row=>/^0\d/.test(row[i]))
+          && rows.every(row=>row[i].length===width && /^\d+$/.test(row[i])) ? width : 0;
+      });
+      return data;
+    }
+    const legacyPair = () => withWidths(makeDataset([labels[x],labels[y]],
+      rows.map(row=>[numeric(row[x]),numeric(row[y])]),name),[x,y]);
     if (labels.length === 2 && x >= 0 && y >= 0) return legacyPair();
     const values = rows.map(row => row.map(numeric));
     if (!explicit && x >= 0 && y >= 0 && !["z","result","output","target"].includes(lower.at(-1))
@@ -1230,7 +1418,7 @@
       const extras = labels.map((_, i) => i).filter(i => i !== x && i !== y);
       if (extras.every(i => values.every(row => !Number.isFinite(row[i])))) return legacyPair();
     }
-    return makeDataset(labels, values, name);
+    return withWidths(makeDataset(labels,values,name),labels.map((_,i)=>i));
   }
 
   function parseJson(value, name) {
@@ -1865,6 +2053,525 @@
     yield shortlist("Evolved expressions","Searched nested trees by mutation, crossover, migration and numerical constant refinement.");
   }
 
+  // Variable projection. Fit the linear amplitudes by QR at each step, then
+  // solve for changes to the nonlinear parameters jointly with those amplitudes.
+  function nonlinearFitter(feature,checkpoint,cooperative,bounded,stepScale) {
+    // Solve the linear amplitudes exactly at each trial set of nonlinear parameters.
+    function solve(columns,target,ridgeFrom=columns.length) {
+      const size=target.length, extra=columns.length-ridgeFrom, scales=columns.map(col=>peakOf(col)||1);
+      if (!scales.every(Number.isFinite)) return null;
+      const design=columns.map((col,j)=>{
+        const result=new Float64Array(size+extra);
+        for (let i=0;i<size;i++) result[i]=col[i]/scales[j];
+        if (j>=ridgeFrom) result[size+j-ridgeFrom]=1e-5;
+        return result;
+      });
+      const qr=leastSquares(design,size+extra);
+      if (!qr) return null;
+      const rhs=new Float64Array(size+extra); rhs.set(target);
+      return qr(rhs).map((w,j)=>w/scales[j]);
+    }
+    function project(atoms,data) {
+      if (atoms.some(a=>!a.p.every(Number.isFinite))) return null;
+      const columns=atoms.map(a=>Float64Array.from(data.x,feature(a).calc));
+      columns.push(new Float64Array(data.x.length).fill(1));
+      const weights=solve(columns,data.y);
+      if (!weights || !weights.every(Number.isFinite)) return null;
+      const residual=data.y.slice();
+      for (let j=0;j<columns.length;j++) for (let i=0;i<residual.length;i++) residual[i]-=weights[j]*columns[j][i];
+      return {atoms,columns,weights,residual,loss:rmse(residual)};
+    }
+    function* refine(atoms,data,iterations=24) {
+      let best=project(atoms,data);
+      if (!best) return null;
+      for (let iteration=0;iteration<iterations && best.loss>2e-16;iteration++) {
+        if (cooperative) yield* checkpoint();
+        const jac=best.columns.slice(), parameters=[];
+        best.atoms.forEach((a,i)=>a.p.forEach((v,j)=>{
+          const unit=stepScale(a,j,v);
+          const h=Math.max(unit*1e-6,Math.abs(v)*8*EPS);
+          const altered=vNew=>{const p=a.p.slice();p[j]=vNew;return feature({...a,p}).calc;};
+          const left=altered(v-h),right=altered(v+h);
+          jac.push(Float64Array.from(data.x,x=>best.weights[i]*(right(x)-left(x))/(2*h)));
+          parameters.push([i,j]);
+        }));
+        if (!parameters.length) break;
+        const delta=solve(jac,best.residual,best.columns.length);
+        if (!delta || !delta.every(Number.isFinite)) break;
+        let next=null;
+        for (let amount=1;amount>=1/128;amount/=2) {
+          const trial=best.atoms.map(a=>({...a,p:a.p.slice()}));
+          parameters.forEach(([i,j],k)=>{
+            const a=trial[i];a.p[j]=bounded(a,j,a.p[j]+amount*delta[best.columns.length+k]);
+          });
+          next=project(trial,data);
+          if (next && next.loss<best.loss) break;
+          next=null;
+        }
+        if (!next) break;
+        best=next;
+      }
+      return best;
+    }
+
+    return {project,refine};
+  }
+
+  // Linearize y = P(x)/Q(x) as P(x) - y*(Q(x)-1) = y. The resulting
+  // candidates are always scored as quotients, never in the transformed space.
+  function* rationalSearch(rows,axes,target,checkpoint,cooperative) {
+    if (!axes.length || axes.length>5) return;
+    const linear=axes.map(a=>Math.abs(a.center/a.span)>4 ? term(a.label,a.normal) : term(a.name,r=>r[a.index]));
+    const quadratic=linear.slice();
+    for (const [i,a] of linear.entries()) for (const b of linear.slice(i)) {
+      quadratic.push(a===b ? term(a.label+"^2",r=>a.calc(r)**2) :
+        term(a.label+" * "+b.label,r=>a.calc(r)*b.calc(r)));
+    }
+    const scale=peakOf(rows.map(r=>r[target]));
+    if (!scale) return;
+    const y=Float64Array.from(rows,r=>r[target]/scale);
+    for (const p of [linear,quadratic]) for (const q of [linear,quadratic]) {
+      if (cooperative) yield* checkpoint();
+      const k=1+p.length+q.length;
+      if (k*2>rows.length) continue;
+      const columns=[blank,...p,...q].map((t,j)=>Float64Array.from(rows,(r,i)=>
+        j<=p.length ? t.calc(r) : -y[i]*t.calc(r)));
+      const scales=columns.map(peakOf);
+      if (scales.some(v=>!v || !Number.isFinite(v))) continue;
+      const solve=leastSquares(columns.map((v,j)=>v.map(x=>x/scales[j])),rows.length);
+      if (!solve) continue;
+      const w=solve(y);
+      const coefficients=w.map((v,j)=>Math.abs(v)<1e-13 ? 0 : v/scales[j]*(j<=p.length ? scale : 1));
+      if (!coefficients.every(Number.isFinite)) continue;
+      const numerator=coefficients.slice(0,p.length+1), denominator=coefficients.slice(p.length+1);
+      if (!denominator.some(Boolean)) continue;
+      const format=(features,weights)=>signedSum(weights,(v,i)=>{
+        const label=features[i].label;
+        return label ? (v===1 ? "" : short(v)+" * ")+label : short(v);
+      });
+      const top=format([blank,...p],numerator), bottom=format([blank,...q],[1,...denominator]);
+      yield {name:"Rational regression",direct:"("+top+") / ("+bottom+")",
+        extraParams:k,detail:"Fitted numerator and denominator together on the training rows and checked the resulting quotient."};
+    }
+  }
+
+  // Each proposed term builds both its printable expression and its evaluator
+  // from the same parameter vector. Products can join any two such terms.
+  const fixedAtom = t => ({p:[],group:t.label,build:()=>t});
+  const atomTerm = a => a.build(a.p);
+  function productAtom(left,right) {
+    const split=left.p.length;
+    return {p:[...left.p,...right.p], group:left.group+" * "+right.group,build:p=>{
+      const a=left.build(p.slice(0,split)), b=right.build(p.slice(split));
+      return term(a.label+" * "+b.label,row=>a.calc(row)*b.calc(row));
+    }};
+  }
+
+  // Apply a supported function to a learned projection. Rates, shifts and
+  // phases are estimated in input units so the exported equation stands alone.
+  function projectedAtom(op,inputs,rates,offset) {
+    const shift=offset!==undefined, count=inputs.length;
+    const group=op+"("+inputs.map(t=>t.label).join(",")+")";
+    return {group,op,inputs,p:shift ? [...rates,offset] : rates,build:p=>{
+      const inner=signedSum(p,(v,j)=>j===count ? String(v) : (v===1 ? "" : v+" * ")+inputs[j].label);
+      const bias=shift ? p[count] : 0, call=operations[op];
+      const value=count===1 ? row=>p[0]*inputs[0].calc(row)+bias : row=>{
+        let z=p[0]*inputs[0].calc(row);
+        for (let j=1;j<count;j++) z+=p[j]*inputs[j].calc(row);
+        return z+bias;
+      };
+      return term(op+"("+inner+")",row=>call(value(row)));
+    }};
+  }
+
+  // With a staircase, derivatives of the breakpoint locations are zero on
+  // almost every row. Infer feasible spacings from gaps bracketing the jumps.
+  function* staircaseAtoms(rows,t) {
+    const sorted=rows.map(r=>[t.calc(r),r.at(-1)]).sort((a,b)=>a[0]-b[0]);
+    const gaps=[];
+    for (let i=1;i<sorted.length;i++) {
+      const [lo,y]=sorted[i-1], [hi,z]=sorted[i];
+      if (hi>lo) gaps.push({lo,hi,delta:z-y});
+    }
+    if (gaps.length<6) return;
+    const slopes=gaps.map(g=>g.delta/(g.hi-g.lo));
+    for (const [i,g] of gaps.entries()) {
+      // Remove the local smooth trend before ranking discontinuities.
+      const local=slopes.slice(Math.max(0,i-3),i+4).sort((a,b)=>a-b);
+      g.jump=g.delta-local[Math.floor(local.length/2)]*(g.hi-g.lo);
+    }
+    // Changes over a large unsampled interval can come from curvature.
+    // Give the same change across a narrow interval higher priority.
+    const spacing=(sorted.at(-1)[0]-sorted[0][0])/gaps.length;
+    const evidence=g=>Math.abs(g.jump)/Math.max(1,(g.hi-g.lo)/(1.5*spacing));
+    gaps.sort((a,b)=>evidence(b)-evidence(a));
+    // Prefer a short decimal inside the feasible interval. Observations
+    // cannot disambiguate different breakpoints within an unsampled gap.
+    function inside(low,high) {
+      const middle=low/2+high/2;
+      const tolerance=16*EPS*Math.max(1,Math.abs(middle));
+      for (let digits=0;digits<=12;digits++) {
+        const v=Number(middle.toFixed(digits));
+        if (v>=low-tolerance && v<=high+tolerance) return v;
+      }
+      return middle;
+    }
+    const jumps=[];
+    for (const gap of gaps.slice(0,48)) {
+      if (!(gap.jump/gaps[0].jump>0.25)) break;
+      jumps.push(gap);
+      if (jumps.length<3) continue;
+      jumps.sort((a,b)=>a.lo-b.lo);
+      let min=0,max=Infinity;
+      for (let i=0;i<jumps.length;i++) for (let j=0;j<i;j++) {
+        min=Math.max(min,(i-j)/(jumps[i].hi-jumps[j].lo));
+        max=Math.min(max,(i-j)/(jumps[i].lo-jumps[j].hi));
+      }
+      // Coverage samples can land exactly on a jump. Allow for rounding
+      // in the interval arithmetic and verify the actual floor on the rows.
+      if (!Number.isFinite(max) || min>max+16*EPS*Math.max(1,max)) continue;
+      const rate=inside(min,max);
+      const lo=Math.max(...jumps.map((g,i)=>i-rate*g.hi));
+      const hi=Math.min(...jumps.map((g,i)=>i-rate*g.lo));
+      if (!Number.isFinite(lo+hi) || lo>hi+16*EPS*Math.max(1,Math.abs(hi))) continue;
+      const offset=Math.floor((lo+hi)/2);
+      for (const whole of [offset,offset+1]) {
+        const shift=inside(lo-whole,hi-whole);
+        const expression=shiftInner(rate+" * "+t.label,-shift);
+        const a=fixedAtom(term("floor("+expression+")",r=>Math.floor(rate*t.calc(r)+shift)));
+        yield {...a,extra:2,staircase:true};
+      }
+    }
+  }
+
+  function* regressionAtoms(rows,axes,preset) {
+    const {unary,binary}=preset, d=axes.length;
+    const apply=(op,t)=>term(op+"("+t.label+")",row=>operations[op](t.calc(row)));
+    const product=(a,b)=>term("("+a.label+" * "+b.label+")",row=>a.calc(row)*b.calc(row));
+    const raw=axes.map(a=>term(a.name,row=>row[a.index]));
+    const powers=raw.map(t=>apply("square",t)), magnitudes=raw.map(t=>apply("abs",t));
+    const fitShift=(op,t,c,wrap=null)=>({
+      group:op+" shift "+(wrap||"")+t.label,p:[c],build:([v])=>{
+        let arg=term(shiftInner(t.label,-v),row=>t.calc(row)+v);
+        if (wrap) arg=apply(wrap,arg);
+        return apply(op,arg);
+      }
+    });
+    function* waves(t,cycles) {
+      const [lo,hi]=extrema(rows.map(t.calc)), length=hi-lo;
+      if (!(length>0 && Number.isFinite(length))) return;
+      // Sine and cosine give two independent starts for an unknown phase.
+      const omega=constants.tau/length;
+      for (let k=1;k<=cycles*3;k++) for (const phase of [0,Math.PI/2]) {
+        const wave=projectedAtom("sin",[t],[k*omega/3],phase);
+        yield wave;
+        if (d===1 && t===raw[0]) {
+          for (const outer of ["abs","tanh","exp"]) {
+            yield {group:outer+" wave",p:wave.p,build:p=>apply(outer,wave.build(p))};
+          }
+        }
+      }
+    }
+
+    if (d===1 && unary.includes("floor")) yield* staircaseAtoms(rows,raw[0]);
+    if (d===1 && preset.clamp) {
+      const {low,high,span}=axes[0], t=raw[0];
+      for (const a of [0.2,0.7,1.2]) for (const b of [0.2,0.7,1.2]) {
+        if (a+b>=2) continue;
+        yield {group:"clamp",p:[low+a*span,high-b*span],build:([lo,hi])=>
+          term("clamp("+t.label+", "+lo+", "+hi+")",row=>fn.clamp(t.calc(row),lo,hi))};
+      }
+    }
+    if (d===3) {
+      // A function of three inputs may have no correlation with any input
+      // alone. Sample directions on the scale of the observed input ranges.
+      const directions=[-5,-3,-1,1,3,5];
+      for (const a of [1,3,5]) for (const b of directions) for (const c of directions) {
+        const rates=[a,b,c].map((r,i)=>r/axes[i].span);
+        for (const offset of [0,Math.PI/2]) yield projectedAtom("sin",raw,rates,offset);
+        yield projectedAtom("tanh",raw,rates,0);
+      }
+    }
+    for (const [j,t] of raw.entries()) {
+      const {low,high,span,center}=axes[j];
+      yield fixedAtom(t);
+      for (const k of [3,4,5,-1,-2]) {
+        yield fixedAtom(term(t.label+"^"+(k<0 ? "("+k+")" : k),row=>t.calc(row)**k));
+      }
+      for (const op of unary) yield fixedAtom(apply(op,t));
+      for (const inner of [magnitudes[j],powers[j]]) {
+        for (const op of unary) {
+          if (op==="abs" || op==="square") continue;
+          yield fixedAtom(apply(op,inner));
+        }
+        for (const op of ["log","sqrt","exp","atan","lgamma"]) {
+          if (!unary.includes(op)) continue;
+          if (op==="exp" || op==="atan") yield projectedAtom(op,[inner],[op==="exp"?-1:1]);
+          else {
+            for (const gap of [0.1,0.5,1,3]) yield fitShift(op,inner,gap);
+          }
+        }
+      }
+      const base=low>0 ? t : magnitudes[j];
+      for (const k of [-2.5,-0.5,0.5,1.5,2.5,4.5]) {
+        yield {group:"power "+base.label,p:[k],build:([v])=>
+          term(base.label+"^("+v+")",row=>base.calc(row)**v)};
+      }
+      // Search scale and location independently of each input's physical units.
+      for (const op of ["tanh","atan","erf","sinc","asinh","softplus","sinh","cosh"]) {
+        if (!unary.includes(op)) continue;
+        for (const width of [0.5,2,6,12]) for (const at of [-0.5,0,0.5]) {
+          const rate=width/span;
+          yield projectedAtom(op,[t],[rate],-rate*center-at*width);
+        }
+      }
+      for (const rate of [-4,-1,-0.25,0.25,1,4]) yield projectedAtom("exp",[t],[rate/span]);
+      for (const op of ["log","sqrt","lgamma"]) if (unary.includes(op)) {
+        for (const gap of [0.01,0.5,2]) yield fitShift(op,t,span*gap-low);
+      }
+      for (const c of linspace(low,high,d>6 ? 7 : 19).slice(1,-1)) {
+        for (const op of ["abs","cbrt","relu","step"]) {
+          if (unary.includes(op)) yield fitShift(op,t,-c);
+        }
+        for (const op of ["sqrt","log"]) yield fitShift(op,t,-c,"abs");
+      }
+      yield* waves(t,Math.min(rows.length/4, d>6 ? 12 : 36));
+      if (d<=6) {
+        yield* waves(powers[j],Math.min(rows.length/5,24));
+        yield* waves(magnitudes[j],8);
+      }
+    }
+    for (let i=0;i<d;i++) for (let j=i+1;j<d;j++) {
+      const a=raw[i], b=raw[j], pair=product(a,b);
+      yield fixedAtom(pair);
+      for (const [u,v] of [[a,b],[b,a]]) {
+        yield fixedAtom(term("("+u.label+" / "+v.label+")",row=>u.calc(row)/v.calc(row)));
+        if (d<=6) yield fixedAtom(product(apply("square",u),v));
+      }
+      for (const op of binary) {
+        if (["min","max","hypot","atan2"].includes(op))
+          yield fixedAtom(term(op+"("+a.label+", "+b.label+")",row=>operations[op](a.calc(row),b.calc(row))));
+      }
+      if (d>6) continue;
+      yield* waves(pair,Math.min(rows.length/4,d<=3 ? 64 : 24));
+      for (const sign of [-1,1]) {
+        const label="("+a.label+(sign===1?" + ":" - ")+b.label+")";
+        const inner=term(label,row=>a.calc(row)+sign*b.calc(row));
+        for (const op of unary) yield fixedAtom(apply(op,inner));
+        for (const op of ["sin","tanh","exp","atan","erf","softplus"]) if (unary.includes(op)) {
+          for (const amount of [1,3,6]) {
+            const rates=[amount/axes[i].span,sign*amount/axes[j].span];
+            for (const phase of op==="sin" ? [0,Math.PI/2] : [0])
+              yield projectedAtom(op,[a,b],rates,op==="exp"?undefined:phase);
+          }
+        }
+      }
+      const factors=t=>[t,...["sin","cos","exp","abs","log","sqrt","tanh"].map(op=>apply(op,t))];
+      for (const left of factors(a)) for (const right of factors(b)) yield fixedAtom(product(left,right));
+    }
+  }
+
+  function dotProduct(a,b) {
+    let sum=0;
+    for (let i=0;i<a.length;i++) sum+=a[i]*b[i];
+    return sum;
+  }
+
+  // Orthogonal forward selection scores the extra variance each column
+  // explains after projecting out the intercept and all current terms.
+  function orthogonalBasis(columns) {
+    const basis=[];
+    for (const column of columns) {
+      const peak=peakOf(column);
+      const v=column.map(x=>x/peak);
+      for (const q of basis) {
+        const dot=dotProduct(v,q);
+        for (let i=0;i<v.length;i++) v[i]-=dot*q[i];
+      }
+      const length=Math.sqrt(dotProduct(v,v));
+      if (length>1e-12) basis.push(v.map(x=>x/length));
+    }
+    return basis;
+  }
+
+  function* sparseSearch(training,names,operatorSet,checkpoint,cooperative) {
+    if (training.length<8) return;
+    const d=names.length, preset=operatorPreset(operatorSet);
+    const axes=names.map((name,i)=>axisFor(training,i,name))
+      .filter(a=>a.low!==a.high && Number.isFinite(a.span));
+    yield* rationalSearch(training,axes,d,checkpoint,cooperative);
+    const scale=peakOf(training.map(row=>row[d])) || 1;
+    const observations=x=>({x,y:Float64Array.from(x,row=>row[d]/scale)});
+    const full=observations(training);
+    const data=training.length<=320 ? full : observations(sampleTraining(training,320,randomSource(117)));
+    const n=data.x.length, maxParameters=Math.min(20,Math.floor(n/2));
+    const {project,refine}=nonlinearFitter(atomTerm,checkpoint,cooperative,
+      (a,j,v)=>v,(a,j,v)=>Math.max(1,Math.abs(v)));
+    const empty=project([],data);
+    if (!empty || !empty.loss) return;
+    const dictionary=[];
+    for (const atom of regressionAtoms(data.x,axes,preset)) {
+      if (cooperative) yield* checkpoint();
+      if (!atom.p.every(Number.isFinite)) continue;
+      const values=Float64Array.from(data.x,atomTerm(atom).calc);
+      const peak=peakOf(values);
+      if (!Number.isFinite(peak) || !peak) continue;
+      for (let i=0;i<n;i++) values[i]/=peak;
+      dictionary.push({atom,values,norm:dotProduct(values,values)});
+    }
+
+    const cost=a=>a.p.length+(a.extra ?? 0);
+    const count=atoms=>1+atoms.reduce((k,a)=>k+1+cost(a),0);
+    function quality(fit) {
+      // Discourage cancellation between enormous terms on near-collinear bases.
+      const amplitude=peakOf(fit.weights.map((w,i)=>w*peakOf(fit.columns[i])));
+      const complexity=count(fit.atoms);
+      return fit.loss*(1+0.04*complexity)+empty.loss*0.0001*complexity+1e-8*amplitude;
+    }
+    function* screen(current,partners=false) {
+      const basis=orthogonalBasis(current.columns);
+      const groups=new Map(), all=[];
+      const budget=maxParameters-count(current.atoms)-1;
+      for (let i=0;i<dictionary.length;i++) {
+        if (cooperative && i%64===0) yield* checkpoint();
+        const {atom,values,norm}=dictionary[i];
+        if (cost(atom)>budget) continue;
+        const projections=basis.map(q=>dotProduct(q,values));
+        const independent=norm-dotProduct(projections,projections);
+        if (independent<1e-9*norm) continue;
+        const length=Math.sqrt(independent), dot=dotProduct(current.residual,values)/length;
+        const entry={atom,gain:dot*dot,dot,length,values,projections};
+        if (partners) all.push(entry);
+        if (entry.gain>(groups.get(atom.group)?.gain ?? 0)) groups.set(atom.group,entry);
+      }
+      const ranked=[...groups.values()].sort((a,b)=>b.gain-a.gain);
+      return {ranked,all,budget};
+    }
+
+    // Test pairs before committing to a single complex approximation. The
+    // two-column solve only needs one more dot product per candidate pair.
+    function* growPair(current) {
+      const {ranked,all,budget}=yield* screen(current,true);
+      const starters=new Set([...ranked.slice(0,12),...ranked.filter(v=>!v.atom.p.length).slice(0,12)]);
+      const proposals=[];
+      for (const a of starters) {
+        if (cooperative) yield* checkpoint();
+        let best=null;
+        for (const b of all) {
+          if (a===b || cost(a.atom)+cost(b.atom)+1>budget) continue;
+          const corr=(dotProduct(a.values,b.values)-dotProduct(a.projections,b.projections))/(a.length*b.length);
+          const independent=1-corr*corr;
+          if (independent<1e-6) continue;
+          const gain=a.gain+(b.dot-corr*a.dot)**2/independent;
+          if (!best || gain>best.gain) best={a,b,gain};
+        }
+        if (best) proposals.push(best);
+      }
+      proposals.sort((a,b)=>b.gain-a.gain);
+      let best=null;
+      for (const {a,b} of proposals.slice(0,6)) {
+        const trial=yield* refine([...current.atoms,a.atom,b.atom],data,16);
+        if (trial && (!best || quality(trial)<quality(best))) best=trial;
+        if (best?.loss<empty.loss*1e-12) break;
+      }
+      return best;
+    }
+
+    function* grow(current,limit) {
+      const {ranked,budget}=yield* screen(current);
+      const choices=ranked.slice(0,limit).map(v=>v.atom);
+      const simple=ranked.find(v=>!v.atom.p.length);
+      if (simple && !choices.includes(simple.atom)) choices.push(simple.atom);
+      let best=null, wave=null;
+      function* consider(a) {
+        if (cost(a)>budget) return;
+        const trial=yield* refine([...current.atoms,a],data,12);
+        if (!trial || trial.loss>=current.loss) return;
+        if (!best || quality(trial)<quality(best)) best=trial;
+        if (a.op==="sin" && a.inputs.length===1 && (!wave || trial.loss<wave.loss)) wave=trial;
+      }
+      for (const a of choices) {
+        yield* consider(a);
+        if (best?.loss<empty.loss*1e-12) return best;
+      }
+      if (wave && budget>=3 && axes.length<=5) {
+        // Expand the best fitted wave, since the first frequency estimate
+        // can favor a different argument before the phase is optimized.
+        const a=wave.atoms.at(-1);
+        const raw=axes.map(axis=>term(axis.name,row=>row[axis.index]));
+        const index=raw.findIndex(t=>t.label===a.inputs[0].label);
+        if (index>=0 && raw.length>1)
+          yield* consider(projectedAtom("sin",raw,raw.map((_,i)=>i===index ? a.p[0] : 0),a.p[1]));
+        const envelopes=raw.slice();
+        if (raw.length===1) for (const op of ["abs","square"])
+          envelopes.push(term(op+"("+raw[0].label+")",row=>operations[op](raw[0].calc(row))));
+        for (const t of envelopes) yield* consider(productAtom(a,projectedAtom("exp",[t],[0])));
+      }
+      return best;
+    }
+
+    function* candidateFor(fit) {
+      let model=data===full ? fit : (yield* refine(fit.atoms,full,8)) ?? fit;
+      const active=model.atoms.filter((a,j)=>Math.abs(model.weights[j])*peakOf(model.columns[j])>1e-13);
+      if (active.length<model.atoms.length) model=project(active,full) ?? model;
+      const terms=model.atoms.map(atomTerm), size=terms.length;
+      const rounded=model.atoms.map(a=>{
+        const t=a.build(a.p.map(v=>Math.abs(v)<1e-13 ? 0 : Number(v.toPrecision(15))));
+        return {label:t.label.replace(/ \* exp\(0\)$/, "")};
+      });
+      yield family("Sparse regression ("+size+")",()=>terms,{rounded,
+        staircase:model.atoms.some(a=>a.staircase),
+        extraParams:count(model.atoms)-size-1,structureCost:size*0.3,
+        detail:"Screened "+dictionary.length+" terms against training residuals. Jointly refined the selected functions and their coefficients."
+      });
+      return model.loss<empty.loss*1e-12;
+    }
+
+    // Include an ordinary polynomial trend as one block. This prevents
+    // high-amplitude trends from masking smaller non-polynomial components.
+    if (axes.length<=3) {
+      const raw=axes.map(a=>term(a.name,r=>r[a.index]));
+      const trend=raw.map(fixedAtom);
+      for (let degree=1;degree<=(axes.length===1 ? 3 : 2);degree++) {
+        if (degree>1) for (const t of raw) trend.push(fixedAtom(term(t.label+"^"+degree,r=>t.calc(r)**degree)));
+        if (degree===2) for (const [i,a] of raw.entries()) for (const b of raw.slice(i+1))
+          trend.push(productAtom(fixedAtom(a),fixedAtom(b)));
+        if (count(trend)>=maxParameters) break;
+        let fit=project(trend,data);
+        if (!fit) continue;
+        for (let i=0;i<2;i++) {
+          if (fit.loss<empty.loss*1e-12) {
+            if (i===0 && (yield* candidateFor(fit))) return;
+            break;
+          }
+          fit=yield* grow(fit,4);
+          if (!fit) break;
+          if (yield* candidateFor(fit)) return;
+        }
+      }
+    }
+
+    let current=empty, previous=null;
+    for (let size=1;size<=6 && count(current.atoms)<maxParameters;size++) {
+      let best=yield* grow(current,6);
+      if (previous && axes.length<=5 && size<=4 && (!best || best.loss>empty.loss*1e-11)) {
+        const pair=yield* growPair(previous);
+        if (pair && (!best || quality(pair)<quality(best))) best=pair;
+      }
+      if (!best || best.loss>=current.loss*0.999) break;
+      // Backward passes let a later feature displace a misleading early one.
+      for (let j=0;j<size-1 && best.loss>empty.loss*1e-11;j++) {
+        const rest=project(best.atoms.filter((_,i)=>i!==j),data);
+        if (!rest) continue;
+        const swap=yield* grow(rest,3);
+        if (swap && quality(swap)<quality(best)) best=swap;
+      }
+      previous=current;
+      current=(yield* refine(best.atoms,data,24)) ?? best;
+      if (yield* candidateFor(current)) break;
+    }
+  }
+
   // Discover additive components from the training observations. A feature that
   // explains a residual need not correlate strongly with the original target.
   function* componentSearch(training,name,checkpoint,cooperative) {
@@ -1905,30 +2612,6 @@
       });
     }
 
-    // Solve the linear amplitudes exactly at each trial set of nonlinear parameters.
-    function solve(columns,target,ridgeFrom=columns.length) {
-      const size=target.length, extra=columns.length-ridgeFrom, scales=columns.map(col=>peakOf(col)||1);
-      if (!scales.every(Number.isFinite)) return null;
-      const design=columns.map((col,j)=>{
-        const result=new Float64Array(size+extra);
-        for (let i=0;i<size;i++) result[i]=col[i]/scales[j];
-        if (j>=ridgeFrom) result[size+j-ridgeFrom]=1e-5;
-        return result;
-      });
-      const qr=leastSquares(design,size+extra);
-      if (!qr) return null;
-      const rhs=new Float64Array(size+extra); rhs.set(target);
-      return qr(rhs).map((w,j)=>w/scales[j]);
-    }
-    function project(atoms,data) {
-      const columns=atoms.map(a=>Float64Array.from(data.x,feature(a).calc));
-      columns.push(new Float64Array(data.x.length).fill(1));
-      const weights=solve(columns,data.y);
-      if (!weights || !weights.every(Number.isFinite)) return null;
-      const residual=data.y.slice();
-      for (let j=0;j<columns.length;j++) for (let i=0;i<residual.length;i++) residual[i]-=weights[j]*columns[j][i];
-      return {atoms,columns,weights,residual,loss:rmse(residual)};
-    }
     function bounded(a,j,v) {
       if (a.kind==="lgamma") return Math.max(1e-6,v);
       if (a.kind==="peak") return j===0 ? Math.max(low-span,Math.min(high+span,v))
@@ -1936,40 +2619,12 @@
       if (j===0) return Math.max(1e-7/span,v);
       return j===2 ? Math.min(0.99999,Math.max(0.02,v)) : v;
     }
-    function* refine(atoms,data,iterations=24) {
-      let best=project(atoms,data);
-      if (!best) return null;
-      for (let iteration=0;iteration<iterations && best.loss>2e-16;iteration++) {
-        if (cooperative) yield* checkpoint();
-        const jac=best.columns.slice(), parameters=[];
-        best.atoms.forEach((a,i)=>a.p.forEach((v,j)=>{
-          let unit=Math.max(1,Math.abs(v));
-          if (a.kind==="peak" && j===0) unit=Math.exp(-a.p[1]);
-          if (a.kind==="wave" && j===0) unit=1/Math.max(span,Math.abs(low),Math.abs(high));
-          const h=Math.max(unit*1e-6,Math.abs(v)*8*EPS);
-          const altered=vNew=>{const p=a.p.slice();p[j]=vNew;return feature({...a,p}).calc;};
-          const left=altered(v-h),right=altered(v+h);
-          jac.push(Float64Array.from(data.x,x=>best.weights[i]*(right(x)-left(x))/(2*h)));
-          parameters.push([i,j]);
-        }));
-        if (!parameters.length) break;
-        const delta=solve(jac,best.residual,best.columns.length);
-        if (!delta || !delta.every(Number.isFinite)) break;
-        let next=null;
-        for (let amount=1;amount>=1/128;amount/=2) {
-          const trial=best.atoms.map(a=>({...a,p:a.p.slice()}));
-          parameters.forEach(([i,j],k)=>{
-            const a=trial[i];a.p[j]=bounded(a,j,a.p[j]+amount*delta[best.columns.length+k]);
-          });
-          next=project(trial,data);
-          if (next && next.loss<best.loss) break;
-          next=null;
-        }
-        if (!next) break;
-        best=next;
-      }
-      return best;
+    function stepScale(a,j,v) {
+      if (a.kind==="peak" && j===0) return Math.exp(-a.p[1]);
+      if (a.kind==="wave" && j===0) return 1/Math.max(span,Math.abs(low),Math.abs(high));
+      return Math.max(1,Math.abs(v));
     }
+    const {project,refine}=nonlinearFitter(feature,checkpoint,cooperative,bounded,stepScale);
 
     // Match smooth and localized features, and search the frequency after each
     // possible sign modulation. Both quadratures give the carrier's initial phase.
@@ -2301,6 +2956,107 @@
       extraParams:d+2};
   }
 
+  // All-row errors describe the displayed equation. The selection comparison
+  // uses the original training fit and a constant learned on the same split.
+  function targetMean(rows) {
+    const values=rows.map(row=>row.at(-1)), peak=peakOf(values) || 1;
+    if (values.every(value=>value===values[0])) return values[0];
+    return peak*(values.reduce((sum,v)=>sum+v/peak,0)/values.length);
+  }
+
+  function errorComparison(rows, modelRMSE, mean) {
+    const baseline=rmse(rows.map(row=>row.at(-1)-mean));
+    const gain=baseline>0 ? 1-modelRMSE/baseline : null;
+    return {rows:rows.length, mean, rmse:modelRMSE, baseline, gain:Number.isFinite(gain) ? gain : null};
+  }
+
+  function fitSummary(data,predict,split=null,winner=null) {
+    const predictions=Float64Array.from(data.rows,row=>predict(row));
+    const errors=predictions.map((value,i)=>value-data.rows[i].at(-1));
+    const invalid=errors.findIndex(v=>!Number.isFinite(v));
+    if (invalid>=0) throw new Error("The equation or its error is not finite on data row "+(invalid+1)+".");
+    const all=errorComparison(data.rows,rmse(errors),targetMean(data.rows));
+    const maximum=peakOf(errors);
+    const mae=maximum ? maximum*(errors.reduce((sum,v)=>sum+Math.abs(v)/maximum,0)/errors.length) : 0;
+    let r2=all.baseline ? 1-(all.rmse/all.baseline)**2 : null;
+    if (r2!=null && Math.abs(r2)<1e-12) r2=0;
+    // Exact integer hits are different from closeness of a continuous fit.
+    const rounded=data.rows.every(row=>Number.isSafeInteger(row.at(-1)))
+      ? predictions.reduce((n,v,i)=>n+(Math.round(v)===data.rows[i].at(-1)),0) : null;
+    const validation=winner?.validate!=null
+      ? errorComparison(split.validation,winner.validate,targetMean(split.training)) : null;
+    const comparison=validation ?? all;
+    let verdict, tone;
+    if (split && !validation) {
+      verdict="Training fit only"; tone="neutral";
+    } else if ((all.rmse===0 || all.rmse<=all.baseline*1e-9)
+               && (comparison.rmse===0 || comparison.rmse<=comparison.baseline*1e-9)) {
+      verdict=validation ? "Matches held-out data" : "Matches the data"; tone="good";
+    } else if (comparison.gain==null || comparison.gain<=1e-12) {
+      verdict="No improvement over the mean"; tone="poor";
+    } else if (comparison.gain<0.1) {
+      // A display convention only. It never changes the ranking.
+      verdict="Weak fit"; tone="weak";
+    } else {
+      verdict="Lower error than the mean"; tone="good";
+    }
+    return {all:{...all,mae,maximum,r2:Number.isFinite(r2) ? r2 : null,rounded},validation,verdict,tone,predictions};
+  }
+
+  function modelChart(data,predict,axis,held,sample,pole=false) {
+    if (data.inputs.length>1) {
+      return {kind:"agreement",points:sample.map(i=>{
+        const row=data.rows[i];
+        return [row.at(-1),predict(row),held.has(i)];
+      })};
+    }
+    const x=linspace(axis.low,axis.high,400);
+    if (pole && axis.low<0 && axis.high>0) x.push(0);
+    return {kind:"curve",points:x.sort((a,b)=>a-b).map(value=>[value,predict([value])])};
+  }
+
+  function checkEquation(data,text) {
+    const expression=text.trim().replaceAll("\\*","*");
+    if (!expression) throw new Error("Enter an equation to check.");
+    const equation=expression.includes("=") ? expression : data.result+" = "+expression;
+    const parsed=parseEquation(equation);
+    if (parsed.result!==data.result) throw new Error("The result column is "+data.result+". Use it on the left or enter only the expression.");
+    // Resolve names against the original column order, allowing unused columns
+    // and constant expressions. Use the same restricted grammar as the generator.
+    const predict=evaluator(parsed.tree,name=>{
+      const index=data.inputs.indexOf(name);
+      if (index<0) throw new Error("Unknown input “"+name+"”. Use an input column from the loaded dataset.");
+      return row=>row[index];
+    });
+    const summary=fitSummary(data,predict);
+    const held=new Set(), axis=axisFor(data.rows,0,data.inputs[0]);
+    const chart=modelChart(data,predict,axis,held,chartSample(data.rows.length,held,750));
+    return {phase:"Check",name:"Entered equation",final:true,ranked:false,
+      detail:"Evaluated the entered equation on every row. Its coefficients were kept unchanged.",
+      model:{equation,summary,chart,checked:true,allRows:true,train:summary.all.rmse}};
+  }
+
+  function displayValue(data,value,column) {
+    return value<0 ? String(value) : String(value).padStart(data.widths?.at(column) ?? 0,"0");
+  }
+
+  function predictionsCSV(data,summary) {
+    const header=[...data.inputs,data.result],extra=["prediction","error","absolute_error"];
+    if (summary.all.rounded!=null) extra.push("rounded_prediction");
+    for (let name of extra) {
+      while (header.includes(name)) name+="_";
+      header.push(name);
+    }
+    const lines=data.rows.map((row,i)=>{
+      const value=summary.predictions[i],error=value-row.at(-1);
+      const fields=row.map((v,j)=>displayValue(data,v,j));
+      fields.push(value,error,Math.abs(error));
+      if (summary.all.rounded!=null) fields.push(displayValue(data,Math.round(value),-1));
+      return fields.join(",");
+    });
+    return header.join(",")+"\r\n"+lines.join("\r\n")+"\r\n";
+  }
+
   function* search(data, {cooperative=false, operatorSet="core"}={}) {
     let sliceStart = cooperative ? performance.now() : 0;
     function* checkpoint() {
@@ -2406,6 +3162,7 @@
             proposals.push(formula(labels, cleaned, data.result, short));
           }
         }
+        if (candidate.rounded) proposals.push(formula([...candidate.rounded,blank],shorterCoefficients,data.result,short));
         proposals.push(formula(basis, shorterCoefficients, data.result, short),
                        formula(basis, fullCoefficients, data.result, String));
       }
@@ -2427,7 +3184,8 @@
             for (let j=0;j<basis.length;j++) absoluteSum+=Math.abs(basis[j].calc(row)/scales[j]*weights[j]);
             magnitude=Math.max(magnitude,Math.min(absoluteSum,spread/PRECISION_ERROR*1e-8));
           }
-          const tolerance = PRECISION_ERROR*magnitude + Math.min(fitTolerance, magnitude*1e-10);
+          const tolerance = PRECISION_ERROR*magnitude + Math.min(fitTolerance, magnitude*1e-10)
+            + (candidate.rounded ? spread*1e-13 : 0);
           return Number.isFinite(expected) && Math.abs(predicted-expected) <= tolerance;
         });
         if (faithful) {
@@ -2542,23 +3300,9 @@
       return best;
     }
 
-    function chart(model) {
-      if (!model) return null;
-      if (multi) {
-        return {kind:"agreement", points:agreementSample.map(i => {
-          const row = data.rows[i];
-          return [row[targetAt], model.predict(row), s.indices.has(i)];
-        })};
-      }
-      const axis = axes[0];
-      const x = linspace(axis.low,axis.high,400);
-      if (model.candidate.pole && axis.low<0 && axis.high>0) x.push(0);
-      return {kind:"curve", points:x.sort((a,b) => a-b).map(value => [value, model.predict([value])])};
-    }
-
     function step(phase,name,detail,model=null,ranked=false,final=false) {
       return {phase,name,detail,ranked,final,model:model && {equation:model.equation, train:model.train,
-        validate:model.validate, score:ranked ? model.score : null, chart:chart(model)}};
+        validate:model.validate, score:ranked ? model.score : null, chart:modelChart(data,model.predict,axes[0],s.indices,agreementSample,model.candidate.pole)}};
     }
     function fixed(phase,candidate) {
       const model = fit(candidate,candidate.threshold ? [candidate.threshold.cut] : []);
@@ -2618,6 +3362,17 @@
         if (matches(model)) simpleMatch=true;
       }
       if (simpleMatch) break;
+    }
+
+    if (!simpleMatch) {
+      for (const candidate of sparseSearch(s.training,data.inputs,operatorSet,checkpoint,cooperative)) {
+        if (candidate===SEARCH_SLICE) {yield SEARCH_SLICE;continue;}
+        const model=fit(candidate);
+        if (!model) continue;
+        rankings.push(model);
+        yield step("Regression",candidate.name,candidate.detail,model,true);
+        if (matches(model)) {simpleMatch=true;break;}
+      }
     }
 
     if (!simpleMatch && !multi) {
@@ -2811,11 +3566,15 @@
       : "Showing the training fit because the full-data refit was unstable.")
       + (winner.validate == null ? "" : " Held-out RMSE before refitting was " + short(winner.validate) + ".");
     if (!s.validation.length) detail+=" Only training error is available for this sample.";
-    if (pole) detail+=" The equation is undefined at "+axes.map((axis,i)=>axis.name+" = "+short(pole[i])).join(", ")+" within the input bounds.";
-    if (limits) detail+=" The observed step brackets the threshold in "+boundary.expression+" between "+short(limits[0])+" and "+short(limits[1])+
+    let notice="";
+    if (pole) notice+=" The equation is undefined at "+axes.map((axis,i)=>axis.name+" = "+short(pole[i])).join(", ")+" within the input bounds.";
+    if (winner.candidate.staircase) notice+=" The step locations are estimates. Other transitions within the gaps between observations can fit the same rows.";
+    if (limits) notice+=" The observed step brackets the threshold in "+boundary.expression+" between "+short(limits[0])+" and "+short(limits[1])+
       ". More observations in that gap can locate the transition.";
-    if (matches(winner)) detail+=ambiguityNote(winner,rankings.filter(matches),axes,targetPeak,spread);
-    const selection=step("Select",winner.candidate.name,detail,final ?? winner,false,true);
+    if (matches(winner)) notice+=ambiguityNote(winner,rankings.filter(matches),axes,targetPeak,spread);
+    const selection=step("Select",winner.candidate.name,detail+notice,final ?? winner,false,true);
+    selection.model.notice=(final ? "" : "Full-data refit was unstable. Showing the original training fit. ")+notice.trim();
+    selection.model.summary=fitSummary(data,(final ?? winner).predict,s,winner);
     selection.model.allRows=Boolean(final);
     selection.model.selectionRMSE=winner.validate;
     const agrees=matches(winner) || (!multi && winner.relativeTrain<=1e-9 && winner.relativeValidation<=1e-9);
@@ -3254,7 +4013,7 @@
   }
 
   globalThis.EquationEngine = Object.freeze({MAX_INPUTS, MAX_ROWS, parseEquation, generate, read, write, search, chartSample, SEARCH_SLICE,
-    recommendedRanges, samplingPlan, functions:Object.freeze(Object.keys(fn))});
+    recommendedRanges, samplingPlan, checkEquation, predictionsCSV, displayValue, functions:Object.freeze(Object.keys(fn))});
 })();
 </script>
 <script>
@@ -3486,6 +4245,9 @@
     history=[];
     selected=-1;
     complete=false;
+    setChecker(false);
+    $("check-input").value="";
+    $("error-rows").replaceChildren();
     alertAt("search-error");
     renderHistory();
     renderSelected(-1);
@@ -3494,10 +4256,13 @@
   }
 
   function syncButtons() {
-    $("operator-set").disabled=!data;
-    $("next").disabled=!data || pending || playing || complete;
-    $("run").disabled=!data;
-    $("run").textContent=playing ? "Pause" : complete ? "Run again" : history.length ? "Resume" : "Run search";
+    const checking=!$("check-form").hidden;
+    $("check-equation").disabled=!data || pending || playing || (!complete && history.length>0);
+    $("operator-set").disabled=!data || checking;
+    $("next").disabled=!data || checking || pending || playing || complete;
+    $("run").disabled=!data || checking;
+    $("run").textContent=playing ? "Pause" : complete ? (history.some(step=>step.ranked) ? "Run again" : "Run search")
+      : history.length ? "Resume" : "Run search";
   }
 
   function reportSearchError(message) {
@@ -3597,12 +4362,10 @@
     const scroller=$("training-scroll");
     scroller.scrollTop=scroller.scrollHeight;
     complete=value.final;
-    const ranked=history.filter(step => step.ranked).length;
     if (complete) {
       playing=false;
       closeWorker();
       localSearch=null;
-      $("search-status").textContent="Complete · "+count(ranked)+" ranked · "+count(history.length)+" steps";
     } else {
       $("search-status").textContent="Step "+count(history.length)+" · "+value.phase;
       if (playing) timer=setTimeout(requestStep, value.ranked ? 28 : 10);
@@ -3650,12 +4413,162 @@
     button.type="button";
     button.className="row-action";
     button.textContent=step.name;
+    button.title=step.name;
     button.addEventListener("click",()=>renderSelected(index));
     row.insertCell().append(button);
     tableCell(row,fmt(step.model?.train),"numeric");
-    tableCell(row,fmt(step.model?.validate),"numeric");
+    tableCell(row,fmt(step.model?.selectionRMSE ?? step.model?.validate),"numeric");
     tableCell(row,fmt(step.model?.score),"numeric");
   }
+
+  const pageSize=25;
+  let errorOrder=[], errorStart=0;
+
+  function amount(value, digits=2) {
+    if (!Number.isFinite(value)) return "—";
+    if (Math.abs(value)>=1e7 || (value && Math.abs(value)<10**-digits)) return value.toExponential(2);
+    return value.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits});
+  }
+
+  function difference(gain) {
+    if (gain==null) return "Zero baseline error";
+    if (Math.abs(gain)<1e-12) return "No change";
+    return amount(Math.abs(gain)*100)+"% "+(gain>0 ? "lower" : "higher");
+  }
+
+  function renderSummary(model) {
+    const summary=model?.summary;
+    $("fit-summary").hidden=!summary;
+    $("export-errors").hidden=!summary;
+    $("history-switch").hidden=!summary;
+    $("history-title").hidden=Boolean(summary);
+    $("return-result").hidden=Boolean(summary) || !history.at(-1)?.model?.summary;
+    $("result-card").classList.toggle("finished",Boolean(summary));
+    showErrors(Boolean(summary));
+    if (!summary) return;
+    $("show-steps").textContent=model.checked ? "History" : "Training steps";
+    const {all,validation,verdict,tone}=summary;
+    $("fit-summary").dataset.tone=tone;
+    $("search-status").textContent=model.checked ? "Equation checked" :
+      "Complete · "+count(history.filter(step=>step.ranked).length)+" ranked";
+    $("fit-verdict").textContent=verdict;
+    $("fit-rows").textContent="All "+count(all.rows)+" rows";
+    const variation=all.r2==null ? "The observed result is constant." :
+      all.r2<0 ? "The mean fits these rows better." :
+      "The equation explains "+amount(all.r2*100)+"% of the variation.";
+    const comparison=all.gain==null ? "The mean predicts every row exactly." :
+      Math.abs(all.gain)<1e-12 ? "RMSE equals that of predicting the mean." :
+      "RMSE is "+difference(all.gain)+" than using the mean ("+amount(all.mean)+").";
+    $("fit-conclusion").textContent=variation+" "+comparison;
+    $("fit-r2").textContent=amount(all.r2,4);
+    $("fit-mae").textContent=amount(all.mae);
+    $("fit-rmse").textContent=amount(all.rmse);
+    $("fit-extra-label").textContent=all.rounded==null ? "Max. absolute error" : "Rounded matches";
+    $("fit-extra").textContent=all.rounded==null ? amount(all.maximum) : count(all.rounded)+" / "+count(all.rows);
+    const {rows,rmse,baseline,gain}=validation ?? all;
+    $("comparison-title").textContent=(validation ? "Validation" : "All-row")+" RMSE · "+count(rows)+" rows";
+    $("comparison-delta").textContent=difference(gain);
+    $("mean-error").title=(validation ? "Training mean " : "Mean ")+amount((validation ?? all).mean);
+    $("model-error").textContent=amount(rmse);
+    $("mean-error").textContent=amount(baseline);
+    const scale=Math.max(rmse,baseline) || 1;
+    $("model-bar").style.width=100*(rmse/scale)+"%";
+    $("mean-bar").style.width=100*(baseline/scale)+"%";
+    $("comparison-note").textContent=validation
+      ? "These rows helped select the model before refitting. Test on new data to assess prediction quality."
+      : model.checked ? "Scored with the coefficients you entered. Use separate observations to test prediction quality."
+      : "Fewer than five distinct input combinations. All rows were used for fitting.";
+    $("fit-warning").textContent=model.notice ?? "";
+    $("fit-warning").hidden=!model.notice;
+    $("first-input").textContent=data.inputs[0];
+    $("first-input").title=data.inputs[0];
+    $("error-order").value="row";
+    sortErrors();
+  }
+
+  function showErrors(show) {
+    $("steps-panel").hidden=show;
+    $("errors-panel").hidden=!show;
+    $("show-errors").setAttribute("aria-pressed",String(show));
+    $("show-steps").setAttribute("aria-pressed",String(!show));
+    if (!show && history[selected]?.model?.summary) {
+      const scroller=$("training-scroll");
+      scroller.scrollTop=scroller.scrollHeight;
+    }
+  }
+
+  function sortErrors() {
+    const order=$("error-order").value;
+    const {predictions}=history[selected].model.summary;
+    errorOrder=data.rows.map((_,i)=>i);
+    if (order!=="row") {
+      const errors=predictions.map((v,i)=>Math.abs(v-data.rows[i].at(-1)));
+      const sign=order==="large" ? -1 : 1;
+      errorOrder.sort((a,b)=>sign*(errors[a]-errors[b]));
+    }
+    errorStart=0;
+    renderErrors();
+  }
+
+  function renderErrors() {
+    const {predictions}=history[selected].model.summary;
+    const body=$("error-rows"), end=Math.min(errorStart+pageSize,errorOrder.length);
+    body.replaceChildren();
+    for (const i of errorOrder.slice(errorStart,end)) {
+      const row=body.insertRow(), values=data.rows[i], observed=values.at(-1), predicted=predictions[i];
+      tableCell(row,count(i+1));
+      tableCell(row,E.displayValue(data,values[0],0));
+      tableCell(row,E.displayValue(data,observed,-1));
+      tableCell(row,amount(predicted)).title=String(predicted);
+      tableCell(row,amount(Math.abs(predicted-observed)));
+    }
+    $("error-scroll").scrollTop=0;
+    $("error-page").textContent=count(errorStart+1)+"–"+count(end)+" of "+count(errorOrder.length);
+    $("earlier-errors").disabled=errorStart===0;
+    $("later-errors").disabled=end>=errorOrder.length;
+  }
+
+  $("show-errors").addEventListener("click",()=>showErrors(true));
+  $("show-steps").addEventListener("click",()=>showErrors(false));
+  $("return-result").addEventListener("click",()=>renderSelected(history.length-1));
+  $("error-order").addEventListener("change",sortErrors);
+  $("earlier-errors").addEventListener("click",()=>{errorStart-=pageSize;renderErrors();});
+  $("later-errors").addEventListener("click",()=>{errorStart+=pageSize;renderErrors();});
+  $("about-fit").addEventListener("click",()=>{
+    const help=$("fit-help");
+    help.hidden=!help.hidden;
+    $("about-fit").setAttribute("aria-expanded",String(!help.hidden));
+  });
+  $("export-errors").addEventListener("click",()=>{
+    const csv=E.predictionsCSV(data,history[selected].model.summary);
+    download(csv,"text/csv",data.name.replace(/\.[^.]+$/,"")+"-predictions.csv");
+  });
+
+  function setChecker(open) {
+    $("check-form").hidden=!open;
+    $("check-equation").setAttribute("aria-expanded",String(open));
+    alertAt("check-error");
+    if (open) {
+      $("check-target").textContent=data.result;
+      $("check-input").value=history[selected]?.model?.equation ?? "";
+      $("check-input").focus();
+      $("check-input").select();
+    }
+    syncButtons();
+  }
+
+  $("check-equation").addEventListener("click",()=>setChecker($("check-form").hidden));
+  $("cancel-check").addEventListener("click",()=>{setChecker(false);$("check-equation").focus();});
+  $("check-form").addEventListener("submit",event=>{
+    event.preventDefault();
+    let step;
+    try {step=E.checkEquation(data,$("check-input").value);}
+    catch (error) {alertAt("check-error",error.message);return;}
+    setChecker(false);
+    alertAt("search-error");
+    receiveStep({value:step,done:false});
+    $("fit-verdict").focus();
+  });
 
   function renderSelected(index) {
     const body=$("training-rows");
@@ -3670,18 +4583,19 @@
       body.rows[index].classList.add("selected");
       body.rows[index].querySelector("button").setAttribute("aria-current","step");
     }
-    $("result-kind").textContent=model ? model.fitLabel ?? "Trial equation" : "Fitted equation";
-    $("result-family").hidden=!model;
+    renderSummary(model);
+    $("result-kind").textContent=model?.checked ? "Checked equation" : model?.summary ? "Selected equation"
+      : model ? "Trial equation" : "Fitted equation";
+    $("result-family").hidden=!model || Boolean(model.summary);
+    $("equation").classList.toggle("long",model?.equation.length>80);
     $("result-family").textContent=model ? step.name : "";
     $("equation").textContent=model?.equation ?? "The equation appears as you step through the search.";
     $("equation").classList.toggle("placeholder",!model);
     $("copy").disabled=!model;
     $("copy-status").textContent="";
     $("metrics").replaceChildren();
-    if (model) {
-      const labels = [[model.allRows ? "All-data RMSE" : "Fit RMSE", model.train],
-                      [model.allRows ? "Held-out RMSE at selection" : "Held-out RMSE",
-                       step.final ? model.selectionRMSE : model.validate],["Score",model.score]];
+    if (model && !model.summary) {
+      const labels=[["Fit RMSE",model.train],["Held-out RMSE",model.validate],["Score",model.score]];
       for (const [label,value] of labels) if (value!=null) {
         const item=document.createElement("span");
         item.textContent=label+" "+fmt(value);
@@ -3689,14 +4603,14 @@
       }
     }
     $("step-detail").textContent=step?.detail ?? "Run the search or advance one step at a time.";
-    $("validation-legend").hidden=!held.size;
+    $("validation-legend").hidden=!held.size || Boolean(model?.checked);
     $("validation-legend-text").textContent=model?.allRows ? "Held out at selection" : "Held out";
     $("model-legend").hidden=!model;
     const agreement=model?.chart?.kind==="agreement";
     $("chart-title").textContent=agreement ? "Observed vs. predicted" : "Data and fit";
     $("chart-caption").textContent=agreement ? data.result : "";
     $("model-legend-text").textContent=agreement ? "Perfect agreement" : "Fitted curve";
-    searchChart.show(data,model?.chart,held);
+    searchChart.show(data,model?.chart,model?.checked ? new Set() : held);
   }
 
   $("operator-set").addEventListener("change",()=>resetSearch());
@@ -3944,14 +4858,17 @@
       alertAt("generator-error",error.message);
     }
   });
-  function save(format) {
-    if (!generated) return;
-    const file=new Blob([E.write(generated,format)],{type:format==="csv"?"text/csv":"application/json"});
+  function download(text,type,filename) {
+    const file=new Blob([text],{type});
     const url=URL.createObjectURL(file);
     const action=document.createElement("a");
-    action.href=url;action.download="dataset."+format;
+    action.href=url;action.download=filename;
     document.body.append(action);action.click();action.remove();
     setTimeout(()=>URL.revokeObjectURL(url),5000);
+  }
+  function save(format) {
+    if (!generated) return;
+    download(E.write(generated,format),format==="csv"?"text/csv":"application/json","dataset."+format);
     $("preview-status").textContent=count(generated.rows.length)+" rows exported as "+format.toUpperCase();
   }
   $("save-csv").addEventListener("click",()=>save("csv"));

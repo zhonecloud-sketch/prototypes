@@ -9,7 +9,8 @@ from typing import Callable, Iterator
 import numpy as np
 from numpy.polynomial import Polynomial
 
-from dataset import Dataset, FloatArray
+from dataset import Dataset, FloatArray, evaluate_expression, parse_equation
+from regression import discover
 
 
 PENALTY = 0.001
@@ -72,6 +73,8 @@ class Family:
     scan: tuple[Scan, ...] = ()
     domain: str = ""
     degree: int = 0
+    extra_params: int = 0
+    check_equation: bool = False
 
 
 @dataclass(frozen=True)
@@ -99,6 +102,44 @@ class Fit:
 
 
 @dataclass(frozen=True)
+class Comparison:
+    rows: int
+    rmse: float
+    baseline: float
+
+    @property
+    def gain(self) -> float | None:
+        return 1 - self.rmse / self.baseline if self.baseline else None
+
+    @property
+    def matches(self) -> bool:
+        return self.rmse <= self.baseline * EXACT_ERROR
+
+
+@dataclass(frozen=True)
+class FitSummary:
+    all_rows: Comparison
+    mae: float
+    maximum: float
+    r2: float | None
+    rounded: int | None
+    validation: Comparison | None = None
+    checked: bool = False
+
+    @property
+    def verdict(self) -> str:
+        if not self.validation and not self.checked:
+            return "Training fit only"
+        comparison = self.validation or self.all_rows
+        if self.all_rows.matches and comparison.matches:
+            return "Matches held-out data" if self.validation else "Matches the data"
+        gain = comparison.gain
+        if gain is None or gain <= 1e-12:
+            return "No improvement over the mean"
+        return "Weak fit" if gain < 0.10 else "Lower error than the mean"
+
+
+@dataclass(frozen=True)
 class Round:
     phase: str
     family: str
@@ -106,6 +147,7 @@ class Round:
     model: Fit | None = None
     ranked: bool = False
     final: bool = False
+    summary: FitSummary | None = None
 
 
 def polynomial(name: str, degree: int) -> Family:
@@ -227,6 +269,41 @@ def rmse(errors: FloatArray) -> float:
     return float(peak * np.sqrt(np.mean((errors / peak) ** 2))) if peak else 0.0
 
 
+def mean_baseline(observed: FloatArray, training: FloatArray) -> float:
+    scale = float(np.max(np.abs(training))) or 1.0
+    return rmse(observed - scale * float(np.mean(training / scale)))
+
+
+def summarize(observed: FloatArray, predicted: FloatArray, *,
+              validation: Comparison | None = None, checked: bool = False) -> FitSummary:
+    """Describe all rows separately from the split used to select the winner."""
+    errors = np.abs(predicted - observed)
+    maximum = float(np.max(errors))
+    mae = float(np.mean(errors / maximum)) * maximum if maximum else 0.0
+    all_rows = Comparison(len(observed), rmse(errors), mean_baseline(observed, observed))
+    ratio = all_rows.rmse / all_rows.baseline if all_rows.baseline else None
+    r2 = 1 - ratio * ratio if ratio is not None else None
+    if r2 is not None and abs(r2) < 1e-12:
+        r2 = 0.0
+    rounded = None
+    if np.all((np.abs(observed) < 2**53) & (observed == np.trunc(observed))):
+        # Match Math.round in the browser, including half-way cases.
+        lower = np.floor(predicted)
+        rounded = int(np.count_nonzero(lower + (predicted - lower >= 0.5) == observed))
+    return FitSummary(all_rows, mae, maximum, r2, rounded, validation, checked)
+
+
+def check_equation(data: Dataset, expression: str) -> FitSummary:
+    """Evaluate the given coefficients exactly as entered, without training."""
+    if "=" not in expression:
+        expression = f"{data.target} = {expression}"
+    equation = parse_equation(expression)
+    if equation.target != data.target:
+        raise ValueError(f"Use {data.target} on the left or enter only the expression.")
+    predictions = evaluate_expression(equation, dict(zip(data.inputs, data.features.T)))
+    return summarize(data.y, predictions, checked=True)
+
+
 def precision_scale(target: FloatArray) -> FloatArray:
     # Targets are already scaled to their peak training magnitude. The floor
     # limits the weight given to rows where the result is close to zero.
@@ -278,7 +355,7 @@ class Search:
         distinct_count = self.distinct_all if final else self.distinct_train
         with np.errstate(all="ignore"):
             terms = family.terms(x, self.axis, shape)
-            parameters = len(terms) + 1 + len(shape)
+            parameters = len(terms) + 1 + len(shape) + family.extra_params
             if parameters > distinct_count:
                 return None
             matrix = np.column_stack([*(values for _, values in terms), np.ones(len(x))])
@@ -342,6 +419,28 @@ class Search:
                 if not self.multi and self.data.inputs[0] != "x":
                     labels = [re.sub(r"\bx\b", self.data.inputs[0], label) for label in labels]
                 equation = format_equation(labels, coefficients, self.data.target, contributions)
+                if family.check_equation:
+                    # Score only expressions that can be copied back into the generator.
+                    variables = dict(zip(self.data.inputs, self.data.features.T))
+                    expected = design @ weights
+                    tolerance = max(1e-12 * self.error_scale, relative_error * 1e-6)
+                    precise = format_equation(labels, coefficients, self.data.target, abs(weights))
+                    for proposal in dict.fromkeys((equation, precise)):
+                        try:
+                            observed = evaluate_expression(proposal, variables) / self.y_scale
+                        except ValueError:
+                            continue
+                        fitted = observed if final else observed[~self.validation_mask]
+                        if rmse(fitted - expected) > tolerance:
+                            continue
+                        if validation_error is not None:
+                            validation_prediction = (val_matrix / scale) @ weights
+                            if rmse(observed[self.validation_mask] - validation_prediction) > tolerance:
+                                continue
+                        equation = proposal
+                        break
+                    else:
+                        return None
 
         return Fit(family, shape, self.axis, weights, scale, self.y_scale, equation,
                    relative_error * self.y_scale,
@@ -380,7 +479,7 @@ class Search:
             yield "Flexible", spline(knots)
 
     def domain_issue(self, family: Family) -> str:
-        low, high = float(self.data.x.min()), float(self.data.x.max())
+        low = float(self.data.x.min())
         if family.domain == "nonzero" and np.any(self.data.x == 0):
             return "This family is undefined for the observed x = 0."
         if family.domain == "positive" and low <= 0:
@@ -462,10 +561,9 @@ class Search:
                 name_for_power = axis.term
             for order, group in enumerate(powers, start=1):
                 label = name_for_power if order == 1 else f"{name_for_power}^{order}"
-                if normalized:
-                    transform = lambda values, axis=axis, order=order: axis.values(values) ** order
-                else:
-                    transform = lambda values, order=order: values ** order
+                def transform(values, axis=axis, order=order, normalized=normalized):
+                    return (axis.values(values) if normalized else values) ** order
+
                 group.append(feature(label, index, transform))
             if not np.any(column == 0):
                 transforms.append(feature(f"1 / {name}", index, np.reciprocal))
@@ -519,6 +617,31 @@ class Search:
             if precision and error <= 2 * FLOAT_EPSILON:
                 break
 
+    def regression_rounds(self) -> Iterator[Round]:
+        multi = self.multi
+        inputs = self.x if multi else self.x[:, None]
+        for name, features, extra in discover(inputs, self.y, self.data.inputs):
+            def terms(x, axis, shape, features=features):
+                rows = x if multi else x[:, None]
+                return tuple((label, calc(rows)) for label, calc in features)
+
+            model = self.fit(Family(name, terms, extra_params=extra, check_equation=True))
+            if model is None:
+                continue
+            self.rankings.append(model)
+            detail = ("Solved for a numerator and denominator and checked the resulting quotient."
+                      if name == "Rational regression" else
+                      "Selected terms from training residuals and jointly refined their nonlinear parameters.")
+            yield Round("Regression", name, detail, model, ranked=True)
+            if self.matches(model):
+                break
+
+    def matches(self, model: Fit) -> bool:
+        tolerance = self.y_scale * self.error_scale * 2e-11
+        return (model.validation_rmse is not None and model.validation_rmse <= tolerance
+                and model.train_rmse <= tolerance
+                and (not self.multi or model.validation_precision <= 1e-9))
+
     def run(self) -> Iterator[Round]:
         count = len(self.validation_x)
         split = (f"Fitting on {len(self.x):,} rows and ranking on {count:,} held-out rows."
@@ -528,7 +651,11 @@ class Search:
         yield Round("Prepare", "Split data", split + " The score adds 0.001 per fitted parameter to relative RMSE. " + rule)
         yield from (self.multivariate_rounds() if self.multi else self.univariate_rounds())
 
+        if not any(self.matches(model) for model in self.rankings):
+            yield from self.regression_rounds()
+
         precise = [model for model in self.rankings if model.validation_precision is not None
+                   and model.train_rmse <= self.y_scale * PRECISION_START
                    and model.validation_precision <= PRECISION_START]
         if precise:
             closest = min(model.validation_precision for model in precise)
@@ -538,6 +665,7 @@ class Search:
                       else "best explained small effects in the held-out rows")
         else:
             exact = [model for model in self.rankings if not self.multi and count
+                     and model.train_rmse <= self.y_scale * self.error_scale * EXACT_ERROR
                      and model.score - PENALTY * model.parameters <= EXACT_ERROR]
             finalists = exact or self.rankings
             reason = "matched the held-out rows to numerical precision" if exact else "had the lowest score"
@@ -550,6 +678,9 @@ class Search:
             refit = f"Refit the coefficients on all {len(self.data.x):,} rows."
         detail = (f"{winner.family.name} {reason} (score {winner.score:.6g}) among "
                   f"{len(self.rankings)} ranked equations. {refit}")
+        validation = None
         if winner.validation_rmse is not None:
             detail += f" Its held-out RMSE before refitting was {number(winner.validation_rmse)}."
-        yield Round("Select", winner.family.name, detail, final, final=True)
+            validation = Comparison(count, winner.validation_rmse, mean_baseline(self.validation_y, self.y))
+        summary = summarize(self.data.y, final.predict(self.values), validation=validation)
+        yield Round("Select", winner.family.name, detail, final, final=True, summary=summary)

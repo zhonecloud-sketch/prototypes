@@ -13,7 +13,7 @@ from tkinter import filedialog, messagebox, ttk
 import numpy as np
 
 from dataset import Dataset, generate_dataset, parse_equation, read_dataset, write_dataset
-from engine import Fit, Round, Search
+from engine import Fit, FitSummary, Round, Search, check_equation
 
 
 BACKGROUND = "#eef2f8"
@@ -32,6 +32,54 @@ SMALL = ("Segoe UI", 9)
 
 def metric(value: float | None) -> str:
     return "—" if value is None else f"{value:.5g}"
+
+
+def amount(value: float | None, digits: int = 2) -> str:
+    if value is None or not math.isfinite(value):
+        return "—"
+    if abs(value) >= 1e7 or 0 < abs(value) < 10 ** -digits:
+        return f"{value:.2e}"
+    return f"{value:,.{digits}f}"
+
+
+class SummaryPanel(ttk.Frame):
+    def __init__(self, parent):
+        super().__init__(parent, style="Card.TFrame")
+        self.heading = ttk.Label(self, style="CardHeading.TLabel")
+        self.heading.pack(anchor="w")
+        self.metrics = ttk.Label(self, style="Card.TLabel")
+        self.metrics.pack(anchor="w", pady=(3, 1))
+        self.comparison = ttk.Label(self, style="CardMuted.TLabel", wraplength=660, justify="left")
+        self.comparison.pack(anchor="w", fill="x")
+
+    def show(self, summary: FitSummary):
+        all_rows = summary.all_rows
+        color = {"Weak fit": "#90470b", "No improvement over the mean": "#97333c",
+                 "Training fit only": MUTED}.get(summary.verdict, VALIDATION)
+        self.heading.configure(text=f"{summary.verdict}  ·  All {all_rows.rows:,} rows", foreground=color)
+        extra = (f"Rounded matches  {summary.rounded:,} / {all_rows.rows:,}" if summary.rounded is not None
+                 else f"Max. absolute error  {amount(summary.maximum)}")
+        r2 = amount(summary.r2, 4) if summary.r2 is not None else "undefined (constant result)"
+        self.metrics.configure(text=f"R²  {r2}     Mean absolute error  {amount(summary.mae)}     "
+                               f"RMSE  {amount(all_rows.rmse)}     {extra}")
+        comparison = summary.validation or all_rows
+        if summary.validation:
+            context = f"Validation RMSE on {comparison.rows:,} rows"
+            note = "These rows helped select the model before refitting. Check predictions on new data."
+        elif summary.checked:
+            context = "All-row RMSE"
+            note = "Scored as entered, without refitting. Check predictions on separate data."
+        else:
+            context = "All-row RMSE"
+            note = "Too few distinct inputs for validation."
+        if summary.verdict == "Weak fit":
+            note = "RMSE improved by less than 10%. " + note
+        gain = comparison.gain
+        change = ""
+        if gain is not None and abs(gain) > 1e-12:
+            change = f" ({abs(gain):.2%} {'lower' if gain > 0 else 'higher'})"
+        self.comparison.configure(text=f"{context}  ·  Equation {amount(comparison.rmse)} vs. mean only "
+                                  f"{amount(comparison.baseline)}{change}.\n{note}")
 
 
 class Plot(tk.Canvas):
@@ -236,10 +284,12 @@ class Application:
         ttk.Button(toolbar, text="Open dataset…", command=self.open_file).grid(row=0, column=0, padx=(0, 10))
         self.dataset_label = tk.StringVar(value="CSV, TSV or JSON · result column last")
         ttk.Label(toolbar, textvariable=self.dataset_label, style="Muted.TLabel").grid(row=0, column=1, sticky="w")
+        self.check_button = ttk.Button(toolbar, text="Check equation…", command=self.open_checker)
+        self.check_button.grid(row=0, column=2, padx=(6, 2))
         self.step_button = ttk.Button(toolbar, text="Next step", command=self.advance)
-        self.step_button.grid(row=0, column=2, padx=(6, 8))
+        self.step_button.grid(row=0, column=3, padx=(6, 8))
         self.run_button = ttk.Button(toolbar, text="Run search", style="Action.TButton", command=self.toggle_run)
-        self.run_button.grid(row=0, column=3)
+        self.run_button.grid(row=0, column=4)
 
         result = self.card(page)
         result.grid(row=1, column=0, sticky="ew", pady=(0, 12))
@@ -253,6 +303,10 @@ class Application:
         self.formula.grid(row=1, column=0, sticky="ew", pady=(7, 0))
         self.copy_button = ttk.Button(result, text="Copy equation", command=self.copy_equation, state="disabled")
         self.copy_button.grid(row=1, column=1, sticky="e", padx=(8, 0), pady=(7, 0))
+
+        self.summary_panel = SummaryPanel(result)
+        self.summary_panel.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(10, 0))
+        self.summary_panel.grid_remove()
 
         work = ttk.Frame(page)
         work.grid(row=2, column=0, sticky="nsew")
@@ -369,6 +423,42 @@ class Application:
         self.refresh_ranges()
         self.configure_preview(("x", "y"))
 
+    def open_checker(self):
+        dialog = tk.Toplevel(self.root)
+        dialog.title("Check equation")
+        dialog.transient(self.root)
+        dialog.grab_set()
+        card = self.card(dialog)
+        card.pack(fill="both", expand=True)
+        ttk.Label(card, text=f"Check an equation against {self.data.target}", style="CardHeading.TLabel").pack(anchor="w")
+        ttk.Label(card, text="Paste an equation or expression. All rows are scored with the coefficients you enter.",
+                  style="CardMuted.TLabel").pack(anchor="w", pady=(3, 8))
+        field = tk.Text(card, height=4, width=80, wrap="word", font=("Consolas", 12))
+        field.insert("1.0", self.equation.get())
+        field.tag_add("sel", "1.0", "end-1c")
+        field.pack(fill="both", expand=True)
+        field.focus_set()
+        actions = ttk.Frame(card, style="Card.TFrame")
+        actions.pack(fill="x", pady=(8, 0))
+        error = ttk.Label(card, style="Card.TLabel", foreground="#97333c", wraplength=680)
+        panel = SummaryPanel(card)
+
+        def evaluate():
+            error.pack_forget()
+            panel.pack_forget()
+            try:
+                summary = check_equation(self.data, field.get("1.0", "end-1c"))
+            except (ValueError, ArithmeticError, RecursionError) as exc:
+                error.configure(text=str(exc))
+                error.pack(anchor="w", pady=(10, 0))
+                return
+            panel.show(summary)
+            panel.pack(fill="x", pady=(12, 0))
+
+        ttk.Button(actions, text="Evaluate equation", command=evaluate, style="Action.TButton").pack(side="right")
+        ttk.Button(actions, text="Close", command=dialog.destroy).pack(side="right", padx=8)
+        dialog.bind("<Escape>", lambda _event: dialog.destroy())
+
     def open_file(self):
         file = filedialog.askopenfilename(parent=self.root, title="Open a dataset",
                                           filetypes=(("Datasets", "*.csv *.tsv *.json *.txt"), ("All files", "*")))
@@ -403,6 +493,7 @@ class Application:
         self.detail.configure(state="disabled")
 
     def update_controls(self):
+        self.check_button.configure(state="normal" if self.data is not None and not self.playing else "disabled")
         self.run_button.configure(state="normal" if self.data is not None else "disabled",
                                   text="Pause" if self.playing else "Run again" if self.finished
                                   else "Resume" if self.search is not None else "Run search")
@@ -451,8 +542,9 @@ class Application:
         index = len(self.history)
         identifier = str(index)
         model = step.model
+        selection = step.summary.validation if step.summary else None
         values = (index, step.phase, step.family, metric(model.train_rmse if model else None),
-                  metric(model.validation_rmse if model else None),
+                  metric(selection.rmse if selection else model.validation_rmse if model else None),
                   metric(model.score if model and step.ranked else None))
         tag = "final" if step.final else "alternate" if index % 2 == 0 else ""
         self.timeline.insert("", "end", identifier, values=values, tags=(tag,))
@@ -474,15 +566,19 @@ class Application:
 
     def show_step(self, step: Round | None):
         model = step.model if step else None
-        self.result_title.set(f"Selected equation  ·  {step.family}" if step and step.final
+        self.result_title.set("Selected equation" if step and step.final
                               else f"Trial equation  ·  {step.family}" if model else "Equation")
         self.equation.set(model.equation if model else "")
         self.formula.xview_moveto(0)
         self.copy_button.configure(state="normal" if model else "disabled")
+        if step and step.summary:
+            self.summary_panel.show(step.summary)
+            self.summary_panel.grid()
+        else:
+            self.summary_panel.grid_remove()
         stats = ""
-        if model is not None:
-            label = "All-data RMSE" if step.final and model.validation_rmse is None else "Fit RMSE"
-            stats = f"{label}  {metric(model.train_rmse)}"
+        if model is not None and not step.final:
+            stats = f"Fit RMSE  {metric(model.train_rmse)}"
             if model.validation_rmse is not None:
                 stats += f"    Held-out RMSE  {metric(model.validation_rmse)}"
         self.result_metrics.set(stats)
