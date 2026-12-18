@@ -2,102 +2,155 @@ import {courierMotion} from './courier-motion.mjs?v=56';
 import {drawAIDiagnostics} from './ai-diagnostics.mjs?v=60';
 import {provinceCurrentEvents} from './event-chronicle.mjs?v=56';
 import {activeBattleUnit,combatAnimationDuration,combatAnimationPhase,chargePosition,ambushAnimations,combatAnimations} from './battle-presentation.mjs?v=60';
-import {battlefieldKey,battlefieldFile,paintBattlefield} from './battlefield-art.mjs?v=56';
+import {battlefieldKey,battlefieldFile,paintBattlefield,BATTLEFIELD_BOUNDS} from './battlefield-art.mjs?v=56';
 import {provinceTerrain} from './campaign-fidelity.mjs?v=56';
-import {ownershipCells,layoutCityBadges} from './terrain-mask.mjs?v=60';
-import {pointFor,project,provinceDirection} from './geography.mjs?v=56';
+import {loadHeights,realmGround,territories,spaceSeats,hitArea,drawSeat,drawNames,drawCompass} from './realm/map.mjs?v=1';
+import {pointFor,provinceDirection} from './geography.mjs?v=56';
 import {tilePoint,reachable,living,viewedUnit,TERRAIN,placementCells} from './battle.mjs?v=60';
 // Solid averages of main.exe's ruler-indexed two-row map patterns.
 // Native lookup: DS:0048 -> DS:3ad0; see docs/changes.md#record-native-display-v47.
 export const ownershipPalette=['#5555aa','#00ff55','#aa5555','#aaff55','#aaaaaa','#55aaaa','#555555','#55ffaa','#55aa55','#aaaa00','#80aa2a','#00aa55','#aaaa55','#00aaaa','#55aa00','#2ad4aa'];
 export const ownershipColor=owner=>ownershipPalette[owner]||'#a0aaa4';
-export async function loadRasterAssets(){const assets={};await Promise.all(['personalCombatChallenge','personalCombatWin','personalCombatLoss','personalCombatClose1','fire','clan','heir','history','courier','portraits','events','army','launch','relief','capitals','weather','disasters','omens','stories','officersHistoric','officersCustom','triumph',...Array.from({length:22},(_,i)=>'officers'+i),...Array.from({length:41},(_,i)=>battlefieldKey(i+1))].map(key=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{assets[key]=im;resolve();};im.onerror=()=>reject(Error('Artwork could not load: '+key));const file=key.startsWith('battlefield')?battlefieldFile(Number(key.slice(11))).replace(/\.webp$/,''):{personalCombatChallenge:'personal-combat-challenge',personalCombatWin:'personal-combat-win',personalCombatLoss:'personal-combat-loss',personalCombatClose1:'personal-combat-close-1',fire:'fire-v42',clan:'clan-destroyed-v31',heir:'heir-vows-vengeance-v31',triumph:'triumph-v17',officersCustom:'officers-custom-v49',officersHistoric:'officers-historic-v30',history:'history-v30',disasters:'disasters-v30',omens:'omens-v30',stories:'stories-v30',army:'army-v23',launch:'launch-v9',relief:'china-relief-v9',capitals:'capitals-v9'}[key]||key;im.src='./assets/artwork/'+file+'.webp';})));return assets;}
-const tileCell=t=>({0:0,1:1,2:2,3:3,4:4,5:5,6:6})[t]??0;
-// On the shortest maps an unconstrained nearest-position search can run out
-// of free space. Reserve one slot per city, keeping each close to its anchor.
-function cityLabels(anchors,width,height,toolbar,legend){
- const positions=layoutCityBadges(anchors,width,height,24);
- const points=[...positions.values()];
- const available=height-toolbar;
- if(!points.some((p,i)=>p.y>available-12||points.slice(i+1).some(q=>
-    Math.abs(p.x-q.x)<24 && Math.abs(p.y-q.y)<24)))return positions;
- const slots=[];
- for(const size of [28,26,24]){
-  slots.length=0;
-  const cols=Math.floor(width/size),rows=Math.floor(available/size);
-  for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
-   const x=(col+.5)*width/cols,y=(row+.5)*available/rows;
-   if(x<legend.width+23&&y<legend.height+23)continue;
-   slots.push({x,y});
-  }
-  if(slots.length>=anchors.length)break;
- }
- for(const a of anchors.sort((a,b)=>b.priority-a.priority)){
-  if(!slots.length)break;
-  const cost=p=>(p.x-a.x)**2+(p.y-a.y)**2;
-  const i=slots.reduce((best,p,i)=>cost(p)<cost(slots[best])?i:best,0);
-  positions.set(a.id,slots.splice(i,1)[0]);
- }
- // Bring displaced numbers back towards their seats without losing a hit
- // target. A neighbouring pair may share a better arrangement by swapping.
- if(slots.length){
-  const distance=(a,p)=>(p.x-a.x)**2+(p.y-a.y)**2;
-  for(const a of anchors){
-   for(const b of anchors){
-    if(a===b||a.priority!==b.priority)continue;
-    const p=positions.get(a.id),q=positions.get(b.id);
-    if(distance(a,p)+distance(b,q)>distance(a,q)+distance(b,p)){
-     positions.set(a.id,q);positions.set(b.id,p);
-    }
-   }
-  }
-  for(const step of [8,4,2,1])for(const a of anchors){
-   const p=positions.get(a.id);
-   for(const dim of ['x','y']){
-    const old=p[dim];
-    p[dim]+=Math.max(-step,Math.min(step,a[dim]-old));
-    if(p.x<14||p.x>width-14||p.y<14||p.y>available-14||
-        (p.x<legend.width+23&&p.y<legend.height+23)||
-        anchors.some(b=>b!==a&&Math.abs(p.x-positions.get(b.id).x)<25&&
-                               Math.abs(p.y-positions.get(b.id).y)<25))p[dim]=old;
-   }
-  }
- }
- return positions;
-}
+export async function loadRasterAssets(){const assets={};await Promise.all([loadHeights().then(grid=>{assets.elevations=grid;}),...['personalCombatChallenge','personalCombatWin','personalCombatLoss','personalCombatClose1','fire','clan','heir','history','courier','portraits','events','army','launch','capitals','weather','disasters','omens','stories','officersHistoric','officersCustom','triumph',...Array.from({length:22},(_,i)=>'officers'+i),...Array.from({length:41},(_,i)=>battlefieldKey(i+1))].map(key=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{assets[key]=im;resolve();};im.onerror=()=>reject(Error('Artwork could not load: '+key));const file=key.startsWith('battlefield')?battlefieldFile(Number(key.slice(11))).replace(/\.webp$/,''):{personalCombatChallenge:'personal-combat-challenge',personalCombatWin:'personal-combat-win',personalCombatLoss:'personal-combat-loss',personalCombatClose1:'personal-combat-close-1',fire:'fire-v42',clan:'clan-destroyed-v31',heir:'heir-vows-vengeance-v31',triumph:'triumph-v17',officersCustom:'officers-custom-v49',officersHistoric:'officers-historic-v30',history:'history-v30',disasters:'disasters-v30',omens:'omens-v30',stories:'stories-v30',army:'army-v23',launch:'launch-v9',capitals:'capitals-v9'}[key]||key;im.src='./assets/artwork/'+file+'.webp';}))]);return assets;}
+const realmViews=new WeakMap();
 export function createRasterWorld(canvas,labels,game,map,terrains,assets,mode,onSelect,onHex,{onCombatCue,onCourierMotion,turnHighlighted=()=>true}={}){
- const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('Canvas 2D is unavailable.');let width=1,height=1,dpr=1,running=true,frames=0,dirty=true,scale=1,center={x:0,z:7},lastFrame=0,actionTime=0,lastAction=JSON.stringify(game.s.battle?.lastAction),combat=null,combatQueue=[],combatCueCycle=0,combatElapsed=0,combatPaused=false,combatFrameTime=0,combatCallbacks=[],positionCache=new Map(),moves=new Map(),buttons=new Map();const army=assets.army,cells=ownershipCells(game.s.provinces.map(p=>({...pointFor(p),id:p.id})));let aiDiagnostics=null;let badgeLayout=null,eventLog,eventReport,eventMonth,eventIds=new Set();const currentEvents=()=>{const month=game.s.year*12+game.s.month;if(eventLog!==game.s.log||eventReport!==game.s.lastReport||eventMonth!==month){eventLog=game.s.log;eventReport=game.s.lastReport;eventMonth=month;eventIds=new Set(provinceCurrentEvents(game).filter(x=>x.events.length).map(x=>x.province.id));}return eventIds;};const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
- const base=document.createElement('canvas');base.width=base.height=1400;const bc=base.getContext('2d'),bs=1400/144;bc.fillStyle='#315660';bc.fillRect(0,0,1400,1400);
- bc.save();bc.beginPath();for(const poly of map.land){poly.forEach((coord,i)=>{const p=project(...coord),x=(p.x+72)*bs,y=(p.z+64)*bs;i?bc.lineTo(x,y):bc.moveTo(x,y);});bc.closePath();}bc.clip();const relief=assets.relief,f=Math.max(1400/relief.width,1400/relief.height);bc.drawImage(relief,(1400-relief.width*f)/2,(1400-relief.height*f)/2,relief.width*f,relief.height*f);bc.fillStyle='#27392318';bc.fillRect(0,0,1400,1400);bc.restore();bc.strokeStyle='#bed1b35c';bc.lineWidth=2;for(const poly of map.land){bc.beginPath();poly.forEach((coord,i)=>{const p=project(...coord),x=(p.x+72)*bs,y=(p.z+64)*bs;i?bc.lineTo(x,y):bc.moveTo(x,y);});bc.closePath();bc.stroke();}
- for(const river of map.rivers){bc.beginPath();river.points.forEach((coord,i)=>{const p=project(...coord),x=(p.x+72)*bs,y=(p.z+64)*bs;i?bc.lineTo(x,y):bc.moveTo(x,y);});bc.strokeStyle='#658d9a';bc.lineWidth=4;bc.lineJoin='round';bc.stroke();}
- const screen=p=>({x:width/2+(p.x-center.x)*scale,y:height/2+(p.z-center.z)*scale}),coord=(x,y)=>({x:center.x+(x-width/2)/scale,z:center.z+(y-height/2)/scale});
- function overview(){if(mode==='china'){
-  // Fit the historical seats, leaving the control strip below the southern cities.
-  scale=Math.max(.7,Math.min((width-40)/86,(height-78)/84));
-  center={x:0,z:8+20/scale};
- }else{
-  const toolbar=canvas.parentElement.querySelector('.map-toolbar')?.offsetHeight||0;
-  scale=Math.max(1,Math.min((width-32)/20,(height-62-toolbar)/22));
-  center={x:0,z:toolbar/(2*scale)};
- }dirty=true;}
- function resize(){const r=canvas.parentElement.getBoundingClientRect();width=Math.max(1,r.width);height=Math.max(1,r.height);dpr=Math.min(globalThis.devicePixelRatio||1,game.s.settings.quality==='high'?2:game.s.settings.quality==='low'?1:1.5);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);overview();dirty=true;}
- function label(id,text,kind,click){let b=buttons.get(id);if(!b){b=document.createElement('button');b.className=kind;b.onclick=click;labels.append(b);buttons.set(id,b);}b.textContent=text;return b;}
+ const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('Canvas 2D is unavailable.');let width=1,height=1,dpr=1,running=true,frames=0,dirty=true,scale=1,center={x:0,z:7},lastFrame=0,actionTime=0,lastAction=JSON.stringify(game.s.battle?.lastAction),combat=null,combatQueue=[],combatCueCycle=0,combatElapsed=0,combatPaused=false,combatFrameTime=0,combatCallbacks=[],positionCache=new Map(),moves=new Map(),buttons=new Map();const army=assets.army;let aiDiagnostics=null;let eventLog,eventReport,eventMonth,eventIds=new Set();const currentEvents=()=>{const month=game.s.year*12+game.s.month;if(eventLog!==game.s.log||eventReport!==game.s.lastReport||eventMonth!==month){eventLog=game.s.log;eventReport=game.s.lastReport;eventMonth=month;eventIds=new Set(provinceCurrentEvents(game).filter(x=>x.events.length).map(x=>x.province.id));}return eventIds;};const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
+ const isRealm=mode==='china';
+ const world=canvas.parentElement;
+ let fit=1,viewport=1,seats=[],names=[],flight=null;
+ const screen=p=>({x:width/2+(p.x-center.x)*scale,y:viewport/2+(p.z-center.z)*scale});
+ const coord=(x,y)=>({x:center.x+(x-width/2)/scale,z:center.z+(y-viewport/2)/scale});
+ const routeScale=()=>Math.max(10,fit*1.7);
+ const closeScale=()=>Math.max(17,fit*2.5);
+ const distanceToDetail=()=>Math.max(6,1.25*fit);
+ function overview(){
+  flight=null;
+  const toolbar=world.querySelector('.map-toolbar')?.offsetHeight||0;
+  viewport=isRealm?Math.max(1,height-toolbar):height;
+  if(isRealm){
+   fit=Math.max(.7,Math.min((width-42)/80,(viewport-38)/76));
+   scale=fit;center={x:-1,z:8.7};
+  }else{
+   const {width:cols,height:rows}=BATTLEFIELD_BOUNDS;
+   scale=game.s.battle?Math.max(1,Math.min((width-32)/20,(height-62-toolbar)/22)):
+    Math.max(1,Math.min((width-36)/cols,(height-toolbar-34)/rows));
+   center={x:0,z:toolbar/(2*scale)};
+  }
+  dirty=true;
+ }
+ function constrain(){
+  if(!isRealm)return;
+  const clamp=(value,a,b)=>Math.max(a,Math.min(b,value));
+  center.x=clamp(center.x,-40,38);
+  center.z=clamp(center.z,-29,46);
+ }
+ function resize(){
+  const r=world.getBoundingClientRect(),changed=width!==r.width||height!==r.height;
+  width=Math.max(1,r.width);height=Math.max(1,r.height);
+  dpr=Math.min(globalThis.devicePixelRatio||1,game.s.settings.quality==='high'?2:game.s.settings.quality==='low'?1:1.5);
+  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  if(changed||!isRealm){
+   const last=realmViews.get(game);
+   overview();
+   if(isRealm&&last?.width===width&&last.height===height&&last.turn===game.s.turn&&
+      last.player===game.s.player&&last.selected===game.s.selected){
+    scale=last.scale;center={...last.center};
+   }
+  }
+  dirty=true;
+ }
+ function travel(target,nextScale){
+  flight=null;
+  if(reducedMotion){center=target;scale=nextScale;dirty=true;return;}
+  flight={start:performance.now(),from:center,to:target,initial:scale,nextScale};
+ }
+ function animate(time){
+  if(!flight)return;
+  const f=flight,t=Math.max(0,Math.min(1,(time-f.start)/340)),k=t*t*(3-2*t);
+  scale=f.initial+(f.nextScale-f.initial)*k;
+  const pan=f.nextScale>=f.initial?1-(1-k)**2:k*k;
+  center={x:f.from.x+(f.to.x-f.from.x)*pan,z:f.from.z+(f.to.z-f.from.z)*pan};
+  if(t===1){center=f.to;scale=f.nextScale;flight=null;}
+  dirty=true;
+ }
+ function label(id,text,kind,click){let b=buttons.get(id);if(!b){b=document.createElement('button');b.className=kind;b.onclick=click;labels.append(b);buttons.set(id,b);}if(b.textContent!==text)b.textContent=text;return b;}
  function update(){dirty=true;const b=game.s.battle;if(mode==='province'&&b){const stamp=JSON.stringify(b.lastAction);if(stamp!==lastAction){lastAction=stamp;actionTime=performance.now();const action=b.lastAction,ambushes=ambushAnimations(b,action,id=>game.officer(id).name);combatQueue=[...combatAnimations({...action,landing:{...b.units.find(u=>u.id===action?.unit)}}),...ambushes];if(combatQueue.length){combat=combatQueue.shift();combatCueCycle=0;if(combat.type==='ambush'&&['move','moveEnemy'].includes(action?.type))combat.delay=650;combatElapsed=0;combatFrameTime=performance.now();}}for(const u of living(b).filter(u=>u.placed)){const p=tilePoint(u.q,u.r),old=positionCache.get(u.id);if(old&&(old.x!==p.x||old.z!==p.z))moves.set(u.id,{from:old,to:p,start:performance.now()});positionCache.set(u.id,p);}}}
  function china(time){
- ctx.fillStyle='#315660';ctx.fillRect(0,0,width,height);const a=screen({x:-72,z:-64});ctx.drawImage(base,a.x,a.y,144*scale,144*scale);
- if(game.s.settings.ownership!==false){ctx.save();ctx.beginPath();for(const poly of map.land){poly.forEach((coord,i)=>{const a=screen(project(...coord));i?ctx.lineTo(a.x,a.y):ctx.moveTo(a.x,a.y);});ctx.closePath();}ctx.clip();game.s.provinces.forEach((p,i)=>{const anchor=pointFor(p),poly=cells[i].map(v=>({x:anchor.x+(v.x-anchor.x)*.78,z:anchor.z+(v.z-anchor.z)*.78}));ctx.beginPath();poly.forEach((v,k)=>{const a=screen(v);k?ctx.lineTo(a.x,a.y):ctx.moveTo(a.x,a.y);});ctx.closePath();ctx.fillStyle=p.owner===255?'#ced0a010':ownershipColor(p.owner)+'65';ctx.fill();});ctx.restore();}
- const selectedProvince=game.province(game.s.selected),connected=new Set(selectedProvince.neighbors);
- if(game.s.settings.showNumbers!==false){const from=screen(pointFor(selectedProvince));for(const id of connected){const to=screen(pointFor(game.province(id)));ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.lineTo(to.x,to.y);ctx.strokeStyle='#07120ed9';ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle='#eace89c9';ctx.lineWidth=1.5;ctx.setLineDash([4,3]);ctx.stroke();ctx.setLineDash([]);}}
- const capital=game.ruler().home;if(dirty||!badgeLayout){const size=Math.max(9,Math.min(24,scale*3.2)),cs=size*1.65;badgeLayout=cityLabels(game.s.provinces.map(p=>{const a=screen(pointFor(p));return {id:p.id,x:a.x,y:a.y-cs*.55,priority:p.id===game.s.selected?2:p.id===capital?1:0};}).filter(a=>a.x>0&&a.x<width&&a.y>8&&a.y<height-8),width,height,canvas.parentElement.querySelector('.map-toolbar')?.offsetHeight||0,
-  canvas.parentElement.querySelector('.map-legend')?.getBoundingClientRect()||{width:0,height:0});}
- for(const p of game.s.provinces){const a=screen(pointFor(p)),selected=p.id===game.s.selected,current=p.id===capital,controlled=p.owner===game.s.player,size=Math.max(9,Math.min(24,scale*3.2)),color=ownershipColor(p.owner);
-  const cell=[1,1,1,2,2,0,0,5,2,2,3,4,7,6][p.region]??2,im=assets.capitals,cw=im.width/4,ch=im.height/2,cs=size*1.65;
-  // City art and number share one projected anchor; no detached name badges.
-  ctx.drawImage(im,cell%4*cw,Math.floor(cell/4)*ch,cw,ch,a.x-cs*(cw/ch)/2,a.y-cs*.48,cs*(cw/ch),cs);
-  const badge=badgeLayout.get(p.id)||{x:a.x,y:a.y-cs*.55};if(game.s.settings.showNumbers!==false&&Math.hypot(badge.x-a.x,badge.y-(a.y-cs*.55))>3){ctx.beginPath();ctx.moveTo(a.x,a.y-cs*.1);ctx.lineTo(badge.x,badge.y);ctx.strokeStyle=color+'bb';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.arc(a.x,a.y-cs*.1,1.5,0,Math.PI*2);ctx.fill();}
-  const node=label('p'+p.id,String(p.id),'province-label',()=>onSelect(p.id));node.setAttribute('aria-label',`Select ${p.name}${current?', ruler’s headquarters':controlled?', controlled province':''}`);node.classList.toggle('selected',selected);node.classList.toggle('controlled',controlled);node.classList.toggle('connected',connected.has(p.id));node.dataset.connections=p.neighbors.join(',');node.classList.toggle('current-capital',current);node.classList.toggle('has-event',currentEvents().has(p.id));node.dataset.eventCount=currentEvents().has(p.id)?'1':'0';node.style.display=game.s.settings.showNumbers!==false&&a.x>0&&a.x<width&&a.y>8&&a.y<height-8?'block':'none';node.style.left=badge.x+'px';node.style.top=badge.y+'px';node.style.borderColor=color;node.style.setProperty('background-color',color,'important');node.style.setProperty('--owner-color',color);
- }
- const j=game.s.journey;if(j){const leg=j.legs[j.leg],route=leg.route.map(id=>screen(pointFor(game.province(id))));ctx.beginPath();route.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));ctx.strokeStyle='#f7d98b';ctx.lineWidth=2;ctx.setLineDash([4,5]);ctx.stroke();ctx.setLineDash([]);let at=route[leg.index];const motion=courierMotion(game,time);if(motion.moving){const t=motion.progress,from=screen(pointFor(game.province(motion.from))),to=screen(pointFor(game.province(motion.to)));at={x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t};}
+  const selectedProvince=game.province(game.s.selected),connected=new Set(selectedProvince.neighbors);
+  const detail=scale>=distanceToDetail(),close=scale>=closeScale()-.01;
+  const compact=width<550||viewport<340;
+  const owners=game.s.settings.ownership!==false;
+  const routes=!world.querySelector('#provinceConnections')?.hidden;
+  const iconScale=Math.min(1.1,Math.max(.46,scale/16));
+  const radius=detail?13*iconScale:Math.min(8,Math.max(5.2,scale*1.46));
+  world.dataset.zoom=detail?(close?'local':'routes'):'overview';
+  realmGround(ctx,assets,map,screen,width,viewport,scale);
+  if(owners)territories(ctx,screen,map,game.s.provinces,ownershipColor,scale);
+  const live=currentEvents(),capital=game.ruler().home;
+  seats=[];
+  for(const p of game.s.provinces){
+   const a=screen(pointFor(p)),selected=p.id===game.s.selected;
+   const current=p.id===capital,controlled=p.owner===game.s.player;
+   const headquarters=p.owner!==255&&game.ruler(p.owner)?.home===p.id;
+   const color=!owners?'#edc37c':p.owner===255?'#f5ebc9':ownershipColor(p.owner);
+   const visible=a.x>6&&a.x<width-6&&a.y>6&&a.y<viewport-6;
+   const node=label('p'+p.id,String(p.id),'province-label',e=>{
+    // Pointer release already handles touch and mouse. Keyboard clicks have no count.
+    if(!e.detail)chooseSeat(p.id);
+   });
+   node.setAttribute('aria-label',`Select ${p.name}${headquarters?', ruler’s headquarters':controlled?', controlled province':''}`);
+   node.setAttribute('aria-pressed',String(selected));
+   node.classList.toggle('selected',selected);
+   node.classList.toggle('controlled',controlled);
+   node.classList.toggle('connected',connected.has(p.id));
+   node.classList.toggle('current-capital',current);
+   node.classList.toggle('has-event',live.has(p.id));
+   node.dataset.eventCount=live.has(p.id)?'1':'0';
+   node.dataset.connections=p.neighbors.join(',');
+   node.dataset.seat=p.id;
+   node.style.setProperty('--owner-color',ownershipColor(p.owner));
+   node.dataset.symbol=detail?'city':headquarters?'diamond':'circle';
+   node.style.display=visible&&game.s.settings.showNumbers!==false?'block':'none';
+   if(!visible)delete node.dataset.name;
+   if(visible)seats.push({...a,p,selected,headquarters,detail,event:live.has(p.id),
+    connected:connected.has(p.id),color,r:radius,node});
+  }
+  spaceSeats(seats,width,viewport,detail?Math.max(17,iconScale*28):radius*2.45+3);
+  const atSeat=p=>seats.find(s=>s.p===p)||screen(pointFor(p));
+  if(detail||routes){
+   ctx.save();ctx.setLineDash([4,3]);
+   const from=atSeat(selectedProvince);
+   for(const id of connected){
+    const to=atSeat(game.province(id));
+    ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.lineTo(to.x,to.y);
+    ctx.strokeStyle='#fff1b8d9';ctx.lineWidth=3;ctx.stroke();
+    ctx.strokeStyle='#703c23';ctx.lineWidth=1.25;ctx.stroke();
+   }
+   ctx.restore();
+  }
+  const obstacle=selector=>{
+   const el=world.querySelector(selector);
+   if(!el?.offsetWidth||el.hidden)return [];
+   const r=el.getBoundingClientRect(),w=world.getBoundingClientRect();
+   return [{left:r.left-w.left-3,top:r.top-w.top-3,right:r.right-w.left+3,bottom:r.bottom-w.top+3}];
+  };
+  const avoid=[...obstacle('.map-legend'),...obstacle('#provinceConnections')];
+  for(const s of seats){
+   const {node,x,y}=s;
+   node.style.left=x+'px';node.style.top=y+'px';
+   node.style.clipPath=hitArea(s,seats);
+   drawSeat(ctx,s,iconScale);
+  }
+  names=detail?drawNames(ctx,seats,avoid,width,viewport,close,game.s.settings):[];
+  for(const s of seats){
+   if(names.some(n=>n.id===s.p.id))s.node.dataset.name=s.p.name;
+   else delete s.node.dataset.name;
+  }
+  if(!detail&&!compact&&seats.every(s=>Math.hypot(s.x-width+38,s.y-40)>42))
+   drawCompass(ctx,width-38,40);
+
+ const j=game.s.journey;if(j){const leg=j.legs[j.leg],route=leg.route.map(id=>atSeat(game.province(id)));ctx.beginPath();route.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));ctx.strokeStyle='#f7d98b';ctx.lineWidth=2;ctx.setLineDash([4,5]);ctx.stroke();ctx.setLineDash([]);let at=route[leg.index];const motion=courierMotion(game,time);if(motion.moving){const t=motion.progress,from=atSeat(game.province(motion.from)),to=atSeat(game.province(motion.to));at={x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t};}
   const im=assets.courier,sw=im.width/4,sh=im.height,frame=motion.moving?Math.floor(time/130)%4:0,h=20,w=h*sw/sh;ctx.save();ctx.translate(at.x,at.y);if(leg.index&&route[leg.index].x<route[leg.index-1].x)ctx.scale(-1,1);ctx.drawImage(im,frame*sw,0,sw,sh,-w/2,-h/2,w,h);ctx.restore();
  }
  }
@@ -131,11 +184,110 @@ export function createRasterWorld(canvas,labels,game,map,terrains,assets,mode,on
  if(b&&assets.fire)for(const key of Object.keys(b.fire)){if(!b.fire[key])continue;const i=Number(key),q=i%13,r=Math.floor(i/13),pos=screen(tilePoint(q,r)),h=Math.max(38,scale*2.1)*(1+.05*Math.sin(time*.016+q+r)),w=h*assets.fire.width/assets.fire.height;ctx.globalAlpha=.5;ctx.drawImage(assets.fire,pos.x-w/2,pos.y-h*.83,w,h);ctx.globalAlpha=1;}
  if(b?.phase==='battle'&&game.battleHuman()&&!combat)for(const cell of reach){const pos=screen(tilePoint(cell.q,cell.r));ctx.fillStyle='#112019e8';ctx.beginPath();ctx.arc(pos.x,pos.y,11,0,2*Math.PI);ctx.fill();ctx.fillStyle='#f3d175';ctx.font='600 12px Georgia, serif';ctx.textAlign='center';ctx.fillText(cell.cost+'',pos.x,pos.y+4);}
  if(b&&b.weather!=='sunny'){ctx.fillStyle=b.weather==='rain'?'#263c5b18':b.weather==='cloudy'?'#15233820':'#5a667210';ctx.fillRect(0,0,width,height);if(b.weather==='rain'){ctx.strokeStyle='#c8d9e84a';ctx.lineWidth=1;for(let i=0;i<60;i++){const x=(i*71+time*.08)%width,y=(i*97+time*.28)%height;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-4,y+12);ctx.stroke();}}}
- for(const [id,node]of buttons)if((id.startsWith('u')||id.startsWith('flag'))&&!activeIds.has(id)){node.remove();buttons.delete(id);}ctx.fillStyle='#e9d9ad';ctx.font='600 14px Georgia, serif';ctx.textAlign='center';for(let q=0;q<13;q++){const a=screen(tilePoint(q,0));ctx.fillText(q+1,a.x,a.y-scale*1.12);}for(let r=0;r<12;r++){const a=screen(tilePoint(0,r));ctx.fillText(r+1,a.x-scale*1.4,a.y+4);}
+ for(const [id,node]of buttons)if((id.startsWith('u')||id.startsWith('flag'))&&!activeIds.has(id)){node.remove();buttons.delete(id);}
+ // Fit two-digit coordinates in the small margin around the City painting.
+ const size=b?14:Math.min(14,Math.max(9,Math.floor(scale*1.23)));
+ const corner=screen({x:BATTLEFIELD_BOUNDS.left,z:BATTLEFIELD_BOUNDS.top});
+ ctx.fillStyle='#e9d9ad';ctx.font='600 '+size+'px Georgia, serif';ctx.textAlign='center';
+ for(let q=0;q<13;q++){
+  const a=screen(tilePoint(q,0));
+  ctx.fillText(q+1,a.x,b?a.y-scale*1.12:corner.y-4);
  }
- function frame(time){if(!running)return;requestAnimationFrame(frame);if(document.hidden||time-lastFrame<33)return;lastFrame=time;onCourierMotion?.(courierMotion(game,time).moving);if(combat){if(!combatPaused)combatElapsed+=Math.min(100,Math.max(0,time-combatFrameTime));combatFrameTime=time;if(combatElapsed>=combatAnimationDuration(combat,game.s)){combat=combatQueue.shift()||null;combatCueCycle=0;combatElapsed=0;if(!combat){const callbacks=combatCallbacks;combatCallbacks=[];for(const fn of callbacks)fn();}}}if(combat&&!combatPaused){const phase=combatAnimationPhase(combat,combatElapsed,game.s);if(phase.phase!=='march')while(combatCueCycle<phase.cycle){combatCueCycle++;onCombatCue?.(combat,combatCueCycle);}}if(mode==='china'&&!dirty&&!game.s.journey)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);mode==='china'?china(time):province(time);dirty=false;frames++;}
- const pointers=new Map();let drag=false,start=null,pinch=0;canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture?.(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});start={x:e.clientX,y:e.clientY};drag=false;});canvas.addEventListener('pointermove',e=>{const old=pointers.get(e.pointerId);if(!old)return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const [a,b]=[...pointers.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch&&d)zoom(pinch/d);pinch=d;drag=true;}else if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>6){drag=true;center.x-=(e.clientX-old.x)/scale;center.z-=(e.clientY-old.y)/scale;dirty=true;}});canvas.addEventListener('pointerup',e=>{if(!drag&&pointers.size===1){const r=canvas.getBoundingClientRect(),p=coord(e.clientX-r.left,e.clientY-r.top);if(mode==='province'){let best=null,min=1.05;for(let q=0;q<13;q++)for(let row=0;row<12;row++){const c=tilePoint(q,row),d=Math.hypot(c.x-p.x,c.z-p.z);if(d<min){min=d;best={q,r:row};}}if(best)onHex(best.q,best.r);}else{const nearest=game.s.provinces.map(v=>({id:v.id,d:Math.hypot(pointFor(v).x-p.x,pointFor(v).z-p.z)})).sort((a,b)=>a.d-b.d)[0];if(nearest.d*scale<35)onSelect(nearest.id);}}pointers.delete(e.pointerId);pinch=0;start=null;});canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);start=null;pinch=0;});canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?1.12:.88);},{passive:false});canvas.addEventListener('dblclick',()=>zoom(.6));
- function zoom(n){scale=Math.max(mode==='china'?.7:5,Math.min(mode==='china'?25:55,scale/n));dirty=true;}
+ for(let r=0;r<12;r++){
+  const a=screen(tilePoint(0,r));
+  ctx.fillText(r+1,b?a.x-scale*1.4:corner.x-9,a.y+4);
+ }
+ }
+ function frame(time){if(!running)return;requestAnimationFrame(frame);if(document.hidden||time-lastFrame<33)return;lastFrame=time;onCourierMotion?.(courierMotion(game,time).moving);if(combat){if(!combatPaused)combatElapsed+=Math.min(100,Math.max(0,time-combatFrameTime));combatFrameTime=time;if(combatElapsed>=combatAnimationDuration(combat,game.s)){combat=combatQueue.shift()||null;combatCueCycle=0;combatElapsed=0;if(!combat){const callbacks=combatCallbacks;combatCallbacks=[];for(const fn of callbacks)fn();}}}if(combat&&!combatPaused){const phase=combatAnimationPhase(combat,combatElapsed,game.s);if(phase.phase!=='march')while(combatCueCycle<phase.cycle){combatCueCycle++;onCombatCue?.(combat,combatCueCycle);}}animate(time);if(mode==='china'&&!dirty&&!game.s.journey)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);mode==='china'?china(time):province(time);dirty=false;frames++;}
+ const pointers=new Map();
+ let drag=false,start=null,pinch=0;
+ const local=e=>{const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};};
+ function down(e){
+  if(e.button>0)return;
+  flight=null;
+  canvas.setPointerCapture?.(e.pointerId);
+  pointers.set(e.pointerId,local(e));start=local(e);
+  drag=pointers.size>1;
+  if(drag){
+   const [a,b]=[...pointers.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y);
+  }
+ }
+ function move(e){
+  const old=pointers.get(e.pointerId);if(!old)return;
+  const p=local(e);pointers.set(e.pointerId,p);
+  if(pointers.size===2){
+   const [a,b]=[...pointers.values()],d=Math.hypot(a.x-b.x,a.y-b.y);
+   if(pinch&&d)zoom(pinch/d,{x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+   pinch=d;drag=true;
+  }else if(start&&(drag||Math.hypot(p.x-start.x,p.y-start.y)>5)){
+   drag=true;center.x-=(p.x-old.x)/scale;center.z-=(p.y-old.y)/scale;constrain();dirty=true;
+  }
+ }
+ function chooseSeat(id){
+  if(id===game.s.selected&&scale<routeScale())travel(pointFor(game.province(id)),routeScale());
+  else if(onSelect(id,false)!==false&&scale>=distanceToDetail()){
+   const pt=screen(pointFor(game.province(id)));
+   if(pt.x<62||pt.x>width-62||pt.y<40||pt.y>viewport-44)travel(pointFor(game.province(id)),scale);
+  }
+ }
+ function release(e){
+  if(!drag&&pointers.size===1&&pointers.has(e.pointerId)){
+   const tap=local(e),p=coord(tap.x,tap.y);
+   if(!isRealm){
+    let best=null,min=1.05;
+    for(let q=0;q<13;q++)for(let row=0;row<12;row++){
+     const c=tilePoint(q,row),d=Math.hypot(c.x-p.x,c.z-p.z);
+     if(d<min){min=d;best={q,r:row};}
+    }
+    if(best)onHex(best.q,best.r);
+   }else{
+    const name=names.find(n=>tap.x>=n.left&&tap.x<=n.right&&tap.y>=n.top&&tap.y<=n.bottom);
+    const distance=s=>Math.hypot(s.x-tap.x,s.y-tap.y);
+    const nearby=seats.filter(s=>distance(s)<23).sort((a,b)=>distance(a)-distance(b));
+    if(name)chooseSeat(name.id);else if(nearby.length)chooseSeat(nearby[0].p.id);
+   }
+  }
+  clear(e);
+ }
+ function clear(e){pointers.delete(e.pointerId);pinch=0;start=null;drag=true;}
+ function wheel(e){e.preventDefault();zoom(e.deltaY>0?1.12:.88,local(e));}
+ canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move);
+ canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',clear);
+ canvas.addEventListener('wheel',wheel,{passive:false});
+ canvas.addEventListener('dblclick',e=>zoom(.6,local(e)));
+ if(isRealm){
+  // Pointer capture routes drags and pinches starting on a seat to the canvas.
+  // The button itself remains available for Enter, Space and assistive clicks.
+  labels.onpointerdown=down;
+  labels.onwheel=wheel;
+ }
+ function zoom(n,pivot){
+  if(!isRealm){scale=Math.max(5,Math.min(55,scale/n));dirty=true;return;}
+  const max=Math.max(29,closeScale()*1.4);
+  if(!pivot){
+   const current=flight?.nextScale||scale;
+   const target=pointFor(game.province(game.s.selected));
+   if(n<1){
+    const next=current<routeScale()?routeScale():current<closeScale()?closeScale():Math.min(current/n,max);
+    travel(target,next);
+   }else if(current>closeScale()+.1)travel(center,Math.max(closeScale(),current/n));
+   else if(current>routeScale()+.1)travel(target,routeScale());
+   else travel({x:-1,z:8.7},fit);
+   return;
+  }
+  flight=null;
+  const before=coord(pivot.x,pivot.y);
+  scale=Math.min(max,Math.max(fit,scale/n));
+  const after=coord(pivot.x,pivot.y);
+  center.x+=before.x-after.x;center.z+=before.z-after.z;
+  if(scale===fit)overview();else constrain();
+  dirty=true;
+ }
  const observer=new ResizeObserver(resize);observer.observe(canvas.parentElement);resize();update();requestAnimationFrame(frame);
- return {focus(id){if(mode==='china')center=pointFor(game.province(id));else update();dirty=true;},overview,zoom,update,setAIDiagnostics(data){aiDiagnostics=data;dirty=true;},setQuality(){resize();},pauseCombat(value){combatPaused=value;combatFrameTime=performance.now();},afterCombat(fn){if(combat)combatCallbacks.push(fn);else fn();},get combatAnimating(){return !!combat;},get stats(){return {renderer:'Canvas 2D raster',frames,webgl:false,courierAnimation:mode==='china'?courierMotion(game,lastFrame):null,battlefieldPaintings:41,combatAnimation:combat?{units:combat.combatUnits.map(u=>u.id),type:combat.type,...combatAnimationPhase(combat,combatElapsed,game.s),queued:combatQueue.length}:null,aiOverlay:aiDiagnostics?{paths:aiDiagnostics.showPaths,jungles:aiDiagnostics.showJungles,unit:aiDiagnostics.unit.id,routeHexes:aiDiagnostics.route?.path.length??0,forestHexes:aiDiagnostics.jungles.length}:null};},destroy(){running=false;onCourierMotion?.(false);combat=null;combatQueue=[];combatCallbacks=[];observer.disconnect();labels.replaceChildren();}};
+ return {focus(id){if(isRealm)travel(pointFor(game.province(id)),Math.max(routeScale(),scale));else update();dirty=true;},overview,zoom,update,setAIDiagnostics(data){aiDiagnostics=data;dirty=true;},setQuality(){resize();},pauseCombat(value){combatPaused=value;combatFrameTime=performance.now();},afterCombat(fn){if(combat)combatCallbacks.push(fn);else fn();},get combatAnimating(){return !!combat;},get stats(){return {renderer:'Canvas 2D raster',frames,webgl:false,courierAnimation:mode==='china'?courierMotion(game,lastFrame):null,battlefieldPaintings:41,combatAnimation:combat?{units:combat.combatUnits.map(u=>u.id),type:combat.type,...combatAnimationPhase(combat,combatElapsed,game.s),queued:combatQueue.length}:null,aiOverlay:aiDiagnostics?{paths:aiDiagnostics.showPaths,jungles:aiDiagnostics.showJungles,unit:aiDiagnostics.unit.id,routeHexes:aiDiagnostics.route?.path.length??0,forestHexes:aiDiagnostics.jungles.length}:null};},destroy(){
+  if(isRealm){
+   realmViews.set(game,{width,height,center:{...center},scale,turn:game.s.turn,player:game.s.player,selected:game.s.selected});
+   labels.onpointerdown=labels.onwheel=null;
+  }
+  running=false;onCourierMotion?.(false);combat=null;combatQueue=[];combatCallbacks=[];observer.disconnect();labels.replaceChildren();}};
 }

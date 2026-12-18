@@ -788,3 +788,90 @@ button svg {
   #game #provincePanel:not([data-screen="turn"]) #generalFrame {--portrait:47px}
   #game #provincePanel:not([data-screen="turn"]) .province-summary div:nth-child(-n+2) {display:none}
 }
+
+/* Realm and City share the existing campaign toolbar and its touch budget. */
+#world {container-type:inline-size}
+#game .map-toolbar .view-controls {max-width:370px}
+#game #world .view-controls #mapMode {
+  display:flex;align-items:stretch;gap:0;flex:1.65 1 0;min-width:0;
+  height:var(--tool);min-height:var(--tool);padding:0;border-radius:5px;
+  background:#112c29;box-shadow:0 0 0 1px #cda96669;overflow:hidden
+}
+#game #world #mapMode button {
+  flex:1;min-width:0;height:100%;min-height:0;border:0;border-radius:0;
+  background:transparent;font:normal clamp(14px,2.6cqw,18px) Georgia,serif!important;
+  padding:0 2px;color:#f4e5c7
+}
+#game #world #mapMode button[aria-pressed=true] {
+  color:#ffdb8b;background:#99794038;box-shadow:inset 0 -2px #e4b763
+}
+#game #world #mapMode button:focus-visible {outline-offset:-3px}
+#game #world .map-toolbar button:hover {background-color:#fce39d1f}
+#game #world .view-controls svg {display:none;width:19px;height:19px;
+  fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7}
+#game #world .view-controls :is(#ownershipToggle,#routesToggle) {
+  display:flex;align-items:center;justify-content:center
+}
+#game #world .map-legend {
+  pointer-events:none;border:1px solid #d2b47478;border-radius:6px;
+  background:#102c28e8;box-shadow:0 2px 7px #182d2363;color:#fae8c6
+}
+#game #world .seat-key {color:var(--gold);line-height:1.3}
+#game #world .seat-key i {width:8px;height:8px;border-radius:50%;background:#ead9aa}
+#game #world .seat-key i:first-child {transform:rotate(45deg);border-radius:1px}
+#game #world .seat-key i+i {margin-left:2px}
+#game #world .legend-color {border-radius:50%}
+#game #world.owners-off .map-legend>div:not(.seat-key),
+#game #world[data-zoom]:not([data-zoom="overview"]) .map-legend,
+#game #world[data-view="city"] .map-legend {display:none}
+#game #world[data-view="realm"] #scene {cursor:grab}
+#game #world[data-view="realm"] #scene:active {cursor:grabbing}
+/* The rendered mark is smaller than its clipped, screen-space touch target. */
+#game #world #labels .province-label {
+  width:42px!important;height:42px!important;min-height:42px!important;
+  min-width:42px!important;max-width:none;max-height:none;
+  background:transparent!important;border:0!important;color:transparent!important;
+  filter:none;animation:none;box-shadow:none;outline:0;text-shadow:none;
+  cursor:pointer;touch-action:none;transition:none
+}
+#game #world #labels .province-label::after {display:none}
+#game #world #labels .province-label:is(:hover,:focus-visible)::before {
+  content:'';position:absolute;inset:11px;border-radius:50%;border:2px solid white;
+  box-shadow:0 0 0 1px #342518,0 1px 6px var(--owner-color)
+}
+#game #world:not([data-view="realm"]) .map-title {
+  display:flex;align-items:baseline;gap:8px;padding:6px 10px;pointer-events:none
+}
+#game #world .map-title h2 {margin:0;font-size:16px!important}
+#game #world .map-title #mapSubtitle {font-size:12px!important;color:var(--gold)}
+#game #world[data-view="realm"] .map-title,
+#game.battle-active #world .map-title {display:none}
+@container (max-width:540px){
+  #game #world .view-controls :is(#ownershipToggle,#routesToggle) {
+    flex:0 0 var(--tool);width:var(--tool);height:var(--tool);padding:0
+  }
+  #game #world .view-controls :is(#ownershipToggle,#routesToggle) span {display:none}
+  #game #world .view-controls svg {display:block}
+  #game #world .view-controls #mapMode {max-width:152px}
+  #game #world .map-legend>div:not(.seat-key) {display:none}
+  #game #world .map-legend {padding:4px 7px;font-size:11px}
+  #game #world .map-title #mapSubtitle {display:none}
+  #game #world .map-title h2 {font-size:13px!important}
+}
+@container (max-width:330px){
+  #game #world .map-toolbar {gap:3px;padding:0 4px}
+  #game #world .map-toolbar .view-controls,#game #world .map-controls {gap:2px}
+  #game #world #mapMode button {font-size:12px!important;padding:0}
+  #game #world #realmMode {flex:1.2}
+}
+
+#game #world[data-view="city"] .map-title {
+  inset:auto auto 0 50%;transform:translateX(-50%);z-index:7;
+  height:var(--toolbar);padding:0;align-items:center;background:none;white-space:nowrap
+}
+#game #world[data-view="city"] .view-controls {flex:0 0 min(38%,170px)}
+#game #world .map-toolbar :is(#ownershipToggle,#routesToggle) span {font-size:14px!important}
+#game #world .map-legend :is(span,div) {font-size:13px!important}
+@container (max-width:560px) {
+  #game #world[data-view="city"] .map-title {display:none}
+}
