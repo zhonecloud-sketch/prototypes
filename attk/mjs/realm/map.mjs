@@ -92,6 +92,29 @@ function landPath(ctx,polygons,screen){
  }
 }
 
+// The relief ends at the edge of the measured elevation grid. Carry the
+// atlas paper out to the frame on tall phones and ultrawide displays.
+let paper;
+function atlasPaper(ctx,width,height){
+ if(!paper){
+  const tile=document.createElement('canvas');
+  tile.width=tile.height=128;
+  const c=tile.getContext('2d'),pixels=c.createImageData(128,128);
+  let seed=213;
+  for(let i=0;i<pixels.data.length;i+=4){
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+   const grain=(seed>>>24)-128;
+   pixels.data.set(grain<0?[70,45,16,-grain*.08]:[255,248,211,grain*.14],i);
+  }
+  c.putImageData(pixels,0,0);
+  paper=c.canvas;
+ }
+ const shade=ctx.createRadialGradient(width/2,height/2,0,width/2,height/2,Math.hypot(width,height)/2);
+ shade.addColorStop(0,'#ffedb34d');shade.addColorStop(.72,'#ebbf740c');shade.addColorStop(1,'#593c16a1');
+ ctx.fillStyle=shade;ctx.fillRect(0,0,width,height);
+ ctx.fillStyle=ctx.createPattern(paper,'repeat');ctx.fillRect(0,0,width,height);
+}
+
 export function realmGround(ctx,assets,map,screen,width,height,scale){
  const a=screen(ridgeOrigin),b=screen(ridgeEnd);
  ctx.fillStyle='#c8b888';ctx.fillRect(0,0,width,height);
@@ -103,9 +126,11 @@ export function realmGround(ctx,assets,map,screen,width,height,scale){
    if((u&&x>0&&x<width)||(v&&y>0&&y<height)){
     const fade=ctx.createLinearGradient(x,y,x+u,y+v);
     fade.addColorStop(0,'#c8b888');fade.addColorStop(1,'#c8b88800');
-    ctx.fillStyle=fade;ctx.fillRect(x,y,u||width,v||height);
+    ctx.fillStyle=fade;
+    ctx.fillRect(x-Math.sign(u),y-Math.sign(v),u||width,v||height);
    }
   }
+  if(a.x>0||a.y>0||b.x<width||b.y<height)atlasPaper(ctx,width,height);
  }else{
   // Older embedded browsers can still play using the vector coastline.
   ctx.fillStyle='#447a81';ctx.fillRect(0,0,width,height);
@@ -136,22 +161,37 @@ export function territories(ctx,screen,map,provinces,color,scale){
  ctx.restore();
 }
 
-// Keep a small, distinct target at every seat even in the Central Plains.
-// Relax close pairs symmetrically, leaving isolated seats at their true point.
-export function spaceSeats(seats,width,height,gap){
- for(let pass=0;pass<14;pass++){
+// Keep an overview target at every seat, including dense clusters. Leave the
+// selected marker anchored to its location and reserve space for the controls.
+export function spaceSeats(seats,width,height,gap,avoid=[]){
+ for(let pass=0;pass<22;pass++){
   let moved=false;
   for(let i=0;i<seats.length;i++)for(let j=i+1;j<seats.length;j++){
-   const a=seats[i],b=seats[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
-   if(d>=gap-.1)continue;
-   const correction=(gap-d)/2,ux=d?dx/d:1,uy=d?dy/d:0;
-   a.x-=correction*ux;a.y-=correction*uy;
-   b.x+=correction*ux;b.y+=correction*uy;moved=true;
+   const a=seats[i],b=seats[j],dx=b.x-a.x,dy=b.y-a.y;
+   // A gate and its flag extend above the location used for pointer taps.
+   const offset=dy+(a.keep?a.r*.6:0)-(b.keep?b.r*.6:0);
+   const d=Math.min(Math.hypot(dx,dy),Math.hypot(dx,offset));
+   const wanted=Math.max(gap,a.r+b.r+(a.selected||b.selected?6:3));
+   if(d>=wanted-.12)continue;
+   const delta=wanted-d,len=Math.hypot(dx,dy),ux=len?dx/len:1,uy=len?dy/len:0,k=a.selected?0:b.selected?1:.5;
+   a.x-=delta*ux*k;a.y-=delta*uy*k;
+   b.x+=delta*ux*(1-k);b.y+=delta*uy*(1-k);moved=true;
+  }
+  for(const p of seats){
+   const margin=p.r+(p.selected?6:2),top=p.keep?p.r*2.1+2:margin;
+   const [x,y]=[p.x,p.y];
+   p.x=clamp(p.x,margin+3,width-margin-3);p.y=clamp(p.y,top+4,height-margin-3);
+   for(const rect of avoid){
+    const l=rect.left-margin,t=rect.top-margin,r=rect.right+margin,b=rect.bottom+top;
+    if(p.x<=l||p.x>=r||p.y<=t||p.y>=b)continue;
+    const options=[[l,p.y],[r,p.y],[p.x,t],[p.x,b]].filter(([u,v])=>
+     u>=margin&&v>=top&&u<width-margin&&v<height-margin);
+    options.sort(([u,v],[a,b])=>Math.hypot(u-p.x,v-p.y)-Math.hypot(a-p.x,b-p.y));
+    if(options.length)[p.x,p.y]=options[0];
+   }
+   if(p.x!==x||p.y!==y)moved=true;
   }
   if(!moved)break;
-  for(const p of seats){
-   p.x=clamp(p.x,gap*.65,width-gap*.65);p.y=clamp(p.y,gap*.65,height-gap*.65);
-  }
  }
 }
 
@@ -196,7 +236,7 @@ function keep(ctx,headquarters,color){
   ctx.beginPath();ctx.moveTo(-r,y);ctx.lineTo(-r*.65,y-.5);ctx.lineTo(-r*.28,y-5);
   ctx.lineTo(r*.28,y-5);ctx.lineTo(r*.65,y-.5);ctx.lineTo(r,y);
   ctx.lineTo(r*.7,y+3);ctx.lineTo(-r*.7,y+3);ctx.closePath();
-  ctx.fillStyle=headquarters?'#974230':'#23433f';ctx.fill();
+  ctx.fillStyle=headquarters?color:'#23433f';ctx.fill();
   ctx.strokeStyle='#33291e';ctx.stroke();
   ctx.fillStyle='#ffdb92';ctx.fillRect(-r*.68,y+2,r*1.36,1);
  };
@@ -206,67 +246,120 @@ function keep(ctx,headquarters,color){
  ctx.fillStyle=color;ctx.fill();ctx.lineWidth=.9;ctx.stroke();
 }
 
-export function drawSeat(ctx,s,scale){
- const {x,y,selected,headquarters,color,r,event,detail}=s;
+export function drawSeat(ctx,s){
+ const {x,y,selected,headquarters,color,r,event,controlled}=s;
  ctx.save();ctx.translate(x,y);
- if(selected){
-  const ring=detail?Math.max(12,r+4):r+3.1;
-  shape(ctx,false,ring,'#ffe89672','#543620',3.8);
-  shape(ctx,false,ring,'transparent','#ffedac',1.9);
+ if(selected||controlled){
+  const ring=r+(selected?4:2);
+  shape(ctx,false,ring,'#ffe89666','#453021',selected?4:3);
+  shape(ctx,false,ring,'transparent',selected?'#ffe299':'#fffbdf',selected?2.4:1.3);
  }
- if(detail){
-  ctx.scale(scale,scale);keep(ctx,headquarters,color);
+ if(s.keep){
+  ctx.save();ctx.scale(r/14,r/14);keep(ctx,headquarters,color);ctx.restore();
  }else{
-  shape(ctx,headquarters,r,'#352b22','#ffedbd',1.2);
-  shape(ctx,headquarters,r-1.7,color,'#372619',.7);
+  shape(ctx,s.frontier,r,color,'#372619',1.5);
+  if(s.p.owner!==255)shape(ctx,s.frontier,r-1,'transparent','#ffefc9',1);
  }
  if(event){
-  const d=detail?11:r*.78;
-  ctx.translate(-d,-d);shape(ctx,false,2.9,'#d04225','#ffe69b',1.2);
+  const d=r*.84;
+  ctx.translate(-d,-d);shape(ctx,false,3.4,'#c32f20','#ffedaf',1.4);
  }
  ctx.restore();
 }
-
 const intersects=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+const rect=(x,y,w,h)=>({left:x-w/2,top:y-h/2,right:x+w/2,bottom:y+h/2});
 
-export function drawNames(ctx,seats,blocked,width,height,allNames,settings){
- const compact=width<550||height<340;
- const candidates=seats.filter(s=>s.selected||s.connected||allNames);
- // The selected city always has first choice. Next show its direct links.
- // At close range, fill free space in stable order from the viewport centre.
- const rank=s=>s.selected?2:s.connected?1:0;
- const distance=s=>Math.hypot(s.x-width/2,s.y-height/2);
- candidates.sort((a,b)=>rank(b)-rank(a)||distance(a)-distance(b)||a.p.id-b.p.id);
- const taken=[...blocked,...seats.map(s=>({left:s.x-s.r-2,top:s.y-s.r*2.1,
-  right:s.x+s.r+4,bottom:s.y+s.r*.65}))];
- const hits=[];
- ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
- for(const s of candidates){
-  const p=s.p,fontSize=(compact?12:14)+(s.selected?1:0);
-  const name=settings.names==='chinese'&&p.zh?p.zh.split(' · ')[0]:p.name;
-  const numbered=settings.showNumbers!==false;
-  ctx.font=(s.selected?'bold ':'')+fontSize+'px Georgia, serif';
-  // Slide the plaque along the roof or base before trying a side label.
-  // In a tight cluster, keep the selected name even if its number won't fit.
-  const options=numbered?[p.id+'  '+name]:[name];
-  if(numbered&&s.selected)options.push(name);
-  placement:for(const text of options){
-   const w=Math.ceil(ctx.measureText(text).width)+12,h=fontSize+6;
-   const gap=s.r+6,below=s.r*.65+h/2+3,above=-s.r*2.1-h/2-3;
-   const spots=[[0,below],[0,above],[w*.28,below],[-w*.28,below],[w*.28,above],[-w*.28,above],
-    [gap+w/2,-5],[-gap-w/2,-5],[gap+w/2,4+h/2],[-gap-w/2,4+h/2],
-    [gap+w/2,-gap-h/2],[-gap-w/2,-gap-h/2]];
-   for(const [dx,dy] of spots){
-    const x=clamp(s.x+dx,w/2+5,width-w/2-5),y=s.y+dy;
-    const rect={left:x-w/2-1,top:y-h/2-1,right:x+w/2+1,bottom:y+h/2+1,id:p.id};
-    if(rect.top<4||rect.bottom>height-4||taken.some(r=>intersects(rect,r)))continue;
-    ctx.fillStyle=s.selected?'#8c3426f7':s.connected?'#173934ed':'#f6e8c9ee';
-    ctx.strokeStyle=s.selected||s.connected?'#ffdc94':'#725a39a6';ctx.lineWidth=1;
-    ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,4);ctx.fill();ctx.stroke();
-    ctx.fillStyle=s.selected||s.connected?'#fff0c9':'#203332';
-    ctx.fillText(text,x,y+.5);
-    hits.push(rect);taken.push(rect);break placement;
+// Try compact placements first. Important names can use a short leader to
+// reach a gap without covering any other city or a previously placed label.
+function placeName(s,w,h,occupied,width,height,extended){
+ const gap=s.r+(s.selected?7:4),below=gap+h/2,above=-(s.keep?s.r*2.1+4:gap)-h/2;
+ function tryAt(dx,dy){
+  const x=clamp(s.x+dx,w/2+6,width-w/2-6),y=s.y+dy;
+  const box=rect(x,y,w+4,h+4);
+  if(box.top<4||box.bottom>height-4||occupied.some(r=>intersects(box,r)))return;
+  return {x,y,box};
+ }
+ for(const dx of [0,w*.3,-w*.3]){
+  const here=tryAt(dx,below)||tryAt(dx,above);
+  if(here)return here;
+ }
+ for(const dy of [-3,12,-14]){
+  const here=tryAt(-gap-w/2,dy)||tryAt(gap+w/2,dy);
+  if(here)return here;
+ }
+ if(!extended)return;
+ const range=s.selected?Math.max(115,Math.min(175,width*.43)):78;
+ let best,score=Infinity;
+ for(let dy=-range;dy<=range;dy+=5)for(let dx=-range;dx<=range;dx+=5){
+  const d=Math.hypot(Math.max(0,Math.abs(dx)-w/2),Math.max(0,Math.abs(dy)-h/2));
+  if(d>score)continue;
+  const pos=tryAt(dx,dy);
+  if(!pos)continue;
+  const endX=clamp(s.x,pos.box.left+4,pos.box.right-4);
+  const endY=clamp(s.y,pos.box.top+4,pos.box.bottom-4);
+  const crosses=occupied.some(r=>{
+   if(r.id===s.p.id)return false;
+   for(let t=.15;t<1;t+=.15){
+    const x=mix(s.x,endX,t),y=mix(s.y,endY,t);
+    if(x>r.left&&x<r.right&&y>r.top&&y<r.bottom)return true;
    }
+   return false;
+  });
+  const cost=d+Math.hypot(dx,dy)*.2+(crosses?36:0);
+  if(cost<score){score=cost;best={...pos,endX,endY};}
+ }
+ return best;
+}
+
+export function drawNames(ctx,seats,blocked,width,height,level,settings){
+ const compact=width<550||height<340,detail=level!=='overview';
+ const cap=level==='local'?seats.length:detail?(compact?17:30):(compact?10:17);
+ const candidates=seats.slice(),hits=[],areas=new Set();
+ const occupied=[...blocked,...seats.map(s=>{
+  const r=s.r+(s.selected?5:1);
+  return {...rect(s.x,s.y-(s.keep?s.r*.55:0),2*r+2,s.keep?s.r*2.85+3:r*2),id:s.p.id};
+ })];
+ const area=s=>Math.floor(s.x*4/width)+4*Math.floor(s.y*4/height);
+ function rank(s){
+  if(s.selected)return 0;
+  if(s.current)return 1;
+  if(s.event&&(s.controlled||s.nearby))return 2;
+  if(s.connected&&(detail||s.canReach))return 3;
+  if(s.controlled)return 4;
+  if(s.nearby)return 5;
+  // Spend remaining labels on geographic context across the visible map.
+  return 6+(areas.has(area(s))?5:0)+(s.event?0:s.headquarters?1:s.frontier?2:3);
+ }
+ ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
+ while(candidates.length&&hits.length<cap){
+  candidates.sort((a,b)=>rank(a)-rank(b)||a.p.id-b.p.id);
+  const s=candidates.shift(),p=s.p;
+  const strong=s.selected||detail&&s.connected;
+  const size=(compact?13:15)+(s.selected?1:0);
+  const name=settings.names==='chinese'&&p.zh?p.zh.split(' · ')[0]:p.name;
+  const numbered=detail&&settings.showNumbers!==false;
+  ctx.font='600 '+size+'px Georgia,serif';
+  const opts=numbered?[p.id+'  '+name,name]:[name];
+  for(const text of opts){
+   const w=Math.ceil(ctx.measureText(text).width)+(strong?12:5),h=size+(strong?8:5);
+   const pos=placeName(s,w,h,occupied,width,height,s.selected||s.current||
+    (hits.length<5&&(s.connected||s.controlled||s.event)));
+   if(!pos)continue;
+   const {x,y,box,endX,endY}=pos;
+   if(endX!==undefined){
+    ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(endX,endY);
+    ctx.strokeStyle='#fff0c2';ctx.lineWidth=2.7;ctx.stroke();
+    ctx.strokeStyle='#593921';ctx.lineWidth=1.2;ctx.stroke();
+   }
+   if(strong){
+    ctx.fillStyle=s.selected?'#8c3426':'#183d37';
+    ctx.strokeStyle='#ffdc94';ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,4);ctx.fill();ctx.stroke();
+   }else{
+    ctx.strokeStyle='#fff2d3e6';ctx.lineWidth=3.5;ctx.strokeText(text,x,y+.5);
+   }
+   ctx.fillStyle=strong?'#fff0c9':'#322819';ctx.fillText(text,x,y+.5);
+   hits.push({...box,id:p.id});occupied.push(box);areas.add(area(s));break;
   }
  }
  ctx.restore();

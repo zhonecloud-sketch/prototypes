@@ -1,3 +1,4 @@
+import {HAN_COUNT} from '../frontiers.mjs';
 import {activeRulers} from '../strategy.mjs?v=60';
 import {aiMode} from '../ai-profile.mjs?v=56';
 
@@ -88,4 +89,4 @@ export function stepAI(game) {
 }
 
 export const provinceCount = (state, id) =>
-  state.provinces.filter(p => p.owner === id).length;
+  state.provinces.slice(0,HAN_COUNT).filter(p => p.owner === id).length;

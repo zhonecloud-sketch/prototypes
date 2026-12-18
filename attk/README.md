@@ -28,6 +28,43 @@ Open the game over HTTP. With Node.js 24 you can run `npm run dev` inside
 This serves the checked-in WebAssembly on this computer only. Press Ctrl+C
 to stop. See the installation guide for testing on a separate phone.
 
+## Campaign map and expeditions
+
+The overview shows all 53 cities. Names favour the selection, your
+headquarters, local reports, linked cities and your holdings. Zoom in to
+see more names and roads. Tap the Han seal for the menu, the ruler to
+return home, the flag for your cities and **?** for the power colours.
+Use **Events** to read a report or locate its city. **Province** opens
+the city summary, with **Details** for routes, terrain and local figures.
+
+Select one of your cities and choose **Orders → War** to attack a
+directly linked enemy city. Use **Move** to settle an unclaimed city.
+An expedition route may cross several links. Secure each intermediate
+city before launching the next attack.
+
+**Expeditions** tracks six optional conquests. Hold both cities of a
+realm at once to complete its expedition. The achievement persists even
+if you lose a city later. Victory requires the original 41 Han provinces.
+
+| Realm | Cities | Connections to Han cities |
+| --- | --- | --- |
+| Shanshan | Loulan, Yixun | 14, 15 |
+| Xianbei | Danhan, Liucheng | 1, 2, 3, 4 |
+| Goguryeo | Gungnae, Okjeo | 1 |
+| Wa | Ito, Usa | 26 |
+| Linyi | Simhapura, Qusu | 41 |
+| Ailao | Mengmao, Lancang | 35, 36, 41 |
+
+Border rulers can negotiate, buy supplies and invade their neighbours.
+For an early example, play Ma Teng in 189. Select Jincheng and open
+**Details → Trade with neighbours**. An officer escorts 1,000 rice
+from a willing neighbour for 20 gold. Each city can buy once per month.
+
+The border courts are fictional scenario additions with existing
+portrait and terrain artwork. Opening an unfinished older campaign
+adds the courts and routes, preserving the original officer and city
+numbers. The device checkpoint includes these changes on the next save.
+
 ## Local AI playtests
 
 1. Choose **AI Playtest** and **Start Game**. You play Cao Cao in 189.
@@ -38,7 +75,7 @@ to stop. See the installation guide for testing on a separate phone.
    different scenario or human ruler, start with **New Game**. The same
    roster editor appears on the last screen of setup.
 3. Select a province and open **Orders**. Use **End turn** when ready.
-   **AI Lab** is in the campaign header and the battle menu. Roster
+   **AI Lab** is on the playtest map and in the battle menu. Roster
    changes apply immediately. **Pause AI** holds the computer turns.
    **One step** runs one computer action and leaves the game paused.
    **Fast AI turns** skips routine messages while preserving battles

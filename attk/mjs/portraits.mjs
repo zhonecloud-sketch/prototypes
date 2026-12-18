@@ -5,6 +5,11 @@ export function portraitIndex(officer){return identity(officer)?.id??352;}
 export function portraitAssigned(officer){return portraitIndex(officer)<352;}
 export const HISTORIC_PORTRAITS=['Zhuge Liang','Zhao Yun','Liu Bei','Cao Cao','Sun Quan','Xiahou Dun','Dian Wei','Guan Yu','Zhang Fei','Lu Bu','Zhou Yu','Sima Yi','Huang Zhong','Sun Ce','Xu Chu'];
 export const CUSTOM_PORTRAITS=[{cell:0,sex:'male',name:'Court ruler'},{cell:1,sex:'male',name:'Warrior ruler'},{cell:2,sex:'male',name:'Scholar ruler'},{cell:3,sex:'male',name:'Veteran ruler'},{cell:4,sex:'female',name:'Court ruler'},{cell:5,sex:'female',name:'Warrior ruler'},{cell:6,sex:'female',name:'Scholar ruler'},{cell:7,sex:'female',name:'Veteran ruler'}];
-export function portraitFrame(officer,year=Infinity){if(officer?.custom)return {atlas:'officersCustom',cell:officer.customPortrait??(officer.sex==='female'?4:0)};const person=identity(officer),special=person?HISTORIC_PORTRAITS.indexOf(person.name):-1;if(person?.name==='Taishi Ci')return {atlas:'officersCustom',cell:12};if(person?.name==='Cao Pi')return {atlas:'officersCustom',cell:13};if(special>=0)return {atlas:'officersHistoric',cell:person.name==='Xiahou Dun'&&year<198?15:special};const i=portraitIndex(officer);return i<352?{atlas:'officers'+Math.floor(PORTRAIT_CELLS[i]/16),cell:PORTRAIT_CELLS[i]%16}:{atlas:'portraits',cell:15};}
+export function portraitFrame(officer,year=Infinity){
+ if(officer?.rosterId>=1000&&officer.rosterId<1030){
+  const court=Math.floor((officer.rosterId-1000)/5),rank=officer.rosterId%5;
+  return {atlas:'officersCustom',cell:(officer.sex==='female'?4:0)+(court+rank)%4};
+ }
+ if(officer?.custom)return {atlas:'officersCustom',cell:officer.customPortrait??(officer.sex==='female'?4:0)};const person=identity(officer),special=person?HISTORIC_PORTRAITS.indexOf(person.name):-1;if(person?.name==='Taishi Ci')return {atlas:'officersCustom',cell:12};if(person?.name==='Cao Pi')return {atlas:'officersCustom',cell:13};if(special>=0)return {atlas:'officersHistoric',cell:person.name==='Xiahou Dun'&&year<198?15:special};const i=portraitIndex(officer);return i<352?{atlas:'officers'+Math.floor(PORTRAIT_CELLS[i]/16),cell:PORTRAIT_CELLS[i]%16}:{atlas:'portraits',cell:15};}
 export function portraitStyle(officer){const i=portraitFrame(officer).cell;return `background-position:${i%4/3*100}% ${Math.floor(i/4)/3*100}%`;}
 export const portraitNames=OFFICER_ROSTER.map(o=>o.name);

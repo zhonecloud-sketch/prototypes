@@ -1,10 +1,12 @@
+import {campaignColor} from './realm/powers.mjs';
+import {fieldFor,HAN_COUNT} from './frontiers.mjs';
 import {courierMotion} from './courier-motion.mjs?v=56';
 import {drawAIDiagnostics} from './ai-diagnostics.mjs?v=60';
-import {provinceCurrentEvents} from './event-chronicle.mjs?v=56';
+import {campaignReports} from './realm/reports.mjs';
 import {activeBattleUnit,combatAnimationDuration,combatAnimationPhase,chargePosition,ambushAnimations,combatAnimations} from './battle-presentation.mjs?v=60';
 import {battlefieldKey,battlefieldFile,paintBattlefield,BATTLEFIELD_BOUNDS} from './battlefield-art.mjs?v=56';
 import {provinceTerrain} from './campaign-fidelity.mjs?v=56';
-import {loadHeights,realmGround,territories,spaceSeats,hitArea,drawSeat,drawNames,drawCompass} from './realm/map.mjs?v=1';
+import {loadHeights,realmGround,territories,spaceSeats,hitArea,drawSeat,drawNames} from './realm/map.mjs?v=2';
 import {pointFor,provinceDirection} from './geography.mjs?v=56';
 import {tilePoint,reachable,living,viewedUnit,TERRAIN,placementCells} from './battle.mjs?v=60';
 // Solid averages of main.exe's ruler-indexed two-row map patterns.
@@ -14,25 +16,28 @@ export const ownershipColor=owner=>ownershipPalette[owner]||'#a0aaa4';
 export async function loadRasterAssets(){const assets={};await Promise.all([loadHeights().then(grid=>{assets.elevations=grid;}),...['personalCombatChallenge','personalCombatWin','personalCombatLoss','personalCombatClose1','fire','clan','heir','history','courier','portraits','events','army','launch','capitals','weather','disasters','omens','stories','officersHistoric','officersCustom','triumph',...Array.from({length:22},(_,i)=>'officers'+i),...Array.from({length:41},(_,i)=>battlefieldKey(i+1))].map(key=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{assets[key]=im;resolve();};im.onerror=()=>reject(Error('Artwork could not load: '+key));const file=key.startsWith('battlefield')?battlefieldFile(Number(key.slice(11))).replace(/\.webp$/,''):{personalCombatChallenge:'personal-combat-challenge',personalCombatWin:'personal-combat-win',personalCombatLoss:'personal-combat-loss',personalCombatClose1:'personal-combat-close-1',fire:'fire-v42',clan:'clan-destroyed-v31',heir:'heir-vows-vengeance-v31',triumph:'triumph-v17',officersCustom:'officers-custom-v49',officersHistoric:'officers-historic-v30',history:'history-v30',disasters:'disasters-v30',omens:'omens-v30',stories:'stories-v30',army:'army-v23',launch:'launch-v9',capitals:'capitals-v9'}[key]||key;im.src='./assets/artwork/'+file+'.webp';}))]);return assets;}
 const realmViews=new WeakMap();
 export function createRasterWorld(canvas,labels,game,map,terrains,assets,mode,onSelect,onHex,{onCombatCue,onCourierMotion,turnHighlighted=()=>true}={}){
- const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('Canvas 2D is unavailable.');let width=1,height=1,dpr=1,running=true,frames=0,dirty=true,scale=1,center={x:0,z:7},lastFrame=0,actionTime=0,lastAction=JSON.stringify(game.s.battle?.lastAction),combat=null,combatQueue=[],combatCueCycle=0,combatElapsed=0,combatPaused=false,combatFrameTime=0,combatCallbacks=[],positionCache=new Map(),moves=new Map(),buttons=new Map();const army=assets.army;let aiDiagnostics=null;let eventLog,eventReport,eventMonth,eventIds=new Set();const currentEvents=()=>{const month=game.s.year*12+game.s.month;if(eventLog!==game.s.log||eventReport!==game.s.lastReport||eventMonth!==month){eventLog=game.s.log;eventReport=game.s.lastReport;eventMonth=month;eventIds=new Set(provinceCurrentEvents(game).filter(x=>x.events.length).map(x=>x.province.id));}return eventIds;};const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
+ const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('Canvas 2D is unavailable.');let width=1,height=1,dpr=1,running=true,frames=0,dirty=true,scale=1,center={x:0,z:7},lastFrame=0,actionTime=0,lastAction=JSON.stringify(game.s.battle?.lastAction),combat=null,combatQueue=[],combatCueCycle=0,combatElapsed=0,combatPaused=false,combatFrameTime=0,combatCallbacks=[],positionCache=new Map(),moves=new Map(),buttons=new Map();const army=assets.army;let aiDiagnostics=null;let eventLog,eventReport,eventMonth,eventCount,eventIds=new Set();const currentEvents=()=>{const month=game.s.year*12+game.s.month;if(eventCount!==game.s.log.length||eventLog!==game.s.log||eventReport!==game.s.lastReport||eventMonth!==month){eventCount=game.s.log.length;eventLog=game.s.log;eventReport=game.s.lastReport;eventMonth=month;eventIds=new Set(campaignReports(game).map(r=>r.province).filter(Boolean));}return eventIds;};const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
  const isRealm=mode==='china';
  const world=canvas.parentElement;
  let fit=1,viewport=1,seats=[],names=[],flight=null,home;
  const screen=p=>({x:width/2+(p.x-center.x)*scale,y:viewport/2+(p.z-center.z)*scale});
  const coord=(x,y)=>({x:center.x+(x-width/2)/scale,z:center.z+(y-viewport/2)/scale});
- const routeScale=()=>Math.max(10,fit*1.7);
- const closeScale=()=>Math.max(17,fit*2.5);
+ const routeScale=()=>Math.max(9.5,fit*2.1);
+ const closeScale=()=>Math.max(19,fit*4.2);
  const distanceToDetail=()=>Math.max(6,1.25*fit);
+ const points=game.s.provinces.map(pointFor);
+ const xs=points.map(p=>p.x),zs=points.map(p=>p.z);
+ const west=Math.min(...xs),east=Math.max(...xs),north=Math.min(...zs),south=Math.max(...zs);
  function overview(){
   flight=null;
   const toolbar=world.querySelector('.map-toolbar')?.offsetHeight||0;
-  viewport=isRealm?Math.max(1,height-toolbar):height;
+  viewport=height;
   if(isRealm){
    // Leave the northern cities below the floating search and ownership bar.
    const tools=world.querySelector('#realmTools');
-   const inset=tools?tools.offsetTop+tools.offsetHeight-6:0;
-   fit=Math.max(.7,Math.min((width-42)/80,(viewport-38-inset)/76));
-   home={x:-1,z:8.7-inset/(2*fit)};
+   const inset=Math.max(48,tools?tools.offsetTop+tools.offsetHeight:0)+5;
+   fit=Math.max(.7,Math.min((width-47)/(east-west),(viewport-48-inset)/(south-north)));
+   home={x:(west+east)/2,z:(north+south)/2-inset/(2*fit)};
    scale=fit;center={...home};
   }else{
    const {width:cols,height:rows}=BATTLEFIELD_BOUNDS;
@@ -45,24 +50,34 @@ export function createRasterWorld(canvas,labels,game,map,terrains,assets,mode,on
  function constrain(){
   if(!isRealm)return;
   const clamp=(value,a,b)=>Math.max(a,Math.min(b,value));
-  center.x=clamp(center.x,-40,38);
-  center.z=clamp(center.z,-29,46);
+  center.x=clamp(center.x,west,east);
+  center.z=clamp(center.z,north,south);
  }
  function resize(){
   const r=world.getBoundingClientRect(),changed=width!==r.width||height!==r.height;
   width=Math.max(1,r.width);height=Math.max(1,r.height);
   dpr=Math.min(globalThis.devicePixelRatio||1,game.s.settings.quality==='high'?2:game.s.settings.quality==='low'?1:1.5);
-  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
-  ctx.setTransform(dpr,0,0,dpr,0,0);
   if(changed||!isRealm){
    const last=realmViews.get(game);
+   // Panel expansion resizes the map during a pan. Keep the destination
+   // and relative magnification when switching between map and report.
+   const pending=flight,oldCenter=center,ratio=home?scale/fit:1;
    overview();
-   if(isRealm&&last?.width===width&&last.height===height&&last.turn===game.s.turn&&
+   if(isRealm&&pending){
+    travel(pending.to,Math.max(routeScale(),pending.nextScale));
+   }else if(isRealm&&ratio>1.001){
+    scale=Math.min(Math.max(29,closeScale()*1.4),fit*ratio);
+    center=oldCenter;
+    constrain();
+   }else if(isRealm&&last?.width===width&&last.height===height&&last.turn===game.s.turn&&
       last.player===game.s.player&&last.selected===game.s.selected){
     scale=last.scale;center={...last.center};
    }
   }
   dirty=true;
+  // ResizeObserver runs between the animation callback and the paint.
+  // Resize and paint together so opening Details never clears a frame.
+  if(isRealm&&frames&&changed&&running)paint(performance.now());
  }
  function travel(target,nextScale){
   flight=null;
@@ -86,18 +101,22 @@ export function createRasterWorld(canvas,labels,game,map,terrains,assets,mode,on
   const compact=width<550||viewport<340;
   const owners=game.s.settings.ownership!==false;
   const routes=!world.querySelector('#provinceConnections')?.hidden;
-  const iconScale=Math.min(1.1,Math.max(.46,scale/16));
-  const radius=detail?13*iconScale:Math.min(8,Math.max(5.2,scale*1.46));
+  const iconScale=Math.min(1.2,Math.max(.63,scale/15));
+  const radius=detail?13*iconScale:Math.min(6,Math.max(4.2,scale*1.35));
   world.dataset.zoom=detail?(close?'local':'routes'):'overview';
   realmGround(ctx,assets,map,screen,width,viewport,scale);
-  if(owners)territories(ctx,screen,map,game.s.provinces,ownershipColor,scale);
+  if(owners)territories(ctx,screen,map,game.s.provinces,campaignColor,scale);
   const live=currentEvents(),capital=game.ruler().home;
+  const active=new Set([...game.s.wars.map(w=>w.target),...live]);
+  const nearby=new Set(game.s.provinces.filter(p=>p.owner===game.s.player).flatMap(p=>p.neighbors));
   seats=[];
   for(const p of game.s.provinces){
    const a=screen(pointFor(p)),selected=p.id===game.s.selected;
    const current=p.id===capital,controlled=p.owner===game.s.player;
    const headquarters=p.owner!==255&&game.ruler(p.owner)?.home===p.id;
-   const color=!owners?'#edc37c':p.owner===255?'#f5ebc9':ownershipColor(p.owner);
+   const color=owners?campaignColor(p.owner):p.owner===255?'#f5ebc9':'#765234';
+   const keep=detail||headquarters||selected;
+   const r=selected?Math.max(12,radius):keep?Math.max(compact?7.2:9.5,radius):radius;
    const visible=a.x>6&&a.x<width-6&&a.y>6&&a.y<viewport-6;
    const node=label('p'+p.id,String(p.id),'province-label',e=>{
     // Pointer release already handles touch and mouse. Keyboard clicks have no count.
@@ -105,6 +124,7 @@ export function createRasterWorld(canvas,labels,game,map,terrains,assets,mode,on
    });
    node.setAttribute('aria-label',`Select ${p.name}${headquarters?', ruler’s headquarters':controlled?', controlled province':''}`);
    node.setAttribute('aria-pressed',String(selected));
+   node.setAttribute('aria-description',p.owner===255?'Unoccupied':'Ruled by '+game.ruler(p.owner).name);
    node.classList.toggle('selected',selected);
    node.classList.toggle('controlled',controlled);
    node.classList.toggle('connected',connected.has(p.id));
@@ -113,14 +133,24 @@ export function createRasterWorld(canvas,labels,game,map,terrains,assets,mode,on
    node.dataset.eventCount=live.has(p.id)?'1':'0';
    node.dataset.connections=p.neighbors.join(',');
    node.dataset.seat=p.id;
-   node.style.setProperty('--owner-color',ownershipColor(p.owner));
-   node.dataset.symbol=detail?'city':headquarters?'diamond':'circle';
-   node.style.display=visible&&game.s.settings.showNumbers!==false?'block':'none';
+   node.style.setProperty('--owner-color',campaignColor(p.owner));
+   node.dataset.owner=p.owner;
+   node.dataset.symbol=keep?'gate':p.id>HAN_COUNT?'diamond':'circle';
+   node.style.display=visible?'block':'none';
    if(!visible)delete node.dataset.name;
-   if(visible)seats.push({...a,p,selected,headquarters,detail,event:live.has(p.id),
-    connected:connected.has(p.id),color,r:radius,node});
+   if(visible)seats.push({...a,p,selected,headquarters,detail,keep,event:active.has(p.id),
+    current,controlled,nearby:nearby.has(p.id),canReach:selectedProvince.owner===game.s.player,
+    frontier:p.id>HAN_COUNT,connected:connected.has(p.id),color,r,node});
   }
-  spaceSeats(seats,width,viewport,detail?Math.max(17,iconScale*28):radius*2.45+3);
+  const bounds=world.getBoundingClientRect();
+  const avoid=['#campaignBar','#realmTools','#provinceConnections','.map-controls','.view-controls']
+   .flatMap(key=>{
+    const el=world.querySelector(key);
+    if(!el?.offsetWidth||el.hidden)return [];
+    const r=el.getBoundingClientRect();
+    return [{left:r.left-bounds.left-4,top:r.top-bounds.top-4,right:r.right-bounds.left+4,bottom:r.bottom-bounds.top+4}];
+   });
+  spaceSeats(seats,width,viewport,detail?19:11,avoid);
   const atSeat=p=>seats.find(s=>s.p===p)||screen(pointFor(p));
   if(detail||routes){
    ctx.save();ctx.setLineDash([4,3]);
@@ -133,26 +163,19 @@ export function createRasterWorld(canvas,labels,game,map,terrains,assets,mode,on
    }
    ctx.restore();
   }
-  const obstacle=selector=>{
-   const el=world.querySelector(selector);
-   if(!el?.offsetWidth||el.hidden)return [];
-   const r=el.getBoundingClientRect(),w=world.getBoundingClientRect();
-   return [{left:r.left-w.left-3,top:r.top-w.top-3,right:r.right-w.left+3,bottom:r.bottom-w.top+3}];
-  };
-  const avoid=[...obstacle('.map-legend'),...obstacle('#realmTools'),...obstacle('#provinceConnections')];
   for(const s of seats){
    const {node,x,y}=s;
    node.style.left=x+'px';node.style.top=y+'px';
    node.style.clipPath=hitArea(s,seats);
-   drawSeat(ctx,s,iconScale);
+
   }
-  names=detail?drawNames(ctx,seats,avoid,width,viewport,close,game.s.settings):[];
+  names=drawNames(ctx,seats,avoid,width,viewport,world.dataset.zoom,game.s.settings);
+  for(const s of seats)drawSeat(ctx,s);
   for(const s of seats){
    if(names.some(n=>n.id===s.p.id))s.node.dataset.name=s.p.name;
    else delete s.node.dataset.name;
   }
-  if(!detail&&!compact&&seats.every(s=>Math.hypot(s.x-width+38,s.y-viewport+40)>42))
-   drawCompass(ctx,width-38,viewport-40);
+
 
  const j=game.s.journey;if(j){const leg=j.legs[j.leg],route=leg.route.map(id=>atSeat(game.province(id)));ctx.beginPath();route.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));ctx.strokeStyle='#f7d98b';ctx.lineWidth=2;ctx.setLineDash([4,5]);ctx.stroke();ctx.setLineDash([]);let at=route[leg.index];const motion=courierMotion(game,time);if(motion.moving){const t=motion.progress,from=atSeat(game.province(motion.from)),to=atSeat(game.province(motion.to));at={x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t};}
   const im=assets.courier,sw=im.width/4,sh=im.height,frame=motion.moving?Math.floor(time/130)%4:0,h=20,w=h*sw/sh;ctx.save();ctx.translate(at.x,at.y);if(leg.index&&route[leg.index].x<route[leg.index-1].x)ctx.scale(-1,1);ctx.drawImage(im,frame*sw,0,sw,sh,-w/2,-h/2,w,h);ctx.restore();
@@ -162,7 +185,7 @@ export function createRasterWorld(canvas,labels,game,map,terrains,assets,mode,on
  function hex(c,q,r){const p=screen(tilePoint(q,r));c.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3,x=p.x+Math.cos(a)*scale,y=p.y+Math.sin(a)*scale;i?c.lineTo(x,y):c.moveTo(x,y);}c.closePath();return p;}
  function province(time){const b=game.s.battle,p=game.province(b?.target||game.s.selected),tiles=b?.terrain||provinceTerrain(p,terrains[p.id-1]),selected=b?.units.find(u=>u.id===b.selected&&viewedUnit(game,u,b)),preview=!b&&game.mapApproachProvince&&p.neighbors.includes(game.mapApproachProvince)?{target:p.id,terrain:tiles,units:[],fire:{},entryDirection:provinceDirection(p,game.province(game.mapApproachProvince))}:null,reach=b?(b.phase==='deployment'?placementCells(b,b.side,selected):game.battlePlacementSide?placementCells(b,game.battlePlacementSide,null,game.battlePlacementDirection):selected&&selected.side===b.side&&turnHighlighted(b,selected)?reachable(b,selected):[]):preview?placementCells(preview,'attack'):[];ctx.fillStyle='#283b2e';ctx.fillRect(0,0,width,height);
  // A single province painting replaces the former terrain atlas and blending code.
- paintBattlefield(ctx,assets[battlefieldKey(p.id)],scale,screen);
+ paintBattlefield(ctx,assets[battlefieldKey(fieldFor(p.id))],scale,screen);
  for(let index=0;index<tiles.length;index++){const kind=tiles[index];if(kind!==5&&kind!==6)continue;const pos=screen(tilePoint(index%13,Math.floor(index/13))),im=assets.capitals,sw=im.width/4,sh=im.height/2,cell=kind===6?0:1,h=scale*(kind===6?1.9:1.5);ctx.drawImage(im,cell%4*sw,Math.floor(cell/4)*sh,sw,sh,pos.x-h*(sw/sh)/2,pos.y-h*.6,h*(sw/sh),h);}
  for(let r=0;r<12;r++)for(let q=0;q<13;q++){
   const type=tiles[r*13+q];if(type===9||type===99)continue;
@@ -202,7 +225,16 @@ export function createRasterWorld(canvas,labels,game,map,terrains,assets,mode,on
   ctx.fillText(r+1,b?a.x-scale*1.4:corner.x-9,a.y+4);
  }
  }
- function frame(time){if(!running)return;requestAnimationFrame(frame);if(document.hidden||time-lastFrame<33)return;lastFrame=time;onCourierMotion?.(courierMotion(game,time).moving);if(combat){if(!combatPaused)combatElapsed+=Math.min(100,Math.max(0,time-combatFrameTime));combatFrameTime=time;if(combatElapsed>=combatAnimationDuration(combat,game.s)){combat=combatQueue.shift()||null;combatCueCycle=0;combatElapsed=0;if(!combat){const callbacks=combatCallbacks;combatCallbacks=[];for(const fn of callbacks)fn();}}}if(combat&&!combatPaused){const phase=combatAnimationPhase(combat,combatElapsed,game.s);if(phase.phase!=='march')while(combatCueCycle<phase.cycle){combatCueCycle++;onCombatCue?.(combat,combatCueCycle);}}animate(time);if(mode==='china'&&!dirty&&!game.s.journey)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);mode==='china'?china(time):province(time);dirty=false;frames++;}
+ function paint(time){
+  const w=Math.round(width*dpr),h=Math.round(height*dpr);
+  if(canvas.width!==w)canvas.width=w;
+  if(canvas.height!==h)canvas.height=h;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,width,height);
+  if(isRealm)china(time);else province(time);
+  dirty=false;frames++;
+ }
+ function frame(time){if(!running)return;requestAnimationFrame(frame);if(document.hidden||time-lastFrame<33)return;lastFrame=time;onCourierMotion?.(courierMotion(game,time).moving);if(combat){if(!combatPaused)combatElapsed+=Math.min(100,Math.max(0,time-combatFrameTime));combatFrameTime=time;if(combatElapsed>=combatAnimationDuration(combat,game.s)){combat=combatQueue.shift()||null;combatCueCycle=0;combatElapsed=0;if(!combat){const callbacks=combatCallbacks;combatCallbacks=[];for(const fn of callbacks)fn();}}}if(combat&&!combatPaused){const phase=combatAnimationPhase(combat,combatElapsed,game.s);if(phase.phase!=='march')while(combatCueCycle<phase.cycle){combatCueCycle++;onCombatCue?.(combat,combatCueCycle);}}animate(time);if(mode==='china'&&!dirty&&!game.s.journey)return;paint(time);}
  const pointers=new Map();
  let drag=false,start=null,pinch=0;
  const local=e=>{const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};};
@@ -228,8 +260,10 @@ export function createRasterWorld(canvas,labels,game,map,terrains,assets,mode,on
   }
  }
  function chooseSeat(id){
-  if(id===game.s.selected&&scale<routeScale())travel(pointFor(game.province(id)),routeScale());
-  else if(onSelect(id,false)!==false&&scale>=distanceToDetail()){
+  const repeat=id===game.s.selected;
+  if(onSelect(id,false)===false)return;
+  if(repeat&&scale<routeScale())travel(pointFor(game.province(id)),routeScale());
+  else if(scale>=distanceToDetail()){
    const pt=screen(pointFor(game.province(id)));
    if(pt.x<62||pt.x>width-62||pt.y<40||pt.y>viewport-44)travel(pointFor(game.province(id)),scale);
   }

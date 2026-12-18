@@ -1,3 +1,4 @@
+import {powerCount} from './frontiers.mjs';
 import {replaceRemovedRuler} from './ruler-lifecycle.mjs?v=56';
 import {zeroImpact,provinceSnapshot,provinceImpact,withImpact,cleanEventLanguage} from './event-impact.mjs?v=56';
 import {retireRulerFamily} from './ruler-family.mjs?v=56';
@@ -46,12 +47,12 @@ export function disaster(game,p,type,report){
   if((game.s.wars||[]).some(b=>[b.source,b.target,...b.units.flatMap(u=>[u.origin,u.retreatProvince])].includes(p.id)))return;
   const ids=[...p.officers],governor=p.governor,oldOwner=p.owner,general=game.officer(governor);
   let slot=Array.from({length:16},(_,i)=>i).find(id=>!game.s.rulers.some(r=>r.id===id));
-  if(slot===undefined)slot=game.s.rulers.find(r=>!game.s.provinces.some(q=>q.owner===r.id)&&!game.s.roaming?.some(p=>p.owner===r.id)&&!game.s.captiveDecisions?.some(c=>c.formerOwner===r.id&&c.officer===r.leader)&&!game.s.humanRulers?.includes(r.id))?.id;
+  if(slot===undefined)slot=game.s.rulers.find(r=>r.id<16&&!game.s.provinces.some(q=>q.owner===r.id)&&!game.s.roaming?.some(p=>p.owner===r.id)&&!game.s.captiveDecisions?.some(c=>c.formerOwner===r.id&&c.officer===r.leader)&&!game.s.humanRulers?.includes(r.id))?.id;
   const retired=slot===undefined?null:game.s.rulers.find(r=>r.id===slot);if(retired)retireRulerFamily(game.s,retired);
   p.officers=[];p.owner=slot??255;p.governor=slot===undefined?null:governor;
   for(const id of ids){const o=game.officer(id),follows=slot!==undefined&&(id===governor||o.loyalty<70);o.owner=follows?slot:255;if(follows){p.officers.push(id);o.loyalty=id===governor?100:60;}else p.unclaimed.push(id);}
   for(const r of game.s.rulers){if(ids.includes(r.advisor))r.advisor=null;if(slot!==undefined)r.alliances=r.alliances.filter(id=>id!==slot);}
-  if(slot!==undefined){const rebel={id:slot,realmWasActive:true,founder:governor,leader:governor,name:general.name,zh:general.zh,home:p.id,advisor:null,hasDaughter:false,trust:30,relations:Object.fromEntries(Array.from({length:16},(_,i)=>[i,i===oldOwner?100:60])),alliances:[]},index=game.s.rulers.findIndex(r=>r.id===slot);if(index<0)game.s.rulers.push(rebel);else game.s.rulers[index]=rebel;extra=` ${general.name} seized the province and became its ruler. Other generals followed the rebellion or became unaffiliated.`;}
+  if(slot!==undefined){const rebel={id:slot,realmWasActive:true,founder:governor,leader:governor,name:general.name,zh:general.zh,home:p.id,advisor:null,hasDaughter:false,trust:30,relations:Object.fromEntries(Array.from({length:game.s.frontiers?powerCount:16},(_,i)=>[i,i===oldOwner?100:60])),alliances:[]},index=game.s.rulers.findIndex(r=>r.id===slot);if(index<0)game.s.rulers.push(rebel);else game.s.rulers[index]=rebel;extra=` ${general.name} seized the province and became its ruler. Other generals followed the rebellion or became unaffiliated.`;}
   else extra=` ${general.name} broke allegiance. The province is independent; its officers are unaffiliated.`;
  }
  if(['locust','flood'].includes(type))p.ricePrice=Math.max(percent(p.ricePrice,80),10+nativeRandom(game,5));

@@ -34,7 +34,7 @@ export function chooseSuccessor(g,owner,id){
 }
 export function validateSuccessors(s){
  s.successorDecisions??=[];
- if(!Array.isArray(s.successorDecisions)||s.successorDecisions.length>16||new Set(s.successorDecisions.map(x=>x.owner)).size!==s.successorDecisions.length)throw Error('Invalid succession choices.');
+ if(!Array.isArray(s.successorDecisions)||s.successorDecisions.length>s.rulers.length||new Set(s.successorDecisions.map(x=>x.owner)).size!==s.successorDecisions.length)throw Error('Invalid succession choices.');
  for(const x of s.successorDecisions)if(!s.rulers.some(r=>r.id===x.owner)||!s.officers[x.old]?.dead||typeof x.name!=='string'||!Array.isArray(x.candidates)||!x.candidates.length||new Set(x.candidates).size!==x.candidates.length||x.candidates.some(id=>s.officers[id]?.owner!==x.owner||s.officers[id]?.dead))throw Error('Invalid successor candidates.');
 }
 

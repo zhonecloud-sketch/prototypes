@@ -46,6 +46,7 @@ try{
     await context.close();
    }
    await playtest(browser,base,name);
+   await frontierTurn(browser,base,name);
    await portraitBattle(browser,base,name);
   }finally{await browser.close();}
  }
@@ -92,8 +93,11 @@ async function playtest(browser, base, name) {
     await page.setViewportSize({width,height});
     await page.waitForTimeout(180);
     await snap('turn-'+width);
-    await checkTargets(page,'#labButton,#menu,#turnAction,#provinceNavigation button,#world .map-toolbar button,.province-label');
-    assert.equal(await page.locator('.province-label').count(),41);
+    await checkTargets(page,'#labButton,#menu,#turnAction,#provinceNavigation button,#world .map-toolbar button:not([hidden]),.province-label');
+    assert.equal(await page.locator('.province-label').count(),53);
+    assert.equal(await page.locator('#realmMode,#cityMode,#battleMode').count(),0);
+    assert(await page.locator('.province-label[data-name]').count()>=6);
+    assert.equal(await page.locator('.province-label.selected').getAttribute('data-name'),'Chenliu');
     await click('#provinceNavigation [data-screen="orders"]');
     await page.waitForTimeout(160);
     await snap('orders-'+width);
@@ -103,6 +107,34 @@ async function playtest(browser, base, name) {
     await click('#provinceNavigation [data-screen="orders"]');
   }
   await page.setViewportSize({width:390,height:844});
+  await page.waitForSelector('#world[data-zoom="overview"]');
+  await page.waitForTimeout(200);
+  const overviewNames=await page.locator('.province-label[data-name]').count();
+  await click('#provinceNavigation [data-screen="events"]');
+  await checkTargets(page,'.report-card,[data-event-province],#turnAction');
+  await snap('report');
+  await click('[data-event-province="10"]');
+  assert.equal((await state()).selected,10);
+  await page.waitForSelector('#world[data-zoom="routes"]');
+  await click('#turnInfo');
+  await click('#zoomIn');
+  await page.waitForTimeout(430);
+  assert(await page.locator('.province-label[data-name]').count()>overviewNames);
+  await snap('routes');
+  await click('#quests');
+  assert.equal(await page.locator('[data-quest-city]').count(),12);
+  await snap('expeditions');
+  await click('[data-quest-city="42"]');
+  assert.equal((await state()).selected,42);
+  await click('#provinceDetails');
+  await page.waitForTimeout(420);
+  await snap('province');
+  assert.equal(await page.locator('[data-neighbour]').count(),2);
+  await click('#mapMode');
+  await page.waitForSelector('#mapBack');
+  await click('#mapBack');
+  await click('#turnInfo');
+  assert.equal((await state()).selected,9);
   await click('#routesToggle');
   await checkTargets(page,'#provinceConnections button');
   await click('#routesToggle');
@@ -231,4 +263,80 @@ async function portraitBattle(browser, base, name) {
   assert.deepEqual(errors,[]);
   await page.close();
   console.log('PASS',name,'portrait and desktop deployment, opening challenge and combat orders');
+}
+
+
+async function frontierTurn(browser,base,name){
+  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.setDefaultTimeout(10000);
+  const click=selector=>page.locator(selector).click();
+  const state=()=>page.evaluate(()=>window.rtk2.state);
+  const snap=label=>page.screenshot({path:'dist/screenshots/'+name+'-frontier-'+label+'.png'});
+  // Import an existing Ma Teng campaign to cover migration as well as play.
+  const g=new Game(createCampaign(scenarios[0],[5]),{},structuredClone(terrains));
+  g.s.monthlyReview=null;
+  await page.goto(base+'/index.html');
+  await click('#loadGame');
+  await page.setInputFiles('#saveFile',{name:'campaign.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify(g.s))});
+  await click('#readSave');
+  await page.waitForSelector('#turnAction');
+  assert.equal((await state()).provinces.length,53);
+  await click('#citySearch');
+  await page.fill('#cityQuery','楼兰');
+  assert.equal(await page.locator('#cityList [data-city-id]').count(),1);
+  await click('[data-city-id="42"]');
+  assert.equal((await state()).selected,42);
+  await click('#ownedCities');
+  assert.equal(await page.locator('#cityList [data-city-id]').count(),1);
+  await click('[data-city-id="14"]');
+  await click('#turnInfo');
+  await page.waitForTimeout(410);
+  await snap('map');
+  await page.evaluate(()=>{
+    const canvas=document.getElementById('scene'), world=document.getElementById('world');
+    const oldHeight=world.clientHeight;
+    window.afterPanelResize=new Promise(resolve=>{
+      const observer=new ResizeObserver(()=>{
+        if(world.clientHeight===oldHeight)return;
+        observer.disconnect();
+        const ctx=canvas.getContext('2d');
+        const pixel=ctx.getImageData(canvas.width/2,canvas.height/2,1,1).data;
+        resolve(pixel[0]+pixel[1]+pixel[2]>0);
+      });
+      observer.observe(world);
+    });
+  });
+  await click('#provinceDetails');
+  assert(await page.evaluate(()=>window.afterPanelResize),'Map remained painted while opening Details');
+  await snap('province');
+  await click('#caravan');
+  assert.equal(await page.locator('#caravanCity').inputValue(),'43');
+  await click('#buyCaravan');
+  assert.equal((await state()).provinces[13].gold,g.s.provinces[13].gold-20);
+  await click('#provinceNavigation [data-screen="orders"]');
+  await click('[data-command=war]');
+  assert.deepEqual(await page.locator('#enemyProvince option').evaluateAll(opts=>opts.map(o=>+o.value)),[43]);
+  await click('#closeDialog');
+  await click('#quests');
+  assert.match(await page.locator('[data-quest-city="42"]').textContent(),/2 links/);
+  assert.match(await page.locator('[data-quest-city="43"]').textContent(),/Linked to Jincheng/);
+  await snap('quests');
+  await click('[data-quest-city="43"]');
+  await page.waitForTimeout(410);
+  assert.match(await page.locator('#provinceName').textContent(),/Yixun/);
+  assert(await page.locator('#generalFrame').isVisible());
+  await click('#provinceDetails');
+  assert.match(await page.locator('.expedition-info').textContent(),/Jincheng → Yixun/);
+  await click('#turnInfo');
+  await click('#provinceNavigation [data-screen="events"]');
+  assert.match(await page.locator('.report-copy').textContent(),/rice from Yixun/);
+  await snap('events');
+  await click('#reportIndex');
+  await click('[data-report="0"]');
+  assert.deepEqual(errors,[]);
+  console.log('PASS',name,'frontier city search, purchases, invasion list, routes and reports');
+  await page.close();
 }

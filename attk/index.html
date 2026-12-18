@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10191a"><meta name="description" content="A Tale of the Three Kingdoms: a compact mobile strategy game with a Rust WebAssembly calculation engine."><title>A Tale of the Three Kingdoms</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2310191a'/%3E%3Cpath d='M6 24V13h4v-3h12v3h4v11M4 13l12-9 12 9M12 24v-7h8v7' stroke='%23d3b27b' stroke-width='2' fill='none'/%3E%3C/svg%3E"><link rel="stylesheet" href="style.css?v=57"><link rel="stylesheet" href="attk.css?v=6"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10191a"><meta name="description" content="A Tale of the Three Kingdoms: a compact mobile strategy game with a Rust WebAssembly calculation engine."><title>A Tale of the Three Kingdoms</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2310191a'/%3E%3Cpath d='M6 24V13h4v-3h12v3h4v11M4 13l12-9 12 9M12 24v-7h8v7' stroke='%23d3b27b' stroke-width='2' fill='none'/%3E%3C/svg%3E"><link rel="stylesheet" href="style.css?v=57"><link rel="stylesheet" href="attk.css?v=7"></head>
 <body>
 <div id="loading" class="cover"><div class="seal">三國</div><h1>A Tale of the<br>Three Kingdoms</h1><p id="loadStatus">Loading the realm…</p><button id="retry" hidden>Try again</button></div>
 <section id="launch" hidden aria-label="Launch menu">
@@ -19,15 +19,15 @@
     <div id="setupWizard" hidden><div class="wizard-heading"><span id="wizardStep" class="eyebrow"></span><button id="cancelSetup" aria-label="Return to launch">×</button></div><h2 id="wizardTitle"></h2><div id="wizardBody"></div><p id="launchError" class="form-error" role="alert"></p><div class="wizard-footer"><button id="wizardBack">Back</button><button id="wizardNext" class="gold-button">Next</button></div></div></div></section>
 <div id="quitScreen" class="cover" hidden><div class="seal">三國</div><h2>The game is closed</h2><p>You can close this browser tab.</p><button id="returnLaunch" class="gold-button">Return to launch</button></div>
 <div id="game" hidden>
-<header id="campaignBar">
-  <div class="calendar"><span id="seasonIcon" lang="zh">春</span><strong id="date"></strong><span id="season"></span></div>
-  <div id="turnInfo"><span id="turnKind"></span><strong id="turnRuler"></strong></div>
-  <button id="labButton" aria-haspopup="dialog">AI Lab</button>
-  <button id="menu" aria-label="Game menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span>Menu</span></button>
-</header>
-
 <main>
 <section id="world" aria-label="Campaign map"><canvas id="scene"></canvas><div id="labels"></div><aside id="battleTileDetails" hidden aria-live="polite"></aside><div class="map-title"><h2 id="mapTitle"></h2><span id="mapSubtitle"></span></div>
+<header id="campaignBar">
+ <button id="menu" aria-label="Game menu" aria-haspopup="dialog" title="Game menu"><span id="seasonIcon" lang="zh">漢</span></button>
+ <button id="turnInfo" aria-label="Return to headquarters" title="Return to headquarters">
+   <strong id="turnRuler"></strong>
+   <span class="calendar"><strong id="date"></strong><span id="season"></span><span id="turnKind"></span></span>
+ </button>
+</header>
 <div id="realmTools" role="group" aria-label="Realm tools">
   <button id="citySearch" aria-label="Search cities" title="Search cities" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg>
@@ -39,20 +39,21 @@
   <button id="realmGuide" aria-label="Realm help" title="Realm help" aria-haspopup="dialog">?</button>
 </div>
 <div class="map-toolbar"><div class="view-controls">
-  <div id="mapMode" role="group" aria-label="Map view">
-    <button id="realmMode" aria-pressed="true" title="Show the realm">Realm</button>
-    <button id="cityMode" aria-pressed="false" title="View selected city terrain">City</button>
-  </div>
-  <button id="ownershipToggle" aria-label="Owners" title="Show ownership" aria-pressed="true">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg><span>Owners</span>
-  </button>
+  <button id="quests" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 4 6 6 4-6 4-4 6-4-6-6-4 6-4Z"/><circle cx="12" cy="12" r="2"/></svg>Expeditions</button>
+  <button id="labButton" aria-haspopup="dialog">AI Lab</button>
+  <button id="mapBack" hidden>← Back</button>
   <button id="routesToggle" aria-label="Routes" title="Show connected provinces" aria-expanded="false" aria-controls="provinceConnections">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17" r="3"/><circle cx="17" cy="6" r="3"/><path d="M9 17h7a3 3 0 0 0 0-6H9a2.5 2.5 0 0 1 0-5h5"/></svg><span>Routes</span>
   </button>
-</div><div class="map-controls"><button id="mapHome" aria-label="Show whole realm" title="Whole realm">⌖</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="numbersToggle" aria-label="Hide province numbers" title="Hide province numbers" aria-pressed="true">#</button></div></div><div class="map-tip" id="mapTip">Drag to explore · Pinch to zoom · Tap a province</div><nav id="provinceConnections" aria-label="Connected provinces"></nav><div class="map-legend"><div class="seat-key"><i></i>HQ <i></i>City</div><div><i class="legend-color"></i><span id="legendOwner">Your provinces</span></div><div><i class="legend-color neutral"></i><span>Unclaimed</span></div></div><div id="toast" role="status" aria-live="polite"></div></section>
+</div><div class="map-controls"><button id="mapHome" aria-label="Show whole realm" title="Whole realm">⌖</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button></div></div><div class="map-tip" id="mapTip">Drag to explore · Pinch to zoom · Tap a province</div><nav id="provinceConnections" aria-label="Connected provinces"></nav><div id="toast" role="status" aria-live="polite"></div></section>
 <aside id="provincePanel" data-screen="turn">
 <section id="generalFrame" aria-label="Province information">
-<div class="general-info"><div class="province-heading"><h1 id="provinceName"></h1></div><dl class="province-summary"><div><dt>Ruler</dt><dd id="rulerName"></dd></div><div><dt>Trust</dt><dd id="rulerTrust"></dd></div><div><dt>Governor</dt><dd id="governor"></dd></div></dl><button id="cheatToggle" aria-label="Toggle testing HUD">HUD</button></div>
+<div class="general-info">
+ <small id="regionName"></small>
+ <div class="province-heading"><h1 id="provinceName"></h1></div>
+ <div class="power-owner"><i id="powerMark" aria-hidden="true"></i><span id="rulerName"></span><span id="seatRole"></span></div>
+</div>
+<button id="provinceDetails" aria-expanded="false" aria-controls="panelBody">Details</button>
 <button id="portraitButton" aria-label="Inspect governor"><canvas id="generalPortrait" class="portrait-image" data-atlas="portraits" data-cell="15" role="img" aria-label="Reserved general portrait"></canvas><span id="portraitStatus"></span></button>
 </section>
 <dl id="stockpile" aria-label="Province resources">
@@ -61,7 +62,13 @@
   <div><dt>Rice</dt><dd id="riceCount"></dd></div>
   <div><dt>Ready</dt><dd id="readyCount"></dd></div>
 </dl>
-<section id="eventFrame" aria-label="Province view and events"><button id="expandEvent" aria-label="Read event"><div class="artwork-stage"><canvas id="eventArtwork" data-fit="cover" class="event-image" data-atlas="events" role="img" aria-label="Council scene"></canvas></div><span class="event-copy"><span id="eventTitle"></span><span id="eventText" aria-live="polite"></span></span></button><div id="panelBody" hidden></div></section>
+<section id="eventFrame" aria-label="Province view and events"><button id="expandEvent" aria-label="Read event"><div class="artwork-stage"><canvas id="eventArtwork" data-fit="cover" class="event-image" data-atlas="events" role="img" aria-label="Council scene"></canvas></div><span class="event-copy"><span id="eventTitle"></span><span id="eventText" aria-live="polite"></span></span></button><div id="panelBody" hidden></div>
+<div id="provinceTools">
+ <button id="mapMode">Terrain</button>
+ <button id="ownershipToggle" title="Show ownership" aria-pressed="true">Owners</button>
+ <button id="numbersToggle" aria-label="Hide province numbers" aria-pressed="true">#</button>
+ <button id="cheatToggle" aria-label="Toggle testing HUD">HUD</button>
+</div></section>
 <section id="instructionFrame" aria-label="Province navigation"><nav id="provinceNavigation"></nav><button class="gold-button" id="turnAction">End turn</button></section>
 </aside>
 <aside id="battlePanel" hidden aria-label="Battle information and orders"><section id="battleStatus" aria-label="Province, battle date and weather"><div class="battle-heading"><h2 id="battleProvince"></h2><div><button id="battleHUD" aria-label="Testing HUD">HUD</button><button id="battleMenu" aria-label="Game menu">☰</button></div></div><p><span id="battleDate"></span><span id="battleWeather"></span></p><p id="battleWind"></p></section><section id="battleComparison" aria-label="Defender and attacker armies"></section><section id="battleOrders" aria-label="Available battle orders"></section></aside>
@@ -69,5 +76,5 @@
 </div>
 <dialog id="dialog"><div class="dialog-header"><div><span id="dialogEyebrow" class="eyebrow">ISSUE AN ORDER</span><h2 id="dialogTitle"></h2></div><button id="closeDialog" class="icon-button" aria-label="Close">×</button></div><div id="dialogBody"></div><div id="dialogFooter"></div></dialog>
 <script>if(location.protocol==='file:'){document.getElementById('loadStatus').textContent='Run start-game.bat (Windows), start-game.command (macOS) or start-game.sh (Linux). The server opens this index.html automatically.';}</script>
-<script type="module" src="mjs/boot.mjs?v=8"></script>
+<script type="module" src="mjs/boot.mjs?v=9"></script>
 </body></html>
