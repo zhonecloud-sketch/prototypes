@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#142f2b">
+<title>Han Frontiers · Campaign atlas</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="world">
+  <canvas id="stage" aria-label="Campaign map. Drag to pan, pinch or scroll to zoom. Use Places to navigate by name."></canvas>
+  <div id="frame" aria-hidden="true"></div>
+  <header>
+    <div class="brand"><div class="seal" lang="zh-Hant">漢</div><div><h1>Han Frontiers</h1><small>Late Han &nbsp;·&nbsp; 189 CE</small></div></div>
+    <nav aria-label="Camera">
+      <button data-step="0" class="active">Realm</button><i></i>
+      <button data-step="2">City</button><i></i>
+      <button data-step="3">Battle</button>
+    </nav>
+    <div class="toolbar">
+      <button id="places" aria-label="Places" title="Find a place"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><span>Places</span></button>
+      <button id="quests"><svg viewBox="0 0 24 24"><path d="M5 22V3m0 1c6-4 8 4 15 0v11c-7 4-9-4-15 0"/></svg><span>Expeditions</span> <b id="counter">0/12</b></button>
+      <button id="help" aria-label="Field guide" title="Field guide">?</button>
+    </div>
+  </header>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <section id="placeCard" class="panel">
+    <div class="cap">
+      <div class="label" id="region"></div>
+      <div class="name"><h2 id="city"></h2><span id="zh" lang="zh-Hant"></span></div>
+      <div id="owner"></div>
+    </div>
+    <div id="story" hidden></div>
+    <div id="actions"><button id="next" class="gold">Approach city</button><button id="tour"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 3v18l14-9Z"/></svg>Play tour</button></div>
+  </section>
+  <div id="tools">
+    <button id="reset" aria-label="Fit realm" title="Fit realm"><svg viewBox="0 0 24 24"><path d="M3 9V4h6m6 0h6v5M3 15v5h6m6 0h6v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button id="plus" aria-label="Zoom in">+</button>
+    <button id="minus" aria-label="Zoom out">−</button>
+  </div>
+  <div id="key"><span><i></i>Capital</span><span><i></i>Seat</span><span><i></i>Expedition</span></div>
+  <div id="trip" hidden><i></i><span id="tripLabel"></span><button id="stop">Stop tour</button></div>
+  <section id="combat" hidden>
+    <div class="panel" id="mission">
+      <div class="label" id="round"></div>
+      <h2 id="battleName"></h2><p id="goal"></p>
+      <button id="withdraw">Withdraw</button>
+    </div>
+    <div id="troops" aria-label="Your companies"></div>
+    <div class="panel" id="commands">
+      <div><div class="label" id="force"></div><p id="tip" aria-live="polite"></p></div>
+      <div class="row"><button id="auto">Auto battle</button><button id="end" class="gold">End turn</button></div>
+    </div>
+  </section>
+  <dialog id="library">
+    <section>
+      <div class="row"><div><div class="label" id="category"></div><h2 id="listTitle"></h2></div><button class="close" aria-label="Close">×</button></div>
+      <input type="search" id="query" autocomplete="off" aria-label="Search places" placeholder="Search city, ruler or region">
+      <p id="intro"></p>
+      <div id="entries"></div>
+    </section>
+  </dialog>
+  <dialog id="result" class="panel"><div class="label" id="outcome"></div><h2></h2><p></p><div class="row"><button id="retry">Replay</button><button id="return" class="gold">Back to realm</button></div></dialog>
+  <div id="loading"><div class="seal">漢</div><h1>Han Frontiers</h1><p id="loadingText">Unrolling the campaign map…</p></div>
+</main>
+<script>const reliefBands=[];</script>
+<script src="data/relief.js"></script>
+<script src="data/han.js"></script>
+<script src="places.js"></script>
+<script src="drawing.js"></script>
+<script src="atlas.js"></script>
+<script src="battle.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
