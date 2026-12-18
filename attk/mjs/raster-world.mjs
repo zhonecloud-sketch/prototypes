@@ -17,7 +17,7 @@ export function createRasterWorld(canvas,labels,game,map,terrains,assets,mode,on
  const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('Canvas 2D is unavailable.');let width=1,height=1,dpr=1,running=true,frames=0,dirty=true,scale=1,center={x:0,z:7},lastFrame=0,actionTime=0,lastAction=JSON.stringify(game.s.battle?.lastAction),combat=null,combatQueue=[],combatCueCycle=0,combatElapsed=0,combatPaused=false,combatFrameTime=0,combatCallbacks=[],positionCache=new Map(),moves=new Map(),buttons=new Map();const army=assets.army;let aiDiagnostics=null;let eventLog,eventReport,eventMonth,eventIds=new Set();const currentEvents=()=>{const month=game.s.year*12+game.s.month;if(eventLog!==game.s.log||eventReport!==game.s.lastReport||eventMonth!==month){eventLog=game.s.log;eventReport=game.s.lastReport;eventMonth=month;eventIds=new Set(provinceCurrentEvents(game).filter(x=>x.events.length).map(x=>x.province.id));}return eventIds;};const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
  const isRealm=mode==='china';
  const world=canvas.parentElement;
- let fit=1,viewport=1,seats=[],names=[],flight=null;
+ let fit=1,viewport=1,seats=[],names=[],flight=null,home;
  const screen=p=>({x:width/2+(p.x-center.x)*scale,y:viewport/2+(p.z-center.z)*scale});
  const coord=(x,y)=>({x:center.x+(x-width/2)/scale,z:center.z+(y-viewport/2)/scale});
  const routeScale=()=>Math.max(10,fit*1.7);
@@ -28,8 +28,12 @@ export function createRasterWorld(canvas,labels,game,map,terrains,assets,mode,on
   const toolbar=world.querySelector('.map-toolbar')?.offsetHeight||0;
   viewport=isRealm?Math.max(1,height-toolbar):height;
   if(isRealm){
-   fit=Math.max(.7,Math.min((width-42)/80,(viewport-38)/76));
-   scale=fit;center={x:-1,z:8.7};
+   // Leave the northern cities below the floating search and ownership bar.
+   const tools=world.querySelector('#realmTools');
+   const inset=tools?tools.offsetTop+tools.offsetHeight-6:0;
+   fit=Math.max(.7,Math.min((width-42)/80,(viewport-38-inset)/76));
+   home={x:-1,z:8.7-inset/(2*fit)};
+   scale=fit;center={...home};
   }else{
    const {width:cols,height:rows}=BATTLEFIELD_BOUNDS;
    scale=game.s.battle?Math.max(1,Math.min((width-32)/20,(height-62-toolbar)/22)):
@@ -135,7 +139,7 @@ export function createRasterWorld(canvas,labels,game,map,terrains,assets,mode,on
    const r=el.getBoundingClientRect(),w=world.getBoundingClientRect();
    return [{left:r.left-w.left-3,top:r.top-w.top-3,right:r.right-w.left+3,bottom:r.bottom-w.top+3}];
   };
-  const avoid=[...obstacle('.map-legend'),...obstacle('#provinceConnections')];
+  const avoid=[...obstacle('.map-legend'),...obstacle('#realmTools'),...obstacle('#provinceConnections')];
   for(const s of seats){
    const {node,x,y}=s;
    node.style.left=x+'px';node.style.top=y+'px';
@@ -147,8 +151,8 @@ export function createRasterWorld(canvas,labels,game,map,terrains,assets,mode,on
    if(names.some(n=>n.id===s.p.id))s.node.dataset.name=s.p.name;
    else delete s.node.dataset.name;
   }
-  if(!detail&&!compact&&seats.every(s=>Math.hypot(s.x-width+38,s.y-40)>42))
-   drawCompass(ctx,width-38,40);
+  if(!detail&&!compact&&seats.every(s=>Math.hypot(s.x-width+38,s.y-viewport+40)>42))
+   drawCompass(ctx,width-38,viewport-40);
 
  const j=game.s.journey;if(j){const leg=j.legs[j.leg],route=leg.route.map(id=>atSeat(game.province(id)));ctx.beginPath();route.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));ctx.strokeStyle='#f7d98b';ctx.lineWidth=2;ctx.setLineDash([4,5]);ctx.stroke();ctx.setLineDash([]);let at=route[leg.index];const motion=courierMotion(game,time);if(motion.moving){const t=motion.progress,from=atSeat(game.province(motion.from)),to=atSeat(game.province(motion.to));at={x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t};}
   const im=assets.courier,sw=im.width/4,sh=im.height,frame=motion.moving?Math.floor(time/130)%4:0,h=20,w=h*sw/sh;ctx.save();ctx.translate(at.x,at.y);if(leg.index&&route[leg.index].x<route[leg.index-1].x)ctx.scale(-1,1);ctx.drawImage(im,frame*sw,0,sw,sh,-w/2,-h/2,w,h);ctx.restore();
@@ -272,7 +276,7 @@ export function createRasterWorld(canvas,labels,game,map,terrains,assets,mode,on
     travel(target,next);
    }else if(current>closeScale()+.1)travel(center,Math.max(closeScale(),current/n));
    else if(current>routeScale()+.1)travel(target,routeScale());
-   else travel({x:-1,z:8.7},fit);
+   else travel({...home},fit);
    return;
   }
   flight=null;
