@@ -1,32 +1,41 @@
-source: https://mrgips.online/en/tests/864-gpt-6-3-astra
+Beach Two
+Mobile-first 3D beach volleyball simulation
 
-Build a single-page web toy called "Beach Two": a real-time 3D scene rendered as pixel art — a beach volleyball court on a floating island with the sea in front. three.js r160 via import map (jsDelivr), English UI, original design only (no real brands).
+Build an original, single-page web toy called “Beach Two” in index.html. Two autonomous doubles teams, Coral and Teal, play a continuous match on a floating beach diorama. The viewer can change the conditions, camera and shot selection during play. Start playing on load. Use English text, original graphics and no real-world brands. Use Three.js r160 via an import map. Bundle the runtime, typography and generated assets with the page so a saved copy also works offline.
 
-RENDERING PIPELINE
-- Orthographic camera at an isometric angle (≈31° down, azimuth π/4, rotatable in 90° steps with easing; drag sideways or buttons; wheel/pinch zoom 0.7–2.8). Fit the island outline plus palm tops into the screen area left free by the UI; snap the camera so the world origin lands on a whole art pixel.
-- Render into a small half-float WebGLRenderTarget (nearest filtering, depth texture), ~480×300 art pixels at pixel size 3, no anti-aliasing.
-- A mirrored reflection pass first (scene.scale.y = −1 about the water plane, hiding the sand, water and particles) into its own target; the water samples it in screen space.
-- Post pass: texelFetch whole-pixel upscale, depth outlines (neighbour > 0.5 m nearer → darken ×0.5), nearest-of-~65 palette colours in OKLab (L weighted ×1.35), optional 4×4 Bayer dither, empty depth = page background. "Raw 3D" toggle shows the full-res MSAA render. Pixel size slider 2–6, palette/dither/outline checkboxes.
-- Palette: foam whites and greys, sand from dry to wet, sea from shallow turquoise to deep blue, sky blues and night, sunset peach/coral/rose/violet, palm greens, team coral and teal, yellow/blue accents, skin and wood, lamp and fire yellows.
+ART DIRECTION AND CHARACTER REFERENCES
+
+Use the three supplied 3D volleyball design sheets for modelling, costume, silhouette and movement. They are in ../Rome/char_sheet relative to this folder.
+• 3d_charsheet_volley_Élise Moreau.png — copper red curls with flicked ends, centre part, freckles, open eyes and a smile.
+• 3d_charsheet_volley_Jolie Vale.png — long, ridged chestnut waves with caramel streaks, straight segmented fringe, dark brows and a focused expression.
+• 3d_charsheet_volley_Livia Marcella.png — dark chocolate sculpted waves, asymmetrical side part, long curl over one shoulder, arched brows and a beauty mark.
+Model all three as distinct articulated 3D athletes. Add one original doubles partner in the same proportions and visual style. Use the front, side, rear and three-quarter references. Give the models oversized expressive heads, bevelled toy-like forms, shaped hair volumes, visible joints, sleeveless numbered V-neck jerseys, contrasting trim, navy shorts and knee pads, socks and white trainers with team-colour accents. Preserve the teal and coral palette while differentiating the two teams. Caps, glasses or a bun can distinguish the fourth athlete. Provide a close view to inspect the players.
+Use smooth anti-aliased 3D rendering, warm light, soft shadows, saturated colour, bright highlights and a sense of miniature scale. Keep every angle three-dimensional. Avoid pixel art, pixel fonts, pixel snapping, low-resolution enlargement, palette quantization, dithering, heavy screen-space outlines and controls for these effects.
+
+MOBILE LAYOUT AND CAMERA
+
+Design first for mid-range phones, including narrow 320–360 CSS-pixel portrait views, larger phones and short landscape views. Extend to tablets and desktops. Respect display cutouts, safe areas and changing browser heights. Use a single viewport with no page scrolling or horizontal overflow. Keep the score, ball, court and essential controls visible. Use readable scalable text, strong contrast, accessible labels and thumb-friendly targets around 44 CSS pixels. Open secondary controls in compact popovers or sheets with their own scrolling if needed. Do not depend on hovering. Allow touch gestures on the scene without also firing a tap or moving the page.
+Use an orthographic three-quarter camera, about 31° down and 45° around, adjusted for aspect ratio. Offer an overview that fits the island, rock base and palm crowns into the space between controls, plus a closer court view that keeps rallies legible on narrow screens. Ease through quarter turns with horizontal swipes or buttons. Support pinch, wheel and button zoom from 0.7× to 2.8×, with an easy return to the fitted view. Reframe on resize and orientation changes.
+Budget for mid-range mobile GPUs. Batch static meshes, instance repeated parts and marks, reuse geometry and materials, cap the drawing buffer and scale rendering cost with device performance. Use efficient shadows and a reduced-cost, gently distorted beach reflection where useful. Keep physics independent of frame rate. Pause unnecessary work in hidden tabs.
 
 WORLD
-- Island 33×26 m with rounded corners, cut like a cake: a sand heightfield grid pressed into the outline (dunes at the back, flat court, slope under the sea along a gently curving shoreline), coloured face by face with sand speckle and a wet band, smooth analytic normals. The cut side shows sand bands, and where the sea is a wall of water in depth layers; soil and rock below.
-- Sea: a grid of waves updated every frame (rolling swells, chop, shoaling near shore), vertex colours by depth, foam where crests break in the shallows and along the swash line; shader mixes its own tinted colour with the mirrored beach (slight wobble) and adds sun/moon glints from facet normals. Buoys on a rope bob on the waves.
-- Court 16×8 m with blue straps, net (alpha grid texture, white tapes, red-white antennae, padded posts, guy ropes).
-- Palms with ringed curved trunks and drooping fronds swaying with the wind; dune grass; a boardwalk; a snack kiosk with striped awning, sign, lit hatch at night, surfboards, cooler and stools; benches; a beach shower; a lifeguard tower with a wind flag; striped umbrellas, towels, a deck chair, a sandcastle, a rowboat, a fire pit with logs; string lights on posts; two floodlights.
-- Footprints and ball marks as instanced dents in the sand that fade back over time.
 
-PEOPLE
-- Box rigs (~18 boxes) posed every frame with two-bone IK: run on sand, ready stance, bump platform, setting window, spike (cock–whip–follow-through, airborne), serve with toss, block with arms up, sprawling dive, celebrate and high five, hold/throw the ball. Players have caps, glasses, buns.
-- Beachgoers: one sunbathing on a towel, one in a deck chair, two standing who clap/cheer on points, a kid patting a sandcastle, two sitting by the fire. Gulls circle, flapping or gliding, casting shadows.
+Build a rounded 33 × 26 m island with a cutaway edge. Shape sand dunes behind a level playing area, with speckled sand, a wet band and a slope under a curving shoreline. Show layered sand, earth, rock and the depth of the water along the sides.
+Animate turquoise shallows grading to blue water, swells, wind chop, shoaling, crest foam and lace-like swash, reflected beach colours, sun or moon glints and bobbing buoys on a rope. Give the island a soft floating shadow and a bright coastal sky that changes with time.
+Lay out a 16 × 8 m court with blue straps, a mesh net, white tape, red-white antennae, padded posts and guy ropes. Surround it with curved, ringed palms with wind-swept fronds, dune grass, boardwalk, striped snack kiosk with a sign and lit night hatch, surfboards, cooler, stools, benches, shower, lifeguard tower with wind flag, striped umbrellas, towels, deck chair, sandcastle, rowboat, fire pit and logs, string lights and two floodlights. Add fading footprints, ball dents, sand puffs and splashes.
+Include a sunbather, a spectator in a deck chair, two who cheer and clap on points, a child patting a sandcastle, two sitting by the fire and circling gulls that flap, glide and cast shadows.
 
-GAME (rally scoring to 15, win by 2, sets counted)
-- Ball physics in substeps: gravity, quadratic air drag, wind with gusts, float-serve wobble; net crossing → tape dribble-over or drops into the net; posts; antennae fault; landing on sand with a puff and short roll; floating and drifting in the sea.
-- AI: predict the ball's real flight; for the side it comes down on, pick who can reach the contact height in time (zones break ties); types pass/dig, set (or bump set), attack (or free ball), dive when slightly late; leave balls clearly going out; occasional "seam" where both leave the serve.
-- Shot aiming by iterative simulation (lob to an apex, or a drive at a speed with bisection on launch angle plus drift correction), allowing for ~70% of the wind. Pass errors grow with incoming speed, wind and lateness; shanks on hard balls.
-- Attack: run-up timed so the jump peaks at contact; candidate targets (line/cross deep, cut shots, pokes) scored by distance from the defender and block, with a taste for spiking; net-clearance check, small chances of long or net errors.
-- Defence: one blocker jumps with the hitter in his lane (stuff, soft touch counting as first touch, or off the fingers), one deep defender shading away from the block.
-- Serves: lobbed floats or hard flat serves; small error rates. Between rallies the nearest player fetches the ball (anywhere, even in the sea), lobs it to the server, who walks to the line.
+ANIMATION AND MATCH
 
-UI
-- Lit pixel-font scoreboard (CORAL vs TEAL, set number, status, serve dots, sets won). Rail: Time (Day/Sunset/Night), Wind (Calm/Breeze/Gusty + live m/s), Attack style (Auto/Spike/Shots), New match, Pause, View. Click the sand to call where the next attack goes (marker X). Light/dark themes; stacked layout on phones; "How it's drawn" panel.
+Pose roughly 18 articulated body parts per player, with two-bone inverse kinematics for arms and legs. Use the sheets’ wide, bent-knee ready stance, joined forearm bump, airborne spike and horizontal dive as motion references. Animate runs and recovery, sets with hands above the forehead, serve toss and strike, spike wind-up, whip and follow-through, jumps and blocks, celebrations, high fives, and fetching, holding and returning the ball. Give hair secondary movement and keep feet, hands and the blue, white and gold volleyball convincingly related to the court and contacts.
+Play rally scoring to 15, win by two. Count sets won and start the next set. Alternate servers on regaining service. Integrate gravity, quadratic drag, wind, gusts and float-serve wobble in fixed substeps. Handle tape dribbles, net drops, post and antenna faults, sand impact, short rolls and floating and drifting at sea.
+Forecast the actual trajectory to select reachable contacts by time, height and zone. Dig, pass, set or bump set, attack or send a free ball, dive if slightly late, leave clear outs and occasionally miss a seam serve. Increase error with speed, wind and lateness. Allow shanks. Solve lobs iteratively to an apex and drives by bisecting the launch angle with drift correction, compensating for about 70 percent of the wind.
+Time run-ups so jumps peak at contact. Score line, cross-court, cut and poke options against the block and defender. Prefer spikes when appropriate, check net clearance and allow occasional misses. Match a blocker to the hitter and shade the deep defender away from the block. Include stuff blocks, soft touches counting as the first contact and deflections off fingers. Vary flat power and lobbed float serves. After points, send the nearest player to retrieve the ball, including in the sea, and return it to the server at the baseline.
+
+INTERFACE AND CHECKS
+
+Use a compact sports scoreboard with Coral and Teal scores, set number, sets won, service indicator and live play status. Show the player identities. Keep pause or resume, new match, camera, time (Day, Sunset, Night), wind (Calm, Breeze, Gusty with live m/s) and attack style (Auto, Spike, Shots) easy to reach. Support light and dark interface themes, optional sound and a brief “How it’s drawn” explanation. Tapping the sand calls the next eligible attack to that spot. Show an X and let another tap on it cancel. Make restart intentional.
+Check 320-pixel portrait, typical phone portrait and landscape, tablet and desktop sizes. Verify rotation, pinch, tap targeting, menu edges, pause, reset, scoring, set progression and all lighting and wind modes, with no network dependency at runtime.
+
+Adapted from the supplied Beach Two brief. Original prompt source as provided
+https://mrgips.online/en/tests/864-gpt-6-3-astra
