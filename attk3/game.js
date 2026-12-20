@@ -198,6 +198,7 @@ function pauseForCouncil(){
 }
 function tick(now){
   const delta=Math.max(0,Math.min(.5,(now-gameLast)/1000));gameLast=now;
+  if(film)advanceFilm(delta);
   if(running&&!document.hidden){
     const prev=s.events[0]?.id;
     E.step(s,delta*2*speed);
@@ -222,7 +223,7 @@ function tick(now){
 }
 function open(name,id='',replace=false){
   if(name==='log')logLimit=70;
-  if(panel.open&&!replace)stack.push([page,param,body.scrollTop]);
+  if(panel.open&&!replace)stack.push([page,film?'annals':param,body.scrollTop]);
   if(!panel.open){stack=[];panel.showModal()}
   page=name;param=id;render();
   (page==='offer'?$('heading'):$('close')).focus({preventScroll:true})
@@ -230,7 +231,7 @@ function open(name,id='',replace=false){
 function close(){
   if(page==='offer'&&s.pending)return;
   if(panel.open)panel.close();
-  stack=[];page='';map.refresh();hud(true)
+  film=null;stack=[];page='';map.refresh();hud(true)
 }
 function back(){
   if(!stack.length)return close();
@@ -521,7 +522,7 @@ function campaignBrief(u){
 function chronicle(){
   const tabs={all:'All',...(me()?{own:'Our court'}:{}),battle:'War',treaty:'Diplomacy',supply:'Supply',personnel:'Officers',opening:'Opening'};
   const opening=s.opening||[],diplomacy=s.treaties||[];
-  const all=[...new Map([...s.events,...diplomacy,...opening].map(e=>[e.id,e])).values()].sort((a,b)=>b.day-a.day||b.id-a.id);
+  const all=[...new Map([...opening,...diplomacy,...s.captures,...s.events].map(e=>[e.id,e])).values()].sort((a,b)=>b.day-a.day||b.id-a.id);
   const list=filter==='opening'?opening:all.filter(e=>filter==='own'?focusEvent(e):
     filter==='battle'?['battle','capture','defeat','march','muster'].includes(e.type):
     filter==='supply'?['supply','crisis','harvest'].includes(e.type):
@@ -532,7 +533,8 @@ function chronicle(){
     (filter==='opening'?note(s.legacyOpening?'Relations at the first load of this earlier campaign.':'Relations when the campaign began.'):'')+
     (list.length?list.slice(0,logLimit).map(e=>{
       const c=s.cities[e.city],label=e.type==='treaty'?'Diplomacy':cap(e.type);
-      const head='<small>'+date(e.day)+' · <b>'+label+'</b>'+(c?' · '+c.name:'')+'</small>';
+      const holder=e.cityRuler?' ('+escapeText(e.cityRuler)+')':'';
+      const head='<small>'+date(e.day)+' · <b>'+label+'</b>'+(c?' · '+c.name+holder:'')+'</small>';
       const report='<span>'+head+escapeText(e.text)+'</span>';
       return c?btn('city',report,c.id,'row report-entry'):'<div class="row report-entry">'+report+'</div>';
     }).join(''):note('No reports in this category yet.'))+
@@ -559,26 +561,112 @@ function goal(f){
   if(!f)return '';
   const {held,complete,missing}=E.unification(s,f.id);
   return '<div class="heartland"><strong>Unify China · '+held+' / 41 cities</strong>'+
-    (complete?note('All 41 cities are yours. Every additional district earns recognition in the final chronicle.')+
+    (complete?note('You hold all 41 traditional cities. The final chronicle will record your other holdings and net gains.')+
       (s.result?btn('end','View outcome','','wide primary'):btn('finish','End campaign','','wide primary')):
       '<details><summary>Find the remaining '+missing.length+(missing.length===1?' city':' cities')+' on the map</summary><div>'+
         missing.map(c=>btn('locate',c.name,c.id)).join('')+'</div></details>')+'</div>';
 }
+function elapsedTime(){
+  const {days,years,months,remainder}=E.campaignLength(s);
+  const pair=(n,label)=>num(n)+' '+label+(n===1?'':'s');
+  const parts=[years&&pair(years,'year'),months&&pair(months,'month'),remainder&&pair(remainder,'day')].filter(Boolean);
+  const final=parts.pop();
+  const calendar=parts.length?parts.join(', ')+' and '+final:final;
+  return {calendar:calendar||'The opening day',days:pair(days,'day')};
+}
+function register(f){
+  const result=E.unification(s,f.id);
+  const own=s.cities.filter(c=>c.owner===f.id);
+  const start=W.scenarios[s.scenario].factions[f.id].ruler;
+  const otherStart=own.filter(c=>!c.core&&c.origin===f.id).length;
+  const list=(title,places)=>!places.length?'':section(title+' · '+places.length)+
+    places.sort((a,b)=>a.name.localeCompare(b.name)).map(c=>{
+      const initial=W.scenarios[s.scenario].factions[c.origin]?.ruler;
+      const now=s.factions[c.owner];
+      return row('city',c.id,c.name,'At the start · '+(initial||'Unknown'),badge(now),now.ruler)
+    }).join('');
+  return intro(f,result.total+' districts at the close of the campaign')+
+    note(start+' began with '+result.starting+' districts. The following counts use ownership on the first and last days. A district taken twice counts once.')+
+    stats([['At the start',result.starting],['New holdings',result.gained],['Starting land lost',result.lost],['At the end',result.total]])+
+    note(result.starting+' + '+result.gained+' − '+result.lost+' = '+result.total+' districts.')+
+    (result.extra?note('Of the '+result.extra+' other '+(result.extra===1?'district':'districts')+', your court held '+otherStart+' at the start and gained '+(result.extra-otherStart)+' during the campaign.'):'')+
+    list('Traditional cities',own.filter(c=>c.core))+
+    list('Other districts',own.filter(c=>!c.core))+
+    list('Starting districts lost',s.cities.filter(c=>c.origin===f.id&&c.owner!==f.id));
+}
 function triumph(f){
-  const {extra,name,seal}=E.unification(s,f.id);
-  const all=f.cities===s.cities.length;
-  const days=Math.floor(s.day);
-  const beyond=extra?'Your armies secured '+num(extra)+' more district'+(extra===1?'':'s')+' beyond the 41 cities.':'';
-  const honours=all?'From the high passes to the eastern islands, every district flies your banner.':
-    extra>=25?'The frontier roads now carry envoys from the farthest reaches of your realm.':
-    extra>=10?'The frontier garrisons light their beacons in your honour.':'';
-  const sparks=Array.from({length:41},(_,i)=>'<i style="--x:'+((i*37)%97)+'%;--delay:'+((i*73)%3100)+'ms;--drift:'+((i*17)%63-31)+'px"></i>').join('');
-  return '<article class="triumph"><div class="capital"><div class="lights" aria-hidden="true">'+sparks+
-    '</div><div class="edict"><span>'+date()+' CE</span><b lang="zh">'+seal+'</b><h2>'+name+'</h2></div></div>'+
-    '<div class="commendation"><h3>China is united</h3>'+
-    '<p>After '+num(days)+' days of campaigning, you brought all 41 cities under '+f.ruler+'’s banner. The watch drums fall silent. Families light lanterns for the soldiers coming home.</p>'+
-    (extra?'<p class="honours">'+beyond+' '+honours+'</p>':'')+
-    '<small>'+num(f.cities)+' districts · '+num(f.population)+' people · '+Object.keys(s.voyages?.done||{}).length+' expeditions completed</small></div></article>'
+  const {extra,name,seal,starting,total,net,after}=E.unification(s,f.id);
+  const time=elapsedTime(),done=Object.keys(s.voyages?.done||{}).length;
+  const won=f.united;
+  // Older campaigns can still identify the last city in the surviving reports.
+  const day=won?.day??s.events.find(e=>e.type==='mandate'&&e.owner===f.id&&e.text.includes('holds all 41'))?.day;
+  const last=won?.last??s.captures.find(e=>e.day===day&&e.owner===f.id&&s.cities[e.city]?.core)?.city;
+  const place=s.cities[last]?.name;
+  const founder=won?.ruler||f.ruler;
+  const record=(place?'With '+place+' secured, ':'')+founder+' reunited China under '+name+'.';
+  const outer=s.cities.filter(c=>c.owner===f.id&&!c.core&&c.origin!==f.id).slice(-2);
+  const honour=total===s.cities.length?'Every district on the map came under one banner.':
+    after?'After unification, '+after+' more district'+(after===1?' joined':'s joined')+' the realm.':
+    outer.length?'Your banner also flew over '+outer.map(c=>c.name).join(' and ')+'.':
+    extra?'The court kept its lands beyond the traditional cities.':'';
+  const balance=net===0?'No net change':net>0?'Net gain '+num(net):'Net loss '+num(-net);
+  const portrait=avatar(f),stamp='<b class="royal-seal" lang="zh">'+seal+'</b>';
+  const particles=(n,kind)=>'<div class="'+kind+'" aria-hidden="true">'+Array.from({length:n},(_,i)=>
+    '<i style="--x:'+((i*37)%99)+'%;--delay:'+((i*73)%2800)+'ms;--drift:'+((i*97)%139-69)+'px;--tilt:'+((i*41)%178)+'deg"></i>').join('')+'</div>';
+  const dateLine=date()+' CE';
+  return '<article class="triumph"><div class="tableau" aria-live="polite">'+
+    '<section class="scene capital">'+particles(41,'lights')+
+      '<div class="edict"><small>'+dateLine+'</small>'+stamp+'<h2>China is reunited</h2></div>'+
+      '<div class="scene-caption"><strong>'+name+'</strong><span>After '+time.days+' of campaigning, you brought all 41 cities together.</span>'+
+      '<span>'+time.calendar+'</span></div></section>'+
+    '<section class="scene homage">'+particles(65,'leaves')+
+      '<div class="laurel">'+portrait+'<h2>'+f.ruler+'</h2></div>'+
+      '<div class="scene-caption"><strong>The people give thanks</strong><span>As the court bows before '+f.ruler+', families fill the streets to welcome the soldiers home.</span></div></section>'+
+    '<section class="scene annals" aria-label="Imperial annals" tabindex="0"><div class="volume">'+
+      '<div class="leaf title-leaf"><small>Imperial annals</small>'+portrait+'<h2>'+f.ruler+'</h2>'+
+      '<div class="dynasty">'+stamp+'<strong>'+name+'</strong></div><time>'+dateLine+'</time></div>'+
+      '<div class="leaf record-leaf"><h3>Peace restored</h3>'+
+      '<p class="inscription">'+record+' '+honour+'</p>'+
+      '<p class="legacy">Two thousand years later, readers still turn to this page to learn who ended the wars.</p>'+
+      '<div class="duration"><strong>'+time.days+'</strong><span>'+time.calendar+'</span></div>'+
+      '<div class="account"><strong>'+total+' districts</strong>'+
+      '<span>41 traditional cities'+(extra?' and '+extra+' other district'+(extra===1?'':'s'):'')+'</span>'+
+      '<span>Began with '+starting+' · '+balance+'</span>'+
+      '<span>'+num(f.population)+' people · '+done+' expedition'+(done===1?'':'s')+'</span></div>'+
+      btn('register','District register',f.id,'register-link')+'</div></div></section></div>'+
+    '<nav class="chapters" aria-label="Victory scenes">'+['Unification','Homage','Annals'].map((t,i)=>btn('chapter',t,i)).join('')+
+      '<button data-do="pauseFilm" aria-label="Pause ending">'+icon('pause')+'</button></nav></article>';
+}
+let film=null;
+function chapter(index,play=false){
+  const reel=body.querySelector('.triumph');
+  if(!reel)return;
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  reel.classList.toggle('manual',!play);
+  film={reel,index,playing:play&&index<2,elapsed:0,still};
+  reel.querySelectorAll('.scene').forEach((el,i)=>{
+    el.classList.toggle('shown',index===i);
+    el.inert=index!==i;
+    el.setAttribute('aria-hidden',String(index!==i));
+    if(i===index)el.scrollTop=0
+  });
+  reel.querySelectorAll('[data-do=chapter]').forEach((el,i)=>el.setAttribute('aria-pressed',String(index===i)));
+  reel.style.setProperty('--progress',index===2||!play?'100%':'0%');
+  filmControls();
+}
+function filmControls(){
+  const {reel,index,playing}=film;
+  reel.classList.toggle('paused',!playing&&index<2);
+  const b=reel.querySelector('[data-do=pauseFilm]');
+  b.innerHTML=icon(playing?'pause':'play');
+  b.setAttribute('aria-label',playing?'Pause ending':index===2?'Replay ending':'Resume ending');
+}
+function advanceFilm(delta){
+  if(!film||!film.playing||document.hidden||!panel.open||page!=='end')return;
+  film.elapsed+=delta;
+  const progress=film.elapsed/[4.8,6][film.index];
+  if(progress>=1)chapter(film.index+1,true);
+  else if(!film.still)film.reel.style.setProperty('--progress',(progress*100).toFixed(1)+'%');
 }
 function render(keep=false){
   const old=keep?body.scrollTop:0, f=me(), id=Number(param);
@@ -813,6 +901,9 @@ function render(keep=false){
       title='Map layers';
       html=[['terrain','Terrain','Cities, military roads and teal trade routes'],['powers','Provinces','Gold frontiers, dotted districts and capital seals'],['arms','Garrisons','Compare troops stationed in each city'],['stores','Grain','Days of food held in reserve']].map(([k,t,h])=>btn('maplayer','<span>'+t+'<small>'+h+'</small></span>'+(k===map.layer?icon('check'):''),k,'row')).join('')+
         section('Standards')+'<div class="grid">'+s.factions.filter(g=>g.cities).map(g=>btn('locate',badge(g)+g.ruler,g.capital)).join('')+'</div>';buttons=done;break;
+    case 'register':{
+      title='District register';html=register(s.factions[id]);buttons=btn('back','Return to the annals','','primary');break
+    }
     case 'end':{
       const win=s.factions[s.result?.winner];
       if(win && (s.result.reason==='celebrated'||s.result.reason==='unified'&&win===f)){
@@ -840,6 +931,10 @@ function render(keep=false){
   $('heading').textContent=title;$('back').style.visibility=stack.length?'visible':'hidden';
   if(body.innerHTML!==html)body.innerHTML=html;
   foot.innerHTML=buttons;body.scrollTop=old;
+  if(panel.classList.contains('victory')){
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    chapter(still||param==='annals'?2:0,!still)
+  }else film=null;
   if(page==='world')map.overview($('overview'))
 }
 
@@ -896,8 +991,14 @@ function action(a,arg=''){
     if(!E.finishCampaign(s))return;
     play(false);save();close();open('end');A.play('victory');A.say('victory','advisor',true);return
   }
-  if(a==='replay'&&page==='end'){
-    body.innerHTML='';render();A.play('victory');return
+  if(a==='chapter'&&film){chapter(id);return}
+  if(a==='pauseFilm'&&film&&film.index<2){
+    film.playing=!film.playing;
+    if(film.playing)film.reel.classList.remove('manual');
+    filmControls();return
+  }
+  if((a==='replay'||a==='pauseFilm')&&film){
+    body.innerHTML='';param='';render();chapter(0,true);A.play('victory');return
   }
   if(a==='continue'&&E.continueCampaign(s)){
     side='all';filter=me()?'own':'all';tab='cities';

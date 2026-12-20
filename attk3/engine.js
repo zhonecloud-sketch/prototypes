@@ -31,10 +31,23 @@
     return {year:s.year + Math.floor(n / 360), month, day:n % 30 + 1,
       season:['Winter','Spring','Summer','Autumn'][Math.floor(month % 12 / 3)]};
   }
+  function campaignLength(s) {
+    const days=Math.floor(s.day);
+    return {days,years:Math.floor(days/360),months:Math.floor(days%360/30),remainder:days%30};
+  }
+  function namedSeat(s,c) {
+    const ruler=s.factions[c.owner]?.ruler;
+    return ruler?c.name+' ('+ruler+')':c.name;
+  }
   function log(s, type, text, owner=-1, city=-1, other=-1) {
-    s.events.unshift({id:++s.serial, day:Math.floor(s.day), type, text, owner, city, other});
-    // Keep diplomatic decisions even after the ordinary report window rolls over.
-    if (type==='treaty') (s.treaties??=[]).unshift(s.events[0]);
+    const e={id:++s.serial,day:Math.floor(s.day),type,text,owner,city,other};
+    // The sender can be an attacker or a besieging army. Record the actual
+    // seat holder now so a later occupation or succession cannot rewrite it.
+    const holder=s.factions[s.cities[city]?.owner];
+    if (holder) e.cityRuler=holder.ruler;
+    s.events.unshift(e);
+    if (type==='treaty') (s.treaties??=[]).unshift(e);
+    if (type==='capture') (s.captures??=[]).unshift(e);
     if (s.events.length > 600) s.events.length = 600;
   }
   // Reports precede unanswered battle orders, then ordinary proposals.
@@ -98,7 +111,7 @@
     for (const [a,b] of links) { cities[a].near.push(b); cities[b].near.push(a); }
     const s = {day:0, year:setup.year, scenario:scenarioIndex, player, seed:seed >>> 0,
       historical:setup.year===208 && world.factions.length>=9 && world.factions[0].ruler==='Cao Cao',
-      serial:0, forces:[], events:[], result:null, links, cities,
+      serial:0, forces:[], events:[], captures:[], result:null, links, cities,
       required:Math.ceil(cities.length * 2 / 3)};
     const parallel = val => courts.map(() => val);
     s.factions = courts.map((f,id) => {
@@ -234,6 +247,7 @@
     s.opening=s.events.slice();
   }
   function restoreRelations(s) {
+    if (!s.captures) upgradeChronicle(s);
     restoreDistricts(s);
     s.defences??=[];
     if (!s.cities[0].ages) {
@@ -1188,7 +1202,7 @@
     const camp=pick?.a, objective=pick?.b;
     if (camp!==former || objective!==goal || (objective?.owner??-1)!==f.opponent) {
       f.readyDay=s.day+(f.doctrine==='rush'?13:f.doctrine==='siege'?32:bold?20:26);
-      if (camp) log(s,'muster',f.ruler+' gathers an army at '+camp.name+' for a campaign against '+objective.name+'.',
+      if (camp) log(s,'muster',f.ruler+' gathers an army at '+camp.name+' for a campaign against '+namedSeat(s,objective)+'.',
         f.id,camp.id,objective.owner);
       f.reviewDay=s.day+136;
     }
@@ -1299,7 +1313,7 @@
     if (gold) cargo.push(gold.toLocaleString('en-US')+' gold');
     const load=kind==='commission'?o.name+' rides':kind==='supply'?
       'A convoy carrying '+cargo.join(' and ')+' departs':(o?.name?'With '+o.name+', ':'')+cargo.join(' and ')+' depart';
-    log(s,kind==='supply'?'supply':'muster',load+' from '+a.name+' for '+(b.owner!==f.id?'the siege camp at ':'')+b.name+' ('+path.cost+' days).',f.id,b.id);
+    log(s,kind==='supply'?'supply':'muster',load+' from '+namedSeat(s,a)+' for '+(b.owner!==f.id?'the siege camp at ':'')+b.name+' ('+path.cost+' days).',f.id,b.id);
     return u;
   }
   function column(s,f,id) {
@@ -1574,9 +1588,9 @@
     if (!incoming && inland) {
       f.nextFleet=s.day+Math.max(55,182-f.levels.roads*18-Math.max(0,s.day-3820)*.05);
     }
-    const action=incoming?' rides out from '+a.name+' to intercept '+incoming.leader:
-      raid?' launches a raid from '+a.name+' on '+b.name:
-      seeking?' seeks an ambush on the march from '+a.name+' to '+b.name:' marches from '+a.name+' to '+b.name;
+    const action=incoming?' rides out from '+namedSeat(s,a)+' to intercept '+incoming.leader:
+      raid?' launches a raid from '+namedSeat(s,a)+' on '+namedSeat(s,b):
+      (seeking?' seeks an ambush on the march from ':' marches from ')+namedSeat(s,a)+' to '+namedSeat(s,b);
     log(s,'march',leader.name+action+' with '+men.toLocaleString('en-US')+' troops.',f.id,b.id,b.owner);
   }
 
@@ -1663,7 +1677,8 @@
     changeOwner(s,c,u.owner);
     commandLoyalty(s.factions[u.owner],u,3);
     finish(s,u,c);
-    log(s,'capture',u.leader+' takes '+c.name+(g?' from '+g.ruler:'')+'.',u.owner,c.id,id);
+    log(s,'capture',u.leader+' takes '+c.name+(g?' from '+g.ruler:'')+
+      (u.leader===s.factions[u.owner].ruler?'':' for '+s.factions[u.owner].ruler)+'.',u.owner,c.id,id);
     if (u.winChance!=null) upset(s,'defender',100-u.winChance);
     const headline=u.owner===s.player?'City captured':'City lost';
     battleReport(s,u,headline);
@@ -1961,7 +1976,7 @@
       army.rival=i?u.id:v.id;
       army.progress=army.contact=i?1-p:p;
     }
-    log(s,'battle',u.leader+' ('+u.plan+') meets '+v.leader+' ('+v.plan+') on the road from '+a.name+' to '+b.name+'.',u.owner,b.id,v.owner);
+    log(s,'battle',u.leader+' ('+u.plan+') meets '+v.leader+' ('+v.plan+') on the road from '+namedSeat(s,a)+' to '+namedSeat(s,b)+'.',u.owner,b.id,v.owner);
   }
   function field(s,u,v) {
     engagement(s,u.owner,v.owner);
@@ -2620,23 +2635,45 @@
     if (!f) return null;
     const seats=s.cities.filter(c=>c.core);
     const missing=seats.filter(c=>c.owner!==id);
-    const held=seats.length-missing.length;
+    // Count distinct districts on the board. Starting land can include many
+    // non-traditional seats. Repeated captures never inflate the net gain.
+    const owned=s.cities.filter(c=>c.owner===id);
+    const held=seats.length-missing.length, total=owned.length;
+    const others=owned.filter(c=>!c.core);
+    const starting=s.cities.filter(c=>c.origin===id).length;
+    const gained=owned.filter(c=>c.origin!==id).length;
+    const lost=s.cities.filter(c=>c.origin===id && c.owner!==id).length;
+    const after=f.united?.seats?others.filter(c=>!f.united.seats.includes(c.id)).length:null;
     const [name,seal]=[['Wei','魏'],['Shu Han','蜀汉'],['Wu','吴']][f.house??f.id]||['Jin dynasty','晋朝'];
-    return {held,missing,complete:held===41,extra:f.cities-held,name,seal};
+    return {held,missing,complete:held===41,extra:others.length,total,starting,gained,lost,
+      net:total-starting,after,name,seal};
+  }
+  function recordUnion(s,f) {
+    if (f.united || f.continued) return;
+    const last=s.events.find(e=>e.day===Math.floor(s.day) && e.type==='capture' &&
+      e.owner===f.id && s.cities[e.city]?.core);
+    f.united={day:Math.floor(s.day),last:last?.city??-1,ruler:f.ruler,
+      seats:territory(s,f).map(c=>c.id)};
   }
   function finishCampaign(s) {
     if (s.pending || !unification(s)?.complete || s.result && s.result.winner!==s.player) return false;
     if (s.result?.reason==='celebrated' || s.result?.reason==='unified') return true;
     const f=s.factions[s.player];
+    recordUnion(s,f);
     s.result={winner:f.id,reason:'celebrated'};
-    log(s,'mandate',f.ruler+' unites China under '+unification(s).name+'.',f.id,f.capital);
+    const result=unification(s);
+    log(s,'mandate',f.ruler+' unites China under '+result.name+'. The court began with '+result.starting+
+      ' districts and now holds '+result.total+', including all 41 traditional cities.',f.id,f.capital);
     return true;
   }
   function continueCampaign(s) {
     if (!s.result || s.pending) return false;
     const {winner,reason}=s.result;
     if (reason==='eliminated') return switchRuler(s,-1);
-    if (reason==='heartland') s.factions[winner].continued=true;
+    if (reason==='heartland') {
+      recordUnion(s,s.factions[winner]);
+      s.factions[winner].continued=true;
+    }
     else if (reason==='mandate') {
       s.mandate=winner;
       s.required=s.cities.length;
@@ -2652,6 +2689,7 @@
     const player=s.factions[s.player];
     if (player && !player.continued && player.cities>=41 && player.cities<s.cities.length &&
         unification(s).complete) {
+      recordUnion(s,player);
       s.result={winner:s.player,reason:'heartland'};
       log(s,'mandate',player.ruler+' now holds all 41 cities of China.',player.id,player.capital);
       return;
@@ -2661,6 +2699,7 @@
       const unified=f.cities===s.cities.length;
       if (f.holdDays===1 && !unified) log(s,'mandate',f.ruler+' must maintain control for 90 days to claim the mandate.',f.id,f.capital);
       if (unified || f.holdDays>=90) {
+        if (unified && f.id===s.player) recordUnion(s,f);
         s.result={winner:f.id,reason:unified?'unified':'mandate'};
         log(s,'mandate',f.ruler+' secures the mandate of Heaven.',f.id,f.capital);
         return;
@@ -2685,6 +2724,39 @@
     'Liu Qi':209,'Zhou Yu':210,'Lu Su':217,'Guan Yu':220,'Lü Meng':220,
     'Zhang Fei':221,'Zhao Yun':229,'Zhuge Liang':234
   };
+  // Old saves retained the two court IDs on a muster but no ruler names.
+  // Walk known successions backwards, then rewind captures in the continuous
+  // part of the log. Older, isolated diplomacy entries do not prove ownership.
+  function upgradeChronicle(s) {
+    const succession=s.historical?[[208,9,6,'Liu Biao','Liu Cong'],...successionYears]:successionYears;
+    function rulerAt(id,day) {
+      const f=s.factions[id];
+      if (!f) return;
+      let ruler=f.ruler;
+      for (let i=succession.length-1;i>=0;i--) {
+        const [year,month,house,old,next]=succession[i];
+        const when=(year-s.year)*360+(month-3)*30;
+        if ((f.house??id)===house && ruler===next && day<when && when<=s.day) ruler=old;
+      }
+      return ruler;
+    }
+    const holders=s.cities.map(c=>c.owner);
+    s.captures=s.events.filter(e=>e.type==='capture');
+    for (const e of s.events) {
+      const c=s.cities[e.city];
+      if (!c) continue;
+      const muster=e.type==='muster' && e.text.includes(' for a campaign against ');
+      if (muster) {
+        const target=rulerAt(e.other,e.day);
+        if (target && !e.text.endsWith(').')) e.text=e.text.replace(/\.$/,' ('+target+').');
+      }
+      const transfer=e.type==='capture' || e.type==='treaty' && e.other>=0 &&
+        /accepts .*terms|[Xx]iakou (anchorage|to )|receive Liu Bei|acknowledges Sun Quan|accepts the command|opens its gates|surrenders Chengdu|honours the surrender|Xiang River settlement|follows Changsha/.test(e.text);
+      const id=muster||transfer?e.owner:holders[e.city];
+      e.cityRuler??=rulerAt(id,e.day);
+      if (transfer) holders[e.city]=e.other;
+    }
+  }
   function retire(s,f,o) {
     f.officers.splice(f.officers.indexOf(o),1);
     if (o.force!==null) {
@@ -2797,7 +2869,7 @@
   }
   const api={create,step,set,date,log,tally,switchRuler,resolveOffer,resumeReport,awaitingOrders,restoreRelations,refreshDeployment,pathsTo,duration,
     dailyGrain,dailyPay,farmReport,harvest,draftRoom,leanStores,supportForecast,rationDays,provisions,resolveBattle,ambushForecast,fortForecast,encircles,peaceLock,expeditionSize,
-    campaignDays,readiness,battleOdds,unification,finishCampaign,continueCampaign,coverage,irrigationFactor,floodplain,districtOrder,districtPlan};
+    campaignDays,campaignLength,readiness,battleOdds,unification,finishCampaign,continueCampaign,coverage,irrigationFactor,floodplain,districtOrder,districtPlan};
   if (typeof module!=='undefined' && module.exports) module.exports=api;
   root.HanEngine=api;
 })(typeof window==='undefined'?globalThis:window);
