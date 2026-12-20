@@ -22,7 +22,7 @@
                 loyalty, yieldIndex, commerce, note, owner=factions.length-1) {
     const population = Math.round(register * reach / 100) * 1000;
     const troops = levy * 100;
-    const training = trainingBySeat[name] ?? [65,75,65,61,70,55,59,62,51][owner];
+    const training = trainingBySeat[name] ?? [65,75,65,61,70,55,59,62,51,64,69,61,62,65,59,76,64,70,72,71,66][owner];
     const food = Math.round(troops * days / 200);
     const capital = capitals.length < factions.length;
     const gold = Math.round((90 + Math.sqrt(population) * 1.1) * commerce + (capital ? 185 : 0));
@@ -33,9 +33,22 @@
   }
   // The first person is the head of this command. Explicit bases are anchors,
   // not evidence that the named person governed every town in their district.
+  // Tactical judgement is independent of civil skill and combat command.
+  // Unlisted officers get a baseline from both. These are scenario ratings.
+  const intelligence={
+    'Cao Cao':96,'Jia Xu':98,'Xun Yu':96,'Xun You':97,'Xu Chu':39,'Cao Ren':79,
+    'Zhang Liao':84,'Xiahou Dun':67,'Yu Jin':74,'Zhuge Liang':100,'Xu Shu':94,
+    'Liu Bei':81,'Guan Yu':77,'Zhang Fei':51,'Zhao Yun':78,'Sun Quan':86,
+    'Zhou Yu':98,'Lu Su':94,'Huang Gai':81,'Lü Meng':86,'Gan Ning':72,'Lu Xun':95,
+    'Ma Chao':52,'Pang De':64,'Han Sui':84,'Zhang Lu':76,'Fa Zheng':96,'Liu Zhang':59,
+    'Liu Biao':77,'Liu Cong':44,'Cai Mao':68,'Huang Zu':55,'Huang Zhong':69,'Kuai Yue':92,
+    'Gongsun Kang':80,'Shi Xie':87,'I-eum':86,'Himiko':92,'Tsushima chief':73,'Iki chief':75
+  };
   function power(name, sigil, color, note, roster) {
-    const officers = roster.map(([name,command,governance,city]) =>
-      city ? {name,command,governance,city} : {name,command,governance});
+    const officers = roster.map(([name,command,governance,city]) => ({
+      name,command,governance,...(city?{city}:{}),
+      intelligence:intelligence[name]??Math.round(command*.4+governance*.6)
+    }));
     factions.push({name,sigil,color,ruler:officers[0].name,officers,note});
   }
 
@@ -264,6 +277,117 @@
   seat('Hongnong',110.89,34.61,'river',123,38,14,565,69,58,1.05,1.12,
     'The Yellow River narrows below the passes between the two former imperial capitals. A garrison can check movement in either direction.',0);
 
+  // Expedition settlements are regular districts. Camps and burial sites
+  // represent surrounding communities, with scenario estimates for resources.
+  seat('Cổ Loa',105.873,21.113,'river',90,49,12,780,57,68,1.16,1.08,
+    'The old ramparts stand in Shi Xie’s Jiaozhi. Local communities guard the waterway to Longbian.',8);
+  seat('Pingcheng',113.28,40.09,'mountain',82,42,17,425,49,48,.84,.92,
+    'A county in Yanmen. The campaign places its contested approaches under Liang Xi’s administration of Bing province for Cao Cao.',0);
+
+  power('Linyi','林','#a54c15',
+    'Khu Liên represents the revolt on the southern frontier of Rinan. The link between early Linyi and this valley is uncertain. Coastal sorties threaten Xupu.',[
+    ['Khu Liên',76,71],['Thu Bồn captain',71,60],['Valley elder',55,79]
+  ]);
+  seat('Trà Kiệu',108.23,15.82,'coast',135,60,53,535,51,74,1.24,1.21,
+    'The Thu Bồn settlements trade along the coast. The date of the walls and the local ruler in 208 are uncertain.');
+  power('Hexi','张','#7c4a26',
+    'Zhang Meng commands Wuwei. Zhangye and Jiuquan share his banner as a coalition of Han commanderies for play. Han Sui lies to the southeast.',[
+    ['Zhang Meng',76,64,'Wuwei'],['Zhang Jin',73,68,'Zhangye'],['Huang Hua',71,72,'Jiuquan'],['Hexi horseman',78,49,'Wuwei']
+  ]);
+  seat('Wuwei',102.64,37.93,'plains',97,58,47,570,65,63,1.02,1.14,
+    'Zhang Meng’s base on the eastern approaches to the Hexi corridor. His later conflict with Han Sui informs the opening rivalry.');
+  seat('Zhangye',100.45,38.93,'river',77,56,21,555,52,61,.98,1.19,
+    'Irrigated farms support a garrison. Zhang Jin represents local interests attested later in the Han–Wei transition.');
+  seat('Jiuquan',98.49,39.74,'plains',71,51,17,505,53,59,.93,1.16,
+    'The road divides between the northern watch posts and Dunhuang. Huang Hua’s later following represents local autonomy.');
+  power('Dunhuang','敦','#996928',
+    'Dunhuang’s officials control a chain of gates leading west. Zhang Gong represents the local administration during the disruption of Han authority. The exact date of his appointment is uncertain.',[
+    ['Zhang Gong',69,86,'Dunhuang'],['Zhang Jiu',73,71,'Ming’an'],['Jade Gate guard',72,62,'Yumen Pass'],['Dunhuang envoy',54,79,'Dunhuang']
+  ]);
+  seat('Dunhuang',94.66,40.14,'plains',55,66,40,480,64,73,.98,1.46,
+    'Oasis fields and caravan duties supply the western commandery. Local officials maintain the road when the eastern court is cut off.');
+  seat('Ming’an',96.6,40.5,'plains',28,64,11,455,48,66,.86,1.17,
+    'A county of Dunhuang on the eastern road to the commandery seat. Its exact position is approximate.');
+  seat('Yumen Pass',93.86,40.35,'plains',17,64,9,425,72,63,.65,1.08,
+    'The Jade Gate guards the crossing into the Western Regions. Its district includes the neighbouring watch posts and their dependants.');
+  power('Shanshan','鄯','#a23e6c',
+    'The court of Shanshan holds a chain of oasis dependencies from Lop Nur toward Niya. The king’s name in 208 is uncertain. Caravan tolls support the frontier.',[
+    ['Shanshan king',76,80,'Yuni'],['Loulan guard',75,56,'Loulan'],['Qiemo chief',66,70,'Qiemo'],['Niya chief',67,71,'Niya'],['Yuni envoy',56,81,'Yuni']
+  ]);
+  seat('Yuni',88.17,39.02,'plains',53,62,42,470,63,70,.94,1.3,
+    'The Shanshan court is placed near Charkhlik for this campaign. Scholars disagree over the location of its seat.');
+  seat('Loulan',89.09,40.15,'plains',45,55,19,465,53,64,.82,1.42,
+    'Shanshan guards the road near Lop Nur. Loulan is the older name of the kingdom as well as a settlement on the route.');
+  seat('Qiemo',85.53,38.14,'river',32,56,10,495,47,62,.89,1.24,
+    'The oasis of Cherchen is grouped with the dependencies of Shanshan described in the Weilüe.');
+  seat('Niya',82.72,37.96,'river',35,64,13,520,45,66,.95,1.26,
+    'The Jingjue oasis guards the approach to Khotan under the wider authority of Shanshan.');
+  power('Yutian','于','#176c6b',
+    'Khotan’s court controls the jade rivers and irrigated fields of Yutian. The identity of the king in 208 is uncertain. Niya and the high passes lead out of the basin.',[
+    ['Khotan king',78,82],['Jade river guard',74,60],['Oasis steward',59,83]
+  ]);
+  seat('Khotan',79.84,37.10,'river',141,60,56,560,68,79,1.13,1.48,
+    'The kingdom of Yutian trades jade from the Kunlun rivers. This seat is placed near Yotkan, one proposed capital.');
+  power('Upper Sutlej','谷','#705378',
+    'Highland communities exchange tea, cloth and beads through the passes. The two valleys share a chief for play. Their political union and rulers are unknown.',[
+    ['Sutlej chief',73,75,'Gurugyam'],['Chuvthag elder',65,76,'Chuvthag'],['Pass guard',70,58,'Gurugyam']
+  ]);
+  seat('Gurugyam',80.64,31.296,'mountain',62,57,31,540,63,75,.8,1.24,
+    'Gurugyam stands for communities around the burial site where tea arrived around 200 CE. Its archaeological name identifies the valley.');
+  seat('Chuvthag',79.783,31.483,'mountain',41,55,13,515,51,69,.76,1.05,
+    'Textiles and beads survive in graves near Zanda. This district represents the surrounding households under local chiefs.');
+  power('Xianbei camps','鲜','#375d3b',
+    'Pastoral groups in the Xianbei period keep mobile cavalry in the north. Their command here is inferred. A long crossing separates the horse camps from Pingcheng.',[
+    ['Orkhon chief',84,65,'Orkhon valley'],['Northern elder',64,73,'Airagiin Gozgor'],['Steppe scout',78,54,'Orkhon valley']
+  ]);
+  seat('Orkhon valley',102.8,47.25,'plains',150,54,64,470,35,73,.87,1.04,
+    'A seasonal gathering place. The banner represents an independent group of herders in the Xianbei period. No particular ruler is attested here.');
+  seat('Airagiin Gozgor',104.48,49.08,'plains',71,50,19,455,33,68,.81,.88,
+    'The camp represents the area around burials linked to Xiongnu and Xianbei communities. Its allegiance to the Orkhon chief is a scenario assumption.');
+  power('Guya · Byeonhan','伽','#246479',
+    'Geodeung rules at Guya in traditional chronology. Iron markets bring merchants from Wa and the northern commanderies. The early royal dates are uncertain.',[
+    ['Geodeung',71,81],['Guya captain',77,65],['Iron master',56,83]
+  ]);
+  seat('Guya',128.87,35.24,'coast',112,60,50,580,55,67,1.08,1.45,
+    'A polity of Byeonhan near Gimhae. The iron trade links its court to Saro and the ports across the strait.');
+  power('Saro · Jinhan','昔','#8c2544',
+    'Naehae rules Saro in the traditional Silla chronology. The Samguk Sagi credits I-eum with resisting a Wa incursion in 208. Protect the coast or strike the islands.',[
+    ['Naehae',70,82],['I-eum',84,72],['Saro warden',65,63]
+  ]);
+  seat('Saro',129.22,35.84,'coast',128,64,64,560,63,74,1.16,1.20,
+    'The Gyeongju basin supports the Jinhan polity of Saro. The early reign dates come from later chronicles.');
+  power('Tsushima · Wa','对','#2460a0',
+    'The strait gives this island court direct access to Guya and Saro. Its chief can send frequent raids. The chronicle does not identify which Wa community attacked in 208.',[
+    ['Tsushima chief',79,69],['Strait pilot',74,63],['Island steward',54,76]
+  ]);
+  seat('Tsushima',129.32,34.35,'coast',38,63,32,440,42,72,.76,1.36,
+    'The Wa polity of Tsushima trades across the strait. The Records of the Three Kingdoms give titles for its leaders. Their personal names are unknown.');
+  power('Iki · Wa','壹','#b34729',
+    'Iki’s boats trade between the peninsula and northern Kyushu. This campaign gives the island an independent chief and a raiding fleet. The attribution of specific raids is conjectural.',[
+    ['Iki chief',78,74],['Iki boatmaster',73,61],['Harbour elder',57,76]
+  ]);
+  seat('Iki',129.765,33.758,'coast',45,65,35,475,45,73,.96,1.4,
+    'Harunotsuji was the trading centre of the island kingdom of Iki. Its rulers’ titles survive in the account of Wa.');
+  power('Yamatai · Wa','倭','#742d61',
+    'Queen Himiko leads a league of Wa polities. Ito answers to the queen in the third-century account. Her seat at Makimuku is one disputed reconstruction.',[
+    ['Himiko',68,93,'Makimuku'],['Queen’s brother',78,81,'Makimuku'],['Ito king',77,74,'Ito'],['Ito harbour guard',69,61,'Ito']
+  ]);
+  seat('Makimuku',135.84,34.546,'plains',165,63,63,670,65,80,1.27,1.28,
+    'A major settlement emerged here early in the third century. This campaign uses the Nara basin hypothesis for Himiko’s court.');
+  seat('Ito',130.24,33.56,'coast',69,62,30,570,54,69,1.11,1.37,
+    'The local kings of Ito received envoys in northern Kyushu. The game groups this port with the queen’s league.');
+
+  // I-eum begins on coastal defence. The normal AI reviews this after a year.
+  factions[owners[id('Saro')]].openingPosture='hold';
+  // Preferred fronts are opening rivalries. A pact, truce, peace order or
+  // change of ruler at the target can prevent any of these expeditions.
+  for (const [base,target,first,interval] of [
+    ['Tsushima','Saro',30,100],['Iki','Saro',180,135],
+    ['Orkhon valley','Pingcheng',540,215],['Trà Kiệu','Xupu',360,185]
+  ]) {
+    factions[owners[id(base)]].raiding={target:owners[id(target)],first,interval};
+  }
+
   function route(...names) {
     for (let i=1; i<names.length; ++i) links.push([id(names[i-1]), id(names[i])]);
   }
@@ -299,11 +423,35 @@
   route('Dianchi','Bengu','Jinsang','Longbian');
   route('Jiangzhou','Fuling','Linyuan');
 
+  route('Longbian','Cổ Loa','Xupu');
+  route('Yunwu','Wuwei','Zhangye','Jiuquan','Ming’an','Dunhuang','Yumen Pass');
+  route('Loulan','Yuni','Qiemo','Niya','Khotan');
+  route('Gurugyam','Chuvthag');
+  route('Jinyang','Pingcheng');
+  route('Orkhon valley','Airagiin Gozgor');
+  route('Saro','Guya','Tsushima','Iki','Ito');
+  route('Tsushima','Saro','Iki');
+
+  // Long military links run through the same unfortified stages as traders.
+  // Reverse the stages for the return trip. Only the two ends can be held.
+  function crossing(from,to,...points) {
+    const a=cities[id(from)],b=cities[id(to)];
+    const via=points.map(([name,lon,lat])=>({name,lon,lat,x:(lon-76)/70,y:(55-lat)/41,kind:'stage',core:false}));
+    (a.via??={})[to]=via;
+    (b.via??={})[from]=[...via].reverse();
+    route(from,to);
+  }
+  crossing('Yumen Pass','Loulan',['White Dragon Mounds',91.53,40.42]);
+  crossing('Khotan','Gurugyam',['Karakash valley',79.65,35.77],['Kunlun crossing',79.43,34.52],['Upper Indus',80.1,32.87]);
+  crossing('Xupu','Trà Kiệu',['Rinan coast',106.54,17.55]);
+  crossing('Chaoxian','Guya',['Han estuary',126.62,37.59],['Western bays',126.41,35.66],['South coast',127.22,34.54]);
+  crossing('Ito','Makimuku',['Kanmon Strait',130.94,33.96],['Inland Sea',133.41,34.24]);
+  crossing('Pingcheng','Orkhon valley',['Yinshan',111.42,41.12],['Southern Gobi',109.19,42.63],['Gobi crossing',106.87,44.23],['Steppe pasture',104.73,45.81]);
   const scenarios = [{name:'Before Red Cliffs',year:208,owners,capitals}];
   const method = [
     'Spring 208, before the showdown at Xiakou. Banners show military influence, including client commands and autonomous hosts. The Han emperor still reigns.',
     'Each banner covers a district and its hinterland. Population weights draw mainly on registers from around 140 CE, adjusted for disruption and local reach. Positions and travel routes are approximate.',
-    'The Records of the Three Kingdoms guide affiliations and relative army sizes. Stores, garrisons, ratings and officer postings are estimates for play. The campaign can diverge from history.'
+    'The Records of the Three Kingdoms guide affiliations. Frontier chiefs, uncertain seats, strengths and individual ratings are reconstructed for play. A district can represent a port, valley or group of camps.'
   ];
   const world = {cities,links,factions,scenarios,method};
   if (typeof module !== 'undefined' && module.exports) module.exports = world;

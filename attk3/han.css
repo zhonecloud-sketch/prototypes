@@ -378,3 +378,51 @@ body:has(dialog[open]) #map{cursor:default}
   .project b{font-size:1.07rem}
   #panel[data-page="district"] .opts button{white-space:normal}
 }
+
+/* Court seals and field orders */
+.seal{display:inline-grid;place-items:center;flex:none;width:46px;aspect-ratio:1;border:2px solid var(--brass);border-radius:50%;background:radial-gradient(ellipse at top left,#ffffff24,transparent 65%),var(--fc);box-shadow:inset 0 0 0 3px #0b151899,inset 0 0 0 4px #ffe0a199,0 2px 5px #0006;color:#fff2c8;font:1.55rem/1 var(--serif)}
+.intro .seal{width:68px;font-size:2.2rem}
+#content .grid button,#foot button{white-space:normal;overflow-wrap:anywhere}
+#content .grid button span:not(.seal,.portrait){min-width:0}
+#panel[data-page="rival"] h1,#panel[data-page="city"] h1{white-space:normal}
+.orders .orn{margin:0 0 6px}
+.orders>.sub:first-of-type{text-align:center}
+.orders .battle-line{grid-template-columns:repeat(2,minmax(0,1fr));margin:10px 0;text-align:center}
+.orders .battle-line>div{padding:8px 3px}
+.orders .battle-line>div>div{display:flex;align-items:center;justify-content:center;gap:6px}
+#content .orders .badge{min-width:22px;font-size:.95rem;line-height:22px}
+.orders .battle-line strong{font:600 1.14rem/1.22 var(--serif)}
+.orders .battle-line b:not(.badge){font-size:1.22rem}
+.ambush{border:1px solid #b9975d91;border-radius:5px;margin:12px 0;padding:12px 14px;background:linear-gradient(130deg,#53422d66,#120f10a8);font-variant-numeric:tabular-nums}
+.ambush>div{display:flex;align-items:center;justify-content:space-between;gap:5px;color:var(--gold)}
+.ambush h2{margin:0}
+.ambush p{margin:6px 0}
+.ambush b.good{color:#9ee4c2}
+.ambush b.bad{color:#ffaf98}
+#content .ambush button{background:linear-gradient(175deg,#69402d,#3c231e);border-color:#c79962;font-weight:600;color:#ffe3ad;margin:4px 0 0}
+@media(max-width:500px){
+  .seal,#ruler .seal{width:36px;font-size:1.2rem}
+  .intro .seal{width:52px;font-size:1.8rem}
+  .orders .battle-line>div>div{flex-direction:column;gap:3px}
+  .orders .battle-line strong{font-size:1.02rem}
+  .ambush{padding:9px 10px;font-size:.9rem}
+  .orders .sub{margin:6px 0}
+}
+@media(max-width:349px){#ruler .seal{display:none}}
+@media(max-width:500px){
+  #ruler .rank{display:none}
+  #ruler:has(.seal) strong{font-size:.97rem}
+}
+@media(max-width:385px){
+  #ruler:has(.seal) strong{font-size:.9rem}
+  #ruler:has(.seal){gap:5px}
+}
+@media(max-height:660px){
+  .orders .battle-line>div>div .badge{display:none}
+  .orders .battle-line>div{padding:5px 2px}
+  .orders .battle-line strong,.orders .battle-line b:not(.badge){margin-top:1px}
+  .orders .battle-line,.orders .ambush{margin:7px 0}
+  .orders .ambush p{margin:3px 0}
+  .orders .ambush{padding:7px 9px}
+}
+#content [data-do="outmatched"]{white-space:normal}

@@ -31,6 +31,11 @@ function partition(cities){
   const neutral=[[95,24],[98,29],[99,33],[98,36],[102,40],[108,39],[112,42],
     [116,43],[120,45],[125,45],[128,42],[129,39],[126,36],[125,31],[121,23],
     [116,20],[110,18],[105,17],[103,20],[100,22]].map(([lon,lat])=>({lon,lat,id:-1}));
+  // Limit the reach of the outermost camps, island seats and oases.
+  if(cities.length>74)for(const [lon,lat] of [
+    [75,31],[76,37],[80,42],[86,44],[92,44],[97,43],[98,48],[103,53],[109,49],
+    [111,45],[138,38],[139,34],[134,31],[128,30],[104,15],[85,32],[80,27],[90,35]
+  ])neutral.push({lon,lat,id:-1});
   const seeds=cities.concat(neutral);
   const result=cities.map(c=>{
     // Each point carries the neighbour on its incoming edge. Clip successively
@@ -122,7 +127,7 @@ function districtAt(s,x,y){
     }
     return hit
   }
-  if(!inside(shore[0]))return;
+  if(!shore.some(inside))return;
   for(const d of partition(s.cities)){
     if(x<d.left||x>d.right||y<d.bottom||y>d.top)continue;
     if(inside(d.lines.flatMap(line=>line.edge)))return d.c
@@ -216,7 +221,7 @@ function tradeLines(k,s,pr,highlight=-1,scale=1,overview=false,road=null){
       k.moveTo(p.x,p.y);
       if(road&&a.id!=null&&b.id!=null){
         const index=s.links.findIndex(([i,j])=>i===a.id&&j===b.id||i===b.id&&j===a.id);
-        const bend=road(a,b,index)[2];
+        const {bend}=road(a,b,index);
         k.quadraticCurveTo(bend.x,bend.y,q.x,q.y);
       }else k.lineTo(q.x,q.y);
     }
@@ -362,10 +367,39 @@ window.HanMap=function(getState,act){
     const A=at(a),B=at(b);
     // A road curves the same way for both armies, regardless of travel direction.
     const curve=(id%2===0?1:-1)*(a.id>b.id?-1:1)*.095;
-    return [A,B,{x:(A.x+B.x)/2+(B.y-A.y)*curve,y:(A.y+B.y)/2-(B.x-A.x)*curve}];
+    const via=a.via?.[b.name];
+    const points=via?[A,...via.map(at),B]:[A,B];
+    const bend=via?null:{x:(A.x+B.x)/2+(B.y-A.y)*curve,y:(A.y+B.y)/2-(B.x-A.x)*curve};
+    return {points,bend};
   }
-  function curveLine(k,[a,b,m]){
-    k.beginPath();k.moveTo(a.x,a.y);k.quadraticCurveTo(m.x,m.y,b.x,b.y)
+  function curveLine(k,{points,bend}){
+    const [a,b]=points;
+    k.beginPath();k.moveTo(a.x,a.y);
+    if(bend)k.quadraticCurveTo(bend.x,bend.y,b.x,b.y);
+    else for(const p of points.slice(1))k.lineTo(p.x,p.y)
+  }
+  function position({points,bend},t){
+    const [a,b]=points,k=1-t;
+    if(bend)return {x:a.x*k*k+2*t*k*bend.x+b.x*t*t,y:a.y*k*k+2*t*k*bend.y+b.y*t*t};
+    // Arc length on a multi-stage route keeps opposing columns together.
+    const lengths=points.slice(1).map((p,i)=>Math.hypot(p.x-points[i].x,p.y-points[i].y));
+    let distance=t*lengths.reduce((n,x)=>n+x,0);
+    for(const [i,len] of lengths.entries()){
+      if(distance<=len){
+        const a=points[i],b=points[i+1],p=distance/len;
+        return {x:a.x+(b.x-a.x)*p,y:a.y+(b.y-a.y)*p}
+      }
+      distance-=len;
+    }
+    return points.at(-1);
+  }
+  function forcePath(s,u){
+    const i=s.links.findIndex(([a,b])=>(a===u.from&&b===u.to)||(b===u.from&&a===u.to));
+    return road(s.cities[u.from],s.cities[u.to],i);
+  }
+  function track(u){
+    const p=position(forcePath(getState(),u),u.progress);
+    centre({lon:cam.lon+(p.x-cam.w/2)/cam.zoom,lat:cam.lat+(cy-p.y)/(cam.zoom*1.2)},90);
   }
   function routes(s){
     const z=cam.zoom;
@@ -374,7 +408,8 @@ window.HanMap=function(getState,act){
       const [ia,ib]=s.links[i],a=s.cities[ia],b=s.cities[ib];
       if(!a||!b)continue;
       const path=road(a,b,i);
-      if(path.every(p=>p.x<-30)||path.every(p=>p.x>cam.w+30)||path.every(p=>p.y<-30)||path.every(p=>p.y>cam.h+30))continue;
+      const bound=path.bend?[...path.points,path.bend]:path.points;
+      if(bound.every(p=>p.x<-30)||bound.every(p=>p.x>cam.w+30)||bound.every(p=>p.y<-30)||bound.every(p=>p.y>cam.h+30))continue;
       curveLine(bg,path);
       const lit=(sel===ia||sel===ib)&&z>=48;
       bg.lineWidth=lit?4.8:3.3;bg.strokeStyle='#381f14a0';bg.stroke();
@@ -660,11 +695,8 @@ window.HanMap=function(getState,act){
     for(const u of [...s.forces].sort((a,b)=>fighting(a)-fighting(b))){
       const battle=fighting(u),field=u.phase==='clash';
       if(field&&u.id>u.rival)continue;
-      const i=s.links.findIndex(([a,b])=>(a===u.from&&b===u.to)||(b===u.from&&a===u.to));
-      const path=road(s.cities[u.from],s.cities[u.to],i);
-      const [a,b,m]=path,t=field?(u.contact??u.progress):u.progress,k=1-t;
-      const x=a.x*k*k+2*t*k*m.x+b.x*t*t;
-      let y=a.y*k*k+2*t*k*m.y+b.y*t*t;
+      const path=forcePath(s,u);
+      let {x,y}=position(path,field?(u.contact??u.progress):u.progress);
       if(battle&&!field)y-=clamp(z*.5,6,48);
       if(x<-60||x>cam.w+60||y<-60||y>cam.h+60)continue;
       const color=s.factions[u.owner].color;
@@ -690,7 +722,7 @@ window.HanMap=function(getState,act){
       if(battle)impact(color,s.factions[u.enemy]?.color||'#963528',time);
       else{
         const clock=time/95+u.id;
-        if(b.x<a.x)ctx.scale(-1,1);
+        if(path.points.at(-1).x<path.points[0].x)ctx.scale(-1,1);
         oval(0,9,19,6,'#09151882',null);
         if(u.kind==='supply'||u.kind==='engineers')cart(u,color,clock);
         else if(u.kind==='commission')horse(color,clock);
@@ -770,6 +802,6 @@ window.HanMap=function(getState,act){
       centre(near?nearest:{lon:76+x*70,lat:55-y*41},near?z0:Math.max(42,z0*.6));act('close')
     }
   }
-  return {start,paint,overview,centre,zoom,showRoute,get layer(){return layer},set layer(v){layer=v;dirty=true;paint(performance.now(),true)},refresh(){dirty=true;paint(performance.now(),true)}};
+  return {start,paint,overview,centre,track,zoom,showRoute,get layer(){return layer},set layer(v){layer=v;dirty=true;paint(performance.now(),true)},refresh(){dirty=true;paint(performance.now(),true)}};
 };
 })();

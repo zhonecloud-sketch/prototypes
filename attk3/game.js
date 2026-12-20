@@ -38,7 +38,8 @@ const section=t=>'<h2>'+t+'</h2>';
 const stats=pairs=>'<div class="stats">'+pairs.map(([k,v])=>'<span><small>'+k+'</small><b>'+v+'</b></span>').join('')+'</div>';
 const row=(a,i,title,sub='',left='',right='')=>btn(a,left+'<span><strong>'+title+'</strong><small>'+sub+'</small></span><em>'+right+'</em>',i,'row');
 const badge=f=>'<b class="badge" style="--fc:'+f.color+'">'+f.sigil+'</b>';
-const avatar=f=>!f?art(7):f.ruler!==W.factions[f.id].ruler?badge(f):
+const avatar=f=>!f?art(7):f.id>=9?'<b class="seal" style="--fc:'+f.color+'">'+f.sigil+'</b>':
+  f.ruler!==W.factions[f.id].ruler?badge(f):
   '<span class="portrait" style="background-position:'+(f.id%3)*50+'% '+Math.floor(f.id/3)*50+'%;--fc:'+f.color+'"><i>'+f.sigil+'</i></span>';
 const intro=(f,extra)=>'<div class="intro">'+avatar(f)+'<div><h3>'+f.ruler+'</h3><small>'+extra+'</small></div></div>';
 const group=(a,values,sel,disabled)=>'<div class="opts choices-'+Object.keys(values).length+'">'+Object.entries(values).map(([key,value])=>btn(a,value,key,String(sel)===key?'active':'',key===disabled)).join('')+'</div>';
@@ -72,11 +73,13 @@ function load(slot){
   try{
     const data=JSON.parse(localStorage.getItem(storeKey+slot));
     const saved=data?.s;
-    // Orders in the original 62-seat campaign still refer to its own links.
-    // Keep that graph and its mandate threshold intact, including manual saves.
-    if(![62,W.cities.length].includes(saved?.cities?.length)||saved.factions.length!==W.factions.length||
+    // Keep every previous campaign's graph, standing orders and mandate.
+    const old=[62,74].includes(saved?.cities?.length);
+    if((!old&&saved?.cities?.length!==W.cities.length)||saved.factions.length!==(old?9:W.factions.length)||
        saved.year!==208||!saved.cities.every((c,i)=>c.name===W.cities[i].name))return null;
+    const ratings=new Map(W.factions.flatMap(f=>f.officers.map(o=>[o.name,o.intelligence])));
     for(const f of saved.factions){
+      for(const o of f.officers)o.intelligence??=ratings.get(o.name)??Math.round(.4*o.command+.6*o.governance);
       f.color=W.factions[f.id].color;
       f.sigil=W.factions[f.id].sigil;
       f.doctrine??='adapt';
@@ -120,7 +123,8 @@ function hud(force=false){
   const f=lead(),d=E.date(s);
   const key=f.ruler+f.cities+s.player;
   if(force||key!==hudRuler){
-    $('ruler').innerHTML=avatar(me())+'<div><strong>'+(me()?f.ruler:'Observer')+'</strong><small>'+(me()?f.cities+(f.cities===1?' city':' cities'):'All realms')+icon('down')+'</small></div>';hudRuler=key
+    const ruler=f.ruler.replace(/ (chief|king)$/,'<span class="rank"> $1</span>');
+    $('ruler').innerHTML=avatar(me())+'<div><strong>'+(me()?ruler:'Observer')+'</strong><small>'+(me()?f.cities+(f.cities===1?' city':' cities'):'All realms')+icon('down')+'</small></div>';hudRuler=key
   }
   const totals=me()||s.factions.reduce((a,b)=>({troops:a.troops+b.troops,gold:a.gold+b.gold,food:a.food+b.food}));
   $('totals').innerHTML=[['Troops',totals.troops,6],['Gold',totals.gold,4],['Grain',totals.food,5]].map(([k,v,i])=>'<span title="'+k+' · '+num(v)+'">'+art(i)+'<small>'+k+'</small>'+compact(v)+'</span>').join('');
@@ -208,10 +212,10 @@ function back(){
 const loyalty=o=>'<span class="'+(o.loyalty<25?'bad':o.loyalty>=70?'good':'')+'">Loyalty '+o.loyalty+'</span>';
 function realmList(f){
   const rows=s.cities.filter(c=>!f||c.owner===f.id);
-  if(tab==='officers')return note('Command directs armies and drills. Governance improves harvests, revenue and rewards. Below 25 loyalty, officers may desert. Below 20 they can defect to a neighbouring enemy.')+
+  if(tab==='officers')return note('Command directs armies and drills. Intelligence determines ambush odds. Governance improves harvests, revenue and rewards. Below 25 loyalty, officers may desert. Below 20 they can defect to a neighbouring enemy.')+
     (f?[f]:s.factions).filter(a=>a.cities).map(a=>section(a.ruler+' · '+a.officers.length)+[...a.officers].sort((a,b)=>b.command-a.command).map(o=>{
       let u=s.forces.find(v=>v.id===o.force);
-      return row(u?'force':'city',u?u.id:o.city,o.name,(u?'En route to '+s.cities[u.to].name:s.cities[o.city]?.name||'At court')+' · '+loyalty(o),badge(a),'Command '+o.command+'<br>Gov. '+o.governance)
+      return row(u?'force':'city',u?u.id:o.city,o.name,(u?'En route to '+s.cities[u.to].name:s.cities[o.city]?.name||'At court')+' · '+loyalty(o),badge(a),'Command '+o.command+'<br>Int. '+o.intelligence+' · Gov. '+o.governance)
     }).join('')).join('');
   return rows.sort((a,b)=>a.name.localeCompare(b.name)).map(c=>row('city',c.id,c.name+(s.factions[c.owner].capital===c.id?' · HQ':''),c.governor+' · '+num(c.troops)+' troops',badge(s.factions[c.owner]),num(c.loyalty)+'% loyal')).join('')
 }
@@ -234,6 +238,19 @@ function status(f,g){
   if(!f.cities)return 'Fallen';
   return f.wars.includes(g.id)?'At war':f.allies.includes(g.id)?'Allied':f.pacts.includes(g.id)?'Safe passage':'Neutral'
 }
+function riskOrders(f){
+  if(s.autoBattle&&!f.raiding)return '';
+  const options={wait:'Wait'};
+  if(!s.autoBattle)options.ambush='Seek ambush';
+  if(f.raiding)options.raid='Raid';
+  const order=f.outmatched||'wait';
+  const detail={
+    wait:'When a regular assault looks too costly, wait for better odds.',
+    ambush:'Allow a risky march with a 10-point intelligence lead if the trap can cover the garrison. You decide at contact. Relief or an interception can change the odds.',
+    raid:'When conquest looks unlikely, send raiders to seize supplies and return home. Allow at least '+(f.raiding?.interval||0)+' days between raids.'
+  };
+  return section('Outmatched attacks')+group('outmatched',options,order)+note(detail[order])
+}
 function strategic(f){
   const names=['policy','posture','doctrine','diplomacy','research'];
   return names.map(k=>{
@@ -241,8 +258,8 @@ function strategic(f){
     let p=section(title)+group(k,options,v)+note(text[v]);
     if(k==='doctrine')p='<div id="plans">'+section('Battle decisions')+
       group('autoBattle',{on:'Auto',off:'Ask me'},s.autoBattle?'on':'off')+
-      note(s.autoBattle?'Commanders follow your battle plan at first contact.':'Manual command pauses at each engagement. Your battle plan guides the recommendation.')+
-      p+note('Orders lock at first contact. Changes apply to the next engagement.')+scouts(f)+'</div>';
+      note(s.autoBattle?'Commanders follow your battle plan at first contact.':'At first contact, compare commanders and choose a plan or risk an ambush. Your standing plan guides the recommendation.')+
+      riskOrders(f)+p+note('Orders lock at first contact. Changes apply to the next engagement.')+scouts(f)+'</div>';
     if(k==='posture')p+='<label>Priority rival<select id="target"><option value="-1">Let the council decide</option>'+s.factions.filter(a=>a.id!==f.id&&a.cities).map(a=>'<option value="'+a.id+'" '+(a.id===f.target?'selected':'')+'>'+a.ruler+' · '+status(a,f)+'</option>').join('')+'</select></label>';
     if(k==='research')p+=Object.keys(options).map(t=>'<small>'+options[t]+' · Level '+f.levels[t]+' / 3</small><meter min="0" max="300" value="'+(f.levels[t]*100+f.progress[t])+'"></meter>').join('');
     return p
@@ -315,18 +332,18 @@ function cityStats(c){
     note('Payroll and repairs · '+rate(E.dailyPay(f,c))+' gold a day. Departing armies take their own grain and occupation pay.')+
     (c.troops&&rations(c)<30?'<p class="bad">Low grain. Without fresh supplies, soldiers desert and loyalty falls.</p>':'')+
     s.forces.filter(u=>u.to===c.id||u.destination===c.id).map(forceRow).join('')+
-    section('Officers here')+(f.officers.filter(o=>o.city===c.id&&o.force===null).map(o=>'<div class="row"><span>'+o.name+'<small>'+loyalty(o)+'</small></span><em>Command '+o.command+' · Gov. '+o.governance+'</em></div>').join('')||note('Local officials hold the district. A field commander must arrive before it can launch an offensive.'))+
+    section('Officers here')+(f.officers.filter(o=>o.city===c.id&&o.force===null).map(o=>'<div class="row"><span>'+o.name+'<small>'+loyalty(o)+'</small></span><em>Command '+o.command+'<br>Int. '+o.intelligence+' · Gov. '+o.governance+'</em></div>').join('')||note('Local officials hold the district. A field commander must arrive before it can launch an offensive.'))+
     section('Opening estimate')+note('Regional weight of '+num(base.registerWeight)+' people × '+base.reach+'% administrative reach ≈ '+num(base.population)+' people available for taxes and recruitment. The council accounts for disruption and displacement.')+
     note('Approximate seat · '+c.lat.toFixed(2)+'° N, '+c.lon.toFixed(2)+'° E')+
     section('Connecting routes')+links.map(d=>row('city',d.id,d.name,s.factions[d.owner].ruler+' · '+compact(d.troops)+' troops',
-      badge(s.factions[d.owner]),num(V.km(c,d))+' km<br>'+E.duration(f,c,d)+' days')).join('')+
+      badge(s.factions[d.owner]),num(V.routeKm(c,d))+' km<br>'+E.duration(f,c,d)+' days')).join('')+
     (traders.length?section('Trade routes')+traders.map(({m})=>row('voyage',m.id,m.region,m.name,tradeBadge)).join(''):'')
 }
 function forceRow(u){
   const a=s.cities[u.from],b=s.cities[u.to],destination=s.cities[u.destination]||b;
   const label=u.kind==='engineers'&&engaged(u)?'Blockade of '+b.name:u.phase==='battle'?'Battle at '+b.name:u.phase==='clash'?'Clash near '+b.name:a.name+' → '+destination.name;
   const cargo=[u.troops?num(u.troops)+' troops':'',u.food&&u.kind==='supply'?num(u.food)+' grain':'',u.gold?num(u.gold)+' gold':''].filter(Boolean);
-  return row('force',u.id,label,[u.leader,engaged(u)?u.stage||'Fighting':kind[u.kind],...cargo].join(' · '),badge(s.factions[u.owner]))
+  return row('force',u.id,label,[u.leader,engaged(u)?u.stage||'Fighting':u.raid&&u.kind==='attack'?'Raid':kind[u.kind],...cargo].join(' · '),badge(s.factions[u.owner]))
 }
 function fronts(f){
   const camp=s.cities[f.camp],target=s.cities[f.objective];
@@ -336,17 +353,31 @@ function fronts(f){
   const goal=E.expeditionSize(s,f,camp,target);
   return row('city',camp.id,camp.name+' → '+target.name,f.ruler+' · Target '+num(goal)+' troops · '+num(camp.troops)+' at base · '+(wait?'Muster for '+wait+' days':'Awaiting orders'),badge(f));
 }
+function ambushBrief(a,u,v,defending){
+  if(!a)return '';
+  const victory=v?'Drive the other column back.':defending?'Repel the attackers.':u.raid?'Loot the stores and withdraw.':'Take the city.';
+  const defeat=v?'Your column retreats.':!defending?'Your army retreats.':u.raid?'Raiders loot your stores.':'You lose the city.';
+  return '<aside class="ambush"><div><h2>Ambush</h2><strong>'+a.chance+'% success</strong></div>'+
+    '<p>Intelligence gap <b>'+(a.gap>0?'+':'')+a.gap+'</b> · Up to <b>1:'+a.ratio+'</b></p>'+
+    (!a.decisive?'<p>Your trap covers '+num(a.capacity)+' enemy troops.</p>':'')+
+    '<p><b class="good">Success</b> · Lose '+num(a.ownLoss)+' troops, inflict '+num(a.enemyLoss)+' casualties. '+
+    (a.decisive?victory:'Only the vanguard is caught. Fight on with reserves.')+'</p>'+
+    '<p><b class="bad">Failure · '+(100-a.chance)+'%</b> · Lose '+num(a.failedLoss)+' troops (65%). '+defeat+'</p>'+
+    btn('order','Risk ambush · '+a.chance+'%','ambush','wide')+'</aside>'
+}
 function battleCouncil(q){
   const u=s.forces.find(x=>x.id===q.force),v=s.forces.find(x=>x.id===q.rival);
   const a=s.cities[u.from],b=s.cities[u.to],site=v&&u.progress<.5?a:b;
   const crew=u.kind==='engineers',defending=!v&&!q.attacking;
-  const title=v?'Road clash':(crew?'Blockade':defending?'Defend':'Attack')+' · '+b.name;
+  const title=v?'Road clash':(crew?'Blockade':u.raid?(defending?'Repel raid':'Raid'):defending?'Defend':'Attack')+' · '+b.name;
+  const forecast=E.ambushForecast(s,q);
   const sides=q.attacking?[u,v||b]:[v||b,u];
-  const side=x=>{
-    const f=s.factions[x.owner];
-    return '<div style="--fc:'+f.color+'">'+badge(f)+'<strong>'+f.ruler+'</strong><small>'+
-      (x.leader||'Garrison')+'</small><b>'+num(x.troops)+'</b><small>'+
-      (x.troops?rations(x)+' days of grain':'Work crews')+'</small></div>'
+  const side=(x,i)=>{
+    const f=s.factions[x.owner],officer=i?forecast?.rival:forecast?.leader;
+    return '<div style="--fc:'+f.color+'"><div>'+badge(f)+'<small>'+(i?'Enemy':'You')+' · '+f.ruler+'</small></div>'+
+      '<strong>'+(officer?.name||x.leader||'Garrison')+'</strong>'+
+      (officer?'<small>Intelligence '+officer.intelligence+'</small>':'')+
+      '<b>'+num(x.troops)+'</b><small>'+(x.troops?rations(x)+' days of grain':'Work crews')+'</small></div>'
   };
   const labels=crew?(defending?{rush:'Sortie',reserve:'Hold'}:{siege:'Blockade',withdraw:'Withdraw'}):
     defending?{rush:'Sortie',siege:'Fortify',reserve:'Reserve'}:policies.doctrine[1];
@@ -356,12 +387,13 @@ function battleCouncil(q){
     (v?'Rush breaks a fortified camp. A siege pins down reserves. Reserves counter a rush.':
     'Rush to disrupt fortifications. Use reserves against a sortie. Siege cuts relief and uses 35% more grain, leaving '+
       rations({...u,phase:'battle',plan:'siege'})+' days at current strength.');
-  const html='<div class="orn">'+date()+' · Paused</div>'+
-    section(a.name+' → '+b.name)+note(cap(site.terrain)+(v?' · First contact':' · Walls '+num(b.fort)+'%'))+
+  const html='<div class="orders"><div class="orn">'+date()+' · Paused</div>'+
+    note(a.name+' → '+b.name+' · '+cap(site.terrain)+(v?' · First contact':' · Walls '+num(b.fort)+'%'))+
+    (u.raid||v?.raid?note('Raiders will try to seize gold and grain, then withdraw.'):'')+
     '<div class="battle-line">'+sides.map(side).join('')+'</div>'+
-    '<p class="advice">Recommended · '+labels[q.recommended]+'</p>'+note(advice)+
-    note('Choose an order for this engagement to resume.');
-  const buttons=q.options.map(k=>btn('order',labels[k],k,k===q.recommended?'primary':'')).join('');
+    ambushBrief(forecast,u,v,defending)+
+    '<p class="advice">Recommended · '+labels[q.recommended]+'</p>'+note(advice)+'</div>';
+  const buttons=q.options.filter(k=>k!=='ambush').map(k=>btn('order',labels[k],k,k===q.recommended?'primary':'')).join('');
   return {title,html,buttons}
 }
 function campaignBrief(u){
@@ -415,12 +447,12 @@ function soundPanel(){
 
 const tradeBadge='<b class="badge" style="--fc:#11615e">旅</b>';
 function itinerary(m){
-  const place=p=>p.id!=null?'District':p.kind==='market'?'Market':p.kind==='pasture'?'Pasture':'Waypoint';
+  const place=p=>p.id!=null?s.factions[p.owner].ruler+' · '+compact(p.troops)+' troops':p.kind==='market'?'Market':p.kind==='pasture'?'Pasture':'Waypoint';
   return section('Outward journey · ~'+num(m.distance)+' km')+
     note('Select a stop to find it on the map. Distances are approximate. The journey time includes exchanges and the return trip.')+
     '<div class="itinerary">'+m.path.map((p,i)=>btn('stop',
       '<span>'+p.name+'<small>'+place(p)+'</small></span><em>'+(i?num(V.km(m.path[i-1],p))+' km':'Start')+'</em>',
-      m.id+'/'+p.name,'row'+(m.sites.includes(p)?' destination':''))).join('')+'</div>'
+      m.id+'/'+p.name,'row'+(m.districts.includes(p)?' destination':''))).join('')+'</div>'
 }
 function render(keep=false){
   const old=keep?body.scrollTop:0, f=me(), id=Number(param);
@@ -440,12 +472,16 @@ function render(keep=false){
     case 'new':{
       title='Choose ruler';
       const g=W.factions[selection],owned=W.scenarios[0].owners;
+      const count=owned.filter(n=>n===selection).length;
       html='<div class="orn">Spring 208 · Before Red Cliffs</div>'+
-        (g?intro({...g,id:selection},g.name+' · '+owned.filter(n=>n===selection).length+' cities · '+g.officers.length+' officers')+note(g.note):'<p>Watch the nine courts govern and fight for the mandate. All decisions are automatic.</p>')+
-        '<div class="grid">'+W.factions.map((a,i)=>btn('choose',avatar({...a,id:i})+'<span>'+a.ruler+'<small>'+W.cities[W.scenarios[0].capitals[i]].name+'</small></span>',i,i===selection?'active':'')).join('')+'</div>'+
+        (g?intro({...g,id:selection},g.name+' · '+count+(count===1?' city':' cities')+' · '+g.officers.length+' officers')+note(g.note):'<p>Watch all '+W.factions.length+' courts govern and fight for the mandate. All decisions are automatic.</p>')+
+        [0,9].map(start=>section(start?'Frontier & island courts':'Han commands')+'<div class="grid">'+W.factions.slice(start,start===0?9:undefined).map((a,k)=>{
+          const i=start+k;
+          return btn('choose',avatar({...a,id:i})+'<span>'+a.ruler+'<small>'+W.cities[W.scenarios[0].capitals[i]].name+'</small></span>',i,i===selection?'active':'')
+        }).join('')+'</div>').join('')+
         btn('choose','Observe all powers',-1,'wide '+(selection<0?'active':''))+
         note(started?'Starting replaces autosave. The current campaign will remain in Previous campaign.':'Choose a ruler to change your opening position. Officers handle daily affairs.');
-      buttons=btn('launch',selection<0?'Start observing':'Lead '+g.ruler+'’s court','','primary');break
+      buttons=btn('launch',selection<0?'Start observing':'Lead '+g.ruler,'','primary');break
     }
     case 'slots':{
       title='Saves';html=note('These saves stay in this browser. Loading a campaign pauses the clock.');
@@ -476,8 +512,10 @@ function render(keep=false){
         section('Envoys')+note('Diplomacy defaults to Auto. Choose Ask me to pause for proposals. Chronicle keeps the terms, replies and opening relations.')+
         note('When allies join a defensive war, separate peace needs more than 180 days without fighting on that front or a decisive victory. In this game a decisive defeat means losing at least 1,000 troops, 40% of the force and three times the victor’s losses.')+
         section('Map layers')+note('In Provinces, gold borders separate powers and dotted lines divide districts. Tap a district to inspect its seat. The crosshair returns to headquarters.')+
-        note('Armies and supplies travel between bannered districts. Teal routes connect markets and waypoints through intermediaries. Open Expeditions to trace a journey. These trade stops are outside the conquest objective.')+
+        note('Armies and supplies travel between bannered districts. Teal routes connect markets and waypoints through intermediaries. Open Expeditions to trace a journey. Every district with a banner can change hands. Unfortified waypoints have no garrison.')+
         note('Tents mark assembly points. Riders carry officers, soldiers march under banners, and carts carry grain and pay. A throwing arm marks a siege train. Tap crossed swords for the two battle plans, losses and morale.')+
+        section('Ambush')+note('Choose Ask me to see both commanders’ intelligence and the chance of springing a trap. A lead of 10, 20 or 40 points raises its reach from 1:2 to 1:3, 1:5 or 1:10. Under Outmatched attacks, Seek ambush lets a smaller army march when the intelligence gap favours it. Read the losses before committing. Failure can cost the city.')+
+        section('Frontier raids')+note('Some courts send raiders when they lack the strength to occupy a city. Intercept them or defend the gates. Survivors can carry gold and grain home after three days. A truce stops the raids. If you lead a raiding court, choose Raid under Outmatched attacks to authorize them.')+
         section('Secure the mandate')+'<p>Hold '+Math.ceil(s.cities.length*2/3)+' of '+s.cities.length+' districts for 90 consecutive days or unify the map outright. After the mandate you can continue to unification. If your court falls, you can observe the remaining powers.</p>'+
         note('Food and gold are stored locally. A large treasury cannot rescue an isolated army until a convoy arrives. Officers split between leading troops and governing cities. A skilled officer in the field cannot also run a district.');
       buttons=btn('history','History')+done;break;
@@ -486,12 +524,14 @@ function render(keep=false){
       html=W.method.map(t=>'<p>'+t+'</p>').join('')+
         section('Reading the map')+note('The court at Xu and Cao Cao’s headquarters at Ye serve different purposes. Liu Bei’s banner marks his command under Liu Biao. Ma Teng and Han Sui share a western coalition in this model.')+
         note('The relief is painted and the shoreline simplified. The map projects approximate site coordinates. Province lines divide land between nearby seats and update with control. They are estimates of each city’s reach. The Hexi markets and Loulan in the Shanshan region trade through local intermediaries. Some stops represent archaeological sites or seasonal ranges. Missions and precise itineraries are fictional.')+
+        section('Frontier courts')+note('The Wa, Han and Xianbei accounts describe polities across several decades. Groupings, officers known only by title, the site of Himiko’s court and the identity of the island raiders are scenario choices.')+
+        '<p><a href="https://zh.wikisource.org/wiki/三國志/卷30" target="_blank" rel="noopener">Sanguozhi · Peoples beyond the frontiers</a></p><p><a href="https://db.history.go.kr/ancient/level.do?levelId=sg_002r_0040_0170" target="_blank" rel="noopener">Samguk Sagi · I-eum resists a Wa incursion, 208</a></p>'+
         section('Records and estimates')+note('A 360-day year keeps seasons consistent. The opening troops include reserves and local garrisons. Gold and grain are simulation units. Treat the ratings as estimates of relative capacity.')+
-        note('Banners show the ruling family in modern simplified characters. Different colours distinguish the three Liu courts. The conditions for separate peace are campaign rules.')+
+        note('Han banners show family names. Frontier seals can identify a polity when a ruler’s name is unknown. Different colours distinguish the three Liu courts. The conditions for separate peace are campaign rules.')+
         note('At Guandu, Cao Cao faced shortages after months of fighting. Zhou Yu and Cao Ren faced each other at Jiangling for over a year. Zhuge Liang later put troops to work growing food at Wuzhang. Six months is a planning period in this game.')+
         '<p><a href="https://zh.wikisource.org/wiki/三國志/卷35" target="_blank" rel="noopener">Sanguozhi · Zhuge Liang at Wuzhang</a></p><p><a href="https://zh.wikisource.org/wiki/三國志/卷28" target="_blank" rel="noopener">Sanguozhi · Deng Ai’s military farms</a></p>'+
         '<p><a href="https://zh.wikisource.org/wiki/三國志/卷47" target="_blank" rel="noopener">Sanguozhi · Sun Quan and Huang Zu</a></p><p><a href="https://zh.wikisource.org/wiki/三國志/卷01" target="_blank" rel="noopener">Sanguozhi · Cao Cao’s southern campaign</a></p>'+
-        '<p><a href="https://zh.wikisource.org/wiki/後漢書/卷113" target="_blank" rel="noopener">Hou Hanshu · Administrative geography</a></p><p><a href="https://zh.wikisource.org/wiki/三國志/卷54" target="_blank" rel="noopener">Sanguozhi · Zhou Yu and the river campaign</a></p><p><a href="https://hdl.handle.net/1885/148674" target="_blank" rel="noopener">Rafe de Crespigny · Generals of the South</a></p>'+note('Each expedition lists its own geographic and archaeological sources.');
+        '<p><a href="https://zh.wikisource.org/wiki/後漢書/卷113" target="_blank" rel="noopener">Hou Hanshu · Administrative geography</a></p><p><a href="https://zh.wikisource.org/wiki/三國志/卷54" target="_blank" rel="noopener">Sanguozhi · Zhou Yu and the river campaign</a></p><p><a href="https://hdl.handle.net/1885/148674" target="_blank" rel="noopener">Rafe de Crespigny · Generals of the South</a></p>'+note('Each expedition lists its geographic and archaeological sources.');
       buttons=done;break;
     case 'audio':title='Audio';html=soundPanel();buttons=done;break;
     case 'realm':{
@@ -573,14 +613,15 @@ function render(keep=false){
       const a=s.cities[u.from],b=s.cities[u.to],dest=s.cities[u.destination]||b;
       const eta=Math.ceil((u.arrival??u.started+u.duration)-s.day);
       const commander=s.factions[u.owner].officers.find(o=>o.force===u.id);
-      html=section(u.kind==='reinforce'&&!u.troops?'Officer transfer':kind[u.kind])+
+      html=section(u.raid&&u.kind==='attack'?'Raid':u.kind==='reinforce'&&!u.troops?'Officer transfer':kind[u.kind])+
+        (u.raid&&u.kind==='attack'?note('Raiders target gold and grain. They will withdraw after three days at the gates or sooner if the garrison breaks.'):'')+
         note(s.factions[u.owner].ruler+' · '+a.name+' → '+b.name+(dest===b?'':' → '+dest.name))+
         (engaged(u)?campaignBrief(u):'<meter value="'+u.progress+'" max="1"></meter>'+note(Math.max(0,eta)+' days to arrival')+
           (f&&u.kind==='attack'&&[u.owner,u.enemy].includes(f.id)?btn('plans','Review battle plan','','wide'):''))+
         (u.troops?stats([['Troops',num(u.troops)],['Grain',num(u.food)],['Gold',num(u.gold)],['Morale',num(u.morale)],['Officer',u.leader],['Rations',rations(u)+' days'],['Training',num(u.training)+'%'],['Equipped',num(100*E.coverage(u))+'%']])+
           note(rate(E.dailyGrain(u))+' grain a day'+(u.phase==='battle'&&u.plan==='siege'?' including the 35% siege cost.':'.')):
          u.kind==='commission'?note(u.leader+' is taking up a new post.'):stats([['Grain',num(u.food)],['Gold',num(u.gold)]]))+
-        (commander?note(commander.name+' · Command '+commander.command+' · '+loyalty(commander)):'')+
+        (commander?note(commander.name+' · Command '+commander.command+' · Int. '+commander.intelligence+' · '+loyalty(commander)):'')+
         section('Destination')+row('city',dest.id,dest.name,dest.governor,badge(s.factions[dest.owner]),num(dest.troops)+' troops');
       buttons=btn('track',engaged(u)?'Show battle':'Show route',u.id,'primary');break
     }
@@ -589,14 +630,17 @@ function render(keep=false){
     }
     case 'world':
       title='Expeditions';
-      html='<canvas id="overview" aria-label="Tap to travel to a region"></canvas>'+note('Tap the map to travel. Teal lines mark optional trade routes. Only the '+s.cities.length+' military districts count toward conquest.')+missionList();
+      html='<canvas id="overview" aria-label="Tap to travel to a region"></canvas>'+note('Tap the map to travel. All '+s.cities.length+' bannered districts are open to conquest. Teal routes carry merchants across borders.')+missionList();
       buttons=btn('layer','Map layers')+done;break;
     case 'voyage':{
       const m=V.list(s)[id];title=m.region;
       html=section(m.name)+'<p>'+m.story+'</p>'+note(m.benefit)+stats([['Gold',num(m.cost.gold)],['Grain',num(m.cost.food)],['Journey',m.days+' days'],['Status',cap(m.status)]])+
         (m.status==='active'?'<meter value="'+m.progress+'" max="1"></meter>'+note(m.remaining+' days left'):'')+note(m.reason)+
         btn('itinerary','Show entire route · ~'+num(m.distance)+' km out',id,'wide')+note(m.context)+
-        m.sites.map((site,i)=>section(site.name)+note(site.note)+'<small>'+site.lat.toFixed(2)+'° N, '+site.lon.toFixed(2)+'° E · <a target="_blank" rel="noopener" href="'+site.source+'">Source</a></small>'+btn('visit','Show on map',id*2+i,'wide')).join('')+itinerary(m);
+        m.sites.map((site,i)=>{
+          const c=m.districts[i],owner=s.factions[c.owner];
+          return section(site.name)+(owner?row('city',c.id,owner.ruler,owner.name+' · '+num(c.troops)+' troops',badge(owner),'City report'):'')+note(site.note)+'<small>'+site.lat.toFixed(2)+'° N, '+site.lon.toFixed(2)+'° E · <a target="_blank" rel="noopener" href="'+site.source+'">Source</a></small>'+btn('visit','Show on map',id*2+i,'wide')
+        }).join('')+itinerary(m);
       buttons=btn('world','All routes')+(m.status==='ready'?btn('send','Send envoys',id,'primary'):done);break
     }
     case 'layer':
@@ -606,7 +650,8 @@ function render(keep=false){
     case 'end':{
       const win=s.factions[s.result?.winner];
       title=win?(win===f?'Mandate won':'New mandate'):'Court fallen';
-      html=(win?intro(win,win.cities+' districts · '+date()+' CE'):'')+'<p>'+(win?win.ruler+(s.result.reason==='unified'?' has unified every district.':' held at least '+s.required+' districts for 90 consecutive days.'):'Your last district has fallen after '+Math.floor(s.day)+' days.')+'</p>'+note('Expeditions completed · '+Object.keys(s.voyages?.done||{}).length+' of '+V.missions.length);
+      const ambush=s.events.find(e=>e.day===s.day&&e.ambush&&e.owner===s.player);
+      html=(ambush?note(ambush.text):'')+(win?intro(win,win.cities+' districts · '+date()+' CE'):'')+'<p>'+(win?win.ruler+(s.result.reason==='unified'?' has unified every district.':' held at least '+s.required+' districts for 90 consecutive days.'):'Your last district has fallen after '+Math.floor(s.day)+' days.')+'</p>'+note('Expeditions completed · '+Object.keys(s.voyages?.done||{}).length+' of '+V.missions.length);
       buttons=btn('log','Chronicle')+(s.result.reason==='unified'?'':btn('continue',s.result.reason==='eliminated'?'Observe':'Continue'))+btn('new','New','','primary');break
     }
   }
@@ -631,8 +676,7 @@ function action(a,arg=''){
   if(a==='track'){
     const u=s.forces.find(q=>q.id===id);
     if(!u)return render();
-    const from=s.cities[u.from],to=s.cities[u.to],p=u.progress;
-    close();map.centre({lon:from.lon+(to.lon-from.lon)*p,lat:from.lat+(to.lat-from.lat)*p},90);return
+    close();map.track(u);return
   }
   if((a==='answer'||a==='order')&&s.pending){
     if(!(a==='order'?E.resolveBattle(s,arg):E.resolveOffer(s,arg==='yes')))return;
@@ -640,8 +684,11 @@ function action(a,arg=''){
     save();A.play('seal');
     if(s.pending){hud();open('offer','',true);return}
     if(s.result){close();open('end');return}
-    const reply=s.events[0]?.text;
-    close();play(true);lastNews=reply||'';hud();return
+    const report=arg==='ambush'&&s.events.find(e=>e.day===s.day&&e.ambush);
+    const reply=(report||s.events[0])?.text;
+    close();play(true);lastNews=reply||'';hud();
+    if(report)toast(reply);
+    return
   }
   if(a==='older'){logLimit+=70;render(true);return}
   if(a==='treaties'){filter='treaty';return open('log')}
@@ -653,6 +700,7 @@ function action(a,arg=''){
   }
   if(a==='autoBattle'&&me()&&!s.pending){
     s.autoBattle=arg==='on';
+    if(s.autoBattle&&me().outmatched==='ambush')E.set(s,{outmatched:'wait'});
     E.log(s,'council',me().ruler+(s.autoBattle?' delegates battle orders to commanders.':' will issue orders at first contact.'),s.player,me().capital);
     save();render(true);return
   }
@@ -683,10 +731,10 @@ function action(a,arg=''){
     return
   }
   if(a==='visit'){
-    const m=V.missions[Math.floor(id/2)],site=m.sites[id%2];close();map.centre(site,155,m.id);return
+    const m=V.list(s)[Math.floor(id/2)],site=m.districts[id%2];close();map.centre(site,155,m.id);return
   }
   if(a==='new'){selection=s.player}
-  if(a==='choose'){selection=id;render(true);return}
+  if(a==='choose'){selection=id;render();return}
   if(a==='launch'){
     if(started)save('previous');
     s=E.create(W,0,selection,Math.floor(Math.random()*4294967296));
@@ -714,7 +762,7 @@ function action(a,arg=''){
   if(a==='tab'||a==='filter'||a==='side'){
     if(a==='tab')tab=arg;if(a==='filter'){filter=arg;logLimit=70;}if(a==='side')side=arg;render();return
   }
-  if(a==='focus'||a==='stance'||a in policies){
+  if(a==='focus'||a==='stance'||a==='outmatched'||a in policies){
     const patch=a==='stance'?{rival:Number(param),stance:arg}:a==='focus'?{target:me()?.target===id?-1:id}:{[a]:arg};
     if(E.set(s,patch)){A.play('seal');save()}
     render(true);return
