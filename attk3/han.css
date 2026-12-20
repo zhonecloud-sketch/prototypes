@@ -20,7 +20,7 @@ svg{width:22px;height:22px;flex:none;display:block}
 #map:active{cursor:grabbing}
 .art{display:inline-block;width:36px;height:36px;flex:none;vertical-align:middle;background:url(icons.webp) no-repeat;background-size:400% 200%;filter:drop-shadow(0 2px 2px #0008)}
 .a1{background-position:33.33333% 0}.a2{background-position:66.66667% 0}.a3{background-position:100% 0}.a4{background-position:0 100%}.a5{background-position:33.33333% 100%}.a6{background-position:66.66667% 100%}.a7{background-position:100% 100%}
-.portrait{display:inline-grid;place-items:center;flex:none;background:#362419 url(rulers.webp);background-size:300% 300%;width:56px;aspect-ratio:1;border:2px solid #e6c483;box-shadow:0 0 0 2px #2b210e,0 0 0 3px #9a804a,0 3px 6px 3px #0005;position:relative;border-radius:50%}
+.portrait{display:inline-grid;place-items:center;flex:none;background-color:#362419;background-size:500% 500%;background-repeat:no-repeat;width:56px;aspect-ratio:1;border:2px solid #e6c483;box-shadow:0 0 0 2px #2b210e,0 0 0 3px #9a804a,0 3px 6px 3px #0005;position:relative;border-radius:50%}
 .portrait i{position:absolute;bottom:-3px;right:-5px;border:1px solid var(--gold);box-shadow:0 2px 4px #0008;background:var(--fc);font:normal 1rem/1 var(--serif);padding:2px;color:var(--ivory);border-radius:3px}
 header{width:100%;height:calc(var(--top) + var(--t));padding:var(--t) calc(20px + var(--r)) 0 calc(23px + var(--l));position:absolute;top:0;display:flex;align-items:center;gap:clamp(12px,2.5vw,44px);border-bottom:1px solid #ceab68;background:linear-gradient(#ffffff0b,transparent 45%,#0002),var(--lacquer);box-shadow:0 3px 13px #0006,inset 0 -4px #0b1417,inset 0 -5px #ab8c5066}
 header:before,#bar:before,.cap:before{content:"";position:absolute;width:10px;height:10px;background:#d3ac61;box-shadow:0 0 0 2px #131e1e,0 0 0 3px #957743;left:50%;bottom:-6px;transform:translate(-50%) rotate(45deg);pointer-events:none}
@@ -452,3 +452,64 @@ body:has(dialog[open]) #map{cursor:default}
   .orders .ambush{padding:7px 9px}
 }
 #content [data-do="outmatched"]{white-space:normal}
+
+/* Court portraits and campaign selection */
+.city-head,.governor{display:flex;align-items:center;gap:13px}
+.city-head{justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+.governor strong,.governor small{display:block}
+#content .city-head .intro .portrait{width:58px}
+#content .orders .portrait{width:38px;margin:3px 7px 4px 3px}
+#content .orders .portrait i{font-size:.75rem}
+#content .office .portrait{width:45px;margin-right:4px}
+.office>div:nth-child(2){flex:1}
+#content .scenario{margin:0 0 13px;padding:0 0 8px;border-bottom:1px solid var(--line)}
+#content .scenario label{display:block;margin:0;color:var(--gold)}
+#content .scenario select{width:100%;max-width:100%;margin:5px 0;font:1.22rem var(--serif);color:var(--ivory);min-height:46px}
+.heartland{padding:12px 0 6px;color:var(--gold)}
+.heartland details{margin:6px 0;color:var(--dim);font-size:.9rem}
+.heartland summary{cursor:pointer}
+.heartland details>div{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+#content .heartland details button{padding:5px 8px;min-height:34px;font-size:.86rem}
+#report:has(.upset){max-width:min(430px,calc(50vw - 285px))}
+#news.upset{display:block;white-space:normal;color:var(--gold)}
+@media(max-width:1160px){#report:has(.upset){max-width:min(520px,92vw)}}
+@media(max-height:600px){
+  #report:has(.upset){display:flex;left:50%;transform:translateX(-50%);bottom:calc(70px + var(--b));width:max-content;max-width:min(520px,92vw)}
+}
+@media(max-width:500px){
+  #content .scenario select{font:1rem system-ui,sans-serif}
+  .city-head{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+  .city-head .intro,.city-head .governor{flex-direction:column;gap:9px;padding:4px 0;text-align:center}
+  #content .city-head .intro .portrait,#content .city-head .governor .portrait{width:46px}
+  #content .city-head .intro h3{font-size:1rem}
+}
+
+/* Lantern light over the capital, followed by the imperial seal and honours. */
+#panel.victory{margin:auto;height:fit-content;width:min(800px,96vw);background:#101c1c}
+#panel.victory::backdrop{background:#071211d9}
+.victory #content{padding:0}
+.triumph{text-align:center;background:linear-gradient(0deg,#111f20,#182629);overflow:hidden}
+.capital{height:clamp(210px,46vh,458px);position:relative;isolation:isolate;background:#f4b46d url(unification.webp) center 70% / cover;overflow:hidden;animation:dawn 1.65s ease-out both}
+.capital:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 78%,#182629 100%);pointer-events:none}
+.edict{position:absolute;top:6%;left:12%;right:12%;display:grid;justify-items:center;gap:clamp(3px,1vh,11px);font:600 1rem var(--serif);color:#471c0c}
+.edict span{animation:proclaim .8s .15s both;font-variant:small-caps;letter-spacing:.13em}
+.edict b{display:grid;place-content:center;background:#8a2114;color:#ffe7b8;width:2.3em;aspect-ratio:1;white-space:nowrap;border:3px double #ffd192;box-shadow:0 0 0 2px #962d14,0 3px 6px #77351b55;font:600 clamp(1.55rem,4.8vh,3rem)/.88 "Songti SC","Noto Serif SC",serif;writing-mode:horizontal-tb;animation:imprint .55s .8s both}
+#content .edict h2{margin:0;font:600 clamp(1.8rem,5.1vh,3.4rem)/1.08 var(--serif);color:#421809;text-shadow:0 1px 9px #ffe7a6;animation:proclaim .95s 1.15s both}
+.commendation{padding:0 clamp(15px,4vw,52px) 22px;text-wrap:balance;animation:proclaim 1s 1.8s both}
+#content .commendation h3{font:normal clamp(1.55rem,3vw,2.1rem) var(--serif)}
+.commendation .honours{color:#f2d496;animation:proclaim 1s 2.55s both}
+.lights i{position:absolute;bottom:8%;left:var(--x);width:4px;height:6px;background:#fff5af;border-radius:35%;box-shadow:0 0 6px 2px #ffd25f,0 0 15px 5px #f88019;animation:lanterns 5s var(--delay) ease-out both}
+@keyframes dawn{from{filter:brightness(.15) saturate(.4)}to{filter:none}}
+@keyframes imprint{0%{opacity:0;transform:scale(2.1) rotate(8deg)}85%{opacity:1;transform:scale(.93)}100%{transform:scale(1)}}
+@keyframes proclaim{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes lanterns{0%,100%{opacity:0}20%,64%{opacity:.92}100%{transform:translate(var(--drift),-43vh) scale(.5)}}
+@media(max-width:500px){
+  .capital{height:clamp(195px,66vw,300px)}
+  .edict{font-size:.85rem;gap:5px;top:5%}
+  .edict b{font-size:1.5rem}
+  #content .edict h2{font-size:1.8rem}
+}
+@media(prefers-reduced-motion:reduce){
+  .triumph *{animation:none!important}
+  .lights{display:none}
+}

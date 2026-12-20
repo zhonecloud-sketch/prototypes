@@ -100,7 +100,7 @@
       return [...via,markers.get(name)];
     });
   }
-  const hex=['Yunwu','Wuwei','Zhangye','Jiuquan','Ming’an','Dunhuang','Yumen Pass','Loulan','Yuni','Qiemo','Niya','Khotan'];
+  const hex=['Jicheng','Yunwu','Wuwei','Zhangye','Jiuquan','Ming’an','Dunhuang','Yumen Pass','Loulan','Yuni','Qiemo','Niya','Khotan'];
   rice.route=route('Longbian','Cổ Loa','Xupu','Trà Kiệu');
   tea.route=route(...hex,'Gurugyam','Chuvthag');
   wa.route=route('Chaoxian','Guya','Tsushima','Iki','Ito','Makimuku');
@@ -131,7 +131,8 @@
       const places=new Map(s.cities.map(c=>[c.name,c]));
       const paths=new Map();
       networks.set(s.cities,missions.map(m=>{
-        const stops=m.route.map(p=>places.get(p.name)||p);
+        // Legacy maps predate Jicheng and connect directly to Yunwu.
+        const stops=m.route.filter(p=>p.name!=='Jicheng'||places.has(p.name)).map(p=>places.get(p.name)||p);
         const sites=m.sites.map(p=>places.get(p.name)||p);
         // Reach the first trading partner directly from either side of the
         // corridor. A court at the far end need not double back via Han lands.

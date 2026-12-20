@@ -38,9 +38,14 @@ const section=t=>'<h2>'+t+'</h2>';
 const stats=pairs=>'<div class="stats">'+pairs.map(([k,v])=>'<span><small>'+k+'</small><b>'+v+'</b></span>').join('')+'</div>';
 const row=(a,i,title,sub='',left='',right='')=>btn(a,left+'<span><strong>'+title+'</strong><small>'+sub+'</small></span><em>'+right+'</em>',i,'row');
 const badge=f=>'<b class="badge" style="--fc:'+f.color+'">'+f.sigil+'</b>';
-const avatar=f=>!f?art(7):f.id>=9?'<b class="seal" style="--fc:'+f.color+'">'+f.sigil+'</b>':
-  f.ruler!==W.factions[f.id].ruler?badge(f):
-  '<span class="portrait" style="background-position:'+(f.id%3)*50+'% '+Math.floor(f.id/3)*50+'%;--fc:'+f.color+'"><i>'+f.sigil+'</i></span>';
+function portrait(f,name) {
+  if (!f) return art(7);
+  const n=W.portraits.get(name);
+  if (n==null) return badge(f);
+  const x=n%5*25,y=Math.floor(n%25/5)*25;
+  return '<span class="portrait" role="img" aria-label="'+escapeText(name)+'" style="background-image:url(portraits/officers-'+Math.floor(n/25)+'.webp);background-position:'+x+'% '+y+'%;--fc:'+f.color+'"><i>'+f.sigil+'</i></span>';
+}
+const avatar=f=>portrait(f,f?.ruler);
 const intro=(f,extra)=>'<div class="intro">'+avatar(f)+'<div><h3>'+f.ruler+'</h3><small>'+extra+'</small></div></div>';
 const group=(a,values,sel,disabled)=>'<div class="opts choices-'+Object.keys(values).length+'">'+Object.entries(values).map(([key,value])=>btn(a,value,key,String(sel)===key?'active':'',key===disabled)).join('')+'</div>';
 const kind={attack:'Offensive',supply:'Supply train',commission:'Officer transfer',reinforce:'Reinforcement',settle:'Settlement',retreat:'Withdrawal'};
@@ -56,7 +61,7 @@ const policies={
   posture:['Military posture',{hold:'Hold',balanced:'Cautious',expand:'Expand'},{
     hold:'Guard the frontier. A specific order for war still takes priority.',
     balanced:'Commit troops when the officers see a favourable opening.',
-    expand:'Take greater risks on campaign. With no priority rival from late 219, the council can propose ending safe passage to reopen a quiet front. Peace orders still apply.'}],
+    expand:'Take greater risks on campaign. With no priority rival after the opening years, the council can propose ending safe passage to reopen a quiet front. Peace orders still apply.'}],
   doctrine:['Battle plan',{adapt:'Adapt',rush:'Rush',siege:'Siege',reserve:'Reserve'},{
     adapt:'Rush when the army reaches the fort’s 2–3× threshold. Otherwise lay siege. Defenders fortify unless a sortie has at least a 70% chance of victory.',
     rush:'Storm the gates before relief arrives. Below the threshold, expect heavy losses. On defence, order a sortie even at long odds.',
@@ -75,13 +80,16 @@ function load(slot){
     const saved=data?.s;
     // Keep every previous campaign's graph, standing orders and mandate.
     const old=[62,74].includes(saved?.cities?.length);
-    if((!old&&saved?.cities?.length!==W.cities.length)||saved.factions.length!==(old?9:W.factions.length)||
-       saved.year!==208||!saved.cities.every((c,i)=>c.name===W.cities[i].name))return null;
-    const ratings=new Map(W.factions.flatMap(f=>f.officers.map(o=>[o.name,o.intelligence])));
+    const opening=W.scenarios[saved?.scenario??0];
+    if(!opening||(!old&&saved?.cities?.length!==W.cities.length)||saved.factions.length!==(old?9:opening.factions.length)||
+       saved.year!==opening.year||!saved.cities.every((c,i)=>c.name===W.cities[i].name))return null;
+    W.markHeartland(saved.cities);
+    saved.scenario??=0;
+    const ratings=new Map(opening.factions.flatMap(f=>f.officers.map(o=>[o.name,o.intelligence])));
     for(const f of saved.factions){
       for(const o of f.officers)o.intelligence??=ratings.get(o.name)??Math.round(.4*o.command+.6*o.governance);
-      f.color=W.factions[f.id].color;
-      f.sigil=W.factions[f.id].sigil;
+      f.color=opening.factions[f.id].color;
+      f.sigil=opening.factions[f.id].sigil;
       f.doctrine??='adapt';
     }
     saved.treaties??=saved.events.filter(e=>e.type==='treaty');
@@ -95,7 +103,7 @@ function load(slot){
 const speeds=[1,3,8,20];
 const restored=load('auto');
 let s=restored?.s||E.create(W,0,0,208), speed=restored?.speed||1, running=false, started=!!restored, gameLast=0, uiLast=0,saveLast=0;
-let priorAwake='',logLimit=70,logTop=0;
+let scenario=s.scenario,priorAwake='',logLimit=70,logTop=0;
 let page='',param='',stack=[],selection=s.player,resumeSwitch=false,filter=s.player<0?'all':'own',side='all',tab='cities',storeOK=true, lastNews='',hudRuler='',toastTimer;
 const map=new HanMap(()=>s,action);
 const me=()=>s.factions[s.player];
@@ -110,10 +118,17 @@ function toast(t){
   let el=$('toast');clearTimeout(toastTimer);el.textContent=t;el.hidden=false;
   toastTimer=setTimeout(()=>el.hidden=true,3000)
 }
+// Allow time to read an upset even when many daily reports arrive at 20×.
+let storyNews='',storyUntil=0;
+function announceStory(event){
+  storyNews=upsetText(event);
+  storyUntil=performance.now()+7500;
+}
 function reportText(){
   if(s.pending?.kind==='report')return s.pending.headline+' · Paused';
   if(s.pending?.kind==='battle')return 'Your commanders await battle orders.';
   if(s.pending)return 'Envoys await your decision.';
+  if(performance.now()<storyUntil)return storyNews;
   if(lastNews)return lastNews;
   if(s.result)return s.events[0]?.text||'Campaign ended';
   if(!started)return 'Choose a strategy, then press play.';
@@ -131,6 +146,7 @@ function hud(force=false){
   $('totals').innerHTML=[['Troops',totals.troops,6],['Gold',totals.gold,4],['Grain',totals.food,5]].map(([k,v,i])=>'<span title="'+k+' · '+num(v)+'">'+art(i)+'<small>'+k+'</small>'+compact(v)+'</span>').join('');
   $('date').innerHTML='<strong>'+date()+'</strong><small>'+d.season+' · '+(s.result&&!s.pending?'Ended':running?'Live':'Paused')+'</small>';
   $('news').textContent=reportText();
+  $('news').classList.toggle('upset',!!storyNews&&$('news').textContent===storyNews);
   const atWar=s.forces.some(u=>engaged(u)&&(s.player<0||s.player===u.owner||s.player===u.enemy));
   $('armies').classList.toggle('contact',atWar);
   $('armies').setAttribute('aria-label',atWar?'Armies · battle in progress':'Armies');
@@ -143,7 +159,7 @@ function hud(force=false){
 function play(on){
   if(on&&s.pending)return open('offer','',true);
   const first=!started;
-  running=on&&!s.result;gameLast=performance.now();lastNews='';
+  running=on&&!s.result;gameLast=performance.now();lastNews='';storyUntil=0;
   started=started||running;
   hud(true);
   if(!running&&started)save();
@@ -153,12 +169,17 @@ function play(on){
 function focusEvent(u){
   return s.player<0||[u.owner,u.other].includes(s.player)||u.parties?.includes(s.player);
 }
+function upsetText(e){
+  const {side,chance,story}=e.upset;
+  return (side==='attacker'?'Attackers':'Defenders')+' lost at '+chance+'% · '+story
+}
 function updates(prev){
   let fresh=[];
   for(const e of s.events){if(e.id===prev)break;if(focusEvent(e))fresh.push(e)}
-  const e=fresh.find(e=>['capture','defeat','battle','crisis','treaty','mandate'].includes(e.type))||fresh[0];
+  const e=fresh.find(e=>e.upset)||fresh.find(e=>['capture','defeat','battle','crisis','treaty','mandate'].includes(e.type))||fresh[0];
   if(!e)return;
-  lastNews=e.text;
+  if(e.upset)announceStory(e);
+  lastNews=e.upset?storyNews:e.text;
   const own=e.owner===s.player, watching=s.player<0;
   const cue=({capture:own||watching?'gain':'loss',defeat:own?'loss':'gain',battle:'battle',crisis:'danger',treaty:'treaty',march:own||watching?'march':'danger',development:'seal',harvest:'wind',council:'open'})[e.type];
   if(!cue)return;
@@ -181,7 +202,8 @@ function tick(now){
     const prev=s.events[0]?.id;
     E.step(s,delta*2*speed);
     const message=E.awaitingOrders(s)?'':V.step(s);
-    if(message){lastNews=message;A.play('quest');A.say(s.voyages.active?'council':'quest')}else if(prev!==s.events[0]?.id)updates(prev);
+    if(prev!==s.events[0]?.id)updates(prev);
+    if(message){lastNews=message;A.play('quest');A.say(s.voyages.active?'council':'quest')}
     if(s.pending){
       pauseForCouncil()
     }else if(s.result){
@@ -220,9 +242,9 @@ function realmList(f){
   if(tab==='officers')return note('Command directs armies and drills. Intelligence determines ambush odds. Governance improves harvests, revenue and rewards. Below 25 loyalty, officers may desert. Below 20 they can defect to a neighbouring enemy.')+
     (f?[f]:s.factions).filter(a=>a.cities).map(a=>section(a.ruler+' · '+a.officers.length)+[...a.officers].sort((a,b)=>b.command-a.command).map(o=>{
       let u=s.forces.find(v=>v.id===o.force);
-      return row(u?'force':'city',u?u.id:o.city,o.name,(u?'En route to '+s.cities[u.to].name:s.cities[o.city]?.name||'At court')+' · '+loyalty(o),badge(a),'Command '+o.command+'<br>Int. '+o.intelligence+' · Gov. '+o.governance)
+      return row(u?'force':'city',u?u.id:o.city,o.name,(u?'En route to '+s.cities[u.to].name:s.cities[o.city]?.name||'At court')+' · '+loyalty(o),portrait(a,o.name),'Command '+o.command+'<br>Int. '+o.intelligence+' · Gov. '+o.governance)
     }).join('')).join('');
-  return rows.sort((a,b)=>a.name.localeCompare(b.name)).map(c=>row('city',c.id,c.name+(s.factions[c.owner].capital===c.id?' · HQ':''),c.governor+' · '+num(c.troops)+' troops',badge(s.factions[c.owner]),num(c.loyalty)+'% loyal')).join('')
+  return rows.sort((a,b)=>a.name.localeCompare(b.name)).map(c=>row('city',c.id,c.name+(s.factions[c.owner].capital===c.id?' · HQ':''),c.governor+' · '+num(c.troops)+' troops',portrait(s.factions[c.owner],c.governor),num(c.loyalty)+'% loyal')).join('')
 }
 function position(f){
   return stats([['Districts',f.cities+' / '+s.cities.length],['Officers',f.officers.length],['Population',compact(f.population)],['Troops',num(f.troops)],['Gold',num(f.gold)],['Grain',num(f.food)],['Command',num(f.command)],['Governance',num(f.governance)]])
@@ -332,7 +354,7 @@ function districtPanel(c){
     (disabled?'—':num(value)+'%')+'</b><meter min="0" max="100" value="'+value+'"></meter><small>'+caption+'</small>',
     k,'project '+(c.project===k?'active':''),disabled);
   const prior=c.review;
-  return '<div class="office"><div><h3>'+c.name+'</h3><small>'+c.governor+' · Gov. '+c.governorSkill+'</small></div>'+
+  return '<div class="office">'+portrait(f,c.governor)+'<div><h3>'+c.name+'</h3><small>'+c.governor+' · Gov. '+c.governorSkill+'</small></div>'+
     '<div>'+art(4)+'<b>'+num(c.gold)+'</b><small>Local gold</small></div></div>'+
     section('Monthly project')+group('project',{auto:'Governor decides',save:'Save gold'},c.project)+
     '<div class="projects">'+card('irrigation',c.irrigation,'Yield '+(c.farmers?200*E.harvest(f,c)/c.farmers:0).toFixed(2)+'×')+
@@ -350,19 +372,31 @@ function districtPanel(c){
     note('Orders repeat on the first of each month. Payroll and food come first, then one reward and one project. Siege or shortages suspend projects.')+
     note('Governors favour the least loyal officer below 70. A nomination takes priority. Loyalty gain equals gold × governance ÷ 400, rounded down. The ruler approves the governor’s own reward.')
 }
+function offensiveBrief(c){
+  const order=E.readiness(s,c);
+  if(!order)return '';
+  const train=s.forces.filter(u=>u.owner===c.owner&&u.kind==='supply'&&u.campId==null&&u.destination===c.id&&u.food>0)
+    .sort((a,b)=>a.arrival-b.arrival)[0];
+  const next=train?note('Next convoy · '+num(train.food)+' grain due '+date(train.arrival)+'.'):'';
+  const reserve=order.target?note('Campaign reserve · '+num(Math.ceil(E.dailyGrain(c)*E.campaignDays))+' grain for '+E.campaignDays+' days. Short raids and interceptions have separate requirements.'):'';
+  return '<aside class="scouts"><strong>'+(order.target?'Offensive · '+order.target.name:'Frontier orders')+'</strong>'+
+    note((rations(c)??0)+' days of grain · '+order.reason)+next+reserve+'</aside>';
+}
 function cityStats(c){
   const f=s.factions[c.owner],base=W.cities[c.id];
   const links=c.near.map(i=>s.cities[i]);
   const traders=V.corridors(s).filter(r=>r.stops.includes(c));
-  return intro(f,f.name+' · '+cap(c.terrain))+
+  return '<div class="city-head">'+intro(f,f.name+' · '+cap(c.terrain))+
+    '<div class="governor">'+portrait(f,c.governor)+'<div><small>Governor</small><strong>'+c.governor+'</strong></div></div></div>'+
+    (f===me()&&!s.result?offensiveBrief(c):'')+
     (f===me()&&!s.result?btn('district','District orders · '+projectNames[c.project],c.id,'wide primary'):'')+
-    note('Spring 208 · '+c.note)+stats([['Governor',c.governor],['Population',num(c.population)],['Garrison',num(c.troops)],['Training',num(c.training)+'%'],['Grain',num(c.food)],['Gold',num(c.gold)],['Public loyalty',num(c.loyalty)+'%'],['Walls',num(c.fort)+'%'],['Irrigation',num(c.irrigation)+'%'],['Flood control',E.floodplain(c)?num(c.flood)+'%':'—'],['Crop yield',(c.farmers?200*E.harvest(f,c)/c.farmers:0).toFixed(2)+'×'],['Trade',c.commerce.toFixed(2)+'×'],['Weapons',num(c.weapons)],['Equipped',num(100*E.coverage(c))+'%']])+
+    note((s.year===208?'Spring 208 · '+c.note:'Spring '+s.year+' · Opening control by '+W.scenarios[s.scenario].factions[c.origin].ruler)+ (c.core?' · One of the 41 cities':''))+stats([['Population',num(c.population)],['Garrison',num(c.troops)],['Training',num(c.training)+'%'],['Grain',num(c.food)],['Gold',num(c.gold)],['Public loyalty',num(c.loyalty)+'%'],['Walls',num(c.fort)+'%'],['Irrigation',num(c.irrigation)+'%'],['Flood control',E.floodplain(c)?num(c.flood)+'%':'—'],['Crop yield',(c.farmers?200*E.harvest(f,c)/c.farmers:0).toFixed(2)+'×'],['Trade',c.commerce.toFixed(2)+'×'],['Weapons',num(c.weapons)],['Equipped',num(100*E.coverage(c))+'%']])+
     farmLedger(f,c)+section(c.role||'Garrison')+
     note((c.quota?'Target strength '+num(c.quota)+' troops. ':'')+(E.dailyGrain(c)?'Households and garrison · '+rate(E.dailyGrain(c))+' grain a day · '+rations(c)+' days without harvest or resupply.':'No residents.'))+
     note('Payroll and repairs · '+rate(E.dailyPay(f,c))+' gold a day. Departing armies take their own grain and occupation pay.')+
     (c.troops&&rations(c)<30?'<p class="bad">Low grain. Without fresh supplies, soldiers desert and loyalty falls.</p>':'')+
     s.forces.filter(u=>u.to===c.id||u.destination===c.id).map(forceRow).join('')+
-    section('Officers here')+(f.officers.filter(o=>o.city===c.id&&o.force===null).map(o=>'<div class="row"><span>'+o.name+'<small>'+loyalty(o)+'</small></span><em>Command '+o.command+'<br>Int. '+o.intelligence+' · Gov. '+o.governance+'</em></div>').join('')||note('Local officials hold the district. A field commander must arrive before it can launch an offensive.'))+
+    section('Officers here')+(f.officers.filter(o=>o.city===c.id&&o.force===null).map(o=>'<div class="row">'+portrait(f,o.name)+'<span>'+o.name+'<small>'+loyalty(o)+'</small></span><em>Command '+o.command+'<br>Int. '+o.intelligence+' · Gov. '+o.governance+'</em></div>').join('')||note('Local officials hold the district. A field commander must arrive before it can launch an offensive.'))+
     section('Regional estimate')+note('Earlier register weight · '+num(base.registerWeight)+' people. Estimated reach · '+base.reach+'%. These figures help place depots. The campaign models the people supported by farms and garrisons.')+
     note('Approximate seat · '+c.lat.toFixed(2)+'° N, '+c.lon.toFixed(2)+'° E')+
     section('Connecting routes')+links.map(d=>row('city',d.id,d.name,s.factions[d.owner].ruler+' · '+compact(d.troops)+' troops',
@@ -373,19 +407,14 @@ function forceRow(u){
   const a=s.cities[u.from],b=s.cities[u.to],destination=s.cities[u.destination]||b;
   const label=u.campId!=null?'Support for the siege of '+destination.name:u.phase==='battle'?'Battle at '+b.name:u.phase==='clash'?'Clash near '+b.name:a.name+' → '+destination.name;
   const cargo=[u.troops?num(u.troops)+' troops':'',u.food&&u.kind==='supply'?num(u.food)+' grain':'',u.gold?num(u.gold)+' gold':''].filter(Boolean);
-  return row('force',u.id,label,[u.leader,engaged(u)?u.stage||'Fighting':u.raid&&u.kind==='attack'?'Raid':kind[u.kind],...cargo].join(' · '),badge(s.factions[u.owner]))
+  return row('force',u.id,label,[u.leader,engaged(u)?u.stage||'Fighting':u.raid&&u.kind==='attack'?'Raid':kind[u.kind],...cargo].join(' · '),portrait(s.factions[u.owner],u.leader))
 }
 function fronts(f){
   const camp=s.cities[f.camp],target=s.cities[f.objective];
   if(!camp||!target||camp.owner!==f.id||target.owner===f.id||!f.wars.includes(target.owner)||
      s.forces.some(u=>u.owner===f.id&&u.kind==='attack'&&u.to===target.id))return '';
-  const wait=Math.max(0,Math.ceil(f.readyDay-s.day));
   const goal=E.expeditionSize(s,f,camp,target);
-  const days=Math.ceil(Math.max(f.restUntil||0,f.rethink?.[target.id]||0)-s.day);
-  const reason=days>0?'Regroup for '+days+' days':
-    f.waiting?.city===target.id?'Need '+num(f.waiting.men)+' more troops to rush or '+num(f.waiting.grain)+' more grain to besiege':
-    f.farmers<4*f.troops?'Too few farmers':E.leanStores(f)||rations(camp)<90?'Rebuild home reserves':
-    wait?'Muster for '+wait+' days':'Awaiting orders';
+  const reason=E.readiness(s,camp)?.reason||'Waiting for the council.';
   return row('city',camp.id,camp.name+' → '+target.name,f.ruler+' · Target '+num(goal)+' troops · '+num(camp.troops)+' at base · '+reason,badge(f));
 }
 function ambushBrief(a,u,v,defending){
@@ -429,6 +458,15 @@ function siegeBrief(u,b,contact=false){
     note('Relief troops can break the siege. A sealed city yields when its grain runs out.')
 
 }
+function oddsLine(chance){
+  return chance==null?'':note('Opening estimate · Attackers '+chance+'% · Defenders '+(100-chance)+'%')
+}
+function scenarioPicker(opening){
+  return '<div class="scenario"><label>Starting campaign<select id="scenario">'+
+    W.scenarios.map((o,i)=>({o,i})).sort((a,b)=>a.o.year-b.o.year).map(({o,i})=>
+      '<option value="'+i+'" '+(i===scenario?'selected':'')+'>'+o.year+' · '+o.name+'</option>').join('')+
+    '</select></label>'+note(opening.summary)+'</div>'
+}
 function battleCouncil(q){
   const u=s.forces.find(x=>x.id===q.force),v=s.forces.find(x=>x.id===q.rival);
   const a=s.cities[u.from],b=s.cities[u.to],site=v&&u.progress<.5?a:b;
@@ -441,7 +479,7 @@ function battleCouncil(q){
     const f=s.factions[x.owner],officer=i?forecast?.rival:forecast?.leader;
     const supply=below&&x===u?rations({...u,phase:'battle',plan:'siege'})+' days at siege':
       x.troops?rations(x)+' days of grain':'Unguarded';
-    return '<div style="--fc:'+f.color+'"><div>'+badge(f)+'<small>'+(i?'Enemy':'You')+' · '+f.ruler+'</small></div>'+
+    return '<div style="--fc:'+f.color+'"><div>'+portrait(f,officer?.name||x.leader)+'<small>'+(i?'Enemy':'You')+' · '+f.ruler+'</small></div>'+
       '<strong>'+(officer?.name||x.leader||'Garrison')+'</strong>'+
       (officer?'<small>Intelligence '+officer.intelligence+'</small>':'')+
       '<b>'+num(x.troops)+'</b><small>'+supply+'</small></div>'
@@ -454,7 +492,7 @@ function battleCouncil(q){
   const html='<div class="orders"><div class="orn">'+date()+' · Paused</div>'+
     note(a.name+' → '+b.name+' · '+cap(site.terrain)+(v?' · First contact':' · Walls '+num(b.fort)+'%'))+
     (u.raid||v?.raid?note('Raiders will try to seize gold and grain, then withdraw.'):'')+
-    '<div class="battle-line">'+sides.map(side).join('')+'</div>'+
+    oddsLine(E.battleOdds(s,u,v||b))+'<div class="battle-line">'+sides.map(side).join('')+'</div>'+
     (gate&&!u.raid?fortBrief(u,b,gate):gate&&defending?note('Sortie · '+gate.sortie+'% chance of victory'):'')+
     '<p class="advice">Recommended · '+labels[q.recommended]+'</p>'+note(advice)+
     (below?siegeBrief(u,b,true):'')+ambushBrief(forecast,u,v,defending)+'</div>';
@@ -473,6 +511,7 @@ function campaignBrief(u){
   const waiting=E.encircles(u,t);
   return section(u.stage||'In battle')+note('Day '+(Math.floor(s.day-u.began)+1)+' · '+cap(bank.terrain)+
     (u.phase==='battle'?' · Walls '+num(t.fort)+'%':''))+
+    oddsLine(u.phase==='battle'&&u.counter==='rush'&&u.sortie!=null?100-u.sortie:u.winChance)+
     '<div class="battle-line">'+battleSide(left,u,u.plan,u.loss,u.morale)+battleSide(right,other,u.counter,u.inflicted,other?.morale??u.resolve)+'</div>'+
     (u.phase==='battle'&&!u.raid?fortBrief(u,t,E.fortForecast(s,u)):'')+
     (waiting?siegeBrief(u,t):(u.entryDay>s.day&&u.phase==='battle'?note('The approach to the gate takes at least '+Math.ceil(u.entryDay-s.day)+' more days.'):'')+
@@ -516,6 +555,31 @@ function itinerary(m){
       '<span>'+p.name+'<small>'+place(p)+'</small></span><em>'+(i?num(V.km(m.path[i-1],p))+' km':'Start')+'</em>',
       m.id+'/'+p.name,'row'+(m.districts.includes(p)?' destination':''))).join('')+'</div>'
 }
+function goal(f){
+  if(!f)return '';
+  const {held,complete,missing}=E.unification(s,f.id);
+  return '<div class="heartland"><strong>Unify China · '+held+' / 41 cities</strong>'+
+    (complete?note('All 41 cities are yours. Every additional district earns recognition in the final chronicle.')+
+      (s.result?btn('end','View outcome','','wide primary'):btn('finish','End campaign','','wide primary')):
+      '<details><summary>Find the remaining '+missing.length+(missing.length===1?' city':' cities')+' on the map</summary><div>'+
+        missing.map(c=>btn('locate',c.name,c.id)).join('')+'</div></details>')+'</div>';
+}
+function triumph(f){
+  const {extra,name,seal}=E.unification(s,f.id);
+  const all=f.cities===s.cities.length;
+  const days=Math.floor(s.day);
+  const beyond=extra?'Your armies secured '+num(extra)+' more district'+(extra===1?'':'s')+' beyond the 41 cities.':'';
+  const honours=all?'From the high passes to the eastern islands, every district flies your banner.':
+    extra>=25?'The frontier roads now carry envoys from the farthest reaches of your realm.':
+    extra>=10?'The frontier garrisons light their beacons in your honour.':'';
+  const sparks=Array.from({length:41},(_,i)=>'<i style="--x:'+((i*37)%97)+'%;--delay:'+((i*73)%3100)+'ms;--drift:'+((i*17)%63-31)+'px"></i>').join('');
+  return '<article class="triumph"><div class="capital"><div class="lights" aria-hidden="true">'+sparks+
+    '</div><div class="edict"><span>'+date()+' CE</span><b lang="zh">'+seal+'</b><h2>'+name+'</h2></div></div>'+
+    '<div class="commendation"><h3>China is united</h3>'+
+    '<p>After '+num(days)+' days of campaigning, you brought all 41 cities under '+f.ruler+'’s banner. The watch drums fall silent. Families light lanterns for the soldiers coming home.</p>'+
+    (extra?'<p class="honours">'+beyond+' '+honours+'</p>':'')+
+    '<small>'+num(f.cities)+' districts · '+num(f.population)+' people · '+Object.keys(s.voyages?.done||{}).length+' expeditions completed</small></div></article>'
+}
 function render(keep=false){
   const old=keep?body.scrollTop:0, f=me(), id=Number(param);
   let title='',html='',buttons='';
@@ -524,7 +588,8 @@ function render(keep=false){
   switch(page){
     case 'menu':
       title='Council menu';
-      html='<div class="orn">ATTK III</div>'+note('Before Red Cliffs · '+date()+' CE')+
+      html='<div class="orn">ATTK III</div>'+note(W.scenarios[s.scenario].name+' · '+date()+' CE')+
+        (f&&E.unification(s)?.complete?(s.result?btn('end','View outcome','','wide'):btn('finish','End campaign · China united','','wide primary')):'')+
         btn('switch','Switch ruler','','wide primary')+btn('new','New campaign','','wide')+
         btn('slots','Save or load','','wide')+btn('audio','Music, voices and sound','','wide')+btn('guide','How to play','','wide')+btn('history','History and sources','','wide')+
         (s.legacyOpening?note('This save keeps the old deployment. Start a new campaign to use the revised opening.'):'')+
@@ -533,23 +598,24 @@ function render(keep=false){
       buttons=done;break;
     case 'switch':
     case 'new':{
-      const fresh=page==='new',world=fresh?W:s,opening=W.scenarios[0];
+      const fresh=page==='new',opening=W.scenarios[scenario],world=fresh?opening:s;
       const courts=world.factions.map((a,id)=>fresh?{...a,id,capital:opening.capitals[id],
         cities:opening.owners.filter(owner=>owner===id).length}:a).filter(a=>a.cities);
       const g=courts.find(a=>a.id===selection);
       const openingTroops=fresh&&g?W.cities.reduce((n,c,i)=>n+(opening.owners[i]===g.id?c.troops:0),0):0;
       title=fresh?'New campaign':'Switch ruler';
-      html='<div class="orn">'+(fresh?'Spring 208 · Before Red Cliffs':date()+' CE · Day '+(Math.floor(s.day)+1))+'</div>'+
-        note(fresh?(started?'Restart in spring 208. Your current game will be saved in Previous campaign.':'Choose a ruler for the opening campaign.'):
+      html=(fresh?scenarioPicker(opening):'<div class="orn">'+date()+' CE · Day '+(Math.floor(s.day)+1)+'</div>')+
+        (!fresh&&!started?btn('new','Choose a starting year','','wide'):'')+
+        note(fresh?(started?'Your current game will be saved in Previous campaign.':'Choose a ruler for the opening campaign.'):
           'Keep the current date, armies and orders. Changing rulers or observing resets diplomacy and battle decisions to Auto.')+
         (g?intro(g,g.name+' · '+g.cities+(g.cities===1?' city':' cities')+' · '+g.officers.length+' officers')+
           (fresh?note('Opening estimate · '+num(openingTroops)+' soldiers · '+num(4*openingTroops)+' farmers')+note(g.note):note('Capital · '+s.cities[g.capital].name+' · '+num(g.troops)+' troops · '+num(g.farmers)+' farmers')):
           '<p>Watch all '+courts.length+' courts. Their councils make every decision.</p>')+
         btn('choose','Observe all powers',-1,'wide '+(selection<0?'active':''))+
         [false,true].map(frontier=>{
-          const group=courts.filter(a=>(a.id>=9)===frontier);
-          return group.length?section(frontier?'Frontier & island courts':'Han commands')+'<div class="grid">'+group.map(a=>
-            btn('choose',avatar(a)+'<span>'+a.ruler+'<small>'+world.cities[a.capital].name+'</small></span>',a.id,a.id===selection?'active':'')
+          const group=courts.filter(a=>{const h=a.house??a.id;return (h>=9&&h!==21)===frontier});
+          return group.length?section(frontier?'Frontier & island courts':'Mainland courts')+'<div class="grid">'+group.map(a=>
+            btn('choose',avatar(a)+'<span>'+a.ruler+'<small>'+(fresh?W:s).cities[a.capital].name+'</small></span>',a.id,a.id===selection?'active':'')
           ).join('')+'</div>':''
         }).join('');
       buttons=btn('launch',fresh?'Start new campaign':!g?'Observe all powers':'Lead '+g.ruler,'','primary');break
@@ -570,14 +636,15 @@ function render(keep=false){
       title='Replace save '+id+'?';html=note('The campaign stored in this slot will be replaced.');buttons=btn('back','Cancel')+btn('save','Replace',id,'primary');break;
     case 'guide':
       title='How to play';
-      html=section('Set a direction')+'<p>Tap the portrait to change rulers or observe the current campaign. Only New campaign starts again in spring 208. Press play to run the clock. Use Strategy to direct spending, battles and diplomacy.</p>'+
+      html=section('Set a direction')+'<p>Tap the portrait to change rulers or observe the current campaign. Use New campaign to choose a starting year and ruler. Press play to run the clock. Use Strategy to direct spending, battles and diplomacy.</p>'+
         note('The clock keeps moving while you read reports. Press pause first to deliberate. Each second represents two days at normal speed. Tap the speed to cycle through 1×, 3×, 8× and 20×.')+
         section('Follow the campaign')+'<p>Drag the map and pinch to zoom. Select a city to inspect its garrison and roads or a marching force to follow its campaign. Zoom in for more city names.</p>'+
         section('Farms and households')+note('Each court starts with four farmers per soldier. Four farmers normally grow eight portions a day. They eat four and one soldier eats two. The two portions left can feed children or go into storage. One grain holds 400 portions.')+
         note('Children eat one portion and begin work at ten. Workers leave the rolls at fifty. Each couple can have 5–10 children over 20 years if food allows. Farmers need land to work. Children also need a share of the stored grain. Each March the rolls update. Only adults aged 18 or older can enlist.')+
         note('A levy takes workers off the land. The council keeps more than four farmers per soldier when recruiting. Prosperity, irrigation and Farming increase the harvest. Capture a city to gain its households and fields.')+
-        section('Armies and supplies')+note('The ruler and threatened fronts hold the main armies. Most towns keep small guards. Officers muster troops, transport pay and send grain to supply a campaign.')+
-        note('If food runs low, the court buys grain or requests a convoy. Soldiers desert if help comes too late. Prolonged shortages can trigger unrest. Open a city to see how many days its stores can last.')+
+        section('Armies and supplies')+note('Offensives require more than four 30-day months of local grain, a commander, sufficient pay and favourable strength. Short raids and defensive interceptions use separate limits. Open a city report to check readiness.')+note('The ruler and threatened fronts hold the main armies. Most towns keep small guards. Officers muster troops, transport pay and send grain to supply a campaign.')+
+        note('Active fronts aim for 165 days of grain. Convoys also cover consumption on the way. The next delivery appears in the city report. An army at the walls can receive grain from several depots.')+
+        note('Shortages can lead to desertion and unrest. Opening battle estimates compare the two forces. Sorties and ambushes use their own chances. When a side loses with odds above 70%, the Chronicle adds a fictional account.')+
         note('Realm totals include garrisons, marching troops and armies in combat. Besieging armies use 35% more grain while cutting relief. The Grain layer includes the food needed by local households.')+
         note('Attackers size the column for defenders, nearby relief, terrain and walls. They leave stores at home and pack for the march, a long siege and the first weeks of occupation.')+
         section('District orders')+note('Open a city you control to choose a monthly project and reward policy. Governors act automatically. Irrigation improves harvests. Dikes reduce flood damage along coasts and rivers. Commanders train smaller garrisons faster. Merchants offer up to 100 lots of 100 weapons each month they visit.')+
@@ -594,12 +661,17 @@ function render(keep=false){
         note('Tents mark assembly points. Riders carry officers, soldiers march under banners, and carts carry grain and pay. Tap crossed swords for the two battle plans, losses and morale.')+
         section('Ambush')+note('Choose Ask me to see both commanders’ intelligence and the chance of springing a trap. A lead of 10, 20 or 40 points raises its reach from 1:2 to 1:3, 1:5 or 1:10. Under Outmatched attacks, Seek ambush lets a smaller army march when the intelligence gap favours it. Read the losses before committing. Failure can cost the city.')+
         section('Frontier raids')+note('Some courts send raiders when they lack the strength to occupy a city. Intercept them or defend the gates. Survivors can carry gold and grain home after three days. A truce stops the raids. If you lead a raiding court, choose Raid under Outmatched attacks to authorize them.')+
+        section('Unify China')+note('Hold the 41 traditional cities to earn the ending. Realm lists the cities still outside your control. Choose Continue to explore farther, then End campaign in the council menu while you still hold all 41.')+
         section('Secure the mandate')+'<p>Hold '+Math.ceil(s.cities.length*2/3)+' of '+s.cities.length+' districts for 90 consecutive days or unify the map outright. After the mandate you can continue to unification. If your court falls, you can observe the remaining powers.</p>'+
         note('Food and gold are stored locally. A large treasury cannot rescue an isolated army until a convoy arrives. Officers split between leading troops and governing cities. A skilled officer in the field cannot also run a district.');
       buttons=btn('history','History')+done;break;
     case 'history':
-      title='Spring 208';
-      html=W.method.map(t=>'<p>'+t+'</p>').join('')+
+      title='History and sources';
+      html=section(W.scenarios[s.scenario].name+' · '+s.year)+note(W.scenarios[s.scenario].summary)+
+        section('Campaigns')+note('Each spring opening places the armies and courts before the main campaign. The same district names, approximate manpower and resources are used throughout. Some frontier rulers represent their communities across several decades. Portraits are artistic reconstructions.')+
+        [[6,'Yuan Shao at Guandu'],[36,'Guan Yu and the northern armies'],[1,'The western coalition'],[32,'Liu Bei and the division of Jing'],[58,'Lu Xun at Yiling'],[35,'The northern expeditions'],[49,'The Shi family in Jiaozhi']].map(([n,label])=>
+          '<p><a href="https://zh.wikisource.org/wiki/三國志/卷'+String(n).padStart(2,'0')+'" target="_blank" rel="noopener">Sanguozhi · '+label+'</a></p>').join('')+
+        section('Before Red Cliffs · 208')+W.method.map(t=>'<p>'+t+'</p>').join('')+
         section('Reading the map')+note('The court at Xu and Cao Cao’s headquarters at Ye serve different purposes. Liu Bei’s banner marks his command under Liu Biao. Ma Teng and Han Sui share a western coalition in this model.')+
         note('The relief is painted and the shoreline simplified. The map projects approximate site coordinates. Province lines divide land between nearby seats and update with control. They are estimates of each city’s reach. The Hexi markets and Loulan in the Shanshan region trade through local intermediaries. Some stops represent archaeological sites or seasonal ranges. Missions and precise itineraries are fictional.')+
         section('Frontier courts')+note('The Wa, Han and Xianbei accounts describe polities across several decades. Groupings, officers known only by title, the site of Himiko’s court and the identity of the island raiders are scenario choices.')+
@@ -618,7 +690,7 @@ function render(keep=false){
     case 'realm':{
       title=f?f.name:'All realms';
       html=(f?intro(f,'Headquarters · '+(s.cities[f.capital]?.name||'Lost'))+position(f)+
-        note(s.mandate!=null?'Unification · Control all '+s.cities.length+' districts.':'Mandate · Hold '+s.required+' districts for 90 days. Current streak '+Math.floor(f.holdDays)+' days.'):'')+
+        goal(f)+note(s.mandate!=null?'Unification · Control all '+s.cities.length+' districts.':'Mandate · Hold '+s.required+' districts for 90 days. Current streak '+Math.floor(f.holdDays)+' days.'):'')+
         group('tab',{cities:'Districts',officers:'Officers',all:'All cities'},tab)+
         (f&&tab==='cities'?rationReport(f)+section('Districts'):'')+realmList(tab==='all'?null:f);
       buttons=btn('relations','Powers')+done;break
@@ -677,7 +749,7 @@ function render(keep=false){
           btn('focus',f.target===id?'Clear priority':'Make priority rival',id,'wide')
       }
       if(g.cities)html+=farmLedger(g);
-      html+=section('Territory')+s.cities.filter(c=>c.owner===id).map(c=>row('city',c.id,c.name,c.governor,badge(g),num(c.troops))).join('');
+      html+=section('Territory')+s.cities.filter(c=>c.owner===id).map(c=>row('city',c.id,c.name,c.governor,portrait(g,c.governor),num(c.troops))).join('');
       buttons=g.cities?btn('locate','Locate headquarters',g.capital,'primary'):done;break
     }
     case 'strategy':
@@ -707,7 +779,7 @@ function render(keep=false){
       const a=s.cities[u.from],b=s.cities[u.to],dest=s.cities[u.destination]||b;
       const eta=Math.ceil((u.arrival??u.started+u.duration)-s.day);
       const commander=s.factions[u.owner].officers.find(o=>o.force===u.id);
-      html=section(u.campId!=null?'Support for the siege of '+dest.name:u.raid&&u.kind==='attack'?'Raid':u.kind==='reinforce'&&!u.troops?'Officer transfer':kind[u.kind])+
+      html=(commander?'<div class="intro">'+portrait(s.factions[u.owner],commander.name)+'<div><h3>'+commander.name+'</h3><small>Command '+commander.command+' · Intelligence '+commander.intelligence+'</small></div></div>':'')+section(u.campId!=null?'Support for the siege of '+dest.name:u.raid&&u.kind==='attack'?'Raid':u.kind==='reinforce'&&!u.troops?'Officer transfer':kind[u.kind])+
         (u.raid&&u.kind==='attack'?note('Raiders target gold and grain. They will withdraw after three days at the gates or sooner if the garrison breaks.'):'')+
         note(s.factions[u.owner].ruler+' · '+a.name+' → '+b.name+(dest===b?'':' → '+dest.name))+
         (engaged(u)?campaignBrief(u):'<meter value="'+u.progress+'" max="1"></meter>'+note(Math.max(0,eta)+' days to arrival')+
@@ -743,13 +815,27 @@ function render(keep=false){
         section('Standards')+'<div class="grid">'+s.factions.filter(g=>g.cities).map(g=>btn('locate',badge(g)+g.ruler,g.capital)).join('')+'</div>';buttons=done;break;
     case 'end':{
       const win=s.factions[s.result?.winner];
+      if(win && (s.result.reason==='celebrated'||s.result.reason==='unified'&&win===f)){
+        title='The final chronicle';
+        html=triumph(win);
+        buttons=btn('replay','Replay')+btn('log','Chronicle')+btn('new','New campaign','','primary');
+        break
+      }
+      if(win && s.result.reason==='heartland'){
+        title='The 41 cities';
+        html=intro(win,win.cities+' districts · '+date()+' CE')+
+          section('China is united')+note('Your court holds all 41 traditional cities. End the campaign to see your victory, or continue beyond the frontier. You can finish later from Realm or the council menu while you hold all 41.');
+        buttons=btn('continue','Continue')+btn('finish','End campaign','','primary');
+        break
+      }
       title=win?(win===f?'Mandate won':'New mandate'):'Court fallen';
       const ambush=s.events.find(e=>e.day===s.day&&e.ambush&&e.owner===s.player);
       html=(ambush?note(ambush.text):'')+(win?intro(win,win.cities+' districts · '+date()+' CE'):'')+'<p>'+(win?win.ruler+(s.result.reason==='unified'?' has unified every district.':' held at least '+s.required+' districts for 90 consecutive days.'):'Your last district has fallen after '+Math.floor(s.day)+' days.')+'</p>'+note('Expeditions completed · '+Object.keys(s.voyages?.done||{}).length+' of '+V.missions.length);
-      buttons=btn('log','Chronicle')+(s.result.reason==='unified'?'':btn('continue',s.result.reason==='eliminated'?'Observe':'Continue'))+btn('new','New campaign','','primary');break
+      buttons=(win===f&&E.unification(s)?.complete?btn('finish','End campaign','','primary'):btn('log','Chronicle'))+(s.result.reason==='unified'?'':btn('continue',s.result.reason==='eliminated'?'Observe':'Continue'))+btn('new','New campaign','','primary');break
     }
   }
   panel.dataset.page=page;
+  panel.classList.toggle('victory',page==='end'&&html.includes('class="triumph"'));
   $('close').style.visibility=page==='offer'?'hidden':'visible';
   $('heading').textContent=title;$('back').style.visibility=stack.length?'visible':'hidden';
   if(body.innerHTML!==html)body.innerHTML=html;
@@ -780,8 +866,9 @@ function action(a,arg=''){
     save();A.play('seal');
     if(s.pending){hud();open('offer','',true);return}
     if(s.result){close();open('end');return}
-    const reply=current.kind==='report'?current.lines.at(-1):s.events[0]?.text;
-    close();play(true);lastNews=reply||'';hud();
+    const tale=s.events.find(e=>e.upset&&e.day===current.day&&current.lines?.includes(e.text));
+    const reply=tale?upsetText(tale):current.kind==='report'?current.lines.at(-1):s.events[0]?.text;
+    close();play(true);if(tale)announceStory(tale);lastNews=reply||'';hud();
     return
   }
   if(a==='older'){logLimit+=70;render(true);return}
@@ -805,14 +892,16 @@ function action(a,arg=''){
     return play(!running)
   }
   if(a==='speed'){speed=speeds[(speeds.indexOf(speed)+1)%speeds.length];hud(true);return}
-  if(a==='continue'&&s.result&&s.result.reason!=='unified'){
-    if(s.result.reason==='eliminated'){
-      E.switchRuler(s,-1);side='all';filter='all';tab='cities';
-    }else{
-      s.mandate=s.result.winner;
-      s.required=s.cities.length;
-    }
-    s.result=null;close();play(true);save();toast(s.player<0?'Observing all courts':'Campaign continues until unification');return
+  if(a==='finish'){
+    if(!E.finishCampaign(s))return;
+    play(false);save();close();open('end');A.play('victory');A.say('victory','advisor',true);return
+  }
+  if(a==='replay'&&page==='end'){
+    body.innerHTML='';render();A.play('victory');return
+  }
+  if(a==='continue'&&E.continueCampaign(s)){
+    side='all';filter=me()?'own':'all';tab='cities';
+    close();play(true);save();toast(me()?'Campaign continues':'Observing all courts');return
   }
   if(a==='plus'||a==='minus'){map.zoom(a==='plus'?1.38:1/1.38);return}
   if(a==='home'){map.centre(s.cities[lead().capital]||s.cities[1]);return}
@@ -828,7 +917,8 @@ function action(a,arg=''){
     const m=V.list(s)[Math.floor(id/2)],site=m.districts[id%2];close();map.centre(site,155,m.id);return
   }
   if(a==='new'||a==='switch'){
-    selection=a==='new'||me()?.cities?s.player:-1;
+    scenario=s.scenario;
+    selection=me()?.cities?s.player:(a==='new'&&me()?0:-1);
     if(page!=='menu')resumeSwitch=running||!started;
   }
   if(a==='choose'){selection=id;render();return}
@@ -840,7 +930,7 @@ function action(a,arg=''){
   }
   if(a==='launch'&&page==='new'){
     if(started)save('previous');
-    s=E.create(W,0,selection,Math.floor(Math.random()*4294967296));
+    s=E.create(W,scenario,selection,Math.floor(Math.random()*4294967296));
     speed=1;started=false;filter=me()?'own':'all';tab='cities';side='all';map.layer='terrain';close();map.start();play(true);save();return
   }
   if(a==='save'){
@@ -896,6 +986,13 @@ body.addEventListener('input',e=>{
   if(k){A.set({[k]:+e.target.value/100});$('level-'+k).textContent=e.target.value+'%'}
 });
 body.addEventListener('change',e=>{
+  if(e.target.id==='scenario' && page==='new'){
+    const old=W.scenarios[scenario].factions[selection];
+    const house=old?.house??selection;
+    scenario=Number(e.target.value);
+    if(selection>=0)selection=Math.max(0,W.scenarios[scenario].factions.findIndex((f,i)=>(f.house??i)===house));
+    render();$('scenario').focus({preventScroll:true});return
+  }
   const key=e.target.dataset.district;
   if(key&&page==='district'){
     const value=key==='rewardLimit'?Number(e.target.value):e.target.value;

@@ -311,7 +311,7 @@
   seat('Yumen Pass',93.86,40.35,'plains',17,64,9,425,72,63,.65,1.08,
     'The Jade Gate guards the crossing into the Western Regions. Its district includes the neighbouring watch posts and their dependants.');
   power('Shanshan','鄯','#a23e6c',
-    'The court of Shanshan holds a chain of oasis dependencies from Lop Nur toward Niya. The king’s name in 208 is uncertain. Caravan tolls support the frontier.',[
+    'The court of Shanshan holds a chain of oasis dependencies from Lop Nur toward Niya. The king’s name is uncertain. Caravan tolls support the frontier.',[
     ['Shanshan king',76,80,'Yuni'],['Loulan guard',75,56,'Loulan'],['Qiemo chief',66,70,'Qiemo'],['Niya chief',67,71,'Niya'],['Yuni envoy',56,81,'Yuni']
   ]);
   seat('Yuni',88.17,39.02,'plains',53,62,42,470,63,70,.94,1.3,
@@ -323,7 +323,7 @@
   seat('Niya',82.72,37.96,'river',35,64,13,520,45,66,.95,1.26,
     'The Jingjue oasis guards the approach to Khotan under the wider authority of Shanshan.');
   power('Yutian','于','#176c6b',
-    'Khotan’s court controls the jade rivers and irrigated fields of Yutian. The identity of the king in 208 is uncertain. Niya and the high passes lead out of the basin.',[
+    'Khotan’s court controls the jade rivers and irrigated fields of Yutian. The identity of the king is uncertain. Niya and the high passes lead out of the basin.',[
     ['Khotan king',78,82],['Jade river guard',74,60],['Oasis steward',59,83]
   ]);
   seat('Khotan',79.84,37.10,'river',141,60,56,560,68,79,1.13,1.48,
@@ -447,13 +447,223 @@
   crossing('Chaoxian','Guya',['Han estuary',126.62,37.59],['Western bays',126.41,35.66],['South coast',127.22,34.54]);
   crossing('Ito','Makimuku',['Kanmon Strait',130.94,33.96],['Inland Sea',133.41,34.24]);
   crossing('Pingcheng','Orkhon valley',['Yinshan',111.42,41.12],['Southern Gobi',109.19,42.63],['Gobi crossing',106.87,44.23],['Steppe pasture',104.73,45.81]);
-  const scenarios = [{name:'Before Red Cliffs',year:208,owners,capitals}];
+  // Atlas order is independent of the active ruler, post, allegiance and
+  // scenario. The final sheets also cover heirs who enter during play.
+  const additional=[
+    ['Cao Rui',72,80,86],
+    ['Cao Fang',43,55,58],
+    ['Sun Liang',47,62,65],
+    ['Liu Shan',43,66,61],
+    ['Sima Yi',95,95,99],
+    ['Yuan Shao',84,78,76],
+    ['Yan Liang',90,48,54],
+    ['Wen Chou',89,52,55],
+    ['Tian Feng',72,92,96],
+    ['Ju Shou',86,91,95],
+    ['Yuan Tan',77,67,61],
+    ['Yuan Shang',70,61,59],
+    ['Yuan Xi',65,68,63],
+    ['Gao Lan',84,66,68],
+    ['Shen Pei',81,77,84],
+    ['Guo Jia',80,79,99],
+    ['Sun Ce',96,74,82],
+    ['Gongsun Du',82,74,78],
+    ['Pang Tong',86,88,98],
+    ['Wei Yan',92,67,81],
+    ['Ma Dai',82,67,74],
+    ['Jiang Wei',91,81,94],
+    ['Ma Su',56,78,84],
+    ['Deng Zhi',74,89,85],
+    ['Jiang Wan',72,96,90],
+    ['Fei Yi',77,94,93],
+    ['Wang Ping',89,75,84],
+    ['Zhang Yi',79,83,76],
+    ['Guan Xing',78,65,70],
+    ['Lü Dai',84,85,80],
+    ['Gongsun Yuan',70,65,64],
+    ['Taishi Ci',91,69,73],
+    ['Tadun',86,64,72],
+    ['Zhu Huan',87,70,78],
+    ['Sun Shao',84,74,77]
+  ].map(([name,command,governance,intelligence])=>({name,command,governance,intelligence}));
+  const people=[...factions.flatMap(f=>f.officers),...additional];
+  const portraits=new Map(people.map((o,i)=>[o.name,i]));
+  const registry=new Map(people.map(o=>[o.name,o]));
+  const scenarios = [{name:'Before Red Cliffs',year:208,owners,capitals,factions,
+    summary:'Cao Cao prepares a southern campaign. Sun Quan confronts Huang Zu at Xiakou while Liu Bei holds Xinye for Liu Biao.'}];
+
+  // The earlier 41 sectors are represented by seats on this map. A few
+  // sectors (notably Shangdang, Jianwei and Yulin) need regional stand-ins.
+  // Older maps lacked three of the newer seats. Keep their goals reachable.
+  const heartland=[
+    'Xiangping','Ji','Zhuo','Jinyang','Puyang','Ye','Nanpi','Linzi','Chenliu',
+    'Luoyang','Anyi',"Chang'an",'Jicheng','Yunwu','Wuwei','Xiapi','Xu','Pingyu',
+    'Wan','Xiangyang','Linxiang','Xiakou','Linyuan','Wu','Moling','Shanyin',
+    'Nanchang','Shouchun','Nanzheng','Jiameng','Jiangzhou','Fu','Chengdu',
+    'Qiongdu','Dianchi','Buwei','Panyu','Guangxin','Hepu','Gaoliang','Longbian'
+  ];
+  const legacySeats={Jicheng:'Xicheng',Wuwei:'Huaili',Gaoliang:'Xupu'};
+  function markHeartland(seats) {
+    const named=new Set(seats.map(c=>c.name));
+    const core=new Set(heartland.map(n=>named.has(n)?n:legacySeats[n]));
+    for (const c of seats) c.core=core.has(c.name);
+  }
+  markHeartland(cities);
+
+  // House numbers refer to the 208 roster, not the position in a particular
+  // scenario. Compact away extinct courts and remap allies and raiders too.
+  function opening(year,name,summary) {
+    const map=owners.slice(), courts=new Map(), treaties=[];
+    function give(house,...places) { for (const place of places) map[id(place)]=house; }
+    function absorb(house,...others) {
+      for (let i=0;i<map.length;i++) if (others.includes(map[i])) map[i]=house;
+    }
+    function court(house,title,capital,roster,note,settings={}) {
+      const officers=roster.split('|').map(key=>{
+        const [name,city]=key.split('@');
+        const person=registry.get(name);
+        if (!person) throw Error('Unknown officer '+name);
+        return {...person,city};
+      });
+      const base=factions[house]||{};
+      courts.set(house,{...base,house,name:title,capital:id(capital),officers,ruler:officers[0].name,note,...settings});
+    }
+    function pact(a,b,value) { treaties.push([a,b,value]); }
+    function finish() {
+      const houses=[...new Set(map)].sort((a,b)=>a-b);
+      const index=h=>houses.indexOf(h);
+      const active=houses.map(h=>{
+        const c=courts.get(h) || {...factions[h],house:h,capital:capitals[h]};
+        if (!c.ruler || map[c.capital]!==h) throw Error('No capital in '+year+' for '+h);
+        if (c.raiding) {
+          const target=map[capitals[c.raiding.target]];
+          c.raiding={...c.raiding,target:index(target)};
+        }
+        return c;
+      });
+      scenarios.push({year,name,summary,owners:map.map(index),capitals:active.map(c=>c.capital),factions:active,
+        relations:treaties.map(([a,b,n])=>[index(a),index(b),n])});
+    }
+    return {give,absorb,court,pact,finish};
+  }
+  {
+    const {give,absorb,court,pact,finish}=opening(200,'The road to Guandu',
+      'Yuan Shao gathers the armies of Hebei. Liu Bei has fled to his camp, while Guan Yu serves Cao Cao. Sun Ce still leads Jiangdong.');
+    give(21,'Ye','Jinyang','Ji','Zhuo','Lunu','Nanpi','Pingyuan','Linzi','Huang','Tuyin','Pingcheng');
+    give(22,'Liucheng');
+    absorb(6,1);
+    give(8,'Guangxin');
+    court(0,'Central Plains','Xu',
+      "Cao Cao@Xu|Xun Yu@Xu|Xun You|Guo Jia|Jia Xu@Wan|Cheng Yu@Puyang|Cao Ren|Cao Hong|Yu Jin|Zhang Liao@Puyang|Guan Yu@Puyang|Yue Jin|Xu Huang|Xiahou Dun|Xiahou Yuan|Zang Ba@Pengcheng|Li Dian|Man Chong|Xu Chu|Cao Chun|Zhu Ling|Li Tong@Pingyu|Zhong Yao@Chang'an|Mao Jie|Dong Zhao|Liu Ye|Chen Qun",
+      'The Han court remains at Xu. Hold the river crossings against the larger northern host.');
+    court(21,'Hebei','Ye',
+      'Yuan Shao@Ye|Yuan Tan@Linzi|Yuan Xi@Ji|Yuan Shang@Ye|Yan Liang@Ye|Wen Chou|Zhang He|Gao Lan|Ju Shou|Tian Feng@Ye|Shen Pei@Ye|Cui Yan|Liu Bei@Ye|Zhang Fei@Ye|Zhao Yun@Ye|Jian Yong|Mi Zhu|Sun Qian',
+      'Four northern provinces supply Yuan Shao. Liu Bei’s scattered following is represented at Ye.',
+      {sigil:'袁',color:'#86642c',openingPosture:'expand'});
+    court(22,'Wuhuan','Liucheng','Tadun','The Wuhuan of Liaoxi support the Yuan family.',
+      {sigil:'乌',color:'#685096'});
+    court(2,'Jiangdong','Wu',
+      'Sun Ce@Wu|Sun Quan@Wu|Zhou Yu@Chaisang|Taishi Ci|Cheng Pu|Huang Gai|Zhang Zhao@Wu|Zhou Tai|Han Dang|Jiang Qin|Dong Xi|Lü Fan|Zhang Hong|He Qi|Yu Fan',
+      'Sun Ce has taken the lower Yangzi. The young Sun Quan and the veteran officers serve at his side.');
+    court(6,'Jing Province','Xiangyang',
+      'Liu Biao@Xiangyang|Cai Mao|Kuai Yue|Huang Zu@Xiakou|Wen Ping|Huang Zhong@Linxiang|Liu Pan|Wang Can|Deng Yi|Gan Ning@Xiakou',
+      'Liu Biao controls the road south from Xinye. Huang Zu guards Jiangxia against the Sun family.');
+    court(7,'Liaodong','Xiangping','Gongsun Du|Gongsun Kang|Gongsun Gong',
+      'Gongsun Du rules the eastern commanderies beyond the Wuhuan frontier.');
+    court(8,'Jiaozhi','Longbian','Shi Xie|Shi Yi@Hepu|Shi Wei@Xupu|Shi Wu@Panyu|Zhang Min',
+      'The Shi brothers command the southern ports. Cangwu is grouped with their neighbours in Jiaozhi.');
+    pact(0,21,-89);pact(21,22,82);pact(2,6,-55);pact(3,5,-39);
+    finish();
+  }
+  // The end of Liu Biao's administration, the Xiang settlement of 215,
+  // the loss of Jing in 219 and Wu's takeover in Jiaozhi in 226–227.
+  for (const [year,title,summary] of [
+    [211,'The western coalition','Ma Chao and Han Sui face Cao Cao at the passes. Liu Bei holds southern Jing and has yet to enter Yi Province.'],
+    [216,'After the Xiang accord','Liu Bei and Sun Quan have divided Jing. Cao Cao holds Hanzhong, with Xiahou Yuan and Zhang He facing the roads into Shu.'],
+    [222,'Fire at Yiling','Liu Bei leads the eastern campaign from the gorges. Lu Xun guards Yiling for Sun Quan. Cao Pi watches from Luoyang.'],
+    [228,'The first northern expedition','Zhuge Liang musters at Hanzhong. Cao Rui sends his armies west. Jiang Wei still serves Wei in the Tianshui district.']
+  ]) {
+    const {give,absorb,court,pact,finish}=opening(year,title,summary);
+    give(0,'Xinye','Xiangyang');
+    give(1,'Jiangling','Yiling','Linyuan','Quanling','Linxiang','Chen');
+    give(2,'Xiakou','Guangxin','Panyu','Gaoliang');
+    if (year>=216) {
+      absorb(0,3,4,10,11);
+      absorb(1,5);
+      give(2,'Linxiang','Chen');
+    }
+    if (year>=222) {
+      give(1,'Nanzheng');
+      give(2,'Jiangling','Yiling','Linyuan','Quanling');
+    }
+    if (year===228) absorb(2,8);
+    if (year<228) {
+      court(8,'Jiaozhi','Longbian','Shi Xie|Shi Yi@Hepu|Shi Wei@Xupu|Shi Hui@Longbian|Zhang Min',
+        'Shi Xie acknowledges Sun Quan while his family runs the Red River districts. Their local command remains playable.');
+      pact(2,8,87);
+    }
+    if (year>=222) {
+      court(7,'Liaodong','Xiangping','Gongsun Gong|Gongsun Yuan|Gongsun Mo|Zhang Chang@Chaoxian',
+        'Gongsun Gong holds the eastern commanderies. His nephew Gongsun Yuan stands next in line.');
+    }
+    if (year===211) {
+      court(4,'Western Coalition','Huaili','Ma Chao@Huaili|Han Sui@Yunwu|Pang De@Huaili|Ma Dai',
+        'Ma Teng is at the imperial court. Ma Chao and Han Sui lead the allied western armies.',{openingPosture:'expand'});
+      court(10,'Hexi','Wuwei','Zhang Jin@Zhangye|Huang Hua@Jiuquan|Hexi horseman@Wuwei',
+        'The commanderies west of the passes retain local leaders. Zhang Jin represents the regional coalition.');
+      court(0,'Central Plains','Ye',
+        "Cao Cao|Cao Pi@Ye|Cao Ren@Xiangyang|Xun Yu@Xu|Xun You|Jia Xu|Cheng Yu|Cao Hong|Yu Jin|Zhang Liao@Hefei|Yue Jin|Xu Huang|Zhang He|Xiahou Dun|Xiahou Yuan|Li Dian@Hefei|Man Chong|Xu Chu|Zhu Ling|Cao Xiu|Cao Zhen|Zhong Yao@Chang'an|Liang Xi@Jinyang|Cui Yan|Mao Jie|Dong Zhao|Liu Ye|Chen Qun|Hua Xin|Wang Lang|Jia Kui|Zhang Ji|Du Ji@Anyi|Wen Ping|Wang Can|Xu Shu|Sima Yi",
+        'The north and the Han valley answer to Cao Cao. The route west crosses Ma Chao’s camps.');
+      court(1,'Southern Jing','Jiangling',
+        'Liu Bei|Guan Yu@Jiangling|Zhang Fei@Yiling|Zhao Yun|Zhuge Liang@Quanling|Pang Tong|Mi Zhu|Mi Fang|Sun Qian|Jian Yong|Huang Zhong@Linxiang|Wei Yan|Huo Jun|Lai Gong',
+        'Jiangling represents the headquarters across the river at Gong’an. Liu Zhang still holds Chengdu.');
+      court(2,'Jiangdong','Dantu',
+        'Sun Quan|Lu Su@Xiakou|Cheng Pu|Huang Gai|Zhang Zhao|Zhuge Jin|Lü Meng|Gan Ning|Ling Tong|Dong Xi|Zhou Tai|Han Dang|Jiang Qin|Lü Fan|He Qi|Sun Yu|Zhang Hong|Gu Yong|Bu Zhi@Guangxin|Lu Xun|Yu Fan|Lü Dai',
+        'Sun Quan commands from Jingkou, represented by Dantu, before his move to Moling. Lu Su succeeds Zhou Yu on the river.');
+      pact(0,4,-85);pact(0,2,-55);pact(1,2,82);pact(1,5,54);pact(3,5,-42);
+    } else if (year===216) {
+      court(0,'Northern command','Ye',
+        "Cao Cao|Cao Pi@Ye|Jia Xu|Cheng Yu|Cao Ren@Xiangyang|Cao Hong|Yu Jin|Zhang Liao@Hefei|Yue Jin@Hefei|Li Dian@Hefei|Xu Huang|Zhang He@Nanzheng|Xiahou Dun|Xiahou Yuan@Nanzheng|Zang Ba|Man Chong|Xu Chu|Cao Xiu|Cao Zhen|Zhong Yao@Chang'an|Liang Xi|Cui Yan|Mao Jie|Dong Zhao|Liu Ye|Chen Qun|Hua Xin|Wang Lang|Jia Kui|Zhang Ji|Du Ji|Xu Shu|Wen Ping|Wang Can|Pang De|Zhang Lu@Ye|Yan Pu|Sima Yi|Zhang Gong@Dunhuang",
+        'Zhang Lu has submitted. The northern armies hold the approaches to Chengdu and the Liang commanderies.');
+      court(1,'Yi and western Jing','Chengdu',
+        'Liu Bei|Guan Yu@Jiangling|Zhang Fei@Langzhong|Zhao Yun|Zhuge Liang@Chengdu|Fa Zheng@Chengdu|Ma Chao|Ma Dai|Huang Zhong|Wei Yan|Huo Jun@Jiameng|Mi Zhu|Mi Fang@Jiangling|Sun Qian|Jian Yong|Huang Quan|Pang Xi|Yan Yan|Meng Da|Dong He|Fei Guan|Jiang Wan|Deng Zhi|Ma Su',
+        'The court now sits in Chengdu. Guan Yu holds Jiangling, Wuling and Lingling for Liu Bei.');
+      court(2,'Jiangdong','Moling',
+        'Sun Quan|Lu Su@Xiakou|Zhang Zhao|Zhuge Jin|Lü Meng|Gan Ning|Ling Tong|Dong Xi|Zhou Tai|Han Dang|Jiang Qin|Lü Fan|He Qi|Gu Yong|Bu Zhi@Guangxin|Lu Xun|Yu Fan|Lü Dai|Zhu Huan|Sun Shao',
+        'Moling represents Jianye. Sun Quan keeps Jiangxia, Changsha and Guiyang after the Xiang agreement.');
+      pact(0,1,-72);pact(0,2,-74);pact(1,2,60);
+    } else if (year===222) {
+      court(0,'Cao Wei','Luoyang',
+        "Cao Pi|Cao Ren|Cao Hong|Cao Xiu|Cao Zhen|Zhang Liao@Hefei|Zhang He|Xu Huang|Man Chong|Jia Xu|Sima Yi|Zhong Yao|Chen Qun|Hua Xin|Wang Lang|Wen Ping|Jia Kui|Zhang Ji@Wuwei|Zhang Gong@Dunhuang|Liu Ye|Zang Ba|Xu Chu|Meng Da@Xicheng|Xu Shu|Du Ji",
+        'Cao Pi reigns at Luoyang. The former Han capital of Xu and the lower Han valley are in Wei hands.');
+      court(1,'Shu Han','Chengdu',
+        'Liu Bei@Yufu|Zhuge Liang@Chengdu|Zhao Yun@Jiangzhou|Wei Yan@Nanzheng|Huang Quan@Yufu|Ma Chao|Ma Dai|Jiang Wan|Deng Zhi|Ma Su|Fei Yi|Wang Ping|Guan Xing|Zhang Yi',
+        'Liu Bei commands in the east, leaving Zhuge Liang at Chengdu. Yufu stands for the staging ground in the gorges.',{openingPosture:'expand'});
+      court(2,'Sun Wu','Xiakou',
+        'Sun Quan|Lu Xun@Yiling|Han Dang@Yiling|Zhuge Jin@Jiangling|Zhang Zhao|Lü Fan|He Qi|Gu Yong|Bu Zhi|Yu Fan|Mi Fang|Lü Dai@Panyu|Zhu Huan|Sun Shao|Zhou Tai',
+        'Xiakou stands for the court at nearby Wuchang. Lu Xun directs the defence of the western approaches.');
+      pact(1,2,-95);pact(0,2,49);pact(0,1,-42);
+    } else {
+      court(0,'Cao Wei','Luoyang',
+        "Cao Rui|Cao Xiu|Cao Zhen@Chang'an|Zhang He@Huaili|Sima Yi@Wan|Man Chong|Zhong Yao|Chen Qun|Hua Xin|Wang Lang|Jia Kui|Liu Ye|Huang Quan|Jiang Wei@Jicheng|Wen Ping|Dong Zhao|Liang Xi|Xu Shu|Zhang Jiu@Dunhuang",
+        'Cao Rui holds the north. Jicheng represents Tianshui before Jiang Wei joins the Shu army.');
+      court(1,'Shu Han','Chengdu',
+        'Liu Shan|Zhuge Liang@Nanzheng|Zhao Yun@Nanzheng|Wei Yan@Nanzheng|Wang Ping@Nanzheng|Ma Su@Nanzheng|Deng Zhi@Nanzheng|Ma Dai|Guan Xing|Zhang Yi|Jiang Wan@Chengdu|Fei Yi',
+        'Liu Shan governs from Chengdu as Zhuge Liang leads the first expedition from Hanzhong.',{openingPosture:'expand'});
+      court(2,'Sun Wu','Xiakou',
+        'Sun Quan|Lu Xun@Jiangling|Zhuge Jin|Zhang Zhao|Lü Fan|Gu Yong|Bu Zhi|Lü Dai@Longbian|Zhu Huan|Sun Shao|Yu Fan@Panyu',
+        'Sun Quan still holds court at Wuchang. Lü Dai has brought the southern commanderies under direct rule.');
+      pact(0,1,-91);pact(0,2,-69);pact(1,2,85);
+    }
+    pact(0,7,34);
+    finish();
+  }
   const method = [
     'Spring 208, before the showdown at Xiakou. Banners show military influence, including client commands and autonomous hosts. The Han emperor still reigns.',
     'Each banner covers a district and its hinterland. Earlier registers help place the depots. The campaign starts each court with four farmers per soldier. Positions and routes are approximate.',
     'The Records of the Three Kingdoms guide affiliations. Frontier chiefs, uncertain seats, strengths and individual ratings are reconstructed for play. A district can represent a port, valley or group of camps.'
   ];
-  const world = {cities,links,factions,scenarios,method};
+  const world = {cities,links,factions,scenarios,method,portraits,markHeartland};
   if (typeof module !== 'undefined' && module.exports) module.exports = world;
   if (host) host.HanWorld = world;
 })(typeof window !== 'undefined' ? window : null);

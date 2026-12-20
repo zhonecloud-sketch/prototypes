@@ -207,7 +207,7 @@ function detail(k,cam,pr,cy){
 }
 // Routes share segments where merchants use the same corridor. Paint shared
 // sections once, and put the inspected or active itinerary on top.
-function tradeLines(k,s,pr,highlight=-1,scale=1,overview=false,road=null){
+function tradeLines(k,s,pr,highlight=-1,scale=1,overview=false,road=null,anchor=c=>pr(c.lon,c.lat)){
   const seen=new Set();
   k.save();k.lineCap=k.lineJoin='round';
   const line=(path,lit)=>{
@@ -217,7 +217,7 @@ function tradeLines(k,s,pr,highlight=-1,scale=1,overview=false,road=null){
       const segment=a.name+'|'+b.name;
       if(!lit&&seen.has(segment))continue;
       seen.add(segment);
-      const p=pr(a.lon,a.lat),q=pr(b.lon,b.lat);
+      const p=anchor(a),q=anchor(b);
       k.moveTo(p.x,p.y);
       if(road&&a.id!=null&&b.id!=null){
         const index=s.links.findIndex(([i,j])=>i===a.id&&j===b.id||i===b.id&&j===a.id);
@@ -248,7 +248,7 @@ function world(canvas,s,cam,big) {
   for(const c of s.cities) {
     const main=capital(s,c);
     if(!big&&!main)continue;
-    const {x,y}=pr(c.lon,c.lat);ctx.beginPath();ctx.arc(x,y,r*(main?2.8:1.5),0,7);
+    const {x,y}=pr(c.lon,c.lat);ctx.beginPath();ctx.arc(x,y,r*(big?1.65:2.8),0,7);
     ctx.fillStyle=main?'#ffde93':'#fbf5e7';ctx.fill();ctx.lineWidth=r*.75;ctx.strokeStyle='#242b32';ctx.stroke();
   }
   for(const {m,stops} of HanVoyages.corridors(s)){
@@ -273,7 +273,34 @@ window.HanMap=function(getState,act){
   let dpr=1,cy=0,min=0,sel=1,layer='terrain',dirty=true,hits=[],unitHits=[],lastDraw=-1,signature='',z0=80;
   let points=new Map(),tap=null,pinch=null,routeId=-1,focusSite=null;
   const proj=(lon,lat)=>({x:cam.w/2+(lon-cam.lon)*cam.zoom,y:cy+(cam.lat-lat)*cam.zoom*1.2});
-  const at=c=>proj(c.lon,c.lat);
+  // Crowded ports still use the same footprint. Separate their symbols
+  // symmetrically, and draw roads and travelling armies to the same anchors.
+  // Only the drawing moves. The simulation uses the original coordinates.
+  const symbolWidth=()=>layer==='powers'?clamp(cam.zoom*.40,5,25):clamp(cam.zoom*.61,9,84);
+  let layoutCities,layoutKey;
+  const offsets=new Map();
+  function layout(s){
+    const w=symbolWidth(),key=cam.zoom+'|'+w;
+    if(layoutCities===s.cities && layoutKey===key)return;
+    layoutCities=s.cities;layoutKey=key;offsets.clear();
+    const points=s.cities.map(c=>({x:c.lon*cam.zoom,y:-c.lat*1.2*cam.zoom}));
+    for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){
+      const dx=points[i].x-points[j].x,dy=points[i].y-points[j].y;
+      if(Math.abs(dx)>=w*1.08 || Math.abs(dy)>=w*.92)continue;
+      const x=w*1.08-Math.abs(dx),y=w*.92-Math.abs(dy);
+      const ox=x<y?Math.sign(dx)*x/2:0,oy=x<y?0:Math.sign(dy)*y/2;
+      for(const [c,sign] of [[s.cities[i],1],[s.cities[j],-1]]){
+        const offset=offsets.get(c)||{x:0,y:0};
+        offset.x+=ox*sign;offset.y+=oy*sign;offsets.set(c,offset);
+      }
+    }
+  }
+  function at(c){
+    const p=proj(c.lon,c.lat),offset=offsets.get(c);
+    if(offset){p.x+=offset.x;p.y+=offset.y}
+    return p;
+  }
+
   function bounds(){
     cam.zoom=clamp(cam.zoom,min,260);
     cam.lon=clamp(cam.lon,77,141);cam.lat=clamp(cam.lat,15,52);
@@ -294,7 +321,7 @@ window.HanMap=function(getState,act){
   }
   function centre(c,z=z0,route=-1){
     if(!c)return;
-    routeId=route;focusSite=c.core===false?c:null;
+    routeId=route;focusSite=c.id==null&&c.core===false?c:null;
     cam.lon=c.lon;cam.lat=c.lat;cam.zoom=z;sel=c.id??-1;bounds();paint(performance.now(),true);
   }
   function showRoute(m){
@@ -505,9 +532,10 @@ window.HanMap=function(getState,act){
     bg.beginPath();bg.ellipse(0,1,w*.51,w*.20,0,0,7);
     bg.fillStyle='#161710a6';bg.fill();
     const i=main?0:c.terrain==='mountain'?2:['coast','river'].includes(c.terrain)?3:1;
-    const a=sprite.naturalWidth/2;
+    // Trim each design's transparent padding to the painted town bounds.
+    const [sx,sy,sw,sh]=[[4,54,379,286],[392,100,369,239],[7,438,370,261],[388,454,369,242]][i];
     bg.shadowColor='#10130cbd';bg.shadowBlur=clamp(w*.055,1,4);bg.shadowOffsetY=2;
-    bg.drawImage(sprite,a*(i%2),a*(i>>1),a,a,-w*.5,-w*.67,w,w*.86);
+    bg.drawImage(sprite,sx,sy,sw,sh,-w*.5,-w*.59,w,w*.60);
     bg.shadowBlur=bg.shadowOffsetY=0;
     if(w>=36)banner(bg,w*.15,-w*.78,f,clamp(w/77,.55,1.15));
     else {
@@ -550,16 +578,14 @@ window.HanMap=function(getState,act){
     }
     hits.sort((a,b)=>b.rank-a.rank);
     for(const p of hits){
-      const {x,y,main,active,stage}=p;
-      let gap=Infinity;
-      for(const q of hits)if(q!==p)gap=Math.min(gap,Math.max(Math.abs(x-q.x),Math.abs(y-q.y)));
+      const {x,y,stage}=p;
       if(stage||political){
-        const nominal=stage?(p.destination?24:13):main?37:23;
-        p.w=clamp(Math.min(gap*.8,nominal,z*(main?.61:.38)),5,nominal);
+        p.w=stage?clamp(z*.32,5,p.destination?24:13):symbolWidth();
         p.body={x,y,w:p.w/2+2,h:p.w/2+2};
       }else{
-        const nominal=active?100:main?90:73;
-        p.w=clamp(Math.min(Math.max(15,nominal*Math.min(1.16,z/98)),gap*.84),9,116);
+        // Zoom alone sets a city's size. Keep selection and court rank in
+        // the halo, banner and roof design, even at crowded crossings.
+        p.w=symbolWidth();
         p.body={x,y:y-p.w*.29,w:p.w*.53,h:p.w*.51};
       }
       boxes.push(p.body)
@@ -732,8 +758,8 @@ window.HanMap=function(getState,act){
     if(!force&&!dirty&&time-lastDraw<45)return;
     const sig=(s.voyages?.active?.id??-1)+'|'+s.cities.map(c=>c.owner).join(',')+'|'+s.factions.map(f=>[f.capital,f.camp,f.objective].join(',')).join('/')+'|'+s.forces.filter(fighting).map(u=>u.id).join(',')+'|'+Math.floor(s.day/(['terrain','powers'].includes(layer)?12:2));
     if(dirty||signature!==sig){
-      signature=sig;dirty=false;background();routes(s);
-      tradeLines(bg,s,proj,routeId>=0?routeId:s.voyages?.active?.id,clamp(cam.zoom/36,.75,1),false,road);
+      signature=sig;dirty=false;layout(s);background();routes(s);
+      tradeLines(bg,s,proj,routeId>=0?routeId:s.voyages?.active?.id,clamp(cam.zoom/36,.75,1),false,road,at);
       cities(s)
     }else if(!s.forces.length&&!unitHits.length&&!force)return;
     lastDraw=time;
