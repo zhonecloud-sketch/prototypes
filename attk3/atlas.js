@@ -124,15 +124,18 @@ const regions = points.map((point,i)=>{
  path.closePath();return path;
 });
 // Rendered when offline and the optional painting is unavailable.
-function sketch(c){
+function sketch(c,{left,right,top,bottom}){
  c.fillStyle=ramp(c,0,0,750,1540,'#bca671','#beaf7c','#869768','#56735a');c.fillRect(-1600,-1500,5700,4900);
  for(let i=0;i<1550;i++){
   const x=hash(i*3)*3800-700,y=hash(i*35)*2800-350,r=hash(i*61)*98+34;
+  if(x+r<left||x-r>right||y+r<top||y-r>bottom)continue;
   halo(c,x,y,r,i%2?'#324d3a46':'#ffde9b40');
  }
  for(let j=-8;j<120;j++){
+  if(j*20+20<top||j*20-50>bottom)continue;
   for(let k=0;k<38;k++){
    const i=j*39+k,x=hash(i)*3120-380,y=j*20+hash(i*9)*20;
+   if(x+50<left||x-50>right)continue;
    if(Math.sin(x/160)+Math.cos(y/121)+.8*hash(i*13)>.1)continue;
    const h=hash(i*38)*43+7;
    c.fillStyle=ramp(c,x,y-h,x,y,'#444438c9','#53604503');
@@ -141,24 +144,28 @@ function sketch(c){
   }
  }
 }
-function paintGround(c,img) {
+// Batch the water texture once instead of issuing 2500 strokes per pan frame.
+const waves=new Path2D();
+for(let i=0;i<2500;i++){
+ const x=hash(i*217)*3400-300,y=hash(i*380)*2800-400;
+ waves.moveTo(x,y);waves.lineTo(x+10+hash(i)*26,y+.15);
+}
+function paintGround(c,img,bounds) {
  c.fillStyle=ramp(c,1100,250,2380,1900,'#609496','#386a73','#163c48');
  c.fillRect(-2200,-1500,7100,5200);
  c.lineJoin='round';c.lineCap='round';
  for(const w of [52,29,16,7])stroke(c,coast,w,'#c6ece422');
- for(let i=0;i<2500;i++){
-  const x=hash(i*217)*3400-300,y=hash(i*380)*2800-400;
-  line(c,x,y,x+10+hash(i)*26,y+.15,1,'#cee5d71e');
- }
+ stroke(c,waves,1,'#cee5d71e');
  c.save();c.clip(coast);
  if(img) {
   const w=2090,h=1500;
   for(let i=-1;i<3;i++)for(let j=-1;j<3;j++){
+   if((i+1)*w-39<bounds.left||i*w-41>bounds.right||(j+1)*h-29<bounds.top||j*h-31>bounds.bottom)continue;
    c.save();c.translate((i+Math.abs(i%2))*w-40,(j+Math.abs(j%2))*h-30);
    c.scale(i%2?-1:1,j%2?-1:1);c.drawImage(img,-.4,-.4,w+1,h+1);c.restore();
   }
   c.fillStyle='#dfbf7915';c.fillRect(-1000,-1200,5000,4000);
- } else sketch(c);
+ } else sketch(c,bounds);
  c.globalAlpha=.8;
  for(const p of [river,...inlets]){
   const w=p===river?7.7:5;
@@ -223,59 +230,83 @@ function create(canvas,media,inspect) {
  const c=canvas.getContext('2d',{alpha:false});
  const backing=document.createElement('canvas'),bc=backing.getContext('2d',{alpha:false});
  let w=0,h=0,dpr=1,scale=1,homeScale=1,fit=1,zoom=1,cx=1210,cy=660,layer='terrain';
- let art=null,towns=null,view=null,hit=[],hot=null,dirty=true,drawn=0,atHome=true,frame=0,drag=null;
+ let art=null,towns=null,view=null,hit=[],hot=null,dirty=true,drawn=0,frame=0,drag=null;
+ let visible=false,clearMap=false,framing='home';
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const onFrame=(t)=>{
   frame=0;
-  if(!view||!w||!h||document.hidden)return;
+  if(!view||!visible||document.hidden)return;
   if(dirty||!drawn||t-drawn>80){
    if(dirty)background();
    render(reduced?0:t*.002);drawn=t;
   }
-  if(!reduced&&view.animate!==false)start();
+  if(!reduced&&view.animate!==false&&(scale>=.37||view.from&&view.to&&view.from!==view.to))start();
  };
  function start(){ if(!frame)frame=requestAnimationFrame(onFrame); }
  function refresh(){dirty=true;start();}
  media('artwork/china-relief-v9.webp').then(img=>{art=img;refresh()});
  media('artwork/capitals-v9.webp').then(img=>{towns=img;refresh()});
  const screen=([x,y])=>[(x-cx)*scale+w/2,(y-cy)*scale+h/2];
+ const iconScale=z=>clamp(z**.63,.48,1.3);
  function constrain(){
-  cx=clamp(cx,-195,2448);cy=clamp(cy,30,2100);
-  if(scale<=fit*1.01){cx=1126;cy=1062;}
+  cx=clamp(cx,-195,2448);cy=clamp(cy,30-40/scale,2100+16/scale);
+  if(scale<=fit){cx=1124;cy=1064;}
  }
  function resize(){
-  const r=canvas.getBoundingClientRect();w=Math.round(r.width);h=Math.round(r.height);
-  if(!w||!h)return;
+  const r=canvas.getBoundingClientRect();
+  if(w!==Math.round(r.width)||h!==Math.round(r.height))cancelGesture();
+  visible=Math.round(r.width)>0&&Math.round(r.height)>0;
+  if(!visible)return;
+  w=Math.round(r.width);h=Math.round(r.height);
+  clearMap=window.getComputedStyle(canvas).getPropertyValue('--clearmap').trim()==='1';
   dpr=Math.min(window.devicePixelRatio||1,2,2400/w,1900/h);
   backing.width=canvas.width=Math.round(w*dpr);backing.height=canvas.height=Math.round(h*dpr);
-  fit=Math.min((w-46)/2710,(h-106)/2115);fit=Math.max(.036,fit);
-  homeScale=Math.max(fit*1.2,Math.min(w/690,h/480,Math.max(.55,w/1100,h/880)));
-  if(atHome&&view)return home();
+  fit=clearMap?Math.min((w-32)/2616,(h-32)/2043):Math.min((w-46)/2710,(h-106)/2115);
+  fit=Math.max(.01,fit);
+  homeScale=Math.max(fit*1.2,clearMap?Math.min(w/575,h/260,Math.max(.62,w/1100,h/880)):
+   Math.min(w/690,h/480,Math.max(.55,w/1100,h/880)));
+  if(framing==='home'&&view)return home();
+  if(framing==='overview')return overview();
+  if(Array.isArray(framing))return focus(...framing);
   scale=clamp(zoom*homeScale,fit,homeScale*3.2);constrain();refresh();
  }
  function focus(a,b,detail=false){
   if(!a||!points[a])return overview();
   const [x,y]=points[a],[u,v]=points[b]||points[a];
   cx=(x+u)/2;cy=(y+v)/2;
-  scale=Math.max(fit,Math.min(homeScale*(detail?1.36:1),(w-97)/Math.max(1,Math.abs(x-u)),(h-121)/Math.max(1,Math.abs(y-v))));
-  zoom=scale/homeScale;atHome=false;constrain();refresh();
+  const dx=Math.abs(x-u),dy=Math.abs(y-v),limit=homeScale*(detail?1.36:1);
+  if(clearMap){
+   // Account for the tall standards above the towns and nameplates below.
+   // Marker size changes nonlinearly with zoom and switches to dots at .37.
+   let lo=fit,hi=limit;
+   for(let n=0;n<12;n++){
+    const z=(lo+hi)/2,k=iconScale(z);
+    const width=z<.37?66:Math.max(108,118*k),height=z<.37?38:136*k+38;
+    if(dx*z+width<=w&&dy*z+height<=h)lo=z;else hi=z;
+   }
+   scale=lo;
+   const offset=scale<.37?-clamp((h-dy*scale)/2-18,0,10):34*iconScale(scale)-12;
+   cy-=offset/scale;
+  }else scale=Math.max(fit,Math.min(limit,(w-97)/Math.max(1,dx),(h-121)/Math.max(1,dy)));
+  zoom=scale/homeScale;framing=[a,b,detail];constrain();refresh();
  }
  function home(){
   if(!view)return;
-  focus(view.from||view.ruler?.home,view.to);atHome=true;
+  focus(view.from||view.ruler?.home,view.to);framing='home';
  }
- function overview(){scale=fit;zoom=scale/homeScale;atHome=false;constrain();refresh();}
+ function overview(){scale=fit;zoom=scale/homeScale;framing='overview';constrain();refresh();}
  function magnify(f,x=w/2,y=h/2) {
   const old=scale;
   scale=clamp(scale*f,fit,homeScale*3.2);zoom=scale/homeScale;
   cx+=(x-w/2)*(1/old-1/scale);cy+=(y-h/2)*(1/old-1/scale);
-  atHome=false;constrain();refresh();
+  framing=scale===fit?'overview':null;constrain();refresh();
  }
  function background(){
   dirty=false;
   bc.setTransform(dpr,0,0,dpr,0,0);bc.fillStyle='#223e42';bc.fillRect(0,0,w,h);
   bc.save();bc.translate(w/2,h/2);bc.scale(scale,scale);bc.translate(-cx,-cy);
-  paintGround(bc,art);
+  const left=cx-w/2/scale,right=cx+w/2/scale,top=cy-h/2/scale,bottom=cy+h/2/scale;
+  paintGround(bc,art,{left,right,top,bottom});
   const {s,selected}=view;
   if(layer==='borders'){
    bc.save();bc.clip(coast);
@@ -301,6 +332,16 @@ function create(canvas,media,inspect) {
   if(scale>.46)for(const [txt,x,y,r] of labels){
    bc.save();bc.translate(x,y);bc.rotate(r);bc.textAlign='center';bc.font='italic 13px Georgia,serif';bc.letterSpacing='3px';bc.fillStyle='#e1ebce';bc.shadowColor='#172418';bc.shadowBlur=4;bc.fillText(txt,0,0);bc.restore();
   }
+  // A very tall or very wide overview can reveal the straight cropped
+  // edges of the geographic data. Let the chart fade into the margin.
+  function margin(x,y,u,v){
+   bc.fillStyle=ramp(bc,x,y,u,v,'#142d2c00','#142d2c77','#142d2c');
+   bc.fillRect(left-1,top-1,right-left+2,bottom-top+2);
+  }
+  if(left< -360)margin(-360,0,-1480,0);
+  if(right>2650)margin(2650,0,3950,0);
+  if(top< -160)margin(0,-160,0,-1390);
+  if(bottom>1800)margin(0,1800,0,2115);
   bc.restore();
   const vignette=bc.createRadialGradient(w*.5,h*.48,Math.min(w,h)*.13,w*.5,h*.5,Math.hypot(w,h)*.54);
   vignette.addColorStop(0,'#09212000');vignette.addColorStop(.67,'#0a211c24');vignette.addColorStop(1,'#030e0edb');
@@ -310,7 +351,7 @@ function create(canvas,media,inspect) {
  function render(phase){
   const {s,ruler,from,to,selected}=view;
   c.setTransform(1,0,0,1,0,0);c.drawImage(backing,0,0);c.setTransform(dpr,0,0,dpr,0,0);
-  const mini=scale<.37,small=scale<.61,unit=clamp(scale**.63,.48,1.3);
+  const mini=scale<.37,small=scale<.61,unit=iconScale(scale);
   c.imageSmoothingQuality='high';
   if(from&&to&&from!==to){
    c.save();c.translate(w/2,h/2);c.scale(scale,scale);c.translate(-cx,-cy);
@@ -326,21 +367,25 @@ function create(canvas,media,inspect) {
   }
   hit=[];
   const compact=w<595;
-  const occupied=[{x:0,y:0,w:compact?180:355,h:compact?50:70},{x:w-(compact?60:100),y:0,w:100,h:compact?60:105},
+  const occupied=clearMap?(w>=360&&h>=200?[{x:w-48,y:0,w:48,h:48}]:[]):
+   [{x:0,y:0,w:compact?180:355,h:compact?50:70},{x:w-(compact?60:100),y:0,w:100,h:compact?60:105},
    {x:0,y:h-(compact?52:73),w:compact?160:Math.min(445,w*.58),h:80},
    {x:w-(compact?85:72),y:h-(compact?85:225),w:96,h:240}];
-  for(const {city,x,y,owner,own,id,capital,current,focus} of rows){
+  rows.sort((a,b)=>b.rank-a.rank);
+  for(const row of rows){
+   const {city,x,y,owner,own,id,capital,current,focus}=row;
    const col=color(city.owner);
    c.save();c.translate(x,y);
    let radius=11,top=10;
    if(mini){
     const r=clamp(23*scale,3.7,7)*(capital?1.15:1);
+    radius=top=r+(focus||current?5:2);
     oval(c,0,0,r+1,r+1,col,'#141c18',2);oval(c,0,0,r,r,null,own?'#ffdc78':'#e9d7ae',own?2:1);
     if(capital)oval(c,0,0,r*.41,r*.41,'#fff3c2');
     if(focus||current)oval(c,0,0,r+4,r+4,null,'#ffcc5f',2);
    } else {
     const size=unit*(focus||current?1.16:1)*(capital?1:owner?.93:.79);
-    c.scale(size,size);radius=33*size;top=(owner?83:25)*size;
+    c.scale(size,size);radius=36*size;top=(owner?87:29)*size;
     if(current||focus||own){
      const active=current||focus;
      const hi=id===to&&from!==to?'#ffad4f':'#ffdc74';
@@ -355,23 +400,59 @@ function create(canvas,media,inspect) {
     cityArt(c,towns,city,owner?78:63);
    }
    c.restore();
-   occupied.push({x:x-radius,y:y-top,w:2*radius,h:top+radius*.67,id});
-   hit.push({x:x-Math.max(15,radius),y:y-Math.max(16,top),w:Math.max(30,2*radius),h:Math.max(16,top)+Math.max(16,radius),id});
+   row.top=top;row.radius=radius;
+   occupied.push({x:x-radius,y:y-top,w:2*radius,h:top+radius*.67,id,
+    centre:!focus&&!current?[x,y,mini?3:radius*.7]:null});
+   if(x+radius>=0&&x-radius<=w&&y+radius>=0&&y-top<=h)hit.push({x,y,radius,top,id});
   }
   rows.sort((a,b)=>a.rank-b.rank);
-  for(const {city,id,x,y,owner,own,focus,current,capital} of rows){
+  for(const {city,id,x,y,owner,own,focus,current,capital,top,radius} of rows){
+   if(x<0||x>w||y<0||y>h)continue;
    if(mini&&!current&&!focus&&!capital&&!own)continue;
    const strong=current||focus||own;
    const size=(mini?12:small?13:clamp(16*unit,14,19))+(strong?1:0);
    c.font=(strong?'bold ':'')+size+'px Georgia,"Times New Roman",serif';
    c.textAlign='center';c.textBaseline='middle';
    const name=city.name;
-   const width=Math.ceil(c.measureText(name).width)+(mini?9:21),height=size+(mini?5:9);
-   const py=y+(mini?12:unit*(focus||current?32:owner?26:20))+height/2;
-   const box={x:x-width/2-2,y:py-height/2-1,w:width+4,h:height+2,id};
-   if(!current&&!focus&&occupied.some(b=>b.id!==id&&b.x<box.x+box.w&&box.x<b.x+b.w&&b.y<box.y+box.h&&box.y<b.y+b.h))continue;
+   const width=Math.ceil(c.measureText(name).width)+(mini?9:clearMap&&w<360?12:21),height=size+(mini?5:9);
+   const bw=width/2,bh=height/2,px=clamp(x,bw+4,w-bw-4);
+   const py=y+(mini?Math.max(10,radius+2):unit*(focus||current?32:owner?26:20))+bh;
+   const slots=[[px,py]];
+   if(focus||current){
+    // Prefer nearby alternatives before connecting a more distant
+    // nameplate in dense areas. Keep the city centre free for tapping.
+    const above=y-top-4-bh;
+    for(const dx of [0,12,-12,24,-24]){
+     if(dx)slots.push([px+dx,py]);
+     slots.push([px+dx,above]);
+    }
+    for(const dy of [0,-12,12,-24,24])slots.push([x+radius+bw+5,y+dy],[x-radius-bw-5,y+dy]);
+    if(mini)for(let d=30;d<h*.5;d+=12)slots.push([px,y-d-bh],[px,y+d+bh]);
+    if(mini)for(let d=20;d<w*.5;d+=12)slots.push([x-bw-d,y],[x+bw+d,y]);
+    if(mini)for(const v of y>h/2?[h-bh-5,bh+5]:[bh+5,h-bh-5])slots.push([bw+5,v],[w-bw-5,v]);
+   }
+   let box;
+   // An active city's name can cover an adjacent flag tip as a last
+   // resort. Never cover another label or a town's central hit target.
+   for(let pass=0;pass<=Number(focus||current)&&!box;pass++){
+    for(const [u,v] of slots){
+     if(u-bw<3||u+bw>w-3||v-bh<3||v+bh>h-3)continue;
+     if(occupied.some(b=>{
+      if(b.id===id)return false;
+      if(pass&&b.centre){
+       const [mx,my,r]=b.centre;
+       return Math.abs(mx-u)<bw+2+r&&Math.abs(my-v)<bh+1+r;
+      }
+      return b.x<u+bw+2&&u-bw-2<b.x+b.w&&b.y<v+bh+1&&v-bh-1<b.y+b.h;
+     }))continue;
+     box={x:u-bw-2,y:v-bh-1,w:width+4,h:height+2,id};
+     if(mini&&(Math.abs(y-v)>bh+24||Math.abs(x-u)>bw+18))line(c,x,y,u,v,1,'#ffdc78c9');
+     break;
+    }
+   }
+   if(!box)continue;
    occupied.push(box);hit.push(box);
-   c.save();c.translate(x,py);const bw=width/2,bh=height/2;
+   c.save();c.translate(box.x+2+bw,box.y+1+bh);
    const tag=new Path2D();tag.moveTo(-bw+4,-bh);tag.lineTo(bw-4,-bh);tag.lineTo(bw,-bh+4);tag.lineTo(bw,bh-4);tag.lineTo(bw-4,bh);tag.lineTo(-bw+4,bh);tag.lineTo(-bw,bh-4);tag.lineTo(-bw,-bh+4);tag.closePath();
    c.shadowColor='#100e0adc';c.shadowBlur=5;c.shadowOffsetY=2;
    c.fillStyle=own?'#102945fa':owner?'#171b18f2':'#2e2c23e3';c.fill(tag);c.shadowColor='transparent';
@@ -381,49 +462,82 @@ function create(canvas,media,inspect) {
   }
  }
  function local(e){const r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
- function pick([x,y]){return hit.filter(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h).sort((a,b)=>Math.hypot(x-a.x-a.w/2,y-a.y-a.h/2)-Math.hypot(x-b.x-b.w/2,y-b.y-b.h/2))[0]?.id;}
+ function pick([x,y],touch=false){
+  // Nameplates are drawn above forts. For nearby dots, share the expanded
+  // touch area at their midpoint so either city can still be selected.
+  let id,best=Infinity;
+  for(const b of hit){
+   if(b.w){
+    if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)return b.id;
+    continue;
+   }
+   const dx=x-b.x,dy=y-b.y;
+   const distance=Math.hypot(dx,dy);
+   if(distance>Math.max(touch?22:12,b.radius)&&(dy>0||dy< -b.top||Math.abs(dx)>b.radius*.7))continue;
+   if(distance<best){best=distance;id=b.id;}
+  }
+  return id;
+ }
  const pointers=new Map();
+ function cancelGesture(){
+  pointers.clear();drag=null;hot=null;canvas.style.cursor='grab';
+ }
+ function gesture(){
+  const [p,q]=pointers.values();
+  if(!q)return {x:p[0],y:p[1],d:0};
+  return {x:(p[0]+q[0])/2,y:(p[1]+q[1])/2,d:Math.max(4,Math.hypot(p[0]-q[0],p[1]-q[1]))};
+ }
+ function anchor(moved){
+  const {x,y,d}=gesture();
+  // The same world point follows the fingers' midpoint, even when zoom
+  // reaches a limit, or when one finger lifts and panning continues.
+  drag={x,y,d,scale,worldX:cx+(x-w/2)/scale,worldY:cy+(y-h/2)/scale,moved};
+ }
  canvas.addEventListener('pointerdown',e=>{
   if(e.button!==0)return;
-  const p=local(e);pointers.set(e.pointerId,p);canvas.setPointerCapture(e.pointerId);
-  if(pointers.size===1)drag={start:p,x:cx,y:cy,moved:false};
-  else if(drag)drag.moved=true;
+  pointers.set(e.pointerId,local(e));canvas.setPointerCapture(e.pointerId);
+  anchor(pointers.size>1);
  });
  canvas.addEventListener('pointermove',e=>{
-  const pos=local(e),[x,y]=pos;
+  const pos=local(e);
   if(!drag||!pointers.has(e.pointerId)){
-   if(e.pointerType==='mouse'){hot=pick(pos);canvas.style.cursor=hot?'pointer':'grab';drawn=0;start();}return;
+   if(e.pointerType==='mouse'&&!drag){
+    const id=pick(pos);
+    if(hot!==id){hot=id;canvas.style.cursor=hot?'pointer':'grab';drawn=0;start();}
+   }
+   return;
   }
-  const old=pointers.get(e.pointerId);pointers.set(e.pointerId,pos);
-  if(pointers.size>1){
-   const [,q]=[...pointers].find(([key])=>key!==e.pointerId);
-   magnify(Math.hypot(x-q[0],y-q[1])/Math.max(1,Math.hypot(old[0]-q[0],old[1]-q[1])),(x+q[0])/2,(y+q[1])/2);return;
-  }
-  const dx=x-drag.start[0],dy=y-drag.start[1];
-  if(Math.hypot(dx,dy)>5||drag.moved){
-   hot=null;drag.moved=true;canvas.style.cursor='grabbing';atHome=false;
-   cx=drag.x-dx/scale;cy=drag.y-dy/scale;constrain();refresh();
+  pointers.set(e.pointerId,pos);
+  const {x,y,d}=gesture();
+  if(drag.moved||Math.hypot(x-drag.x,y-drag.y)>(e.pointerType==='touch'?8:5)){
+   scale=clamp(d?drag.scale*d/drag.d:drag.scale,fit,homeScale*3.2);zoom=scale/homeScale;
+   cx=drag.worldX-(x-w/2)/scale;cy=drag.worldY-(y-h/2)/scale;
+   framing=scale===fit?'overview':null;constrain();refresh();
+   hot=null;drag.moved=true;canvas.style.cursor='grabbing';
   }
  });
  function release(e){
   if(!pointers.has(e.pointerId))return;
   pointers.delete(e.pointerId);
   if(!pointers.size){
-   if(drag&&!drag.moved&&e.type==='pointerup')inspect(pick(local(e)));
+   const tap=drag&&!drag.moved&&e.type==='pointerup',pos=local(e);
+   const select=tap&&Math.hypot(pos[0]-drag.x,pos[1]-drag.y)<=8;
    drag=null;canvas.style.cursor='grab';
-  }else drag={start:[...pointers.values()][0],x:cx,y:cy,moved:true};
+   if(select)inspect(pick(pos,e.pointerType!=='mouse'));
+  }else anchor(true);
  }
- canvas.addEventListener('pointerleave',()=>{hot=null;drawn=0;start();});
+ canvas.addEventListener('pointerleave',()=>{if(hot){hot=null;drawn=0;start();}});
  for(const kind of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(kind,release);
+ window.addEventListener('blur',cancelGesture);
  canvas.addEventListener('wheel',e=>{e.preventDefault();magnify(Math.exp(-clamp(e.deltaY,-100,100)*.0028),...local(e));},{passive:false});
  canvas.addEventListener('keydown',e=>{
   const cmd={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
-  if(cmd){cx+=cmd[0]*70/scale;cy+=cmd[1]*70/scale;atHome=false;constrain();refresh();}
+  if(cmd){cx+=cmd[0]*70/scale;cy+=cmd[1]*70/scale;framing=null;constrain();refresh();}
   else if(e.key==='+'||e.key==='=')magnify(1.35);else if(e.key==='-')magnify(.74);else if(e.key==='Home')home();else return;
   e.preventDefault();
  });
  new ResizeObserver(resize).observe(canvas);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelGesture();else refresh()});
  return {update(state,recenter=false){view=state;if(recenter)home();else refresh();},home,overview,focus,magnify,layer(value){layer=value;refresh();}};
 }
 globalThis.Atlas={create,color};

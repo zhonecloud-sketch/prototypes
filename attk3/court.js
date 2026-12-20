@@ -62,6 +62,7 @@ const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 const season=m=>['Winter','Spring','Summer','Autumn'][Math.floor((m%12)/3)];
 const date=v=>months[v.month-1]+' '+v.year+' CE';
 const n=x=>(x||0).toLocaleString('en-US');
+const compact=x=>x<10000?n(x):x<999500?Math.round(x/1000)+'K':+(x/1e6).toFixed(1)+'M';
 const face=r=>'<div class="face" data-art="'+r.portrait.atlas+'" style="background-position:'+(r.portrait.cell%4*100/3)+'% '+(Math.floor(r.portrait.cell/4)*100/3)+'%"><span>'+r.name[0]+'</span><b style="background:'+Atlas.color(r.id)+'">'+(r.id>15?r.name[0]:r.zh[0])+'</b></div>';
 const button=(act,label,symbol,css='tool',value='')=>'<button class="'+css+'" data-act="'+act+'" data-v="'+value+'" title="'+label+'" aria-label="'+label+'">'+icon(symbol)+(css==='tool'?'':label)+'</button>';
 const link=(act,label,id='')=>'<button class="minor" data-act="'+act+'" data-v="'+id+'">'+label+'</button>';
@@ -159,6 +160,7 @@ function issue(){
  const d=state.pending,o=d.options[choice];
  journal.push([state.turn,d.ruler,choice,o.action,o.city??null]);
  Campaign.choose(state,choice);choice=0;selected=null;$('detail').hidden=true;
+ if(!state.pending)setReading(false);
  if(state.pending)watch=state.pending.ruler;
  if(state.end?.winner!=null)watch=state.end.winner;
  running=!state.pending&&!state.end;
@@ -213,11 +215,11 @@ function hud(){
   $('ruler').innerHTML=face(r)+'<div><strong>'+r.name+'</strong><span class="home">'+icon('pin',14)+(at?.name||'In exile')+'</span></div>';
   hydrate($('ruler'));
  }
- const stat=(symbol,label,value,extra='')=>'<div class="stat" title="'+label+'">'+icon(symbol,32)+'<div><span>'+label+'</span><strong>'+(value>=100000?'<span class="longNum">'+n(value)+'</span><span class="shortNum">'+(value>=1000000?(value/1e6).toFixed(1)+'M':Math.round(value/1000)+'K')+'</span>':n(value))+extra+'</strong></div></div>';
+ const stat=(symbol,label,value,extra='')=>'<div class="stat" title="'+label+'">'+icon(symbol,32)+'<div><span>'+label+'</span><strong>'+(value>=10000?'<span class="longNum">'+n(value)+'</span><span class="shortNum">'+compact(value)+'</span>':n(value))+extra+'</strong></div></div>';
  $('stats').innerHTML=stat('city','Han cities',r.han,'<i> / 41</i>')+stat('troops','Troops',r.army)+stat('coin','Gold',r.gold)+stat('grain','Grain',r.food);
  $('stats').setAttribute('aria-label',r.han+' of 41 Han cities, '+n(r.army)+' troops, '+n(r.gold)+' gold, '+n(r.food)+' grain. Realm report');
  clock();
- $('date').innerHTML=icon(sec==='Winter'?'snow':sec==='Summer'?'sun':'leaf',24)+'<div><label>'+sec+'</label><strong>'+date(state)+'</strong></div>';
+ $('date').innerHTML=icon(sec==='Winter'?'snow':sec==='Summer'?'sun':'leaf',24)+'<div><label>'+sec+'</label><strong>'+months[state.month-1]+' '+state.year+'<span> CE</span></strong></div>';
  $('speed').textContent=pace+'×';
  $('speed').setAttribute('aria-label','Simulation speed '+pace+'×. Change speed');
  const e=report()[0]||state.log[0];
@@ -234,6 +236,13 @@ function updateMap(recenter=false){
 function options(){
  const d=state.pending;
  $('choices').innerHTML=d.options.map((o,i)=>'<button class="option" data-act="option" data-v="'+i+'" aria-pressed="'+(choice===i)+'">'+icon(o.icon,32)+'<span><strong>'+o.title+'</strong><em>'+o.text+'</em></span><i aria-hidden="true"></i></button>').join('');
+ $('order').innerHTML='<button class="primary" data-act="issue">'+icon('seal')+'<span>Issue decree<span id="decreeCount"></span><span id="decreeName"></span></span></button>';
+ previewDecree();
+}
+function previewDecree(){
+ const options=state.pending.options;
+ $('decreeName').textContent=options[choice].title;
+ $('decreeCount').textContent=' · '+(choice+1)+' of '+options.length;
 }
 function council(){
  const d=state.pending,r=leader(),list=scenes[d.kind]||scenes.council;
@@ -243,7 +252,6 @@ function council(){
   (r.decree?'<button class="afterLink" data-act="log">'+icon('scroll',16)+' Last decree · '+sinceCouncil(r)+'</button>':'')+
   '<h1>'+d.title+'</h1><p class="story">'+d.text+'</p><div id="choices" role="group" aria-label="Choose a decree"></div>';
  options();
- $('confirm').innerHTML=button('issue','Issue decree','seal','primary');
 }
 function campaignBrief(){
  const r=leader(),end=state.end;
@@ -251,7 +259,7 @@ function campaignBrief(){
   scene(end.winner===null?'clan-destroyed-v31.webp':'triumph-v17.webp','Campaign ended');
   $('brief').innerHTML='<h1>'+end.title+'</h1><p class="story">'+end.text+'</p>'+
    facts([['Elapsed',Math.floor(state.turn/12)+'y '+state.turn%12+'m'],['Decrees',journal.length],['Han cities',r.han+' / 41'],['Expeditions',r.expeditions.length+' / 6']])+link('log','Read the chronicle');
-  $('confirm').innerHTML=button('new','New campaign','flag','primary');return;
+  $('order').innerHTML=button('new','New campaign','flag','primary');return;
  }
  const events=(state.humans.length?report():state.log).slice(0,3);
  const active=!!r.target;
@@ -261,13 +269,14 @@ function campaignBrief(){
   (r.advisor||'The council')+' oversees the garrisons and supplies of '+r.seats+' '+(r.seats===1?'city':'cities')+'.';
  $('brief').innerHTML='<h1>'+r.policy+'</h1><p class="story">'+desc+'</p>'+
   '<h3>Dispatches</h3>'+(events.length?events.map(e=>'<div class="latest"><small>'+date(e)+'</small><b>'+e.title+'</b><p>'+e.text+'</p></div>').join(''):'<p class="note">No reports have arrived yet.</p>')+link('log','Read the chronicle');
- $('confirm').innerHTML=running?button('skip',state.humans.length?'Next decision':'Advance one year','skip','secondary'):button('play','Resume campaign','play','primary');
+ $('order').innerHTML=running?button('skip',state.humans.length?'Next decision':'Advance one year','skip','secondary'):button('play','Resume campaign','play','primary');
 }
 function markOverflow(){
  const el=$('scroll');el.classList.toggle('more',el.scrollHeight-el.scrollTop-el.clientHeight>3);
 }
 $('scroll').addEventListener('scroll',markOverflow,{passive:true});
-new ResizeObserver(markOverflow).observe($('scroll'));
+const overflowWatch=new ResizeObserver(markOverflow);
+for(const id of ['scroll','brief','scene'])overflowWatch.observe($(id));
 function draw(recenter=false,reset=false){
  hud();updateMap(recenter);refreshLayers();
  const y=$('scroll').scrollTop;
@@ -283,21 +292,64 @@ function inspect(id){
  selected=c?.id||null;pane.hidden=!selected;
  if(c){
   const r=ruler(c.owner);
-  pane.innerHTML=button('hide','Close city','close')+'<h2>'+c.name+' <span>'+c.zh+'</span></h2>'+
+  pane.innerHTML=button('hide','Close city','close')+'<button class="cityStrip" data-act="city" data-v="'+id+'">'+icon('city',20)+
+  '<span><strong>'+c.name+' · '+c.zh+'</strong><span>'+(r?r.name+' · '+n(c.troops)+' troops':'Unclaimed city')+'</span></span>'+icon('up',18)+'</button>'+
+  '<h2>'+c.name+' <span>'+c.zh+'</span></h2>'+
   '<p>'+(r?r.name+(r.home===id?' · Capital':'')+' · '+n(c.troops)+' troops':'Unclaimed city')+'</p>'+
   '<p>'+(c.officers[0]?'Governor · '+c.officers[0].name:r?'Governed by the court':'Open to settlement')+'</p>'+
   link('city','City intelligence',id);
  }
  clock();updateMap();schedule();
 }
+const layerNames=[['terrain','Terrain'],['borders','Realms'],['roads','Routes']];
 function refreshLayers(){
  for(const el of $('layers').children)el.setAttribute('aria-pressed',el.dataset.v===layer);
+ const active=layerNames.find(x=>x[0]===layer)[1];
+ const control=$('mapBar').querySelector('[data-act="layers"]');
+ control.innerHTML=icon(layer,20)+'<span>'+active+'</span>';
+ control.setAttribute('aria-label','Map layers · '+active);
+}
+function mapSettings(){
+ const items=layerNames.map(([id,label])=>button('layer',label,id,'menuItem',id)).join('');
+ sheet('Campaign map','Map layers','<div class="stack">'+items+'</div>',button('overview','Show all cities','frame','secondary'),'layers');
+ for(const el of box.querySelectorAll('[data-act="layer"]'))el.setAttribute('aria-pressed',el.dataset.v===layer);
+}
+function setReading(on){
+ document.body.classList.toggle('reading',on);
+ const control=$('panelToggle');
+ control.innerHTML=icon(on?'down':'up',19)+'<span>'+(on?'Map':'Expand')+'</span>';
+ control.setAttribute('aria-label',on?'Show map and council':'Expand council');
+ control.setAttribute('aria-expanded',on);
+}
+function toggleReading(){
+ if(selected)inspect(null);
+ const on=!document.body.classList.contains('reading');
+ setReading(on);
+ $('scroll').scrollTop=0;
+ if(!on)revealChoice();
+}
+function revealChoice(){
+ const option=$('choices')?.children[choice];
+ if(!option)return;
+ const view=$('scroll'),panel=view.getBoundingClientRect(),item=option.getBoundingClientRect();
+ if(item.top<panel.top)view.scrollTop+=item.top-panel.top-4;
+ else if(item.bottom>panel.bottom)view.scrollTop+=Math.min(item.top-panel.top,item.bottom-panel.bottom+4);
+ markOverflow();
 }
 function setWide(wide){
+ setReading(false);
  document.body.classList.toggle('wide',wide);$('return').hidden=!wide;
+ const control=$('mapBar').querySelector('[data-act="wide"]');
+ control.innerHTML=icon(wide?'scroll':'wide',19)+'<span>'+(wide?'Council':'Full map')+'</span>';
+ control.setAttribute('aria-label',wide?'Return to council':'Show full map');
+ control.setAttribute('aria-expanded',wide);
 }
 function installControls(){
- $('layers').innerHTML=[['terrain','Terrain'],['borders','Realms'],['roads','Routes']].map(([id,label])=>'<button data-act="layer" aria-label="'+label+'" data-v="'+id+'">'+icon(id,19)+label+'</button>').join('');
+ $('layers').innerHTML=layerNames.map(([id,label])=>'<button data-act="layer" aria-label="'+label+'" data-v="'+id+'">'+icon(id,19)+label+'</button>').join('');
+ const dock=(act,label,sym,caption='')=>'<button data-act="'+act+'" aria-label="'+label+'" title="'+label+'">'+icon(sym,20)+(caption?'<span>'+caption+'</span>':'')+'</button>';
+ $('mapBar').innerHTML=dock('layers','Map layers','terrain')+dock('log','Chronicle','scroll','Log')+dock('home','Focus on decision or capital','center','Focus')+
+  dock('out','Zoom out','minus')+dock('in','Zoom in','plus')+dock('wide','Map or council','wide');
+ $('pocketMap').innerHTML=icon('borders',19)+'<span>Map</span>';
  $('zoom').innerHTML=button('wide','Toggle full map','wide')+button('home','Focus on current decision or capital','center')+button('overview','Show all cities','frame')+button('in','Zoom in','plus')+button('out','Zoom out','minus');
  $('compass').innerHTML='<svg viewBox="0 0 90 94"><g transform="translate(45 50)" stroke="#e9cc88" stroke-width=".85"><circle r="34" fill="#0c1b19ad"/><circle r="31" fill="none"/><circle r="22" fill="#17272891"/>'+
  Array.from({length:48},(_,i)=>'<path transform="rotate('+i*7.5+')" d="M0 30V'+(i%3?27.5:24)+'"/>').join('')+
@@ -311,6 +363,23 @@ function sheet(category,heading,body,footer='',modeName=''){
  if(!box.open)box.showModal();
  $('content').scrollTop=0;hydrate(box);clearTimeout(timer);updateMap();
 }
+// iOS may shrink only the visual viewport while the city search keyboard is open.
+function fitSheet(){
+ const screen=window.visualViewport;
+ if(!screen||screen.scale!==1)return;
+ box.style.setProperty('--visible',screen.height+'px');
+ box.style.setProperty('--offset',screen.offsetTop+'px');
+ if(box.open&&document.activeElement===$('search'))revealSearch();
+}
+function revealSearch(){
+ const field=$('search'),content=$('content');
+ if(!field||content.clientHeight>350)return;
+ // Keep results just below the field when the keyboard obscures most of the page.
+ content.scrollTop+=field.getBoundingClientRect().top-content.getBoundingClientRect().top-5;
+}
+fitSheet();
+window.visualViewport?.addEventListener('resize',fitSheet);
+window.visualViewport?.addEventListener('scroll',fitSheet);
 box.addEventListener('close',()=>{menuMode='';updateMap();schedule();});
 box.addEventListener('click',e=>{
  if(e.target!==box)return;
@@ -328,12 +397,13 @@ function help(){
   '<h3>Unite the Han</h3><p>Hold all 41 Han cities at once. The six frontier expeditions are optional. If every human court loses its last city, the campaign ends.</p>'+
   '<h3>Decide at council</h3><p>Select a course to preview its destination. Issue a decree to commit. Governors collect taxes, raise troops and move supplies. Generals choose routes, defend borders and fight. They continue the campaign until the next council.</p>'+
   '<h3>Read the map</h3><p>Your cities have gold rings. A curved gold line marks a proposed or active march. Select any city for its garrison and connections. Drag, pinch or use the zoom controls. Realms shows approximate borders. Routes shows every road and sea crossing.</p>'+
+  '<p class="phoneHelp">Tap the current map layer for other views or to see all cities. Tap a city, then its name for intelligence. Expand shows the full council briefing. Tap a choice to see its effect before you issue a decree.</p>'+
   '<h3>Weigh the cost</h3><p>New military and economic policies replace the previous policy. One-time payments preserve it. A decree rallies the army for ten months. The bonus is 20% for up to three cities and drops by four percentage points with each additional city.</p>'+
   '<h3>Follow a campaign</h3><p>Open the ruler portrait for diplomatic ties and city reports. Read the chronicle for battle losses and recent decrees. Space pauses the clock. Next decision runs ahead to the next council. Opening a report holds time while you read.</p>'+
   '<h3>Share the council</h3><p>Local players take turns on one device. Check the ruler above the question before committing. In spectator mode all courts govern themselves.</p>',button('menu','Campaign menu','menu','secondary'));
 }
 function filter(items,current,action){
- return '<div class="filter">'+items.map(([id,name])=>'<button data-act="'+action+'" data-v="'+id+'" aria-pressed="'+(id===current)+'">'+name+'</button>').join('')+'</div>';
+ return '<div class="filter '+action+'">'+items.map(([id,name])=>'<button data-act="'+action+'" data-v="'+id+'" aria-pressed="'+(id===current)+'">'+name+'</button>').join('')+'</div>';
 }
 function newGame(){
  const proto=HAN.scenarios[setup.scenario];
@@ -347,7 +417,8 @@ function newGame(){
   '<h3>'+titles[setup.scenario]+'</h3>'+filter([['solo','Solo'],['shared','Pass & play'],['watch','Spectator']],mode,'mode');
  const body=mode==='watch'?'<img data-art="history-v36/229.webp" alt="" hidden style="width:100%"><p class="note">All rulers act independently. Select a court in the realm report to follow its progress.</p>':
   '<p class="note" style="margin-bottom:10px">'+(mode==='shared'?'Choose two or more rulers on this device.':'Choose your ruler.')+' Each seat shows the capital and city count.</p><div class="roster">'+roster+'</div>';
- const foot='<p class="note" style="margin-bottom:10px">'+(mode==='watch'?'No human players':setup.humans.map(id=>seats.find(r=>r.id===id)?.name).join(', ')||'No rulers selected')+'</p>'+button('start','Start campaign','flag','primary');
+ const selection=mode==='watch'?'No human players':setup.humans.length>2?setup.humans.length+' rulers selected':setup.humans.map(id=>seats.find(r=>r.id===id)?.name).join(', ')||'No rulers selected';
+ const foot='<p class="note">'+selection+'</p>'+button('start','Start campaign','flag','primary');
  sheet('ATTK III · Choose a starting year','New campaign',head+body,foot,'new');
  box.querySelector('[data-act="start"]').disabled=mode==='shared'?setup.humans.length<2:mode==='solo'&&!setup.humans.length;
 }
@@ -379,6 +450,7 @@ function realm(){
   }).join('');
  }
  sheet(date(state),'Realm report',tabs+body,'','realm');
+ if($('search'))$('search').onfocus=revealSearch;
  if($('search'))$('search').oninput=e=>{
   let count=0;
   for(const node of $('results').children){
@@ -411,20 +483,23 @@ function action(act,value,el){
   case 'option':
    choice=id;
    for(const item of $('choices').children)item.setAttribute('aria-pressed',item===el);
-   selected=null;$('detail').hidden=true;updateMap(true);break;
+   previewDecree();
+   selected=null;$('detail').hidden=true;updateMap(true);revealChoice();break;
   case 'issue':issue();break;
   case 'play':toggle();break;
   case 'skip':advance(true);break;
   case 'speed':pace=pace===8?1:pace*2;hud();save();schedule();break;
   case 'music':music=!music;storage.put(key+'.music',music?'on':'off');sound();if(menuMode==='menu')menu();break;
   case 'wide':setWide(!document.body.classList.contains('wide'));break;
-  case 'layer':layer=value;map.layer(layer);refreshLayers();break;
+  case 'reading':toggleReading();break;
+  case 'layers':mapSettings();break;
+  case 'layer':layer=value;map.layer(layer);refreshLayers();if(menuMode==='layers')box.close();break;
   case 'home':inspect(null);map.home();break;
-  case 'overview':inspect(null);map.overview();break;
+  case 'overview':if(menuMode==='layers')box.close();inspect(null);map.overview();break;
   case 'in':map.magnify(1.35);break;
   case 'out':map.magnify(1/1.35);break;
   case 'hide':inspect(null);break;
-  case 'locate':if(id){box.close();map.focus(id,null,true);inspect(id);}break;
+  case 'locate':if(id){box.close();if(!$('field').clientWidth)setWide(true);map.focus(id,null,true);inspect(id);}break;
   case 'city':citySheet(id);break;
   case 'cities':tab='cities';realm();break;
   case 'tab':tab=value;realm();break;
@@ -463,7 +538,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
  if(box.open||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
- if(e.key==='Escape'){if(selected)inspect(null);else if(document.body.classList.contains('wide'))setWide(false);else menu();}
+ if(e.key==='Escape'){if(selected)inspect(null);else if(document.body.classList.contains('wide'))setWide(false);else if(document.body.classList.contains('reading'))toggleReading();else menu();}
  if(e.code==='Space'&&!e.target.closest('input')&&!e.target.matches('button:focus-visible')){e.preventDefault();toggle();}
  if(state.pending&&!document.body.classList.contains('wide')&&/^[1-3]$/.test(e.key))$('choices').children[Number(e.key)-1]?.click();
 });
