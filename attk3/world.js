@@ -39,7 +39,7 @@
     factions.push({name,sigil,color,ruler:officers[0].name,officers,note});
   }
 
-  power('Central Plains','曹','#254887',
+  power('Central Plains','曹','#2257ae',
     'Cao Cao holds the emperor’s court at Xu. Grain colonies sustain the largest host, but the northern garrisons and a long southern march compete for men.', [
     ['Cao Cao',97,95,'Ye'],['Xun Yu',56,98,'Xu'],['Xun You',84,91],['Jia Xu',88,86],
     ['Cheng Yu',82,85],['Cao Ren',92,77,'Wan'],['Cao Hong',80,68],['Yu Jin',88,76],
@@ -101,7 +101,7 @@
   seat('Guangling',119.43,32.39,'river',410,37,78,565,62,60,1.08,1.25,
     'This Huai–Yangzi corridor lies across the river from Sun Quan’s naval bases.');
 
-  power('Xinye','備','#106045',
+  power('Xinye','備','#147b39',
     'A guest of Liu Biao, Liu Bei leads a veteran field army at Xinye. His experienced commanders have only a single district to feed them.', [
     ['Liu Bei',86,85,'Xinye'],['Guan Yu',94,76],['Zhang Fei',91,57],['Zhao Yun',88,78],
     ['Zhuge Liang',83,98],['Xu Shu',78,84],['Mi Zhu',51,87],['Mi Fang',63,67],
@@ -110,7 +110,7 @@
   seat('Xinye',112.36,32.52,'plains',220,41,108,445,54,79,1.12,.81,
     'Liu Biao entrusted this part of southern Nanyang to Liu Bei. The separate banner marks his field command within Jing province.');
 
-  power('Jiangdong','孫','#A32C22',
+  power('Jiangdong','孫','#bd3328',
     'Sun Quan’s river fleet can concentrate rapidly. The lower Yangzi’s markets fund campaigns, though inland communities still resist his officials.', [
     ['Sun Quan',80,91,'Wu'],['Zhou Yu',97,88,'Chaisang'],['Cheng Pu',88,78],['Huang Gai',85,71,"Chaisang"],
     ['Lu Su',80,93,"Wu"],['Zhang Zhao',59,95,'Wu'],['Zhuge Jin',65,86,"Wu"],['Lü Meng',87,75,'Chaisang'],
@@ -136,7 +136,7 @@
   seat('Xichang',114.88,26.79,'forest',544,35,37,560,43,52,.96,.84,
     'The Luling district connects the upper Gan valley to the southern passes. Its uplands resist direct control.');
 
-  power('Hanzhong','張','#714590',
+  power('Hanzhong','張','#8b44b4',
     'Zhang Lu’s religious administration keeps grain on the mountain roads. His army can hold the passes more easily than it can project power beyond them.', [
     ['Zhang Lu',68,89,'Nanzheng'],['Zhang Wei',73,63],
     ['Yang Ang',76,56],['Yan Pu',64,87]
@@ -146,7 +146,7 @@
   seat('Xicheng',109.02,32.69,'river',79,75,43,540,56,61,.93,.81,
     'Lower Han valley seat of eastern Hanzhong. The model groups autonomous local families into Zhang Lu’s sphere.');
 
-  power('Western Hosts','馬','#935517',
+  power('Western Hosts','馬','#b57010',
     'Ma Teng at Huaili and Han Sui in Jincheng are autonomous commanders, grouped for play. Horses and veterans are plentiful, taxable farms scarce.', [
     ['Ma Teng',82,75,'Huaili'],['Ma Chao',92,55,'Huaili'],['Pang De',88,60,'Huaili'],
     ['Han Sui',81,74,'Yunwu'],['Ma Xiu',63,60],['Ma Tie',64,56,"Huaili"]
@@ -156,7 +156,7 @@
   seat('Yunwu',102.85,36.32,'mountain',49,82,71,380,55,65,.82,1.08,
     'One proposed site for Jincheng’s seat marks Han Sui’s independent following. The link east crosses other commanders’ lands.');
 
-  power('Yi Province','益','#835039',
+  power('Yi Province','益','#994353',
     'Liu Zhang controls the prosperous Sichuan basin. Mountain passes slow attacks, but powerful local families limit his authority away from Chengdu.', [
     ['Liu Zhang',50,72,'Chengdu'],['Zhang Song',57,85,"Chengdu"],['Fa Zheng',86,84,"Chengdu"],
     ['Huang Quan',82,87],['Pang Xi',77,72,'Langzhong'],['Zhang Su',58,80],
@@ -183,7 +183,7 @@
   seat('Buwei',99.18,25.04,'mountain',1897,5,17,455,35,38,.72,1.01,
     'Yongchang links the basin to routes farther west. Its enormous transmitted register is disputed and few communities answer directly to Chengdu.');
 
-  power('Jing Province','荊','#286177',
+  power('Jing Province','荊','#138497',
     'Liu Biao holds the middle Yangzi and shelters Liu Bei. His two sons have rival supporters, putting the defence of a rich province at risk.', [
     ['Liu Biao',68,89,'Xiangyang'],['Liu Qi',68,74,'Xiangyang'],['Liu Cong',42,57,'Xiangyang'],
     ['Cai Mao',73,76,'Xiangyang'],['Kuai Yue',76,90,'Xiangyang'],['Huo Jun',74,64],
@@ -210,7 +210,7 @@
   seat('Guangxin',111.40,23.44,'river',467,38,37,625,48,48,1.01,1.18,
     'Liu Biao appointed Wu Ju to Cangwu. This autonomous outpost is grouped with its patron. The exact site near Wuzhou and Fengkai is debated.');
 
-  power('Liaodong','公','#556179',
+  power('Liaodong','公','#576782',
     'Gongsun Kang governs beyond the Liao. He recognised the northern court after defeating the Yuan fugitives, while keeping his own army and officials.', [
     ['Gongsun Kang',77,77,'Xiangping'],['Gongsun Gong',45,59,"Xiangping"],
     ['Gongsun Mo',74,66],['Zhang Chang',71,72,"Chaoxian"]
@@ -222,7 +222,7 @@
   seat('Chaoxian',125.73,38.99,'coast',257,36,39,545,54,56,1.00,1.15,
     'Lelang’s seat near today’s Pyongyang. The Gongsun administration also organised Daifang farther south during Jian’an, but its exact founding year is uncertain.');
 
-  power('Jiaozhi','士','#1A7068',
+  power('Jiaozhi','士','#668020',
     'Shi Xie and his brothers control key ports around the Gulf of Tonkin. Maritime trade sustains their small garrisons far from the imperial court.', [
     ['Shi Xie',59,91,'Longbian'],['Shi Yi',63,77,'Hepu'],['Shi Wei',58,72,'Xupu'],
     ['Shi Wu',63,72,'Panyu'],['Zhang Min',49,74],['Shi Hui',65,61,"Longbian"]

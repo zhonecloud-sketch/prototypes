@@ -7,11 +7,11 @@
 <title>ATTK III · Council of the Han</title>
 <meta name="description" content="Set your council’s strategy in the spring of 208. Follow nine powers across a living map of the late Han.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%2399291a' width='32' height='32' rx='4'/%3E%3Ctext x='3' y='25' font-size='25' fill='%23f5dda1'%3E令%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="han.css">
-<script defer src="world.js"></script><script defer src="engine.js"></script>
-<script defer src="voyages.js"></script><script defer src="sound.js"></script>
-<script defer src="awake.js"></script><script defer src="map.js"></script>
-<script defer src="game.js"></script>
+<link rel="stylesheet" href="han.css?v=2084">
+<script defer src="world.js?v=2084"></script><script defer src="engine.js?v=2084"></script>
+<script defer src="voyages.js?v=2084"></script><script defer src="sound.js?v=2084"></script>
+<script defer src="awake.js?v=2084"></script><script defer src="map.js?v=2084"></script>
+<script defer src="game.js?v=2084"></script>
 </head>
 <body>
 <main id="game">
@@ -27,10 +27,8 @@
       <button id="run" data-do="run"></button>
       <button id="speed" data-do="speed" title="Change speed">1×</button>
     </div>
-    <div class="actions">
-      <button id="audio" data-do="audio" title="Music, effects and voices" aria-label="Audio settings"></button>
-      <button data-do="menu" id="menu" title="Campaign menu" aria-label="Campaign menu"></button>
-    </div>
+    <button id="audio" data-do="audio" title="Music, effects and voices" aria-label="Audio settings"></button>
+    <button type="button" aria-haspopup="dialog" aria-controls="panel" data-do="menu" id="menu" title="Campaign menu" aria-label="Campaign menu"></button>
   </header>
   <div id="corner">
     <button id="atlas" data-do="world" title="Full map and expeditions" aria-label="Full map and expeditions">
@@ -49,12 +47,12 @@
     <button data-do="realm"><i class="art a0"></i>Realm</button>
     <button data-do="relations"><i class="art a1"></i>Diplomacy</button>
     <button data-do="strategy" id="strategy"><b><i class="art a7"></i></b><span>Strategy</span></button>
-    <button data-do="armies"><i class="art a2"></i>Armies</button>
+    <button id="armies" data-do="armies"><i class="art a2"></i>Armies</button>
     <button data-do="log"><i class="art a3"></i>Chronicle</button>
   </nav>
 </main>
 <dialog id="panel" aria-labelledby="heading">
-  <div class="cap"><button id="back" data-do="back" aria-label="Back"></button><h1 id="heading"></h1><button id="close" data-do="close" aria-label="Close panel"></button></div>
+  <div class="cap"><button id="back" data-do="back" aria-label="Back"></button><h1 id="heading" tabindex="-1"></h1><button id="close" data-do="close" aria-label="Close panel"></button></div>
   <section id="content"></section><div id="foot"></div>
 </dialog>
 <div id="toast" role="status" hidden></div>

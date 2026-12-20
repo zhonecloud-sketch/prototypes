@@ -8,7 +8,7 @@
   }
   const missions = [
     {
-      id:0, region:'Vietnam', name:'Rice by the coast', days:62, cost:{gold:110,food:480},
+      id:0, region:'Jiaozhi route', name:'Rice by the coast', days:62, cost:{gold:110,food:480},
       story:'Buy seed rice through Red River brokers and send it south in exchange for local planting advice.',
       benefit:'The receiving city gains 12% more grain production and up to 6 loyalty.',
       sites:[
@@ -21,7 +21,7 @@
       ]
     },
     {
-      id:1, region:'Tibet', name:'Tea on the high road', days:75, cost:{gold:170,food:940},
+      id:1, region:'Upper Sutlej', name:'Tea on the high road', days:75, cost:{gold:170,food:940},
       story:'Underwrite a chain of traders carrying tea west across the plateau. Bring patterned cloth and beads back to market.',
       benefit:'The receiving city gains 18% more trade income and 180 gold.',
       sites:[
@@ -29,17 +29,17 @@
           'Tea reached this upper Sutlej valley around 200 CE. Finds at a burial site attest to exchange. No specific ruler or town name is certain.',
           'https://doi.org/10.1038/srep18955'),
         site('Chuvthag',79.783,31.483,'corridor',
-          'Burials near present-day Zanda preserve beads, textiles and pottery. This marker represents the surrounding valley in the centuries before the Tibetan Empire.',
+          'Burials near present-day Zanda preserve beads, textiles and pottery. This marker represents the surrounding valley during the period of the burials.',
           'https://doi.org/10.1515/char-2016-0003')
       ]
     },
     {
-      id:2, region:'Japan', name:'Crossing to Wa', days:66, cost:{gold:150,food:670},
+      id:2, region:'Wa', name:'Crossing to Wa', days:66, cost:{gold:150,food:670},
       story:'Supply bronze mirrors to the island traders of Iki. Ask their partners farther east to accept your merchants’ seals.',
       benefit:'The receiving city gains 15% more trade income. Court prestige rises by up to 5.',
       sites:[
         site('Iki',129.765,33.758,'market',
-          'Harunotsuji was the trading seat of the island polity of Iki. Excavations yielded Korean pottery, Chinese coins and a copper weight.',
+          'Harunotsuji was the trading seat of the island polity of Iki. Excavations yielded pottery from the peninsula, Chinese coins and a copper weight.',
           'https://www.mlit.go.jp/tagengo-db/R4-00637.html'),
         site('Makimuku',135.84,34.546,'market',
           'A large settlement emerged in the Nara basin in the early third century. Its identification with Queen Himiko’s Yamatai remains disputed.',
@@ -47,7 +47,7 @@
       ]
     },
     {
-      id:3, region:'Mongolia', name:'Remounts of the Orkhon', days:48, cost:{gold:155,food:730},
+      id:3, region:'Orkhon valley', name:'Remounts of the Orkhon', days:48, cost:{gold:155,food:730},
       story:'Offer bolts of silk to pastoral households for fresh horses. Bring experienced handlers home with the herd.',
       benefit:'The receiving garrison gains up to 18 training. Court prestige rises by up to 4.',
       sites:[
@@ -60,15 +60,15 @@
       ]
     },
     {
-      id:4, region:'Korea', name:'Iron from Byeonhan', days:38, cost:{gold:125,food:540},
+      id:4, region:'Byeonhan & Jinhan', name:'Iron from Byeonhan', days:38, cost:{gold:125,food:540},
       story:'Buy iron through the lower Nakdong markets. Send your smiths to study local fittings and reinforce the city gates.',
       benefit:'The receiving city gains up to 15 fortification and 10 garrison training.',
       sites:[
         site('Guya',128.87,35.24,'market',
-          'A Byeonhan polity in the Gimhae area. Iron circulated between southern Korea, the northern commanderies and Wa.',
+          'A polity of Byeonhan in the Gimhae area. Iron circulated between the southern polities, the northern commanderies and Wa.',
           'https://encykorea.aks.ac.kr/Article/E0005920'),
         site('Saro',129.22,35.84,'market',
-          'Saro grew in the Gyeongju basin. Later Silla chronicles place Naehae here in 196–230, though the early chronology is uncertain.',
+          'A polity of Jinhan, Saro grew in the Gyeongju basin. Later Silla chronicles place Naehae here in 196–230, though the early chronology is uncertain.',
           'https://encykorea.aks.ac.kr/Article/E0012585')
       ]
     }

@@ -7,7 +7,8 @@
     policy: ['balanced', 'prosperity', 'fortify', 'mobilize'],
     posture: ['balanced', 'hold', 'expand'],
     diplomacy: ['trade', 'alliance', 'isolate'],
-    research: ['agriculture', 'roads', 'arms']
+    research: ['agriculture', 'roads', 'arms'],
+    doctrine: ['adapt','rush','siege','reserve']
   };
   const factions208 = [
     ['mobilize','expand','trade','roads'],
@@ -32,7 +33,9 @@
   }
   function log(s, type, text, owner=-1, city=-1, other=-1) {
     s.events.unshift({id:++s.serial, day:Math.floor(s.day), type, text, owner, city, other});
-    if (s.events.length > 220) s.events.length = 220;
+    // Keep diplomatic decisions even after the ordinary report window rolls over.
+    if (type==='treaty') (s.treaties??=[]).unshift(s.events[0]);
+    if (s.events.length > 600) s.events.length = 600;
   }
   function territory(s, f) { return s.cities.filter(c => c.owner === f.id); }
   function local(s, c) { return c.near.map(id => s.cities[id]); }
@@ -62,17 +65,13 @@
       });
       return {...f,id,capital,officers,policy,posture,diplomacy,research,
         cities:own.length, relations:parallel(0), allies:[], pacts:[], wars:[],
-        target:-1, stances:parallel('auto'), holdDays:0,
+        target:-1, doctrine:'adapt', stances:parallel('auto'), holdDays:0,
         prestige:clamp(36+own.length*1.1+(officers[0]?.governance??60)*.2),
         levels:{agriculture:0,roads:0,arms:0}, progress:{agriculture:0,roads:0,arms:0},
         next:4 + Math.floor(random(s)*14), position:0};
     });
-    if (s.historical && s.factions.length >= 9) {
-      for (const [a,b,value] of [
-        [0,1,-86],[0,6,-38],[0,2,-28],[0,7,36],[0,4,16],
-        [1,6,84],[1,2,24],[2,6,-75],[3,5,-55],[2,8,12],[4,3,8]
-      ]) relation(s,a,b,value,false);
-    }
+    initializeRelations(s);
+    initializeDeployment(s);
     for (const c of cities) govern(s,c);
     tally(s);
     const p=s.factions[player];
@@ -121,25 +120,148 @@
     c.defence=staff.reduce((n,o)=>Math.max(n,o.command),36);
   }
 
-  // Bilateral agreements are derived from a single relation, not two AI promises.
+  // Only the Jiangxia front is actively campaigning in spring 208.
+  // A feud, even a bitter one, does not authorize an army to march.
+  function initializeRelations(s) {
+    s.autoDiplomacy=true;
+    s.pending=null;
+    s.offers=[];
+    s.embassies={};
+    if (s.historical) {
+      for (const [a,b,value] of [
+        [0,1,-42],[0,6,-38],[0,2,-28],[0,7,36],[0,4,16],
+        [1,6,84],[1,2,24],[2,6,-75],[3,5,-39],[2,8,12],[4,3,8]
+      ]) relation(s,a,b,value,false);
+      log(s,'treaty','All other pairs of courts are neutral, with no treaty in force.');
+      s.events[0].parties=s.factions.map(f=>f.id);
+      log(s,'treaty','Zhang Lu and Liu Zhang guard the passes. Their feud has yet to become a campaign.',3,-1,5);
+      log(s,'treaty','Cao Cao trains a fleet at Ye. His fronts with Liu Bei and Liu Biao are quiet.',0,s.factions[0].capital,1);
+      s.events[0].parties=[0,1,6];
+      log(s,'treaty','Liu Biao shelters his ally Liu Bei, who holds Xinye for Jing.',6,s.factions[1].capital,1);
+      const ford=s.cities.find(c=>c.name==='Xiakou');
+      log(s,'treaty','Sun Quan and Liu Biao are at war. Sun Quan is preparing to attack Huang Zu in Jiangxia.',2,ford?.id,6);
+    } else log(s,'treaty','The courts begin at peace.');
+    s.opening=s.events.slice();
+  }
+  function restoreRelations(s) {
+    s.autoDiplomacy??=true;
+    s.offers??=[];
+    s.pending??=null;
+    s.embassies??={};
+    // An older save may have started with three wars. Preserve its campaign
+    // and label a dated status report instead of inventing a replacement past.
+    if (!s.opening) {
+      const previous=s.serial;
+      log(s,'treaty','All courts without a recorded agreement or war are neutral.');
+      s.events[0].parties=s.factions.filter(f=>f.cities).map(f=>f.id);
+      for (const f of s.factions) for (const [key,label] of [
+        ['allies','are allies'],['pacts','have safe passage'],['wars','are at war']
+      ]) for (const id of f[key]) if (f.id<id)
+        log(s,'treaty',f.ruler+' and '+s.factions[id].ruler+' '+label+' on resuming the campaign.',f.id,-1,id);
+      s.opening=s.events.filter(e=>e.id>previous);
+    }
+  }
+  const pairKey=(a,b)=>Math.min(a,b)+'/'+Math.max(a,b);
+  function status(f,b) {
+    return f.allies.includes(b)?'allies':f.pacts.includes(b)?'pacts':f.wars.includes(b)?'wars':'';
+  }
   function relation(s,a,b,value,announce=true) {
     const f=s.factions[a], g=s.factions[b];
     if (!f || !g || a===b) return;
-    const prior=f.allies.includes(b)?'allies':f.pacts.includes(b)?'pacts':f.wars.includes(b)?'wars':'';
-    const hostile=f.stances[b]==='war' || g.stances[a]==='war';
-    value=hostile ? Math.min(-55,value) : clamp(value,-100,100);
-    const status=value>=73?'allies':value>=48?'pacts':value<=-46?'wars':'';
+    const prior=status(f,b);
+    if (f.stances[b]==='war' || g.stances[a]==='war') value=Math.min(value,-55);
+    value=clamp(value,-100,100);
+    const next=value>=73?'allies':value>=48?'pacts':value<=-46?'wars':'';
     for (const [x,y] of [[f,b],[g,a]]) {
       x.relations[y]=value;
-      if (prior!==status) {
+      if (prior!==next) {
         if (prior) x[prior]=x[prior].filter(i=>i!==y);
-        if (status) x[status].push(y);
+        if (next) x[next].push(y);
       }
     }
-    if (prior!==status && announce) {
-      const text = {allies:'form a defensive alliance',pacts:'agree to safe passage',wars:'are at war'};
-      log(s,'treaty',f.ruler+' and '+g.ruler+' '+(text[status]|| (prior==='wars'?'cease hostilities':'break their agreement'))+'.',a,-1,b);
+    if (prior!==next && announce) {
+      const text={allies:'form a defensive alliance',pacts:'agree to safe passage',wars:'are at war'};
+      log(s,'treaty',f.ruler+' and '+g.ruler+' '+(text[next]||(prior==='wars'?'cease hostilities':'end their agreement'))+'.',a,-1,b);
     }
+  }
+  // Use the same assessment for automatic decisions and advice at a pause.
+  function advice(s,kind,other,incoming) {
+    const home=s.factions[s.player], rival=s.factions[other];
+    const peace=home.stances[other]==='peace';
+    const lean=home.food<home.troops*.45 || home.gold<home.cities*90;
+    if (kind==='war') {
+      if (peace) return false;
+      if (incoming) {
+        const threatened=home.troops*2<rival.troops || lean;
+        return !(home.posture==='hold' && threatened && s.cities[home.capital].loyalty>50);
+      }
+      return home.posture!=='hold' && (!lean || home.troops>rival.troops*2);
+    }
+    if (kind==='break') return !peace && (!lean || home.target===other);
+    if (kind==='alliance' || kind==='pact') return peace || home.diplomacy!=='isolate';
+    return true;
+  }
+  // Proposals are plain data, so a saved game can be resumed mid-decision.
+  // The pair cooldown prevents the same envoys from returning every month.
+  function propose(s,a,b,kind,reason,effect='',place=-1) {
+    const f=s.factions[a], g=s.factions[b];
+    if (!f?.cities || !g?.cities || a===b) return;
+    const key=pairKey(a,b);
+    if (s.pending?.key===key || s.offers.some(q=>q.key===key)) return;
+    if (kind==='war' && (s.embassies[key]||0)>s.day) return;
+    const involved=s.player===a || s.player===b;
+    const other=s.player===a?b:a, incoming=kind==='war' && b===s.player;
+    const title={accord:'Settlement',alliance:'Alliance',pact:'Safe passage',truce:'Ceasefire',war:'War council',break:'End the pact'}[kind];
+    const terms={
+      accord:'Accept the transfer or leave the districts with their current rulers.',
+      alliance:'Defend one another and open trade routes.',
+      pact:'Permit trade and stop attacks between the two courts.',
+      truce:'Recall attacking armies and suspend hostilities for six months.',
+      war:incoming?'Resist now, or concede six months of peace at a cost of 10 loyalty in your capital.':'Declare war and allow commanders to attack when ready.',
+      break:'End the agreement and its trade benefits. Both courts remain at peace.'
+    };
+    const offer={key,a,b,kind,other,title,effect,incoming,reason,place,
+      text:reason+' '+terms[kind],
+      accept:kind==='war'?(incoming?'Resist':'Declare war'):kind==='break'?'End pact':'Accept',
+      decline:kind==='war'?(incoming?'Concede':'Stand down'):'Decline',
+      recommended:!involved || advice(s,kind,other,incoming)};
+    if (involved && !s.autoDiplomacy) {
+      if (s.pending) s.offers.push(offer);
+      else s.pending=offer;
+      log(s,'treaty',title+' with '+s.factions[other].ruler+' awaits your decision.',s.player,-1,other);
+    } else settle(s,offer,offer.recommended,involved?'Your council':'');
+  }
+  function resolveOffer(s,accept) {
+    if (!s.pending || typeof accept!=='boolean' || s.result) return false;
+    const offer=s.pending;
+    s.pending=s.offers.shift()||null;
+    settle(s,offer,accept,'You');
+    tally(s);
+    return true;
+  }
+  function settle(s,o,accept,who) {
+    const {a,b,key,kind,other}=o;
+    const f=s.factions[a], g=s.factions[b];
+    if (!f.cities || !g.cities) {
+      log(s,'treaty','The talks between '+f.ruler+' and '+g.ruler+' lapse after a court falls.',a,-1,b);
+      return;
+    }
+    s.embassies[key]=s.day+180;
+    if (who) {
+      const outcome=accept?o.accept:o.decline;
+      log(s,'treaty',who+' chose “'+outcome+'” in talks with '+s.factions[other].ruler+'. '+o.reason,s.player,-1,other);
+    }
+    if (!accept) {
+      if (o.incoming) {
+        const c=s.cities[g.capital];
+        c.loyalty=clamp(c.loyalty-10);
+        log(s,'treaty',g.ruler+' secures six months of peace. '+c.name+' loses 10 loyalty.',b,c.id,a);
+      }
+      return;
+    }
+    const value={alliance:86,pact:60,truce:-12,war:-82,break:12}[kind];
+    if (kind!=='accord') relation(s,a,b,value);
+    if (o.effect) settlement(s,o);
   }
   function set(s,patch) {
     const f=s.factions[s.player];
@@ -160,38 +282,128 @@
     if (Number.isInteger(r) && r!==f.id && s.factions[r]?.cities &&
         ['auto','peace','war'].includes(patch.stance) && f.stances[r]!==patch.stance) {
       f.stances[r]=patch.stance;
-      if (patch.stance==='war') relation(s,f.id,r,-86);
+      const rival=s.factions[r].ruler;
+      if (patch.stance==='war') {
+        if (f.wars.includes(r)) log(s,'treaty','You order the war with '+rival+' to continue.',f.id,-1,r);
+        relation(s,f.id,r,-86);
+        s.embassies[pairKey(f.id,r)]=s.day+180;
+      } else {
+        const peace=patch.stance==='peace';
+        if (peace) s.embassies[pairKey(f.id,r)]=0;
+        log(s,'treaty',peace?'Your envoys seek peace with '+rival+'.':'You return talks with '+rival+' to the council.',f.id,-1,r);
+      }
       edited=true;
     }
     return edited;
   }
+  // A court without the means to defend itself can seek incorporation.
+  // A capable ally, a plausible recovery or a human ruler keeps it independent.
+  function submission(s,f,g,war) {
+    const [weak,strong]=f.cities<g.cities?[f,g]:[g,f];
+    if (weak.id===s.player || weak.cities*2.6>strong.cities || weak.cities>8 ||
+        strong.cities<8 || weak.troops*2.7>strong.troops) return false;
+    if (s.pending && [s.pending,...s.offers].some(q=>q.a===weak.id && q.effect==='submission')) return false;
+    const dependent=s.historical && ((weak.id===6 && weak.ruler==='Liu Cong' && [0,1,2].includes(strong.id)) ||
+      (weak.id===8 && strong.id===2) || (weak.id===7 && strong.id===0));
+    const patron=weak.allies.some(i=>i!==strong.id && s.factions[i].troops>=strong.troops*.55);
+    const exhausted=weak.food<weak.troops*.45 || weak.gold<weak.cities*130 ||
+      weak.prestige<38 || weak.troops*5<strong.troops || weak.cities*5<=strong.cities;
+    if (!dependent && (!war || !exhausted || patron)) return false;
+    if (!war && (strong.diplomacy==='isolate' || weak.target===strong.id)) return false;
+    const reason=war?'Outmatched in the field, ':'To retain local privileges, ';
+    propose(s,weak.id,strong.id,'accord',reason+weak.ruler+' offers the allegiance of '+
+      (weak.cities===1?'one district':weak.cities+' districts')+' to '+strong.ruler+'.','submission');
+    return true;
+  }
   function diplomacy(s) {
+    const [cao,,,,,,jing]=s.factions;
+    if (s.historical && [600,1320,2160,3060].includes(s.day)) {
+      const sun=s.factions[2];
+      if (cao.wars.includes(2) && cao.stances[2]!=='war' && sun.stances[0]!=='war' &&
+          (s.embassies['0/2']||0)<=s.day && !s.forces.some(u=>u.kind==='attack' &&
+            pairKey(u.owner,u.enemy)==='0/2' && u.phase!=='march'))
+        propose(s,2,0,'truce','The river armies need time to repair their ships and replenish supplies.');
+    }
+    if (s.historical && s.day===150 && cao.cities && jing.cities && cao.troops>jing.troops*1.2 &&
+        cao.posture!=='hold' && cao.stances[6]!=='peace' && !status(cao,6)) {
+      propose(s,0,6,'war','Cao Cao is ready to march south against Liu Biao.');
+    }
+    const borders=new Set();
+    for (const [i,j] of s.links) {
+      const a=s.cities[i].owner,b=s.cities[j].owner;
+      if (a!==b && a>=0 && b>=0) borders.add(pairKey(a,b));
+    }
+    if (s.historical && s.day===4140) {
+      const [,bei,sun]=s.factions;
+      // A continuing dispute over Jing can end the southern coalition in 219.
+      if (bei.allies.includes(2) && borders.has('1/2') && sun.cities>=5 && bei.cities>=5 &&
+          sun.posture!=='hold' && sun.stances[1]!=='peace' && sun.troops>bei.troops*.4) {
+        if (sun.wars.includes(0) && sun.stances[0]!=='war' && cao.stances[2]!=='war')
+          propose(s,2,0,'truce','Sun Quan seeks a free hand in Jing while the northern army faces Liu Bei.');
+        propose(s,2,1,'war','Sun Quan disputes Liu Bei’s claims in Jing. War would end their defensive alliance.','jingClaim');
+      }
+    }
+    const hasFront=f=>f.wars.some(i=>borders.has(pairKey(f.id,i)));
     for (const f of s.factions) {
       if (!f.cities) continue;
       for (const g of s.factions) {
-        if (f.id>=g.id || !g.cities) continue;
-        const a=f.id, b=g.id, before=f.relations[b];
+        if (f.id>=g.id || !f.cities || !g.cities) continue;
+        const a=f.id, b=g.id, key=pairKey(a,b), before=f.relations[b], state=status(f,b);
         const talks=f.stances[b]==='peace' || g.stances[a]==='peace';
+        const ordered=f.stances[b]==='war' || g.stances[a]==='war';
+        if (ordered || s.pending?.key===key || s.offers.some(q=>q.key===key)) continue;
+        const open=(s.embassies[key]||0)<=s.day;
+        const border=borders.has(key);
+        if (open && border && s.day>=4500 && s.day%180===0 && submission(s,f,g,state==='wars')) continue;
         const partners=f.diplomacy==='alliance' || g.diplomacy==='alliance';
         const closed=f.diplomacy==='isolate' || g.diplomacy==='isolate';
         const common=f.wars.some(i=>g.wars.includes(i));
         const contest=f.target===b || g.target===a;
-        const diff=Math.max(f.cities,g.cities)/s.cities.length;
-        const fighting=s.forces.some(u=>u.kind==='attack' &&
-          ((u.owner===a && u.enemy===b) || (u.owner===b && u.enemy===a)));
-        let delta = (random(s)-.5)*12 + (f.governance+g.governance-140)/26;
-        if (s.historical && s.day<2380 && (a===1 && b===2) && before>=73 && !contest && !closed) delta+=8;
-        if (fighting) delta-=12;
-        else if (talks) delta+=closed?10:21;
-        else if (contest) delta-=11;
-        else if (closed) delta-=before*.14;
-        else if (common) delta+=partners?12:6;
-        else if (before<0) delta+=3;
-        else delta+=(partners?2:1)-diff*9;
-        let value=before+delta;
-        if (!talks && closed) value=Math.min(value,Math.max(42,before));
-        else if (!partners && !common) value=Math.min(value,Math.max(67,before));
-        relation(s,a,b,Math.round(value));
+        const names=f.ruler+' and '+g.ruler;
+        const pressure=(random(s)-.5)*6+(f.governance+g.governance-140)/34;
+        if (state==='wars') {
+          const fighting=s.forces.some(u=>u.kind==='attack' &&
+            ((u.owner===a && u.enemy===b) || (u.owner===b && u.enemy===a)));
+          const west=s.invited && key==='1/5' && s.day<=2280;
+          if (open && (talks || !west && !fighting && s.day>360 && (!border || !contest && before>=-50))) {
+            propose(s,a,b,'truce',names+' can end the fighting and rebuild their garrisons.');
+          } else relation(s,a,b,Math.min(-46,before+Math.round(fighting?-6:2+pressure)));
+          continue;
+        }
+        if (!open) continue;
+        if (state==='allies') {
+          if (contest && !talks && s.day>540 && !common)
+            propose(s,a,b,'break',names+' have competing claims on the frontier.');
+          continue;
+        }
+        const canInvade=(x,y)=>x.target===y.id && x.posture!=='hold' &&
+          (x.id===s.player || !hasFront(x) || s.day>3800 && x.cities>=12 && x.wars.length<2);
+        const first=canInvade(f,g)?f:canInvade(g,f)?g:null;
+        // Do not open simultaneous fronts just because a rating drifted.
+        // Historic windows constrain AI initiative, never explicit orders.
+        const after=s.historical?({'0/3':2250,'0/4':930,'0/7':4680,'1/2':3780,
+          '1/5':1680,'1/3':2280,'2/8':2700,'3/4':1000,'3/5':1990,'5/6':2280,'5/8':2280}[key]||360):180;
+        if (border && first && !talks && (s.day>=after || first.id===s.player)) {
+          const last=first===f?g:f;
+          if (state==='pacts') propose(s,a,b,'break',names+' dispute the frontier.');
+          else if (before<=-32) propose(s,first.id,last.id,'war',first.ruler+' claims the borderlands of '+last.ruler+'.');
+          else relation(s,a,b,Math.max(-45,Math.round(before+pressure-11)));
+          continue;
+        }
+        let delta=pressure;
+        if (talks) delta+=closed?5:13;
+        else if (closed || contest) delta-=before*.12;
+        else if (common) delta+=partners?7:3;
+        else if (border && before>=5) delta+=partners?2:1;
+        else delta-=before*.04;
+        const value=Math.round(before+delta);
+        if (state==='pacts') {
+          if (partners && !closed && common && value>=73)
+            propose(s,a,b,'alliance',names+' face a common enemy.');
+          else relation(s,a,b,clamp(value,48,72));
+        } else if ((talks || !closed && !contest && (border || common)) && value>=48) {
+          propose(s,a,b,'pact',names+' could open their roads to trade.');
+        } else relation(s,a,b,clamp(value,-45,47));
       }
     }
   }
@@ -209,13 +421,18 @@
     const month=date(s).month;
     const seasonal=month>=8 && month<=10?1.88:month<=2 || month===12?.38:.87;
     const food=c.population*.00032*skill*c.yield*(1+f.levels.agriculture*.12)*seasonal;
-    const pay=c.troops/3800 + .07*f.officers.length/Math.max(f.cities,1);
-    const cap=c.population*.29+2000;
-    c.gold=Math.min(800+c.population*.009,c.gold+7*(revenue*(rich?1.29:1)-pay));
+    // Damage also requires local labour to clear damaged fields and roads.
+    const pay=c.troops/4200 + .07*f.officers.length/Math.max(f.cities,1) + c.damage*.006;
+    const cap=Math.max(c.population*.29+2000,c.troops*.95+2000);
+    c.gold=Math.min(Math.max(800+c.population*.009,420+c.troops*.040),c.gold+7*(revenue*(rich?1.29:1)-pay));
     c.food=Math.min(cap,c.food+7*(food*(rich?1.24:1)-c.troops/200));
     if (c.food<0 && c.gold>10) {
       const purchase=Math.min(c.gold*.7,-c.food/20+6);
       c.gold-=purchase; c.food+=20*purchase;
+      if ((c.marketDay??-90)<=s.day-90) {
+        c.marketDay=s.day;
+        log(s,'supply',c.name+' spends '+Math.ceil(purchase)+' gold on emergency grain.',f.id,c.id);
+      }
     }
     if (c.gold<20 && c.food>c.troops*1.15+420) {
       const sale=Math.min(420,c.food-c.troops*1.15);
@@ -224,13 +441,15 @@
     }
     if (c.food<0 || c.gold<0) {
       const famine=c.food<0;
+      const before=c.troops;
       c.loyalty=clamp(c.loyalty-(famine?3.8:1.6));
       c.troops=Math.floor(c.troops*(famine?.938:.974));
       c.strain+=7;
       if (famine) c.population=Math.floor(c.population*.997);
       if (c.strain===7 && (c.lastCrisis??-180)<=s.day-180) {
         c.lastCrisis=s.day;
-        log(s,'crisis',c.name+(famine?' runs out of grain. Families flee the city.':' cannot pay the garrison. Soldiers desert.'),f.id,c.id);
+        log(s,'crisis',c.name+(famine?' runs out of grain. Families flee and ':' cannot pay the garrison. ')+
+          (before-c.troops).toLocaleString('en-US')+' soldiers desert.',f.id,c.id);
       }
     } else {
       c.strain=0;
@@ -239,6 +458,13 @@
     }
     c.food=Math.max(0,c.food);
     c.gold=Math.max(0,c.gold);
+    const recovery=c.damage>0 && c.gold>90 && c.strain===0 && c.role!=='Besieged';
+    if (recovery) {
+      const expense=Math.min(c.gold*.08,12);
+      c.gold-=expense;
+      c.damage=Math.max(0,c.damage-expense*.30*skill);
+      c.loyalty=clamp(c.loyalty+expense*.07*skill);
+    }
     c.damage=Math.max(0,c.damage-(rich?2:1));
     if (c.loyalty<16 && c.strain>40) {
       c.loyalty=36;
@@ -248,17 +474,16 @@
       log(s,'crisis','A mutiny disables the garrison at '+c.name+'.',f.id,c.id);
     }
     if (c.gold<18 || c.food<12*c.troops/200 || c.loyalty<32) return;
-    const frontier=c.near.some(i=>s.cities[i].owner!==f.id);
-    const demand=(levy?.065:rich?.031:.049)*(frontier?1.26:.81);
-    const quota=960+c.population*demand;
-    // Garrison surpluses return to their homes in peacetime. A province
-    // cannot accumulate a limitless army through repeated relief shipments.
-    const maxMen=Math.min(39000,quota*(frontier?1.45:1.2)+5200);
+    const quota=c.quota??c.troops;
+    // Give former field armies time to join the next muster before the
+    // excess levies return to civilian life. Never demobilise under siege.
+    const maxMen=c.role==='Besieged'?Infinity:Math.ceil(quota*1.40+900);
     if (c.troops>maxMen) {
-      const discharge=Math.ceil((c.troops-maxMen)*.11);
+      const discharge=Math.ceil((c.troops-maxMen)*.07);
       c.population+=discharge; c.troops-=discharge;
     }
-    const men=Math.floor(Math.min(quota-c.troops, (c.population*.00021+15)*skill*(levy?1.6:1),
+    const recruitment=c.role==='Guard'?.00017:.00057;
+    const men=Math.floor(Math.min(quota-c.troops, (c.population*recruitment+15)*skill*(levy?1.6:1),
       (c.gold-17)/.06, c.food/1.6, c.population*.004));
     if (men>0) {
       c.gold-=men*.06; c.food-=men*.12;
@@ -324,6 +549,114 @@
     return f.officers.filter(o=>o.city===c.id && o.force===null)
       .sort((a,b)=>b.command-a.command)[0];
   }
+  // The opening figures describe regional manpower. Put those same men under
+  // a few commands before the clock starts; no detached units materialise.
+  function initializeDeployment(s) {
+    for (const f of s.factions) {
+      const land=territory(s,f);
+      if (!land.length) continue;
+      const strength=land.reduce((n,c)=>n+c.troops,0);
+      plan(s,f,land,strength);
+      for (const c of land) c.troops=c.quota;
+    }
+  }
+
+  // A forward command needs a friendly road back to a home depot. Beyond
+  // the first captured district it also needs settled levies and a magazine.
+  // The river fleets and northern cavalry have different operating ranges.
+  // An explicit war order accepts the risk of a deeper advance.
+  function canProject(s,f,a,b) {
+    if (a.origin===f.id || a.id===f.capital || b.origin===f.id || f.stances[b.owner]==='war') return true;
+    if (a.cooldown>s.day || a.damage>38 || a.loyalty<43 || a.food<3400 || a.gold<110) return false;
+    const jing=s.historical && f.id===1 && a.origin===6;
+    if (jing) return true;
+    const lines=roads(s,f,a);
+    if (!lines.has(f.capital)) return false;
+    const inland=s.historical && ((f.id===2 && b.lat>32.1 && b.origin===0) ||
+      (f.id===0 && b.lat<31.35 && [2,6,8].includes(b.origin)));
+    const range=(inland?36:95)+f.levels.roads*8+Math.max(0,s.day-3550)*.024;
+    return lines.get(f.capital).days<=range;
+  }
+
+  function plan(s,f,land,opening) {
+    const siege=new Set(s.forces.filter(u=>u.kind==='attack' && u.enemy===f.id).map(u=>u.to));
+    const seats=[], routes=[];
+    const former=s.cities[f.camp], goal=s.cities[f.objective];
+    const seat=s.cities[f.capital];
+    const focus=f.target, bold=f.posture==='expand';
+    const early=s.historical && s.day<180;
+    for (const a of land) {
+      let danger=0;
+      for (const b of local(s,a)) {
+        if (b.owner===f.id || b.owner<0 || f.allies.includes(b.owner) || f.pacts.includes(b.owner)) continue;
+        const war=f.wars.includes(b.owner);
+        const ordered=f.stances[b.owner]==='war';
+        let tension=war ? 12 : -f.relations[b.owner]/6;
+        if (early && f.id===0 && ["Chang'an",'Hefei','Wan'].includes(a.name)) tension=Math.max(tension,8);
+        if (early && f.id===2 && a.name==='Dantu') tension=Math.max(tension,13);
+        if (early && f.id===6 && a.name==='Xiakou') tension+=9;
+        if (early && f.id===6 && a.name==='Linxiang') tension+=2;
+        danger=Math.max(danger,tension+Math.min(2,b.troops/17000));
+        if (!war || f.stances[b.owner]==='peace' || (!ordered && f.posture==='hold') ||
+            !canProject(s,f,a,b)) continue;
+        // The spring operation in Jiangxia was a limited campaign.
+        if (early && f.id===2 && b.owner===6 && b.name!=='Xiakou' && !ordered) continue;
+        const strength=Math.min(1.5,(a.troops+3000)/(b.troops+3000));
+        const score=(ordered?8:0)+(b.owner===focus?5:0)+strength*2+
+          (a.cooldown<=s.day?1:0)+a.defence/100-b.troops/18000+
+          (b.population/600000)+(a===former && b===goal && b.owner===f.opponent && s.day<f.reviewDay?50:0);
+        routes.push({a,b,score});
+      }
+      // Existing border commands remain posted until the threat subsides.
+      if (danger>=2 && a.role==='Watch') danger+=3;
+      if (a.cooldown>s.day && a.origin!==f.id) danger+=25;
+      // Scouts warn of nearby concentrations before the army leaves camp.
+      if (s.factions.some(g=>g.cities && g.objective===a.id && f.wars.includes(g.id) &&
+        g.camp>=0 && s.cities[g.camp].owner===g.id && s.cities[g.camp].troops>3000)) danger+=18;
+      if (siege.has(a.id)) danger+=60;
+      if (danger>=3 && a!==seat) seats.push({a,danger});
+    }
+    const pick=routes.sort((a,b)=>b.score-a.score)[0];
+    const camp=pick?.a, objective=pick?.b;
+    if (camp!==former || objective!==goal || (objective?.owner??-1)!==f.opponent) {
+      f.readyDay=s.day+(f.doctrine==='rush'?13:f.doctrine==='siege'?32:bold?20:26);
+      if (camp) log(s,'muster',f.ruler+' gathers an army at '+camp.name+' for a campaign against '+objective.name+'.',
+        f.id,camp.id,objective.owner);
+      f.reviewDay=s.day+136;
+    }
+    f.camp=camp?.id??-1;
+    f.opponent=objective?.owner??-1;
+    f.objective=objective?.id??-1;
+    const hubs=new Map([[seat,1]]);
+    if (camp && camp!==seat) hubs.set(camp,bold ? 1.12 : .85);
+    // The late campaign uses the same mobilization date as siege trains.
+    const limit=land.length>=24 && s.day>4200?5:land.length>=16?4:land.length>=6?3:2;
+    for (const {a,danger} of seats.sort((x,y)=>y.danger-x.danger)) {
+      if (hubs.has(a) || hubs.size>=limit) continue;
+      // Keep the second line at threatened passes rather than every crossing.
+      const weight=danger>50?.82:danger>15?.43:danger>7?.32:.22;
+      hubs.set(a,weight);
+    }
+    const pop=land.reduce((n,c)=>n+c.population,0);
+    const rate=f.policy==='mobilize'?.039:f.policy==='prosperity'?.023:.031;
+    const demand=Math.floor(Math.min(8500+pop*rate,11000+f.officers.length*6500));
+    const budget=opening??Math.max(demand,Math.floor(f.troops*.96));
+    let guards=0;
+    for (const c of land) {
+      c.role=siege.has(c.id)?'Besieged':c===seat?'Seat':c===camp?'Muster':hubs.has(c)?'Watch':'Guard';
+      c.quota=Math.min(Math.floor(budget/land.length),Math.round(Math.min(1300,300+c.population*.0017)));
+      guards+=c.quota;
+    }
+    const weight=Array.from(hubs.values()).reduce((a,b)=>a+b,0);
+    let balance=budget-guards;
+    for (const [c,w] of hubs) {
+      const count=Math.floor((budget-guards)*w/weight);
+      c.quota+=count;
+      balance-=count;
+    }
+    seat.quota+=balance;
+  }
+
   function launch(s,f,a,b,kind,men,food,gold,o) {
     const u={id:++s.serial,owner:f.id,from:a.id,to:b.id,kind,troops:men,
       enemy:b.owner,started:s.day,progress:0,phase:'march',food,gold,
@@ -335,44 +668,103 @@
     s.forces.push(u);
     return u;
   }
-  function logistics(s,f,land) {
-    const frontline=land.filter(c=>c.near.some(i=>s.cities[i].owner!==f.id));
-    const dist=new Map(frontline.map(c=>[c.id,0]));
-    const queue=frontline.slice();
-    for (const c of queue) for (const n of local(s,c)) {
-      if (n.owner===f.id && !dist.has(n.id)) {
-        dist.set(n.id,dist.get(c.id)+1);
-        queue.push(n);
+
+  // Find the shortest friendly chain back from the destination. Every hop
+  // costs time. A broken route forces a new search at the next friendly post.
+  function roads(s,f,target) {
+    const paths=new Map([[target.id,{next:null,days:0}]]);
+    const q=[target];
+    for (const c of q) for (const n of local(s,c)) {
+      if (n.owner!==f.id || paths.has(n.id)) continue;
+      paths.set(n.id,{next:c,days:paths.get(c.id).days+duration(f,n,c)});
+      q.push(n);
+    }
+    return paths;
+  }
+  function relay(s,u,b) {
+    if (u.destination==null || b.owner!==u.owner || u.kind==='retreat') return false;
+    const f=s.factions[u.owner], dest=s.cities[u.destination];
+    if (b!==dest && dest.owner===u.owner) {
+      const next=roads(s,f,dest).get(b.id)?.next;
+      if (next) {
+        u.from=b.id; u.to=next.id; u.started=s.day; u.progress=0;
+        u.duration=duration(f,b,next);
+        return true;
       }
     }
-    const attacked=new Set(s.forces.filter(u=>u.kind==='attack' &&
-      (u.enemy===f.id || (f.diplomacy==='alliance' && f.allies.includes(u.enemy) &&
-       !f.allies.includes(u.owner) && u.owner!==f.id))).map(u=>u.to));
+    if (b!==dest) log(s,'supply','The road to '+dest.name+' is cut. The column stops in '+b.name+'.',f.id,b.id);
+    return false;
+  }
+  function dispatch(s,f,a,b,path,kind,men,food,gold,o) {
+    const u=launch(s,f,a,path.next,kind,men,food,gold,o);
+    u.destination=b.id;
+    u.arrival=s.day+path.days;
+    a.lastSupply=s.day;
+    const cargo=[];
+    if (men) cargo.push(men.toLocaleString('en-US')+' troops');
+    if (food && !men) cargo.push(food.toLocaleString('en-US')+' grain');
+    if (gold) cargo.push(gold.toLocaleString('en-US')+' gold');
+    const load=kind==='commission'?o.name+' rides':kind==='supply'?
+      'A convoy carrying '+cargo.join(' and ')+' departs':(o?.name?'With '+o.name+', ':'')+cargo.join(' and ')+' depart';
+    log(s,kind==='supply'?'supply':'muster',load+' from '+a.name+' for '+b.name+' ('+path.days+' days).',f.id,b.id);
+  }
+  function column(s,f,id) {
+    return s.forces.some(u=>u.owner===f.id && u.destination===id && u.kind!=='retreat');
+  }
+  function logistics(s,f,land) {
+    plan(s,f,land);
+    // Respond to an imminent shortage before sending new mouths to feed.
+    accounts(s,f,land);
+    if (s.forces.filter(u=>u.owner===f.id && u.destination!=null).length>=(land.length>16?3:2)) return;
+    const b=land.filter(c=>c.role!=='Guard' && c.troops<c.quota*.78 &&
+      c.quota-c.troops>1200 && !column(s,f,c.id))
+      .sort((x,y)=>need(y)-need(x))[0];
+    function need(c) { return (c.role==='Besieged'?4:c.id===f.camp?2:0)+1-c.troops/c.quota; }
+    if (!b || b.food<b.troops*.18 || b.gold<30) return;
+    const paths=roads(s,f,b);
+    let best;
     for (const a of land) {
-      if (a.lastSupply>s.day-38 || attacked.has(a.id)) continue;
-      const choices=local(s,a).filter(c=>c.owner===f.id || (f.allies.includes(c.owner) && attacked.has(c.id)));
-      const pressure=c=>(attacked.has(c.id)?8:0)-(dist.get(c.id)??0)+
-        (c.food<c.troops*.42?3:0)+(c.gold<30?1:0)-c.troops/34000;
-      const b=choices.sort((x,y)=>pressure(y)-pressure(x))[0];
-      if (!b) continue;
-      const critical=attacked.has(b.id);
-      const forward=dist.get(a.id)>dist.get(b.id) || critical;
-      const surplus=Math.floor(a.troops-(frontline.includes(a)?a.population*.033+1800:a.population*.014+650));
-      const spare=f.officers.filter(o=>o.city===a.id).length>1;
-      const relocate=b.owner===f.id && forward && !command(f,b) && spare;
-      const men=forward && surplus>600 && (critical || b.troops<b.population*.09+8000) ?
-        Math.floor(surplus*(critical?.67:.39)):0;
-      const food=Math.max(0,Math.floor(Math.min(a.food-a.troops*.82,Math.max(0,b.troops*1.8-b.food)*.64+men*.75)));
-      const gold=Math.max(0,Math.floor(Math.min(a.gold*.52,a.gold-170,
-        Math.min(960,300+b.troops*.026)-b.gold)));
-      if (men<200 && food<350 && gold<32 && !relocate) continue;
-      if (food<men*duration(f,a,b)/185) continue;
-      if (!critical && !forward && b.food>b.troops*.64 && b.gold>60) continue;
-      const localOfficer=command(f,a);
-      const leader=relocate || (b.owner===f.id && spare && men>800 && dist.get(a.id)>0 && localOfficer!==f.officers[0])?localOfficer:null;
-      launch(s,f,a,b,men || leader?'reinforce':'supply',men,food,gold,leader);
-      a.lastSupply=s.day;
+      const path=paths.get(a.id);
+      if (!path?.next || a.lastSupply>s.day-32 || a.role==='Besieged' || a.cooldown>s.day) continue;
+      const reserve=a.role==='Guard'?a.quota:Math.max(a.quota*(s.day>4200?.58:.70),a.troops*.46);
+      const men=Math.floor(Math.min(a.troops-reserve,b.quota-b.troops,
+        (a.food-reserve*.32)*185/(path.days+50)));
+      if (men<900 || (a.troops<a.quota*1.08 && b.id!==f.camp && b.role!=='Besieged')) continue;
+      const score=men/(path.days+15);
+      if (!best || score>best.score) best={a,men,path,score};
     }
+    // A depleted front can request one large levy from a connected, loyal
+    // district. It costs population, pay and grain and cannot be repeated
+    // locally for a year. The recruits have to travel like every other army.
+    if ((!best || best.men<2600) && (b.id===f.camp || b.role==='Besieged') &&
+        (f.nextLevy??90)<=s.day && f.troops<land.reduce((n,c)=>n+c.quota,0)*.90) {
+      for (const a of land) {
+        const path=paths.get(a.id);
+        if (!path?.next || a.role!=='Guard' || a.loyalty<62 || a.gold<350 ||
+            a.lastSupply>s.day-25 || (a.levyDay??-360)>s.day-360) continue;
+        const men=Math.floor(Math.min((a.gold-180)/.072,(a.food-1600)*185/(path.days+92),
+          a.population*(f.policy==='mobilize'?.022:.014),b.quota-b.troops));
+        const score=men/(path.days+15);
+        if (men>=1800 && (!best || score>best.score)) best={a,men,path,score,levy:true};
+      }
+    }
+    if (!best) return;
+    const {a,men,path}=best;
+    if (best.levy) {
+      a.gold-=men*.072;
+      a.food-=men*.15;
+      a.loyalty=clamp(a.loyalty-men*300/a.population);
+      a.population-=men;
+      a.troops+=men;
+      a.levyDay=s.day;
+      f.nextLevy=s.day+(f.policy==='mobilize'?68:102);
+    }
+    const o=!command(f,b) ? envoy(f,a) : null;
+    dispatch(s,f,a,b,path,'reinforce',men,Math.ceil(men*(path.days+50)/185),0,o);
+    if (best.levy) s.forces[s.forces.length-1].training=Math.min(58,a.training);
+  }
+  function refreshDeployment(s) {
+    for (const f of s.factions) if (f.cities) plan(s,f,territory(s,f));
   }
   function naval(c) {
     return ['river','coast'].includes(c.terrain) && (c.lat??0)<33.4;
@@ -384,68 +776,69 @@
       (c.terrain==='mountain'?1.27:c.terrain==='forest'?1.1:naval(c)?1.15:1);
   }
   function march(s,f,land) {
-    const hostile=f.stances.includes('war');
-    if (f.posture==='hold' && !hostile) return;
-    const limit=Math.min(Math.ceil(f.officers.length/3),Math.ceil(land.length/6));
-    if (s.forces.filter(u=>u.owner===f.id && u.kind==='attack').length>=limit) return;
+    if (!f.wars.length || (f.posture==='hold' && !f.stances.includes('war'))) return;
     const bold=f.posture==='expand';
-    const orders=[];
-    for (const a of land) {
-      if (a.cooldown>s.day || a.gold<28 || a.loyalty<31 || a.troops<1250) continue;
-      const leader=command(f,a);
-      if (!leader) continue;
-      for (const b of local(s,a)) {
-        const g=s.factions[b.owner];
-        if (a.owner===b.owner || f.stances[b.owner]==='peace' ||
-            f.allies.includes(b.owner) || f.pacts.includes(b.owner)) continue;
-        const ordered=f.stances[b.owner]==='war';
-        if (!ordered && f.posture==='hold') continue;
-        if (s.historical && !ordered && f.id!==s.player) {
-          if (s.day<4700 && ((f.id===0 && b.owner===7) || (f.id===7 && b.owner===0))) continue;
-          if (s.day<2200 && [1,2,5,8].includes(f.id) && [1,2,5,8].includes(b.owner) && !f.wars.includes(b.owner)) continue;
-          if (s.day<2260 && ((f.id===0 && b.owner===3) || (f.id===3 && b.owner===0))) continue;
-          if (s.day<920 && ((f.id===0 && b.owner===4) || (f.id===4 && b.owner===0))) continue;
-          if (s.day<1000 && f.id===5 && !f.wars.includes(b.owner)) continue;
-          if (s.day<2800 && f.id===8 && !f.wars.includes(b.owner)) continue;
-        }
-        if (s.historical && !ordered && f.target===-1 && s.day<330) {
-          if (f.id===0 && (s.day<173 || ![1,2,6].includes(b.owner))) continue;
-          if (f.id===2 && b.owner===8) continue;
-        }
-        if (s.forces.some(u=>u.kind==='attack' && (u.to===b.id || u.to===a.id))) continue;
-        const reserve=Math.ceil(Math.max(400,a.troops*(bold?.19:.31)));
-        const days=duration(f,a,b);
-        // Supply limits depend on the river fleet, passes and the depth of
-        // occupation. A newly acquired command cannot project a full army.
-        const inland=s.historical && f.id===0 && b.lat<32.45 && b.terrain!=='plains';
-        if (inland && (f.nextFleet||0)>s.day) continue;
-        const shipping=inland ? 9100+850*f.levels.roads+Math.min(48000,Math.max(0,s.day-4100)*7) : Infinity;
-        const men=Math.floor(Math.min(shipping,a.troops-reserve,(a.gold-15)*120,
-          (a.food-reserve*.28)*185/(days+48),5200+leader.command*300));
-        if (men<840) continue;
-        const defender=g?rating(g,b):.82;
-        const odds=men*rating(f,{...a,command:leader.command,morale:85},true)/((b.troops+180)*defender);
-        const historic=s.historical && s.day<360 && ((f.id===0 && [1,6].includes(b.owner)) ||
-          (f.id===2 && b.name.startsWith('Xiakou')));
-        const priority=ordered || b.owner===f.target && !!g;
-        if (odds<(priority?.83:historic?.82:bold?.94:1.2)) continue;
-        const value=Math.min(odds,2.5)+random(s)*.85+(priority?4:0)+(historic?3:0)+
-          (f.wars.includes(b.owner)?1:0)+b.population/600000;
-        orders.push({value,a,b,men,leader,days});
+    let a=s.cities[f.camp], b=s.cities[f.objective];
+    // A field commander can meet an approaching enemy on the road. Keep
+    // enough defenders in the city should an enemy detachment break through.
+    const incoming=s.forces.find(u=>u.kind==='attack' && u.phase==='march' &&
+      u.enemy===f.id && f.wars.includes(u.owner) && f.stances[u.owner]!=='peace' &&
+      s.cities[u.from].owner===u.owner && s.cities[u.to].owner===f.id &&
+      s.cities[u.to].troops>u.troops*(f.doctrine==='rush'?.58:.72) &&
+      s.cities[u.to].cooldown<=s.day && command(f,s.cities[u.to]) &&
+      (f.posture!=='hold' || f.stances[u.owner]==='war'));
+    const offensive=s.forces.filter(u=>u.owner===f.id && u.kind==='attack');
+    if (incoming) {
+      a=s.cities[incoming.to]; b=s.cities[incoming.from];
+    } else if (s.day>4200 && land.length>=18 && f.officers.length>=26 &&
+      f.levels.roads>=2 && offensive.length<2 && (offensive.length || !a || a.cooldown>s.day || a.troops<5000 || !command(f,a) || a.troops<b.troops*.95)) {
+      // A large court with improved roads can support a second frontier army
+      // from a permanent watch post when the main force is already committed.
+      const options=[];
+      for (const x of land) if (x.role==='Watch' && x.troops>6000 && x.cooldown<=s.day && command(f,x)) {
+        for (const y of local(s,x)) if (f.wars.includes(y.owner) && f.stances[y.owner]!=='peace' &&
+          (f.posture!=='hold' || f.stances[y.owner]==='war') &&
+          !s.forces.some(u=>u.kind==='attack' && (u.to===x.id || u.to===y.id)) &&
+          canProject(s,f,x,y)) options.push({x,y,score:x.troops/(y.troops+1000)});
       }
+      const second=options.sort((x,y)=>y.score-x.score)[0];
+      if (!second) return;
+      a=second.x; b=second.y;
+    } else if (!a || !b || f.readyDay>s.day || column(s,f,a.id) && a.troops<a.quota*.80 ||
+      s.forces.some(u=>u.kind==='attack' && (u.owner===f.id || u.to===b.id || u.to===a.id))) return;
+    if (a.owner!==f.id || !f.wars.includes(b.owner) || f.stances[b.owner]==='peace' ||
+        a.cooldown>s.day || a.gold<28 || a.loyalty<31 || a.troops<1250) return;
+    const leader=command(f,a);
+    if (!leader) return;
+    const days=duration(f,a,b);
+    const reserve=Math.ceil(Math.max(440,a.troops*(incoming?.21:bold?.19:.30)));
+    // Supply limits depend on the river fleet, passes and occupation depth.
+    const inland=s.historical && f.id===0 && b.lat<32.45 && b.terrain!=='plains';
+    if (!incoming && inland && (f.nextFleet||0)>s.day) return;
+    const shipping=inland && !incoming ? 9100+850*f.levels.roads+Math.min(62000,Math.max(0,s.day-4100)*8) : Infinity;
+    const rations=days+(f.doctrine==='siege'?60:48);
+    const capacity=5200+leader.command*260+Math.min(48000,f.officers.length*1200);
+    const men=Math.floor(Math.min(shipping,a.troops-reserve,(a.gold-15)*120,
+      (a.food-reserve*.28)*185/rations,capacity));
+    if (men<840) return;
+    if (!incoming) {
+      const odds=men*rating(f,{...a,command:leader.command,morale:85},true)/
+        ((b.troops+180)*rating(s.factions[b.owner],b));
+      const priority=f.stances[b.owner]==='war' || b.owner===f.target;
+      const threshold=(priority?.76:bold?.87:1.04)+(f.doctrine==='rush'?-.12:f.doctrine==='reserve'?.05:0);
+      if (odds<threshold) return;
     }
-    const pick=orders.sort((x,y)=>y.value-x.value)[0];
-    if (!pick) return;
-    const {a,b,men,leader,days}=pick;
-    const cost=Math.floor(men/120);
-    a.gold-=cost;
-    launch(s,f,a,b,b.owner<0?'settle':'attack',men,Math.floor(men*(days+48)/185),0,leader);
+    a.gold-=Math.floor(men/120);
+    launch(s,f,a,b,'attack',men,Math.ceil(men*rations/185),0,leader);
+    const enemy=s.factions[b.owner];
+    if (!incoming) enemy.next=Math.min(enemy.next,s.day+Math.ceil(days*.4));
     a.cooldown=s.day+94;
-    if (s.historical && f.id===0 && b.lat<32.45 && b.terrain!=='plains') {
+    f.reviewDay=s.day+95;
+    if (!incoming && inland) {
       f.nextFleet=s.day+Math.max(55,182-f.levels.roads*18-Math.max(0,s.day-3820)*.05);
     }
-    relation(s,f.id,b.owner,-82,f.wars.indexOf(b.owner)<0);
-    log(s,'march',leader.name+' marches from '+a.name+' to '+b.name+' with '+men.toLocaleString('en-US')+' troops.',f.id,b.id,b.owner);
+    const action=incoming?' rides out from '+a.name+' to intercept '+incoming.leader:' marches from '+a.name+' to '+b.name;
+    log(s,'march',leader.name+action+' with '+men.toLocaleString('en-US')+' troops.',f.id,b.id,b.owner);
   }
 
   function finish(s,u,c) {
@@ -506,46 +899,226 @@
       for (const unit of s.forces.slice()) if (unit.owner===g.id) finish(s,unit,null);
     }
   }
+  // Commanders choose once on contact. A standing order also governs defense.
+  // A rush catches engineers in the open, a cordon isolates reserves and
+  // reserve troops counter a rush. Neither side rerolls its strength daily.
+  const counters={rush:'siege',siege:'reserve',reserve:'rush'};
+  const maneuvers={rush:'a rush',siege:'a siege',reserve:'a reserve maneuver'};
+  const replies={rush:'a sortie',siege:'fortified positions',reserve:'a reserve guard'};
+  function battlePlan(f,men,food,site,rival,defending=false) {
+    if (Object.prototype.hasOwnProperty.call(counters,f.doctrine)) return f.doctrine;
+    if (food*200<men*15 || (!defending && men>rival*2.3)) return 'rush';
+    if (naval(site) || site.terrain==='mountain' || site.terrain==='forest') return 'reserve';
+    if (site.fort>52 && (defending || food*200>men*32)) return 'siege';
+    return men>rival*1.15?'rush':'reserve';
+  }
+  function advantage(a,b) {
+    return a===b?1:counters[a]===b?1.16:.90;
+  }
+  function startFight(s,u,phase,order,opposition) {
+    Object.assign(u,{phase,began:s.day,plan:order,counter:opposition,loss:0,inflicted:0});
+  }
+  function losses(u,foe,taken,given) {
+    const own=Math.min(u.troops,Math.ceil(taken));
+    const other=Math.min(foe.troops,Math.ceil(given));
+    u.troops-=own; foe.troops-=other;
+    u.loss+=own; u.inflicted+=other;
+    u.morale=clamp(u.morale-55*own/Math.max(1,u.origin)-.5);
+    return {own,other};
+  }
+  function toll(u) {
+    return ' '+u.leader+' lost '+u.loss.toLocaleString('en-US')+' troops and inflicted '+u.inflicted.toLocaleString('en-US')+' casualties';
+  }
+  function eat(s,u) {
+    u.processed=s.day;
+    if (!u.troops) return;
+    const siege=u.phase==='battle' && u.plan==='siege';
+    const due=u.troops*(siege?1.35:1)/200;
+    if (u.food>=due) {
+      u.food-=due;
+      u.hungry=0;
+      return;
+    }
+    u.food=0;
+    u.troops=Math.floor(u.troops*.987);
+    u.morale=clamp(u.morale-7);
+    u.hungry=(u.hungry||0)+1;
+    if (u.hungry===1) {
+      const where=u.phase==='battle'?' outside ':' on the road to ';
+      log(s,'crisis',u.leader+' runs out of grain'+where+s.cities[u.to].name+'. Soldiers desert.',u.owner,u.to,u.enemy);
+    }
+  }
+  function turnBack(s,u,at,why) {
+    const home=u.from;
+    withdraw(s,u,why);
+    // Reverse at the actual point of contact, including after a ceasefire.
+    if (u.to===home && u.kind==='retreat') {
+      u.progress=1-at;
+      u.started=s.day-u.duration*u.progress;
+    }
+  }
+  function resumeRoute(s,u) {
+    u.phase='march';
+    u.started=s.day-u.duration*u.contact;
+    delete u.contact; delete u.rival; delete u.plan; delete u.stage;
+  }
+  // Solve p(t) + q(t) = 1 along the shared edge, even with unequal speeds.
+  function contactPoint(u,v) {
+    return clamp((v.started+v.duration-u.started)/(u.duration+v.duration),0,1);
+  }
+  function enemyOnRoad(s,u,p) {
+    return s.forces.find(n=>n.kind==='attack' && n.phase==='march' && n.from===u.to && n.to===u.from &&
+      n.owner===u.enemy && n.enemy===u.owner && s.factions[n.owner].stances[u.owner]!=='peace' &&
+      s.cities[n.to].owner===u.owner && p+(s.day-n.started)/n.duration>=1-1e-9);
+  }
+  function routeProgress(s,u) {
+    if (u.phase==='battle') return 1;
+    if (u.phase==='clash') return u.contact;
+    const p=clamp((s.day-u.started)/u.duration,0,1);
+    // Hold the columns at the meeting point between the exact instant of
+    // contact and the next dawn. Rendering must never advance a battle.
+    if (u.kind!=='attack' || s.cities[u.to].owner!==u.enemy) return p;
+    const v=enemyOnRoad(s,u,p);
+    return v?contactPoint(u,v):p;
+  }
+  function meet(s,u,v,b) {
+    const p=contactPoint(u,v);
+    const a=s.cities[u.from], site=p<.5?a:b;
+    const orders=[u,v].map((army,i)=>battlePlan(s.factions[army.owner],army.troops,army.food,site,i?u.troops:v.troops));
+    for (const [i,army] of [u,v].entries()) {
+      startFight(s,army,'clash',orders[i],orders[1-i]);
+      army.stage='First contact';
+      army.rival=i?u.id:v.id;
+      army.progress=army.contact=i?1-p:p;
+    }
+    log(s,'battle',u.leader+' ('+u.plan+') meets '+v.leader+' ('+v.plan+') on the road from '+a.name+' to '+b.name+'.',u.owner,b.id,v.owner);
+  }
+  function field(s,u,v) {
+    const day=s.day-u.began;
+    const stage=day<=3?'Vanguard clash':'Counterattack';
+    u.stage=v.stage=stage;
+    const power=(a,b)=>{
+      const force=rating(s.factions[a.owner],a,true)*a.troops*advantage(a.plan,b.plan);
+      const pace={rush:day<=3?1.45:.74,siege:day<=3?.82:1.20,reserve:day<=3?.68:1.52};
+      return force*pace[a.plan];
+    };
+    const {own,other}=losses(u,v,power(v,u)*.058,power(u,v)*.058);
+    v.loss+=other; v.inflicted+=own;
+    v.morale=clamp(v.morale-55*other/Math.max(1,v.origin)-.5);
+    const broken=a=>a.morale<43 || a.troops<a.origin*.54 || !a.food;
+    if (day<8 && !broken(u) && !broken(v)) return;
+    const strength=a=>broken(a)?0:a.troops*a.morale*rating(s.factions[a.owner],a,true);
+    const a=strength(u), b=strength(v);
+    const winner=a>b*1.04?u:b>a*1.04?v:null;
+    const loser=winner===u?v:u;
+    const result=winner?winner.leader+' drives back '+loser.leader:'Both armies break off';
+    log(s,'battle',result+' on the '+s.cities[u.from].name+' road.'+toll(winner||u)+'.',
+      (winner||u).owner,u.to,(winner||u).enemy);
+    for (const army of [u,v]) {
+      if (army===winner) resumeRoute(s,army);
+      else turnBack(s,army,army.contact);
+    }
+  }
+  function cutRelief(s,u,b) {
+    if (!(u.food || u.gold) || !['supply','reinforce'].includes(u.kind)) return;
+    const camp=s.forces.find(a=>a.to===b.id && a.phase==='battle' && a.plan==='siege' &&
+      a.enemy===b.owner && s.factions[a.owner].wars.includes(b.owner) && s.day-a.began>=3);
+    if (!camp) return;
+    const share=clamp(.50*camp.troops/(camp.troops+u.troops+1),0,.5);
+    const grain=Math.floor(u.food*share), gold=Math.floor(u.gold*share);
+    if (!grain && !gold) return;
+    u.food-=grain; u.gold-=gold;
+    camp.food+=grain; camp.gold+=gold;
+    log(s,'battle',camp.leader+' intercepts '+grain+' grain and '+gold+' gold bound for '+b.name+'.',camp.owner,b.id,b.owner);
+  }
   function fight(s,u,b) {
     const f=s.factions[u.owner], g=s.factions[b.owner];
-    if (u.phase==='march') {
-      u.phase='battle'; u.progress=1; u.began=s.day;
-      const water=naval(b);
-      u.crossing=water && s.historical && [0,3,4,7].includes(f.id);
-      log(s,'battle',u.leader+' begins the siege of '+b.name+'.',u.owner,b.id,b.owner);
-      if (u.crossing && (g.id===2 || g.allies.includes(2)) && random(s)<(s.day<330?.86:.48)) {
-        u.morale-=23;
-        u.troops=Math.floor(u.troops*.76);
-        u.food*=.64;
-        log(s,'battle','Fireships scatter the crossing at '+b.name+'.',g.id,b.id,f.id);
+    // Initialize old saves that were already at the walls, without replaying the arrival.
+    if (u.phase==='march' || !u.plan) {
+      const justArrived=u.phase==='march';
+      startFight(s,u,'battle',battlePlan(f,u.troops,u.food,b,b.troops),battlePlan(g,b.troops,b.food,b,u.troops,true));
+      u.progress=1;
+      u.stage={rush:'Gate assault',siege:'Cutting supply',reserve:'Screening'}[u.plan];
+      // Ladders, sappers and flanking parties need time to reach the walls.
+      // Until then only the narrow approach can be contested. Couriers have
+      // a chance to bring relief, even against a much larger field army.
+      const approach={rush:2,siege:8,reserve:4}[u.plan];
+      u.entryDay=s.day+Math.ceil(approach*Math.min(1,b.fort/65));
+      u.resolve=clamp(27+b.loyalty*.48+b.defence*.24);
+      u.crossing=naval(b) && s.historical && [0,3,4,7].includes(f.id);
+      log(s,'battle',u.leader+' orders '+maneuvers[u.plan]+' at '+b.name+'. '+g.ruler+' responds with '+replies[u.counter]+'.',u.owner,b.id,b.owner);
+      // A defending river fleet can send fireships. Screening the crossing
+      // sacrifices speed but keeps the main body clear of the first strike.
+      if (justArrived && u.crossing && (g.id===2 || g.allies.includes(2)) && b.troops>1200 && b.food>0) {
+        const harm=(u.plan==='reserve'?.052:.19)*Math.min(1,b.troops*2/u.troops)*(1-f.levels.roads*.13);
+        losses(u,b,harm*u.troops,0);
+        u.morale=clamp(u.morale-harm*45);
+        u.food*=1-1.5*harm;
+        log(s,'battle','Fireships at '+b.name+(u.plan==='reserve'?' hit the screen. The reserves cross safely.':' scatter the crossing and burn grain barges.'),g.id,b.id,f.id);
       }
       return;
     }
-    if (u.crossing && random(s)<.06 && !u.sick) {
-      u.sick=true;
-      u.morale-=12; u.troops=Math.floor(u.troops*.91);
-      log(s,'crisis','Camp fever spreads among the troops outside '+b.name+'.',f.id,b.id,g.id);
+    const day=s.day-u.began, rush=u.plan==='rush', siege=u.plan==='siege';
+    const opening=day<=(rush?3:siege?8:4);
+    const rough=naval(b)||b.terrain==='mountain'||b.terrain==='forest';
+    if (!opening) {
+      u.stage=rush?'Close combat':siege?'Breach assault':'Reserve attack';
+      if (day===(rush?4:siege?9:5)) {
+        const move=rush?' presses the defenders in close combat':siege?' sends the assault teams forward':' commits the reserves';
+        log(s,'battle',u.leader+move+' at '+b.name+'.',u.owner,b.id,b.owner);
+      }
     }
-    const offence=rating(f,u,true)*(u.crossing?.76:1);
-    const defence=rating(g,b);
-    const casualties=Math.min(u.troops,Math.ceil(b.troops*defence*(.032+random(s)*.034)));
-    const losses=Math.min(b.troops,Math.ceil(u.troops*offence*(.032+random(s)*.034)));
-    u.troops-=casualties; b.troops-=losses;
-    b.fort=clamp(b.fort-1.5);
-    b.damage=clamp(b.damage+.7);
-    u.morale=clamp(u.morale-55*casualties/u.origin-.48-(u.food<=0?7:0));
-    if (u.troops<80) return withdraw(s,u,'heavy casualties');
-    if (b.troops<Math.max(100,u.troops*.11)) return occupy(s,u,b);
-    if (u.morale<29 || u.troops<u.origin*.24 || s.day-u.began>=40) {
-      withdraw(s,u,u.food<=0?'running short of grain':'a costly siege');
+    const posture=rush?(opening?1.53-b.fort*.005:.87):siege?(opening?.39:1.22):opening?.56:rough?1.25:1.10;
+    const exposure=rush?(opening?1.12:1.05):siege?(opening?.40:1):opening?.57:.92;
+    const response=u.counter==='rush'?(day<=5?1.36:.82):u.counter==='reserve'?(day<=4?.83:1.13):.94+b.fort*.0015;
+    const offence=rating(f,u,true)*posture*advantage(u.plan,u.counter)*(u.crossing?.76:1)*(u.food>0?1:.5);
+    const defence=rating(g,b)*response*exposure*(b.food>0?1:.61)*(.76+u.resolve*.003);
+    const screened=s.day<u.entryDay && b.food>0 && b.troops>=80;
+    const frontage=screened?Math.min(u.troops,b.troops*2):u.troops;
+    const {other}=losses(u,b,b.troops*defence*.047,frontage*offence*.049);
+    b.fort=clamp(b.fort-(siege?4.4:rush?1.1:1.6));
+    b.damage=clamp(b.damage+(siege?1.2:.7));
+    u.resolve=clamp(u.resolve-39*other/Math.max(1,b.troops+other)-(b.food<=0?5:siege?.56:.16));
+    if (u.hungry>=3 || u.troops<80 || u.morale<29 || u.troops<u.origin*.24 || day>=40) {
+      const why=u.hungry?'running short of grain':u.morale<29?'losing heart':day>=40?'forty days at the walls':'heavy casualties';
+      return withdraw(s,u,why+'.'+toll(u));
+    }
+    if ((!screened && b.troops<Math.max(100,u.troops*.11)) || u.resolve<12) {
+      const reason=u.resolve<12?'The garrison breaks':'The defenses fall';
+      log(s,'battle',reason+' at '+b.name+' after '+maneuvers[u.plan]+'.'+toll(u)+'.',u.owner,b.id,b.owner);
+      occupy(s,u,b);
     }
   }
   function advance(s,u) {
+    if (u.processed===s.day) return;
+    eat(s,u);
     const f=s.factions[u.owner], b=s.cities[u.to];
+    if (u.kind==='engineers') return siegeWork(s,u,b);
     const military=u.kind==='attack'||u.kind==='settle';
-    if (u.kind!=='supply') u.food=Math.max(0,u.food-u.troops/200);
-    if (u.food<=0 && u.troops>0) u.troops=Math.floor(u.troops*.987);
-    if (u.phase==='march' && s.day<u.started+u.duration) return;
+    const p=u.phase==='battle'?1:u.phase==='clash'?u.contact:clamp((s.day-u.started)/u.duration,0,1);
+    if (u.kind==='attack' && b.owner!==u.owner &&
+        (b.owner!==u.enemy || !f.wars.includes(b.owner) || f.stances[b.owner]==='peace')) {
+      log(s,'march',u.leader+' recalls the army from '+b.name+' as orders change.',u.owner,b.id,u.enemy);
+      return turnBack(s,u,p);
+    }
+    if (military && u.phase==='march' && u.hungry>=3) return turnBack(s,u,p,'running short of grain');
+    if (u.phase==='clash') {
+      const v=s.forces.find(n=>n.id===u.rival && n.phase==='clash');
+      if (!v || b.owner!==u.enemy || s.cities[v.to].owner!==v.enemy ||
+          s.factions[v.owner].stances[u.owner]==='peace') return resumeRoute(s,u);
+      eat(s,v);
+      return field(s,u,v);
+    }
+    if (u.phase==='march' && u.kind==='attack' && b.owner===u.enemy) {
+      const v=enemyOnRoad(s,u,p);
+      if (v) {
+        if (v.processed!==s.day) eat(s,v);
+        return meet(s,u,v,b);
+      }
+    }
+    if (p<1) return;
+    if (b.owner===u.owner || f.allies.includes(b.owner)) cutRelief(s,u,b);
+    if (relay(s,u,b)) return;
     if (b.owner===u.owner || (f.allies.includes(b.owner) && !military)) return finish(s,u,b);
     if (!military || f.allies.includes(b.owner) || f.pacts.includes(b.owner) ||
       f.stances[b.owner]==='peace' || b.owner!==u.enemy) return withdraw(s,u);
@@ -572,98 +1145,71 @@
     log(s,'council','Liu Biao dies. Liu Cong succeeds him in Jing, but the court is divided.',jing.id,jing.capital);
     for (const c of territory(s,jing)) { c.loyalty=clamp(c.loyalty-8); govern(s,c); }
     const divided=cao.cities && cao.troops>jing.troops*1.2 && cao.posture!=='hold' &&
-      cao.stances[jing.id]!=='peace' && !cao.allies.includes(jing.id);
+      cao.stances[jing.id]!=='peace' && cao.wars.includes(jing.id);
     if (!divided) return;
-    const east=s.cities.find(c=>/Xiakou|Jiangxia/.test(c.name));
-    if (east?.owner===2 && s.player!==2 && bei.cities && !sun.wars.includes(1) && sun.diplomacy!=='isolate') {
-      grant(s,east,bei,'Sun Quan offers the Xiakou anchorage as a refuge for Liu Bei.');
-    }
-    if (s.player!==jing.id) {
-      if (east?.owner===6 && bei.cities && !bei.wars.includes(jing.id)) {
-        const qi=jing.officers.find(o=>o.name==='Liu Qi' && o.force===null);
-        if (qi) {
-          jing.officers.splice(jing.officers.indexOf(qi),1);
-          qi.city=east.id; bei.officers.push(qi);
-        }
-        changeOwner(s,east,bei.id);
-        log(s,'treaty','Supporters of Liu Qi open '+east.name+' to Liu Bei.',bei.id,east.id,jing.id);
-      }
-      for (const c of territory(s,jing).filter(c=>/Xiangyang|Jiangling/.test(c.name))) {
-        if (c.loyalty>79 || c.fort>=91 || territory(s,jing).length<2) continue;
-        changeOwner(s,c,cao.id);
-        log(s,'capture',c.name+' accepts Cao Cao’s terms during the succession.',cao.id,c.id,jing.id);
-      }
+    if (s.player!==jing.id && jing.cities>1 && cao.stances[6]!=='war') {
+      const seats=territory(s,jing).filter(c=>['Xiangyang','Jiangling'].includes(c.name) &&
+        c.fort<91 && c.loyalty<=79).slice(0,jing.cities-1);
+      if (seats.length) propose(s,6,0,'truce','Liu Cong offers '+seats.map(c=>c.name).join(' and ')+
+        ' to Cao Cao in exchange for peace.','jing');
     }
     if (sun.cities && bei.cities && !bei.wars.includes(sun.id) &&
       sun.diplomacy!=='isolate' && bei.diplomacy!=='isolate') {
-      relation(s,bei.id,sun.id,86);
-      if (cao.stances[bei.id]!=='peace') relation(s,bei.id,cao.id,-94);
-      if (cao.stances[sun.id]!=='peace') relation(s,sun.id,cao.id,-73);
+      propose(s,1,2,'alliance','Liu Bei asks Sun Quan to join forces against Cao Cao on the Yangtze.','coalition');
     }
     tally(s);
   }
-  // Send surplus commanders to adjacent districts with a shortage.
-  // An officer posted to a marching unit cannot govern or lead twice.
-  function appointments(s,f) {
-    const districts=territory(s,f);
-    const count=new Map(districts.map(c=>[c.id,0]));
-    for (const o of f.officers) if (o.city>=0) count.set(o.city,count.get(o.city)+1);
-    for (const source of districts) {
-      if (count.get(source.id)<2) continue;
-      const out=local(s,source).filter(c=>count.get(c.id)===0 &&
-        !s.forces.some(u=>u.to===c.id && u.owner===f.id && u.command>36))
-        .sort((a,b)=>b.troops-a.troops);
-      if (!out.length && count.get(source.id)>1) {
-        // A civil officer can carry a commission along the shortest open
-        // road to an unmanned frontier without displacing its governor.
-        const queue=[[source,null]];
-        const seen=new Set([source.id]);
-        for (const [a,first] of queue) {
-          if (count.get(a.id)===0 && a.near.some(i=>s.cities[i].owner!==f.id)) {
-            out.push(first);
-            break;
-          }
-          for (const b of local(s,a)) if (b.owner===f.id && !seen.has(b.id)) {
-            seen.add(b.id); queue.push([b,first||b]);
-          }
-        }
-      }
-      if (!out.length) continue;
-      const o=f.officers.filter(o=>o.city===source.id && o!==f.officers[0])
-        .sort((a,b)=>b.command-a.command)[0];
-      if (o) launch(s,f,source,out[0],'reinforce',0,0,0,o);
-    }
+  function envoy(f,a) {
+    const staff=f.officers.filter(o=>o.city===a.id && o.force===null);
+    if (staff.length<2 && a.role!=='Guard') return;
+    return staff.filter(o=>o!==f.officers[0]).sort((x,y)=>y.command-x.command)[0];
   }
-  // Mint and army pay circulate through connected districts. Any isolated
-  // garrison still depends entirely on local income and physical resupply.
-  function accounts(s,f) {
-    const visited=new Set();
-    for (const c of territory(s,f)) {
-      if (visited.has(c.id)) continue;
-      const connected=[c];
-      visited.add(c.id);
-      for (const a of connected) for (const b of local(s,a)) {
-        if (b.owner!==f.id || visited.has(b.id)) continue;
-        visited.add(b.id);
-        connected.push(b);
-      }
-      let available=0;
-      const contributors=[];
-      for (const a of connected) {
-        const spare=Math.max(0,a.gold-240-a.troops*.015)*.38;
-        if (spare>0) {
-          contributors.push([a,spare]);
-          available+=spare;
-        }
-      }
-      if (available<1) continue;
-      let balance=available;
-      for (const a of connected.sort((a,b)=>a.gold-b.gold)) {
-        const relief=Math.min(balance,Math.max(0,170+a.troops*.013-a.gold));
-        a.gold+=relief; balance-=relief;
-      }
-      for (const [a,amount] of contributors) a.gold-=amount*(1-balance/available);
+  function appointments(s,f) {
+    if (s.forces.some(u=>u.owner===f.id && u.kind==='commission')) return;
+    const land=territory(s,f);
+    const b=land.filter(c=>c.role!=='Guard' && !command(f,c) && !column(s,f,c.id))
+      .sort((x,y)=>(y.id===f.camp)-(x.id===f.camp) || y.troops-x.troops)[0];
+    if (!b) return;
+    const paths=roads(s,f,b);
+    const source=land.map(a=>({a,o:envoy(f,a),path:paths.get(a.id)}))
+      .filter(({a,o,path})=>o && path?.next && a.role!=='Besieged')
+      .sort((x,y)=>(y.o.command-x.o.command)*1.5+x.path.days-y.path.days)[0];
+    if (source) dispatch(s,f,source.a,b,source.path,'commission',0,0,0,source.o);
+  }
+
+  // Pay and grain are cargo, never pooled across an entire faction. A siege
+  // can cut the chain; an isolated garrison must buy food from local markets.
+  function accounts(s,f,land=territory(s,f)) {
+    const moving=s.forces.filter(u=>u.owner===f.id && u.kind==='supply');
+    if (moving.length>=(land.length>8?2:1)) return false;
+    const requests=[];
+    for (const c of land) {
+      if (moving.some(u=>u.destination===c.id)) continue;
+      const grain=c.food/(Math.max(1,c.troops)/200);
+      const pay=c.gold/(Math.max(1,c.troops)/4200+.25);
+      const time=Math.min(grain,pay);
+      if (time>(f.wars.length?65:44) && c.gold>36) continue;
+      requests.push({c,time});
     }
+    for (const {c:b} of requests.sort((x,y)=>x.time-y.time)) {
+      const paths=roads(s,f,b);
+      const stock=Math.max(900,b.troops*.87)-b.food;
+      const wages=150+b.troops*.032-b.gold;
+      let best;
+      for (const a of land) {
+        const path=paths.get(a.id);
+        if (!path?.next || a.lastSupply>s.day-28 || a.role==='Besieged') continue;
+        const food=Math.max(0,Math.floor(Math.min(a.food-a.troops*.62-600,stock)));
+        const gold=Math.max(0,Math.floor(Math.min(a.gold-160-a.troops*.027,wages)));
+        if (food<120 && gold<24) continue;
+        const score=(food/24+gold)/(path.days+20);
+        if (!best || score>best.score) best={a,food,gold,path,score};
+      }
+      if (!best) continue;
+      dispatch(s,f,best.a,b,best.path,'supply',0,best.food,best.gold);
+      return true;
+    }
+    return false;
   }
   function grant(s,c,to,reason,officerName) {
     const from=s.factions[c?.owner];
@@ -682,74 +1228,132 @@
     tally(s);
     if (!from.cities) for (const u of s.forces.slice()) if (u.owner===from.id) finish(s,u,null);
   }
-  // Conditional territorial settlements. An AI governor may cede allegiance
-  // only while the historical parties are still in place. A player is never
-  // dispossessed by script. Campaigns without the coalition diverge earlier.
+  // Diplomatic transfers execute only on acceptance. Only AI rulers may
+  // cede a district by script. Recheck the current owner on settlement.
+  function settlement(s,o) {
+    const [cao,bei,sun,,,yi,jing,,shi]=s.factions;
+    const place=name=>s.cities.find(c=>c.name===name);
+    if (o.effect==='jingClaim') {
+      s.jingClaim=true;
+      if (s.player!==2) { sun.target=1; sun.posture='expand'; }
+    } else if (o.effect==='submission') {
+      const from=s.factions[o.a], to=s.factions[o.b];
+      for (const c of territory(s,from))
+        grant(s,c,to,c.name+' accepts '+to.ruler+'’s protection under the terms of submission.');
+    } else if (o.effect==='jing') {
+      for (const name of ['Xiangyang','Jiangling']) {
+        const c=place(name);
+        if (c?.owner===6 && c.loyalty<=79 && c.fort<91 && jing.cities>1)
+          grant(s,c,cao,c.name+' accepts Cao Cao’s terms during the succession.');
+      }
+      if (place('Xiangyang')?.owner===0 && sun.wars.includes(6) && sun.stances[6]!=='war')
+        propose(s,6,2,'truce','Liu Cong seeks peace with Sun Quan after yielding Xiangyang.');
+    } else if (o.effect==='coalition') {
+      const east=place('Xiakou');
+      if (east?.owner===2 && s.player!==2)
+        grant(s,east,bei,'Sun Quan offers the Xiakou anchorage as a refuge for Liu Bei.');
+      if (east?.owner===6 && !bei.wars.includes(6) && s.player!==6)
+        grant(s,east,bei,'Supporters of Liu Qi open Xiakou to Liu Bei.','Liu Qi');
+      for (const ally of [bei,sun]) {
+        if (cao.stances[ally.id]!=='peace' && !status(cao,ally.id) &&
+            (s.embassies[pairKey(0,ally.id)]||0)<=s.day)
+          propose(s,0,ally.id,'war','Cao Cao challenges '+ally.ruler+' after the southern alliance.');
+      }
+    } else if (o.effect==='changsha') {
+      const c=place('Linxiang');
+      if (c?.owner===6) {
+        grant(s,c,bei,'The elders of Changsha receive Liu Bei at Linxiang. Huang Zhong offers his service.','Huang Zhong');
+        s.changsha=true;
+      }
+    } else if (o.effect==='panyu') {
+      if (s.player!==8) shi.diplomacy='trade';
+      const c=place('Panyu');
+      if (c?.owner===8 && sun.troops>26000 && s.player!==8)
+        grant(s,c,sun,'The Shi house acknowledges Sun Quan’s authority in Panyu.');
+    } else if (o.effect==='invitation') {
+      const c=s.cities[o.place];
+      if (c?.owner===5) {
+        grant(s,c,bei,'Liu Bei accepts the command at '+c.name+'. Fa Zheng joins his staff.','Fa Zheng');
+        s.invited=true;
+      }
+    } else if (o.effect==='fu') {
+      const c=place('Fu');
+      if (c?.owner===5) grant(s,c,bei,'The alliance in Yi collapses. The garrison at Fu opens its gates to Liu Bei.');
+    } else if (o.effect==='chengdu') {
+      const chengdu=place('Chengdu');
+      if (chengdu?.owner!==5) return;
+      grant(s,chengdu,bei,'Liu Zhang surrenders Chengdu to Liu Bei.','Huang Quan');
+      for (const c of territory(s,yi)) if (c.loyalty<96 || c.troops<29500)
+        grant(s,c,bei,c.name+' honours the surrender at Chengdu.');
+    } else if (o.effect==='xiang') {
+      for (const name of ['Chen','Linxiang','Xiakou']) {
+        const c=place(name);
+        if (c?.owner===1) grant(s,c,sun,'The Xiang River settlement places '+name+' under Sun Quan.');
+      }
+    }
+  }
   function politics(s) {
-    const [cao,bei,sun,zhang,ma,yi,jing,kang,shi]=s.factions;
+    const [cao,bei,sun,zhang,,yi,jing,,shi]=s.factions;
     const place=name=>s.cities.find(c=>c.name===name);
     const friendly=bei.allies.includes(2) && bei.diplomacy!=='isolate';
     const jingSplit=jing.ruler==='Liu Cong' && place('Xiangyang')?.owner===0;
-    if (s.day===240 && friendly && jingSplit && bei.cities && s.player!==6) {
-      const capital=place('Linxiang');
-      if (capital?.owner===6) grant(s,capital,bei,'The elders of Changsha receive Liu Bei at Linxiang. Huang Zhong offers his service.','Huang Zhong');
+    if (s.day===240 && friendly && jingSplit && bei.cities && s.player!==6 && !bei.wars.includes(6) &&
+        place('Linxiang')?.owner===6) {
+      propose(s,6,1,'accord','The Changsha elders invite Liu Bei to take Linxiang. Other southern districts may follow.','changsha');
     }
-    if (s.day===360 && friendly && jingSplit && bei.cities && s.player!==6 && place('Linxiang')?.owner===1) {
+    if (s.day===360 && friendly && jingSplit && s.changsha && bei.cities && s.player!==6 &&
+        !bei.wars.includes(6) && place('Linxiang')?.owner===1) {
       for (const key of ['Linyuan','Quanling','Chen']) {
         const c=place(key);
-        if (c?.owner===6 && c.loyalty<85)
-          grant(s,c,bei,c.name+' follows Changsha in recognising Liu Bei.');
+        if (c?.owner===6 && c.loyalty<85) grant(s,c,bei,c.name+' follows Changsha in recognising Liu Bei.');
       }
-      if (jing.cities) relation(s,bei.id,jing.id,55);
     }
-    if (s.day===720 && sun.cities && sun.troops>26000 && shi.cities && shi.troops<sun.troops &&
-        s.player!==8 && !sun.wars.includes(8) && sun.diplomacy!=='isolate') {
-      const c=place('Panyu');
-      if (c?.owner===8) grant(s,c,sun,'The Shi house acknowledges Sun Quan’s authority in Panyu.');
-    }
-    if (s.day===720 && shi.cities && sun.cities && sun.troops>shi.troops && !sun.wars.includes(8)) {
-      if (s.player!==8) shi.diplomacy='trade';
-      if (sun.diplomacy!=='isolate') relation(s,2,8,65);
+    if (s.day===720 && shi.cities && sun.cities && sun.troops>shi.troops && !sun.wars.includes(8) &&
+        !sun.allies.includes(8) && sun.diplomacy!=='isolate') {
+      const cession=sun.troops>26000 && s.player!==8 && place('Panyu')?.owner===8;
+      propose(s,8,2,'pact',cession?'Shi Xie offers Sun Quan control of Panyu in exchange for safe passage.':
+        'Shi Xie proposes to open the southern ports to Sun Quan.','panyu');
     }
     if (s.day===1080 && bei.cities && yi.cities && s.player!==5 &&
         (zhang.cities || cao.cities>=20) && !bei.wars.includes(5) &&
         bei.posture!=='hold' && bei.diplomacy!=='isolate' && bei.troops>10000) {
       const pass=['Jiameng','Yufu','Jiangzhou'].map(place).find(c=>c?.owner===5);
-      if (pass?.owner===5) {
-        grant(s,pass,bei,'Liu Zhang invites Liu Bei to guard '+pass.name+' against the northern armies.','Fa Zheng');
-        s.invited=true;
-        relation(s,1,5,60);
-      }
+      if (pass) propose(s,5,1,'pact','Liu Zhang invites Liu Bei to guard '+pass.name+' against the northern armies.','invitation',pass.id);
     }
-    if (s.day===1680 && s.invited && bei.cities && yi.cities && bei.troops>18000 &&
-        bei.posture!=='hold' && bei.stances[5]!=='peace') {
-      const pass=place('Fu');
-      if (pass?.owner===5 && s.player!==5) {
-        grant(s,pass,bei,'The alliance in Yi collapses. The garrison at Fu opens its gates to Liu Bei.');
-        relation(s,1,5,-92);
-      }
+    if (s.day===1680 && s.invited && bei.cities && yi.cities && bei.troops>15000 &&
+        bei.posture!=='hold' && bei.stances[5]!=='peace' && !bei.wars.includes(5) &&
+        place('Fu')?.owner===5 && s.player!==5) {
+      propose(s,1,5,'war','The garrison of Fu offers to defect if Liu Bei turns against Liu Zhang.','fu');
     }
     if (s.day===2280 && s.invited && s.player!==5 && bei.cities && yi.cities &&
-        bei.stances[5]!=='peace' && bei.posture!=='hold' &&
-        (place('Fu')?.owner===1 || place('Jiameng')?.owner===1 || bei.wars.includes(5)) && bei.troops>yi.troops*.30) {
-      const chengdu=place('Chengdu');
-      if (chengdu?.owner===5) {
-        grant(s,chengdu,bei,'Faced with Liu Bei’s approach from Fu, Liu Zhang surrenders Chengdu.','Huang Quan');
-        for (const c of territory(s,yi)) if (c.loyalty<96 || c.troops<29500) {
-          grant(s,c,bei,c.name+' honours the surrender at Chengdu.');
-        }
-      }
-    }
-    if (s.day===2640 && friendly && bei.cities && sun.cities && s.player!==1 && bei.cities>6) {
-      for (const key of ['Chen','Linxiang','Xiakou']) {
-        const c=place(key);
-        if (c?.owner===1) grant(s,c,sun,'The Xiang River settlement places '+key+' under Sun Quan.');
-      }
+        bei.stances[5]!=='peace' && bei.posture!=='hold' && bei.wars.includes(5) &&
+        (place('Fu')?.owner===1 || place('Jiameng')?.owner===1 || bei.troops>yi.troops*.30) &&
+        place('Chengdu')?.owner===5)
+      propose(s,5,1,'accord','Liu Zhang offers to surrender Chengdu and its loyal districts to Liu Bei.','chengdu');
+    if (s.day===2640 && friendly && bei.cities>6 && sun.cities && s.player!==1) {
+      const seats=['Chen','Linxiang','Xiakou'].filter(n=>place(n)?.owner===1);
+      if (seats.length) propose(s,1,2,'accord','Liu Bei offers Sun Quan these districts along the Xiang frontier — '+seats.join(', ')+'.','xiang');
     }
   }
   function aim(s,f) {
     if (s.player===f.id || s.day<350) return;
-    if (s.historical && s.day<2200) {
+    if (s.jingClaim && s.day<5100 && f.id===2 && f.wars.includes(1)) {
+      f.target=1; f.posture='expand'; return;
+    }
+    if (s.historical && s.day<4680) {
+      // A defeated provincial administration and the distant port governors
+      // are chiefly concerned with preserving their remaining autonomy.
+      if ((f.id===6 && f.ruler==='Liu Cong') || f.id===8 || f.id===7) {
+        f.target=-1;
+        f.posture='hold';
+        return;
+      }
+      // Southern armies return to river defences after a difficult march.
+      if (f.id===2 && s.day<3600 && f.cities>11 && f.wars.includes(0)) {
+        f.policy='fortify'; f.posture='hold'; f.target=0; return;
+      }
+    }
+    if (s.historical && s.day<2280) {
       if (f.id===1 && f.allies.includes(2)) {
         f.diplomacy='alliance';
         f.posture=s.invited?'expand':'balanced';
@@ -760,7 +1364,10 @@
       if (f.id===2) {
         f.posture='balanced'; f.policy='fortify'; f.target=0; return;
       }
-      if (f.id===5 && !s.invited) return;
+      if (f.id===5) {
+        if (s.invited && f.wars.includes(1)) { f.posture='hold'; f.target=1; f.policy='fortify'; }
+        return;
+      }
     }
     const border=new Set();
     for (const c of territory(s,f)) for (const n of local(s,c)) {
@@ -772,11 +1379,12 @@
     f.posture=lean?'hold':f.wars.length || random(s)<.52?'expand':'balanced';
     f.policy=lean?'prosperity':f.troops<f.population*.046?'mobilize':random(s)<.45?'fortify':'balanced';
     if (f.cities<s.cities.length*.15) f.diplomacy='alliance';
-    if (!rivals.length && border.size && s.day>1100) {
+    if (!rivals.length && border.size && s.day>2550) {
       const r=[...border].sort((i,j)=>f.relations[i]-f.relations[j])[0];
       if (s.factions[r].stances[f.id]!=='peace') {
         f.target=r;
-        relation(s,f.id,r,16);
+        if ((s.embassies[pairKey(f.id,r)]||0)<=s.day)
+          propose(s,f.id,r,'break',f.ruler+' seeks to reopen the frontier with '+s.factions[r].ruler+'.');
       }
     }
   }
@@ -859,14 +1467,32 @@
     const {a,b}=best;
     const cost=Math.min(720,a.gold*.37);
     a.gold-=cost;
-    a.food-=Math.ceil(a.troops*.17);
-    const power=cost/(cost+290);
-    b.fort=clamp(b.fort-43*power);
-    b.food*=1-.37*power;
-    b.loyalty=clamp(b.loyalty-14*power);
-    b.damage=clamp(b.damage+29*power);
-    b.troops=Math.floor(b.troops*(1-.28*power));
-    log(s,'battle','Siege crews from '+a.name+' cut the supply roads at '+b.name+'.',f.id,b.id,b.owner);
+    // Hire work crews locally. The paid crew carries materials to the front
+    // and can be recalled or cut off. It cannot occupy a district by itself.
+    const u=launch(s,f,a,b,'engineers',0,Math.ceil(a.troops*.17),0);
+    u.leader='Siege crew';
+    u.power=cost/(cost+290);
+    log(s,'muster','Siege crews leave '+a.name+' to cut the supply roads at '+b.name+'.',f.id,b.id,b.owner);
+  }
+  function siegeWork(s,u,b) {
+    const f=s.factions[u.owner],a=s.cities[u.from];
+    if (u.enemy!==b.owner || a.owner!==f.id || !f.wars.includes(b.owner) || f.stances[b.owner]==='peace') {
+      log(s,'muster','The siege crews bound for '+b.name+' stand down.',f.id,b.id,u.enemy);
+      return finish(s,u,null);
+    }
+    if (s.day<u.started+u.duration) return;
+    if (u.phase==='march') {
+      u.phase='battle'; u.began=s.day;u.stage='Supply blockade';
+      log(s,'battle','Siege crews from '+a.name+' cut the supply roads at '+b.name+'.',f.id,b.id,b.owner);
+    }
+    const n=7,power=u.power;
+    b.fort=clamp(b.fort-43*power/n);
+    b.food*=Math.pow(1-.37*power,1/n);
+    b.loyalty=clamp(b.loyalty-14*power/n);
+    b.damage=clamp(b.damage+29*power/n);
+    b.troops=Math.floor(b.troops*Math.pow(1-.28*power,1/n));
+    u.food-=u.food/(n-(s.day-u.began));
+    if (s.day-u.began>=n-1) finish(s,u,null);
   }
   function dawn(s) {
     if (s.historical && s.day===180) succession(s);
@@ -900,19 +1526,21 @@
     end(s);
   }
   function step(s,days) {
-    if (!Number.isFinite(days) || days<=0 || s.result) return s;
+    if (!Number.isFinite(days) || days<=0 || s.result || s.pending) return s;
     const until=s.day+days;
     for (let day=Math.floor(s.day)+1;day<=until && !s.result;day++) {
       s.day=day;
       dawn(s);
+      if (s.result) {s.pending=null; s.offers=[];}
+      if (s.pending) break;
     }
-    if (!s.result) s.day=until;
+    if (!s.result && !s.pending) s.day=until;
     for (const u of s.forces) {
-      u.progress=u.phase==='battle'?1:clamp((s.day-u.started)/u.duration,0,1);
+      u.progress=routeProgress(s,u);
     }
     return s;
   }
-  const api={create,step,set,date,log,tally};
+  const api={create,step,set,date,log,tally,resolveOffer,restoreRelations,refreshDeployment};
   if (typeof module!=='undefined' && module.exports) module.exports=api;
   root.HanEngine=api;
 })(typeof window==='undefined'?globalThis:window);
