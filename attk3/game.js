@@ -58,9 +58,9 @@ const policies={
     balanced:'Commit troops when the officers see a favourable opening.',
     expand:'Take greater risks on campaign. With no priority rival from late 219, the council can propose ending safe passage to reopen a quiet front. Peace orders still apply.'}],
   doctrine:['Battle plan',{adapt:'Adapt',rush:'Rush',siege:'Siege',reserve:'Reserve'},{
-    adapt:'Let commanders read the ground, food stocks and opposing numbers at first contact.',
-    rush:'Strike before reinforcements arrive. Catch siege crews unprepared, but expect higher losses against strong walls and fresh reserves.',
-    siege:'Spend extra grain and time to breach walls and cut off relief. On open roads, establish a fortified camp. A sudden rush can break the preparations.',
+    adapt:'Rush when the army reaches the fort’s 2–3× threshold. Otherwise lay siege. Defenders fortify unless a sortie has at least a 70% chance of victory.',
+    rush:'Storm the gates before relief arrives. Below the threshold, expect heavy losses. On defence, order a sortie even at long odds.',
+    siege:'Cut off the garrison and spend 35% more grain each day. On defence, fortify and wait for help. On the road, establish a fortified camp.',
     reserve:'Screen the approach and save fresh troops for a counterattack. Strong against a rush, especially at passes and river crossings. A long siege can cut off support.'}],
   diplomacy:['Foreign policy',{trade:'Trade',alliance:'Alliance',isolate:'Isolation'},{
     trade:'Use safe passage and trade agreements to increase revenue.',
@@ -96,7 +96,7 @@ const speeds=[1,3,8,20];
 const restored=load('auto');
 let s=restored?.s||E.create(W,0,0,208), speed=restored?.speed||1, running=false, started=!!restored, gameLast=0, uiLast=0,saveLast=0;
 let priorAwake='',logLimit=70,logTop=0;
-let page='',param='',stack=[],selection=s.player, filter='all',side='all',tab='cities',storeOK=true, lastNews='',hudRuler='',toastTimer;
+let page='',param='',stack=[],selection=s.player,resumeSwitch=false,filter=s.player<0?'all':'own',side='all',tab='cities',storeOK=true, lastNews='',hudRuler='',toastTimer;
 const map=new HanMap(()=>s,action);
 const me=()=>s.factions[s.player];
 const lead=()=>me()||s.factions.reduce((a,b)=>b.cities>a.cities?b:a);
@@ -276,13 +276,11 @@ function scouts(f){
   const attacker=u||from,defending=to.owner===f.id;
   const arrival=u?Math.ceil(u.duration*(1-u.progress)):null;
   const days=rations(attacker)-(arrival||0);
-  const hard=to.fort>60,rough=['mountain','river','coast','forest'].includes(to.terrain);
+  const target=(2+to.fort/100).toFixed(2);
   const tip=defending
-    ?(days<16?'The enemy has little grain. Hold behind the walls and make them wait.':'A reserve can counter an early assault. A sortie can catch siege crews unprepared.')
+    ?(days<16?'The enemy has little grain. Hold behind the walls and make them wait.':'Fortify while relief is on the way. Commanders recommend a sortie at 70% odds or better.')
     :days<16?'The column has little grain. A siege will exhaust it quickly.':
-      hard?'High walls will slow a rush. Siege crews can break them, using 35% more grain each day.':
-      rough?'Difficult ground favours a reserve. Keep fresh troops for the counterattack.':
-      'A rush gives enemy reinforcements less time to reach the gates.';
+      'Rush needs about '+target+' attackers per defender here. Below that, compare the army’s grain with the garrison’s stores before laying siege.';
   return '<aside class="scouts"><strong>'+from.name+' → '+to.name+'</strong>'+
     note((arrival===null?'Assembling':arrival+' days to contact')+' · '+cap(to.terrain)+' · Walls '+num(to.fort)+'%')+
     note(tip)+'</aside>'
@@ -365,34 +363,59 @@ function ambushBrief(a,u,v,defending){
     '<p><b class="bad">Failure · '+(100-a.chance)+'%</b> · Lose '+num(a.failedLoss)+' troops (65%). '+defeat+'</p>'+
     btn('order','Risk ambush · '+a.chance+'%','ambush','wide')+'</aside>'
 }
+const gatePlans={rush:'Sortie',siege:'Fortify',reserve:'Reserve'};
+function fortBrief(u,b,{limit,needed,sortie}){
+  const ready=u.troops>=needed;
+  const strength=b.troops?(u.troops/b.troops).toFixed(2):'';
+  const ratio=b.troops?(!ready&&strength===(limit/100).toFixed(2)?'&lt;':'')+strength+'×':'Open';
+  return '<div class="fort-odds">'+
+    '<span>Attackers <b class="'+(ready?'good':'')+'">'+ratio+'</b></span>'+
+    '<span>Rush at <b>'+(limit/100).toFixed(2)+'×</b></span>'+
+    '<span>Sortie <b class="'+(sortie>=70?'good':'')+'">'+sortie+'%</b></span></div>'
+}
+function siegeBrief(u,b,contact=false){
+  const camp=rations({...u,phase:'battle',plan:'siege'}),city=rations(b);
+  const relief=s.forces.filter(a=>['supply','reinforce'].includes(a.kind)&&(a.destination??a.to)===b.id&&
+    (a.owner===b.owner||s.factions[a.owner].allies.includes(b.owner)))
+    .map(a=>({a,days:Math.max(0,Math.ceil((a.arrival??a.started+a.duration)-s.day))}))
+    .sort((a,b)=>a.days-b.days)[0];
+  const eta=relief?' '+kind[relief.a.kind]+' due '+(relief.days===1?'tomorrow.':relief.days?'in '+relief.days+' days.':'today.'):' No relief in sight.';
+  return note((contact?'':('Siege rations · Attackers '+camp+' days · Garrison '+city+' days.'))+eta)+
+    note('Reinforcements can break the siege. Grain deliveries buy time. If the garrison runs out first, it yields.')
+}
 function battleCouncil(q){
   const u=s.forces.find(x=>x.id===q.force),v=s.forces.find(x=>x.id===q.rival);
   const a=s.cities[u.from],b=s.cities[u.to],site=v&&u.progress<.5?a:b;
   const crew=u.kind==='engineers',defending=!v&&!q.attacking;
   const title=v?'Road clash':(crew?'Blockade':u.raid?(defending?'Repel raid':'Raid'):defending?'Defend':'Attack')+' · '+b.name;
-  const forecast=E.ambushForecast(s,q);
+  const forecast=E.ambushForecast(s,q),gate=!v&&!crew?E.fortForecast(s,u):null;
+  const below=gate&&!u.raid&&u.troops<gate.needed;
   const sides=q.attacking?[u,v||b]:[v||b,u];
   const side=(x,i)=>{
     const f=s.factions[x.owner],officer=i?forecast?.rival:forecast?.leader;
+    const supply=below&&x===u?rations({...u,phase:'battle',plan:'siege'})+' days at siege':
+      x.troops?rations(x)+' days of grain':crew?'Work crews':'Unguarded';
     return '<div style="--fc:'+f.color+'"><div>'+badge(f)+'<small>'+(i?'Enemy':'You')+' · '+f.ruler+'</small></div>'+
       '<strong>'+(officer?.name||x.leader||'Garrison')+'</strong>'+
       (officer?'<small>Intelligence '+officer.intelligence+'</small>':'')+
-      '<b>'+num(x.troops)+'</b><small>'+(x.troops?rations(x)+' days of grain':'Work crews')+'</small></div>'
+      '<b>'+num(x.troops)+'</b><small>'+supply+'</small></div>'
   };
   const labels=crew?(defending?{rush:'Sortie',reserve:'Hold'}:{siege:'Blockade',withdraw:'Withdraw'}):
-    defending?{rush:'Sortie',siege:'Fortify',reserve:'Reserve'}:policies.doctrine[1];
+    defending?gatePlans:policies.doctrine[1];
   const advice=crew?(defending?'A sortie costs 5% of the garrison and halves the damage. Hold keeps the troops behind the walls.':
     'Cut supplies for seven days or recall the engineers with their stores. Engineers alone cannot take a city.'):
-    defending?'A sortie disrupts a siege. Fortifications wear down reserves. Fresh reserves counter a rush.':
-    (v?'Rush breaks a fortified camp. A siege pins down reserves. Reserves counter a rush.':
-    'Rush to disrupt fortifications. Use reserves against a sortie. Siege cuts relief and uses 35% more grain, leaving '+
-      rations({...u,phase:'battle',plan:'siege'})+' days at current strength.');
+    v?'Rush breaks a fortified camp. A siege pins down reserves. Reserves counter a rush.':
+    defending?'Fortify to wait for relief. A successful sortie drives the attackers back. Failure costs 32% of the garrison.':
+    u.raid?'Rush the stores before the garrison can respond. Reserves can screen the approach.':
+    'Rush needs '+num(gate.needed)+' troops at these walls. Siege uses 35% more grain. Reserves screen the approach.';
   const html='<div class="orders"><div class="orn">'+date()+' · Paused</div>'+
     note(a.name+' → '+b.name+' · '+cap(site.terrain)+(v?' · First contact':' · Walls '+num(b.fort)+'%'))+
     (u.raid||v?.raid?note('Raiders will try to seize gold and grain, then withdraw.'):'')+
     '<div class="battle-line">'+sides.map(side).join('')+'</div>'+
+    (gate&&!u.raid?fortBrief(u,b,gate):gate&&defending?note('Sortie · '+gate.sortie+'% chance of victory'):'')+
     ambushBrief(forecast,u,v,defending)+
-    '<p class="advice">Recommended · '+labels[q.recommended]+'</p>'+note(advice)+'</div>';
+    '<p class="advice">Recommended · '+labels[q.recommended]+'</p>'+note(advice)+
+    (below?siegeBrief(u,b,true):'')+'</div>';
   const buttons=q.options.filter(k=>k!=='ambush').map(k=>btn('order',labels[k],k,k===q.recommended?'primary':'')).join('');
   return {title,html,buttons}
 }
@@ -404,17 +427,19 @@ function campaignBrief(u){
       note('Engineers damage the walls and interrupt deliveries. Only a field army can capture the city.')
   }
   const other=u.phase==='battle'?t:o;
-  const label=k=>policies.doctrine[1][k]||'Assessing';
+  const label=(k,army)=>(army===t?gatePlans:policies.doctrine[1])[k]||'Assessing';
   const bank=u.phase==='clash'&&u.contact<.5?s.cities[u.from]:t;
   const left=s.factions[u.owner],right=s.factions[other?.owner??u.enemy];
   const battleSide=(f,army,plan,loss,morale)=>'<div style="--fc:'+f.color+'">'+badge(f)+'<strong>'+f.ruler+'</strong>'+
-    '<small>'+label(plan)+'</small><b>'+num(army?.troops||0)+'</b><small>'+num(loss||0)+' lost</small>'+
+    '<small>'+label(plan,army)+'</small><b>'+num(army?.troops||0)+'</b><small>'+num(loss||0)+' lost</small>'+
     '<meter max="100" value="'+Math.round(morale||0)+'"></meter><small>Morale '+num(morale||0)+'</small></div>';
+  const waiting=E.encircles(u,t);
   return section(u.stage||'In battle')+note('Day '+(Math.floor(s.day-u.began)+1)+' · '+cap(bank.terrain)+
     (u.phase==='battle'?' · Walls '+num(t.fort)+'%':''))+
     '<div class="battle-line">'+battleSide(left,u,u.plan,u.loss,u.morale)+battleSide(right,other,u.counter,u.inflicted,other?.morale??u.resolve)+'</div>'+
-    (u.entryDay>s.day&&u.phase==='battle'?note('The approach to the gate takes at least '+Math.ceil(u.entryDay-s.day)+' more days.'):'')+
-    note(policies.doctrine[2][u.plan]||'Commanders are assessing the ground.')+
+    (u.phase==='battle'&&!u.raid?fortBrief(u,t,E.fortForecast(s,u)):'')+
+    (waiting?siegeBrief(u,t):(u.entryDay>s.day&&u.phase==='battle'?note('The approach to the gate takes at least '+Math.ceil(u.entryDay-s.day)+' more days.'):'')+
+      note(policies.doctrine[2][u.plan]||'Commanders are assessing the ground.'))+
     (me()&&[u.owner,u.enemy].includes(s.player)?btn('plans','Plan the next battle','','wide'):'')
 }
 function chronicle(){
@@ -463,25 +488,33 @@ function render(keep=false){
     case 'menu':
       title='Council menu';
       html='<div class="orn">ATTK III</div>'+note('Before Red Cliffs · '+date()+' CE')+
-        btn('new','New campaign','','wide primary')+
+        btn('switch','Switch ruler','','wide primary')+btn('new','New campaign','','wide')+
         btn('slots','Save or load','','wide')+btn('audio','Music, voices and sound','','wide')+btn('guide','How to play','','wide')+btn('history','History and sources','','wide')+
         (s.legacyOpening?note('This save keeps the old deployment. Start a new campaign to use the revised opening.'):'')+
         (s.cities.length<W.cities.length?note('This campaign keeps its original roads and '+s.cities.length+' districts. A new campaign uses the expanded map of '+W.cities.length+' districts.'):'')+
         note(priorAwake?'Screen during play · '+priorAwake:'Screen · '+screenStatus())+note(storeOK?'Progress saves on this device.':'Storage unavailable. Progress lasts until this page closes.');
       buttons=done;break;
+    case 'switch':
     case 'new':{
-      title='Choose ruler';
-      const g=W.factions[selection],owned=W.scenarios[0].owners;
-      const count=owned.filter(n=>n===selection).length;
-      html='<div class="orn">Spring 208 · Before Red Cliffs</div>'+
-        (g?intro({...g,id:selection},g.name+' · '+count+(count===1?' city':' cities')+' · '+g.officers.length+' officers')+note(g.note):'<p>Watch all '+W.factions.length+' courts govern and fight for the mandate. All decisions are automatic.</p>')+
-        [0,9].map(start=>section(start?'Frontier & island courts':'Han commands')+'<div class="grid">'+W.factions.slice(start,start===0?9:undefined).map((a,k)=>{
-          const i=start+k;
-          return btn('choose',avatar({...a,id:i})+'<span>'+a.ruler+'<small>'+W.cities[W.scenarios[0].capitals[i]].name+'</small></span>',i,i===selection?'active':'')
-        }).join('')+'</div>').join('')+
+      const fresh=page==='new',world=fresh?W:s,opening=W.scenarios[0];
+      const courts=world.factions.map((a,id)=>fresh?{...a,id,capital:opening.capitals[id],
+        cities:opening.owners.filter(owner=>owner===id).length}:a).filter(a=>a.cities);
+      const g=courts.find(a=>a.id===selection);
+      title=fresh?'New campaign':'Switch ruler';
+      html='<div class="orn">'+(fresh?'Spring 208 · Before Red Cliffs':date()+' CE · Day '+(Math.floor(s.day)+1))+'</div>'+
+        note(fresh?(started?'Restart in spring 208. Your current game will be saved in Previous campaign.':'Choose a ruler for the opening campaign.'):
+          'Keep the current date, armies and orders. The council takes over when you leave a court.')+
+        (g?intro(g,g.name+' · '+g.cities+(g.cities===1?' city':' cities')+' · '+g.officers.length+' officers')+
+          (fresh?note(g.note):note('Capital · '+s.cities[g.capital].name+' · '+num(g.troops)+' troops')):
+          '<p>Watch all '+courts.length+' courts. Their councils make every decision.</p>')+
         btn('choose','Observe all powers',-1,'wide '+(selection<0?'active':''))+
-        note(started?'Starting replaces autosave. The current campaign will remain in Previous campaign.':'Choose a ruler to change your opening position. Officers handle daily affairs.');
-      buttons=btn('launch',selection<0?'Start observing':'Lead '+g.ruler,'','primary');break
+        [false,true].map(frontier=>{
+          const group=courts.filter(a=>(a.id>=9)===frontier);
+          return group.length?section(frontier?'Frontier & island courts':'Han commands')+'<div class="grid">'+group.map(a=>
+            btn('choose',avatar(a)+'<span>'+a.ruler+'<small>'+world.cities[a.capital].name+'</small></span>',a.id,a.id===selection?'active':'')
+          ).join('')+'</div>':''
+        }).join('');
+      buttons=btn('launch',fresh?'Start new campaign':!g?'Observe all powers':'Lead '+g.ruler,'','primary');break
     }
     case 'slots':{
       title='Saves';html=note('These saves stay in this browser. Loading a campaign pauses the clock.');
@@ -499,7 +532,7 @@ function render(keep=false){
       title='Replace save '+id+'?';html=note('The campaign stored in this slot will be replaced.');buttons=btn('back','Cancel')+btn('save','Replace',id,'primary');break;
     case 'guide':
       title='How to play';
-      html=section('Set a direction')+'<p>Tap the portrait to choose a ruler. Press play to run the campaign. In Strategy, decide where your council spends, how it fights and whom it approaches.</p>'+
+      html=section('Set a direction')+'<p>Tap the portrait to change rulers or observe the current campaign. Only New campaign starts again in spring 208. Press play to run the clock. Use Strategy to direct spending, battles and diplomacy.</p>'+
         note('The clock keeps moving while you read reports. Press pause first to deliberate. Each second represents two days at normal speed. Tap the speed to cycle through 1×, 3×, 8× and 20×.')+
         section('Follow the campaign')+'<p>Drag the map and pinch to zoom. Select a city to inspect its garrison and roads or a marching force to follow its campaign. Zoom in for more city names.</p>'+
         section('Armies and supplies')+note('The ruler and threatened fronts hold the main armies. Most towns keep small guards. Officers muster troops, transport pay and send grain to supply a campaign.')+
@@ -508,7 +541,9 @@ function render(keep=false){
         note('Attackers size the column for defenders, nearby relief, terrain and walls. They leave stores at home and pack for the march, a long siege and the first weeks of occupation.')+
         section('District orders')+note('Open a city you control to choose a monthly project and reward policy. Governors act automatically. Irrigation improves harvests. Dikes reduce flood damage along coasts and rivers. Commanders train smaller garrisons faster. Merchants offer up to 100 lots of 100 weapons each month they visit.')+
         note('Officers lose loyalty after defeats, shortages and lost postings. A subordinate below 25 may desert. Below 20 they defect if a neighbouring enemy offers refuge. At zero they leave even without a rival. A departing commander leaves the army with an acting captain. Chronicle → Officers records personnel changes.')+
-        section('Battle plans')+note('In Strategy, set Battle decisions to Ask me to pause when your troops make contact. Auto follows your standing plan. Adapt lets commanders choose for the terrain and supplies. Rush disrupts a siege. A siege cuts supplies to reserves. Reserves counter a rush.')+
+        section('Battle plans')+note('In Strategy, set Battle decisions to Ask me to pause at first contact. Auto follows your standing plan. On the road, Rush disrupts a siege, Siege pins down reserves and Reserve counters a rush.')+
+        note('At a fort, Adapt chooses Rush at the displayed threshold of 2–3 attackers per defender. Stronger walls raise it. Below it, commanders choose Siege. Defenders Fortify unless a sortie has at least a 70% chance of success.')+
+        note('When a smaller force besieges fortified defenders, both wait. The city has no harvest or market purchases. Grain convoys extend its supplies. Reinforcements can lift the siege. If the garrison runs out of grain first, it surrenders. If the attackers run out, they withdraw.')+
         section('Envoys')+note('Diplomacy defaults to Auto. Choose Ask me to pause for proposals. Chronicle keeps the terms, replies and opening relations.')+
         note('When allies join a defensive war, separate peace needs more than 180 days without fighting on that front or a decisive victory. In this game a decisive defeat means losing at least 1,000 troops, 40% of the force and three times the victor’s losses.')+
         section('Map layers')+note('In Provinces, gold borders separate powers and dotted lines divide districts. Tap a district to inspect its seat. The crosshair returns to headquarters.')+
@@ -526,6 +561,8 @@ function render(keep=false){
         note('The relief is painted and the shoreline simplified. The map projects approximate site coordinates. Province lines divide land between nearby seats and update with control. They are estimates of each city’s reach. The Hexi markets and Loulan in the Shanshan region trade through local intermediaries. Some stops represent archaeological sites or seasonal ranges. Missions and precise itineraries are fictional.')+
         section('Frontier courts')+note('The Wa, Han and Xianbei accounts describe polities across several decades. Groupings, officers known only by title, the site of Himiko’s court and the identity of the island raiders are scenario choices.')+
         '<p><a href="https://zh.wikisource.org/wiki/三國志/卷30" target="_blank" rel="noopener">Sanguozhi · Peoples beyond the frontiers</a></p><p><a href="https://db.history.go.kr/ancient/level.do?levelId=sg_002r_0040_0170" target="_blank" rel="noopener">Samguk Sagi · I-eum resists a Wa incursion, 208</a></p>'+
+        section('At the walls')+note('The 2–3× threshold is a campaign rule. Cao Cao describes besieging Xiapi with twice the enemy’s strength. Du Mu credits divisions among the defenders. At Qushan, the garrisons surrendered after their supply routes were cut and relief withdrew.')+
+        '<p><a href="https://zh.wikisource.org/zh/十一家注孫子/卷上#謀攻篇" target="_blank" rel="noopener">Sunzi · Cao Cao and Du Mu on Xiapi</a></p><p><a href="https://zh.wikisource.org/zh-hant/三國志/卷22" target="_blank" rel="noopener">Sanguozhi · Chen Tai at Qushan</a></p>'+
         section('Records and estimates')+note('A 360-day year keeps seasons consistent. The opening troops include reserves and local garrisons. Gold and grain are simulation units. Treat the ratings as estimates of relative capacity.')+
         note('Han banners show family names. Frontier seals can identify a polity when a ruler’s name is unknown. Different colours distinguish the three Liu courts. The conditions for separate peace are campaign rules.')+
         note('At Guandu, Cao Cao faced shortages after months of fighting. Zhou Yu and Cao Ren faced each other at Jiangling for over a year. Zhuge Liang later put troops to work growing food at Wuzhang. Six months is a planning period in this game.')+
@@ -652,7 +689,7 @@ function render(keep=false){
       title=win?(win===f?'Mandate won':'New mandate'):'Court fallen';
       const ambush=s.events.find(e=>e.day===s.day&&e.ambush&&e.owner===s.player);
       html=(ambush?note(ambush.text):'')+(win?intro(win,win.cities+' districts · '+date()+' CE'):'')+'<p>'+(win?win.ruler+(s.result.reason==='unified'?' has unified every district.':' held at least '+s.required+' districts for 90 consecutive days.'):'Your last district has fallen after '+Math.floor(s.day)+' days.')+'</p>'+note('Expeditions completed · '+Object.keys(s.voyages?.done||{}).length+' of '+V.missions.length);
-      buttons=btn('log','Chronicle')+(s.result.reason==='unified'?'':btn('continue',s.result.reason==='eliminated'?'Observe':'Continue'))+btn('new','New','','primary');break
+      buttons=btn('log','Chronicle')+(s.result.reason==='unified'?'':btn('continue',s.result.reason==='eliminated'?'Observe':'Continue'))+btn('new','New campaign','','primary');break
     }
   }
   panel.dataset.page=page;
@@ -692,7 +729,7 @@ function action(a,arg=''){
   }
   if(a==='older'){logLimit+=70;render(true);return}
   if(a==='treaties'){filter='treaty';return open('log')}
-  if(a==='log')filter='all';
+  if(a==='log')filter=me()?'own':'all';
   if(a==='autoDiplomacy'&&me()&&!s.pending){
     s.autoDiplomacy=arg==='on';
     E.log(s,'treaty',me().ruler+(s.autoDiplomacy?' delegates replies to the council.':' will receive envoys in person.'),s.player,me().capital);
@@ -713,7 +750,7 @@ function action(a,arg=''){
   if(a==='speed'){speed=speeds[(speeds.indexOf(speed)+1)%speeds.length];hud(true);return}
   if(a==='continue'&&s.result&&s.result.reason!=='unified'){
     if(s.result.reason==='eliminated'){
-      s.player=-1;side='all';filter='all';tab='cities';
+      E.switchRuler(s,-1);side='all';filter='all';tab='cities';
     }else{
       s.mandate=s.result.winner;
       s.required=s.cities.length;
@@ -733,12 +770,21 @@ function action(a,arg=''){
   if(a==='visit'){
     const m=V.list(s)[Math.floor(id/2)],site=m.districts[id%2];close();map.centre(site,155,m.id);return
   }
-  if(a==='new'){selection=s.player}
+  if(a==='new'||a==='switch'){
+    selection=a==='new'||me()?.cities?s.player:-1;
+    if(page!=='menu')resumeSwitch=running||!started;
+  }
   if(a==='choose'){selection=id;render();return}
-  if(a==='launch'){
+  if(a==='launch'&&page==='switch'){
+    if(!E.switchRuler(s,selection))return;
+    filter=me()?'own':'all';side='all';tab='cities';lastNews='';
+    close();map.start();play(resumeSwitch);save();
+    toast((me()?me().ruler:'Observing all courts')+' · '+date());return
+  }
+  if(a==='launch'&&page==='new'){
     if(started)save('previous');
     s=E.create(W,0,selection,Math.floor(Math.random()*4294967296));
-    speed=1;started=false;filter='all';tab='cities';side='all';map.layer='terrain';close();map.start();play(true);save();return
+    speed=1;started=false;filter=me()?'own':'all';tab='cities';side='all';map.layer='terrain';close();map.start();play(true);save();return
   }
   if(a==='save'){
     const ok=save(arg);
@@ -749,7 +795,7 @@ function action(a,arg=''){
   if(a==='load'){
     const data=load(arg);if(!data)return;
     if(started)save('previous');
-    s=data.s;speed=data.speed;started=true;filter='all';side='all';tab='cities';
+    s=data.s;speed=data.speed;started=true;filter=me()?'own':'all';side='all';tab='cities';
     close();map.start();play(false);save();if(s.pending)open('offer');else toast('Campaign loaded');return
   }
   if(a==='mute'){A.set({muted:!A.get().muted});hud(true);render(true);return}
@@ -767,7 +813,8 @@ function action(a,arg=''){
     if(E.set(s,patch)){A.play('seal');save()}
     render(true);return
   }
-  if(a==='menu'||a==='new') {
+  if(a==='menu'||a==='new'||a==='switch') {
+    if(a==='menu')resumeSwitch=running||!started;
     if(running){priorAwake=screenStatus();play(false)}else priorAwake=''
   }
   if(a==='realm')tab='cities';

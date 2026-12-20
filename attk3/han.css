@@ -325,7 +325,7 @@ body:has(dialog[open]) #map{cursor:default}
   #content .badge{font-size:1rem;min-width:26px;line-height:28px}
   #panel[data-page="end"] #foot{display:grid;grid-template-columns:1fr 1fr}
   #panel[data-page="end"] #foot button:nth-child(3){grid-column:1/-1}
-  #panel[data-page="new"] .orn:before,#panel[data-page="new"] .orn:after{display:none}
+  #panel:is([data-page="new"],[data-page="switch"]) .orn:before,#panel:is([data-page="new"],[data-page="switch"]) .orn:after{display:none}
 }
 @media(max-width:350px){
   .cap{padding:3px}
@@ -393,6 +393,10 @@ body:has(dialog[open]) #map{cursor:default}
 #content .orders .badge{min-width:22px;font-size:.95rem;line-height:22px}
 .orders .battle-line strong{font:600 1.14rem/1.22 var(--serif)}
 .orders .battle-line b:not(.badge){font-size:1.22rem}
+.fort-odds{display:flex;align-items:center;justify-content:space-around;text-align:center;gap:3px;font-size:.875rem;font-variant-numeric:tabular-nums;background:#0c171b54;border-block:1px solid var(--line);padding:7px 0;color:var(--dim)}
+.fort-odds b{color:var(--gold);white-space:nowrap}
+.fort-odds b.good{color:#9ee4c2}
+@media(max-width:410px){.fort-odds b{display:block}.fort-odds{padding:3px 0}}
 .ambush{border:1px solid #b9975d91;border-radius:5px;margin:12px 0;padding:12px 14px;background:linear-gradient(130deg,#53422d66,#120f10a8);font-variant-numeric:tabular-nums}
 .ambush>div{display:flex;align-items:center;justify-content:space-between;gap:5px;color:var(--gold)}
 .ambush h2{margin:0}
@@ -418,10 +422,12 @@ body:has(dialog[open]) #map{cursor:default}
   #ruler:has(.seal){gap:5px}
 }
 @media(max-height:660px){
+  #panel[data-page="offer"] #content:has(.orders){padding-block:6px}
+  .orders .orn{margin-bottom:2px}
   .orders .battle-line>div>div .badge{display:none}
   .orders .battle-line>div{padding:5px 2px}
   .orders .battle-line strong,.orders .battle-line b:not(.badge){margin-top:1px}
-  .orders .battle-line,.orders .ambush{margin:7px 0}
+  .orders .battle-line,.orders .ambush{margin:5px 0}
   .orders .ambush p{margin:3px 0}
   .orders .ambush{padding:7px 9px}
 }

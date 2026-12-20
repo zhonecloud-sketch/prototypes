@@ -209,7 +209,7 @@
     });
   }
   function report(s,c,message) {
-    engine().log(s,'treaty',message,s.player,c.id);
+    engine().log(s,'treaty',message,c.owner,c.id);
     return message;
   }
   function start(s,id) {
@@ -233,14 +233,15 @@
       case 5: c.commerce*=1.16; boost(f,'prestige',6); break;
     }
   }
-  function step(s) {
-    const book=record(s), a=book?.active, f=court(s);
+  function advance(s,book) {
+    const a=book?.active, f=s.factions[book?.owner];
     if (!a || !f) return '';
+    if (s.result?.reason==='eliminated' && f.cities) return '';
     if (s.result) { book.active=null; return ''; }
     let c=s.cities[a.origin];
     const m=missions[a.id];
-    if (c.owner!==s.player) {
-      const refuge=closest(s.cities.filter(x=>x.owner===s.player),corridors(s)[a.id]);
+    if (c.owner!==f.id) {
+      const refuge=closest(s.cities.filter(x=>x.owner===f.id),corridors(s)[a.id]);
       if (!refuge) { book.active=null; return ''; }
       const delay=Math.ceil((engine().pathsTo(s,refuge,routeKm).get(c.id)?.cost ?? km(c,refuge))/25);
       a.origin=refuge.id; a.days+=delay; a.arrive+=delay;
@@ -253,6 +254,10 @@
     book.active=null;
     engine().tally(s);
     return report(s,c,'“'+m.name+'” returns to '+c.name+'. '+m.benefit);
+  }
+  function step(s) {
+    for (const f of s.factions) if (f.voyages?.active) advance(s,f.voyages);
+    return advance(s,record(s));
   }
   const api={missions,list,start,step,corridors,km,routeKm};
   root.HanVoyages=api;
