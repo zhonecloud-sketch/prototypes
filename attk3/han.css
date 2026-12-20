@@ -362,3 +362,19 @@ body:has(dialog[open]) #map{cursor:default}
 .battle-line strong{font-size:.865rem;margin-top:5px}
 .battle-line b:not(.badge){font:600 1.4rem var(--serif);color:var(--gold);margin-top:4px}
 .battle-line meter{width:82%;margin:4px 0}
+.office{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.office>div:last-child{text-align:right;color:var(--gold)}
+.office .art{vertical-align:middle;margin-right:5px}
+.office small{display:block;margin-top:3px}
+.projects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#content button.project{display:grid;grid-template-columns:1fr auto;gap:3px 5px;align-content:center;text-align:left;padding:10px 12px}
+.project meter,.project small{grid-column:1/-1}
+.project strong{font-weight:500}
+.project b{color:var(--gold);font-variant-numeric:tabular-nums}
+.project:disabled{opacity:.6}
+#panel[data-page="district"] .scouts p:last-child{margin-bottom:1px}
+@media(max-width:390px){
+  #content button.project{padding:8px;grid-template-columns:1fr;gap:1px}
+  .project b{font-size:1.07rem}
+  #panel[data-page="district"] .opts button{white-space:normal}
+}

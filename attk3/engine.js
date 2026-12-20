@@ -73,6 +73,7 @@
     initializeRelations(s);
     initializeDeployment(s);
     for (const c of cities) govern(s,c);
+    restoreDistricts(s);
     tally(s);
     const p=s.factions[player];
     log(s,'council',p ? p.ruler+' entrusts the realm to the council.' : 'The courts gather. All rulers act independently.',player,p?.capital);
@@ -147,6 +148,7 @@
     s.opening=s.events.slice();
   }
   function restoreRelations(s) {
+    restoreDistricts(s);
     s.autoDiplomacy??=true;
     s.autoBattle??=true;
     s.defences??=[];
@@ -421,6 +423,15 @@
       }
     }
     const hasFront=f=>f.wars.some(i=>borders.has(pairKey(f.id,i)));
+    // After the historical opening, a delegated expansion policy needs a
+    // candidate even if every available border currently has safe passage.
+    // Use normal proposals, cooldowns and manual replies, never a direct war.
+    const home=s.factions[s.player];
+    const delegated=home?.cities && s.day>=4200 && home.posture==='expand' && home.target<0 &&
+      !hasFront(home) && home.food>=home.troops*.48 && home.gold>=90*home.cities;
+    const candidate=delegated?s.factions.filter(g=>g.cities && borders.has(pairKey(home.id,g.id)) &&
+      !home.allies.includes(g.id) && home.stances[g.id]==='auto' && g.stances[home.id]!=='peace')
+      .sort((a,b)=>home.relations[a.id]-home.relations[b.id] || a.troops-b.troops)[0]:null;
     for (const f of s.factions) {
       if (!f.cities) continue;
       for (const g of s.factions) {
@@ -453,7 +464,7 @@
             propose(s,a,b,'break',names+' have competing claims on the frontier.');
           continue;
         }
-        const canInvade=(x,y)=>x.target===y.id && x.posture!=='hold' &&
+        const canInvade=(x,y)=>(x.target===y.id || x===home && y===candidate && !hasFront(x)) && x.posture!=='hold' &&
           (x.id===s.player || !hasFront(x) || s.day>3800 && x.cities>=12 && x.wars.length<2);
         const first=canInvade(f,g)?f:canInvade(g,f)?g:null;
         // Do not open simultaneous fronts just because a rating drifted.
@@ -489,6 +500,142 @@
   // Fortified defenders and marching columns still eat the regular ration.
   function dailyGrain(unit) {
     return unit.troops*(unit.phase==='battle' && unit.plan==='siege'?1.35:1)/200;
+  }
+  function dailyPay(f,c,men=c.troops) {
+    return men/4200+.07*f.officers.length/Math.max(f.cities,1)+c.damage*.006;
+  }
+  function restoreDistricts(s) {
+    for (const c of s.cities) {
+      c.irrigation??=40;
+      c.flood??=floodplain(c)?30:0;
+      c.project??='auto';
+      c.rewardLimit??=100;
+      c.nominee??='';
+    }
+    for (const unit of [...s.cities,...s.forces])
+      unit.weapons??=Math.floor(unit.troops*(.50+(unit.training??50)*.004));
+    for (const f of s.factions) for (const o of f.officers)
+      o.loyalty??=o===f.officers[0]?100:clamp(38+Math.round((o.governance+o.command)*.25),55,90);
+  }
+  const floodplain=c=>['river','coast'].includes(c.terrain);
+  const irrigationFactor=c=>.9+c.irrigation*.0025;
+  const coverage=u=>u.troops?Math.min(1,(u.weapons??u.troops)/u.troops):0;
+  const projects=['auto','irrigation','flood','training','weapons','save'];
+  function districtOrder(s,id,patch) {
+    const c=s.cities[id],f=s.factions[s.player];
+    if (!c || !f || c.owner!==f.id || s.pending || s.result) return false;
+    if (projects.includes(patch.project) && (patch.project!=='flood' || floodplain(c))) c.project=patch.project;
+    else if (Number.isInteger(patch.rewardLimit) && patch.rewardLimit>=0 && patch.rewardLimit<=100)
+      c.rewardLimit=patch.rewardLimit;
+    else if (patch.nominee==='' || f.officers.some(o=>o!==f.officers[0] && o.name===patch.nominee &&
+        o.city===id && o.force===null)) c.nominee=patch.nominee;
+    else return false;
+    return true;
+  }
+  function availableGold(f,c) {
+    // Keep payroll and a small emergency fund ahead of discretionary work.
+    const reserve=30*dailyPay(f,c)+(c.id===f.capital?100:40);
+    return c.strain || c.food<dailyGrain(c)*21 ? 0 : Math.max(0,Math.floor(c.gold-reserve));
+  }
+  function award(f,c,staff,budget) {
+    const eligible=staff.filter(o=>o!==f.officers[0] && o.loyalty<100);
+    const nominee=eligible.find(o=>o.name===c.nominee);
+    const target=nominee || eligible.filter(o=>o.loyalty<70).sort((a,b)=>a.loyalty-b.loyalty ||
+      b.command+b.governance-a.command-a.governance)[0];
+    if (!target) return null;
+    // The ruler must approve an award to the governor. No self-payment.
+    const governor=target.name===c.governor?f.officers[0]:null;
+    const skill=governor?governor.governance:c.governorSkill;
+    const goal=nominee?100:80;
+    const cost=Math.min(100,c.rewardLimit,budget,Math.ceil((goal-target.loyalty)*400/Math.max(1,skill)));
+    const gain=Math.min(100-target.loyalty,Math.floor(skill*cost/400));
+    return gain>0?{target,cost,gain,by:governor?.name||c.governor}:null;
+  }
+  function marketOpen(c,day) {
+    const months=c.commerce>=1.15?3:c.commerce>=.85?2:1;
+    return c.role!=='Besieged' && (Math.floor(day/30)+c.id)%3<months;
+  }
+  function projectQuote(c,budget,day) {
+    if (budget<=0 || c.project==='save') return null;
+    const auto=c.project==='auto';
+    const choices=auto?['weapons','training','flood','irrigation']:[c.project];
+    for (const key of choices) {
+      if (key==='weapons') {
+        if (!marketOpen(c,day) || !c.troops || coverage(c)>=(auto?.8:1)) continue;
+        const cost=Math.min(100,budget,Math.ceil((c.troops-c.weapons)/100));
+        return {key,cost,gain:cost*100};
+      }
+      if (c.role==='Besieged') continue;
+      if (key==='training') {
+        const cost=3+Math.ceil(c.troops/2000);
+        if (!c.troops || budget<cost || c.training>=(auto?80:100)) continue;
+        const gain=Math.floor(2*c.defence/Math.floor(Math.sqrt(1+c.troops/100)));
+        return {key,cost,gain:Math.min(100-c.training,clamp(gain,1,20))};
+      }
+      if ((key==='flood' && !floodplain(c)) || c[key]>=(auto?80:100)) continue;
+      // ATTK's diminishing returns, scaled to a 30-day local work detail.
+      const cost=Math.min(100,budget,Math.max(4,Math.floor(Math.sqrt(c.gold)/2)),(100-c[key])*4);
+      const gain=Math.floor(Math.sqrt(Math.sqrt((1-c[key]/200)*cost*1.5*c.governorSkill)));
+      if (gain>0) return {key,cost,gain:Math.min(100-c[key],gain)};
+    }
+    return null;
+  }
+  function districtPlan(s,c,day=(Math.floor(s.day/30)+1)*30) {
+    const f=s.factions[c.owner],budget=availableGold(f,c);
+    const staff=f.officers.filter(o=>o.city===c.id && o.force===null && (o.rewardDay??-30)<=day-30);
+    const reward=award(f,c,staff,budget);
+    return {reward,work:projectQuote(c,budget-(reward?.cost||0),day),budget,market:marketOpen(c,day)};
+  }
+  function districtMonth(s,c) {
+    if (c.review?.day===s.day) return;
+    const {reward,work}=districtPlan(s,c,s.day);
+    const review=c.review={day:s.day,work};
+    if (reward) {
+      const {target,cost,gain,by}=reward;
+      c.gold-=cost;
+      target.rewardDay=s.day;
+      target.loyalty+=gain;
+      review.reward={name:target.name,cost,gain,by};
+      log(s,'personnel',by+' awards '+cost+' gold to '+target.name+' in '+c.name+
+        '. Loyalty rises by '+gain+' to '+target.loyalty+'.',c.owner,c.id);
+    }
+    if (work) {
+      c.gold-=work.cost;
+      c[work.key]+=work.gain;
+    }
+  }
+  function loyaltyMonth(s) {
+    // Offer retention awards before checking allegiance. Finish the whole
+    // review before moving any officers between rosters.
+    for (const c of s.cities) {
+      const f=s.factions[c.owner];
+      if (!f) continue;
+      if (c.nominee && !f.officers.some(o=>o.name===c.nominee && o.city===c.id && o!==f.officers[0])) c.nominee='';
+      districtMonth(s,c);
+    }
+    const departures=[];
+    for (const f of s.factions) if (f.cities) for (const o of f.officers.slice(1)) {
+      const u=o.force===null?null:s.forces.find(x=>x.id===o.force);
+      const post=s.cities[u?.from??o.city];
+      const c=post?.owner===f.id?post:s.cities[f.capital];
+      const strain=(c.loyalty<40?3:0)+(f.prestige<35?2:0)+(u?.hungry?5:0);
+      const trust=!strain && !c.strain && f.prestige>=70 && c.loyalty>=70?1:0;
+      o.loyalty=clamp(o.loyalty+trust-strain);
+      if (o.loyalty>=25) continue;
+      const rival=o.loyalty<20?local(s,c).filter(n=>f.wars.includes(n.owner))
+        .sort((a,b)=>b.loyalty-a.loyalty)[0]:null;
+      if (rival || !o.loyalty || random(s)<(25-o.loyalty)/250) departures.push({f,o,c,rival});
+    }
+    for (const {f,o,c,rival} of departures) {
+      retire(s,f,o);
+      if (rival) {
+        const g=s.factions[rival.owner];
+        Object.assign(o,{city:rival.id,force:null,loyalty:55});
+        g.officers.push(o);
+        govern(s,rival);
+        log(s,'personnel',o.name+' defects to '+g.ruler+' at '+rival.name+'.',f.id,rival.id,g.id);
+      } else log(s,'personnel',o.name+' deserts '+f.ruler+'’s service at '+c.name+'.',f.id,c.id);
+    }
   }
   function rationDays(unit) {
     return unit.troops?Math.floor(unit.food/dailyGrain(unit)+1e-9):null;
@@ -530,9 +677,9 @@
     const revenue=(.62+c.population/65000)*skill*(.45+c.loyalty*.007)*trade*c.commerce;
     const month=date(s).month;
     const seasonal=month>=8 && month<=10?1.88:month<=2 || month===12?.38:.87;
-    const food=c.population*.00032*skill*c.yield*(1+f.levels.agriculture*.12)*seasonal;
+    const food=c.population*.00032*skill*c.yield*irrigationFactor(c)*(1+f.levels.agriculture*.12)*seasonal;
     // Damage also requires local labour to clear damaged fields and roads.
-    const pay=c.troops/4200 + .07*f.officers.length/Math.max(f.cities,1) + c.damage*.006;
+    const pay=dailyPay(f,c);
     const cap=Math.max(c.population*.29+2000,c.troops*.95+2000);
     c.gold=Math.min(Math.max(800+c.population*.009,420+c.troops*.040),c.gold+7*(revenue*(rich?1.29:1)-pay));
     c.food=Math.min(cap,c.food+7*food*(rich?1.24:1)-(c.shortfall||0));
@@ -552,6 +699,8 @@
     }
     if (c.food<0 || c.gold<0) {
       const famine=c.food<0;
+      for (const o of f.officers) if (o.city===c.id && o!==f.officers[0])
+        o.loyalty=clamp(o.loyalty-(famine?2:0)-(c.gold<0?3:0));
       const before=c.troops;
       c.loyalty=clamp(c.loyalty-(famine?3.8:1.6));
       c.troops=Math.floor(c.troops*(famine?.938:.974));
@@ -599,14 +748,13 @@
     if (men>0) {
       c.gold-=men*.06; c.food-=men*.12;
       c.troops+=men; c.population-=men;
-      c.training-=Math.min(3,Math.max(0,c.training-36)*men/c.troops*.51);
+      c.training+=(36-c.training)*men/c.troops;
     }
     const expense=Math.min(Math.max(0,c.gold-18),walls?5.5:1.8);
     const fortLimit=walls?100:76;
-    if (expense && (c.fort<fortLimit || c.training<88)) {
+    if (expense && c.fort<fortLimit) {
       c.gold-=expense;
-      if (c.fort<fortLimit) c.fort=clamp(c.fort+expense*.26*skill);
-      c.training=clamp(c.training+expense*(.06+c.defence*.0017));
+      c.fort=Math.min(fortLimit,c.fort+expense*.26*skill);
     }
   }
   function develop(s,f) {
@@ -637,13 +785,18 @@
     if (random(s)>.66) return;
     const c=sites[Math.floor(random(s)*sites.length)];
     const f=s.factions[c.owner];
-    const wet=month>=5 && month<=9 && ['river','coast'].includes(c.terrain);
+    const wet=month>=5 && month<=9 && floodplain(c);
     const cold=[12,1,2].includes(month);
-    const harm=(.12+.17*random(s))*(1-c.governorSkill*.004)*(f.diplomacy==='isolate'?.7:1);
+    const harm=(.12+.17*random(s))*(1-c.governorSkill*.004)*(f.diplomacy==='isolate'?.7:1)*
+      (wet?1-c.flood*.008:1);
     c.food=Math.floor(c.food*(1-harm));
     c.loyalty=clamp(c.loyalty-24*harm);
     c.damage=clamp(c.damage+harm*100);
-    if (wet) c.fort=clamp(c.fort-40*harm);
+    if (wet) {
+      c.fort=clamp(c.fort-40*harm);
+      c.irrigation=Math.floor(c.irrigation*(1-harm));
+      c.flood=Math.floor(c.flood*(1-harm));
+    }
     const cause=wet?'A flood':cold?'An early frost':'A granary fire';
     log(s,'crisis',cause+' destroys '+Math.round(100*harm)+'% of grain at '+c.name+'.',f.id,c.id);
   }
@@ -770,15 +923,25 @@
       balance-=count;
     }
     seat.quota+=balance;
+    // A muster is a request for troops, not a fixed share of every levy.
+    // Keep the capital reserve and forces responding to an attack intact.
+    if (camp && camp!==seat && !siege.has(camp.id)) {
+      const field=expeditionSize(s,f,camp,objective);
+      const guard=Math.max(900,Math.ceil(field*.44));
+      const excess=Math.max(0,camp.quota-field-guard);
+      camp.quota-=excess;
+      if (opening) seat.quota+=excess;
+    }
   }
 
   function launch(s,f,a,b,kind,men,food,gold,o) {
-    const u={id:++s.serial,owner:f.id,from:a.id,to:b.id,kind,troops:men,
+    const weapons=Math.floor(men*coverage(a));
+    const u={id:++s.serial,owner:f.id,from:a.id,to:b.id,kind,troops:men,weapons,
       enemy:b.owner,started:s.day,progress:0,phase:'march',food,gold,
       duration:duration(f,a,b),morale:clamp(65+f.command*.2+a.training*.1),
       leader:o?.name || (kind==='supply'?'Quartermaster':'Guard captain'),
       command:o?.command??36, training:a.training, origin:men};
-    a.troops-=men; a.food-=food; a.gold-=gold;
+    a.troops-=men; a.weapons-=weapons; a.food-=food; a.gold-=gold;
     if (o) { o.city=-1; o.force=u.id; govern(s,a); }
     s.forces.push(u);
     return u;
@@ -853,7 +1016,7 @@
       if (!path?.next || a.lastSupply>s.day-32 || a.role==='Besieged' || a.cooldown>s.day) continue;
       const reserve=a.role==='Guard'?a.quota:Math.max(a.quota*(s.day>4200?.58:.70),a.troops*.46);
       const men=Math.floor(Math.min(a.troops-reserve,b.quota-b.troops,
-        (a.food-reserve*.32)*185/(path.cost+50)));
+        (a.food-1-dailyGrain(a)*30)/((path.cost+50)/185-30/200)));
       if (men<900 || (a.troops<a.quota*1.08 && b.id!==f.camp && b.role!=='Besieged')) continue;
       const score=men/(path.cost+15);
       if (!best || score>best.score) best={a,men,path,score};
@@ -885,7 +1048,8 @@
       f.nextLevy=s.day+(f.policy==='mobilize'?68:102);
     }
     const o=!command(f,b) ? envoy(f,a) : null;
-    dispatch(s,f,a,b,path,'reinforce',men,Math.ceil(men*(path.cost+50)/185),0,o);
+    const wages=Math.min(Math.ceil(men*30/4200),Math.max(0,Math.floor(a.gold-30*dailyPay(f,a)-24)));
+    dispatch(s,f,a,b,path,'reinforce',men,Math.ceil(men*(path.cost+50)/185),wages,o);
     if (best.levy) s.forces[s.forces.length-1].training=Math.min(58,a.training);
   }
   function refreshDeployment(s) {
@@ -895,10 +1059,22 @@
     return ['river','coast'].includes(c.terrain) && (c.lat??0)<33.4;
   }
   function rating(f,c,attack=false) {
-    let n=(.74+c.training*.004)*(1+f.levels.arms*.08);
+    let n=(.74+c.training*.004)*(1+f.levels.arms*.08)*(.70+.30*coverage(c));
     if (attack) return n*(.63+c.command*.005)*(.58+c.morale*.0055);
     return n*(.7+c.defence*.004)*(1+c.fort*.0035)*(.64+c.loyalty*.0046)*
       (c.terrain==='mountain'?1.27:c.terrain==='forest'?1.1:naval(c)?1.15:1);
+  }
+  function expeditionSize(s,f,a,b,leader=command(f,a),incoming=null) {
+    if (incoming) return Math.max(1000,Math.ceil(incoming.troops*1.35));
+    const arrival=s.day+duration(f,a,b);
+    // Only count relief already on the road and due during the approach.
+    const relief=s.forces.reduce((n,u)=>n+(u.kind==='reinforce' && u.owner===b.owner &&
+      (u.destination??u.to)===b.id && (u.arrival??u.started+u.duration)<=arrival+8?u.troops:0),0);
+    const defence=rating(s.factions[b.owner],b);
+    const attack=rating(f,{...a,command:leader?.command??f.command??45,morale:85},true);
+    const crossing=naval(b) && s.historical && [0,3,4,7].includes(f.id);
+    const ratio=clamp(2.05*defence/(attack*(crossing?.76:1)),1.55,3);
+    return Math.max(1200,Math.ceil((b.troops+relief+180)*ratio));
   }
   function march(s,f,land) {
     if (!f.wars.length || (f.posture==='hold' && !f.stances.includes('war'))) return;
@@ -941,10 +1117,15 @@
     const inland=s.historical && f.id===0 && b.lat<32.45 && b.terrain!=='plains';
     if (!incoming && inland && (f.nextFleet||0)>s.day) return;
     const shipping=inland && !incoming ? 9100+850*f.levels.roads+Math.min(62000,Math.max(0,s.day-4100)*8) : Infinity;
-    const rations=days+(f.doctrine==='siege'?60:48);
+    // Pack for the road, up to 40 days at siege rates and 45 days of
+    // occupation. Carry 35 days' pay separately from mobilization costs.
+    const rations=days+40*1.35+45;
+    const goal=expeditionSize(s,f,a,b,leader,incoming);
     const capacity=5200+leader.command*260+Math.min(48000,f.officers.length*1200);
-    const men=Math.floor(Math.min(shipping,a.troops-reserve,(a.gold-15)*120,
-      (a.food-reserve*.28)*185/rations,capacity));
+    // Solve for the actual garrison left behind, not just its lower bound.
+    const byGrain=(a.food-1-dailyGrain(a)*30)*200/(rations-30);
+    const byPay=(a.gold-22-dailyPay(f,a)*21)*4200/(35+35-21);
+    const men=Math.floor(Math.min(goal,shipping,a.troops-reserve,byPay,byGrain,capacity));
     if (men<840) return;
     if (!incoming) {
       const odds=men*rating(f,{...a,command:leader.command,morale:85},true)/
@@ -954,7 +1135,7 @@
       if (odds<threshold) return;
     }
     a.gold-=Math.floor(men/120);
-    launch(s,f,a,b,'attack',men,Math.ceil(men*rations/185),0,leader);
+    launch(s,f,a,b,'attack',men,Math.ceil(men*rations/200),Math.ceil(men/120),leader);
     const enemy=s.factions[b.owner];
     if (!incoming) enemy.next=Math.min(enemy.next,s.day+Math.ceil(days*.4));
     a.cooldown=s.day+94;
@@ -974,6 +1155,7 @@
         c.training=(c.training*c.troops+u.training*u.troops)/(c.troops+u.troops);
       }
       c.troops+=u.troops; c.food+=u.food; c.gold+=u.gold;
+      c.weapons+=u.weapons??0;
     }
     if (leader) {
       leader.force=null;
@@ -984,6 +1166,7 @@
   }
   function withdraw(s,u,why) {
     const f=s.factions[u.owner], a=s.cities[u.from], b=s.cities[u.to];
+    if (why && u.kind==='attack') commandLoyalty(f,u,-6);
     if (why) log(s,'defeat',u.leader+' withdraws from '+b.name+' after '+why+'.',f.id,b.id,b.owner);
     const refuge=a.owner===f.id?a:local(s,b).find(c=>c.owner===f.id);
     if (!refuge || u.kind==='retreat') return finish(s,u,null);
@@ -996,11 +1179,16 @@
     if (old) {
       const refuge=territory(s,old).filter(n=>n.id!==c.id)
         .sort((a,b)=>voyage(a,c)-voyage(b,c))[0];
-      for (const o of old.officers) if (o.city===c.id) o.city=refuge?.id ?? -1;
+      for (const o of old.officers) if (o.city===c.id) {
+        o.city=refuge?.id ?? -1;
+        if (o!==old.officers[0]) o.loyalty=clamp(o.loyalty-10);
+      }
       if (refuge) govern(s,refuge);
       old.prestige=clamp(old.prestige-5);
     }
     c.owner=f.id;
+    c.shortfall=c.strain=0;
+    c.project='auto';c.rewardLimit=100;c.nominee='';delete c.review;
     c.loyalty=clamp(c.loyalty*.7,30,74);
     c.cooldown=s.day+68;
     f.prestige=clamp(f.prestige+5);
@@ -1011,11 +1199,13 @@
     const g=s.factions[id];
     if (g) {
       c.troops=Math.floor(c.troops*.32);
+      c.weapons=Math.floor(c.weapons*.32);
       c.fort*=.7;
       c.damage=clamp(c.damage+35);
       c.food*=.78; c.gold*=.83;
     }
     changeOwner(s,c,u.owner);
+    commandLoyalty(s.factions[u.owner],u,3);
     finish(s,u,c);
     log(s,'capture',u.leader+' takes '+c.name+(g?' from '+g.ruler:'')+'.',u.owner,c.id,id);
     tally(s);
@@ -1023,6 +1213,11 @@
       log(s,'defeat',g.ruler+' has lost the last seat of power.',g.id,c.id,u.owner);
       for (const unit of s.forces.slice()) if (unit.owner===g.id) finish(s,unit,null);
     }
+    const victor=s.factions[u.owner];
+    // Replace the previous court's quota immediately. Ask a friendly depot
+    // for real cargo before the next payroll if the captured stores are low.
+    plan(s,victor,territory(s,victor));
+    accounts(s,victor,[c]);
   }
   // Commanders choose once on contact. A standing order also governs defense.
   // A rush catches engineers in the open, a cordon isolates reserves and
@@ -1067,10 +1262,18 @@
     for (const army of s.forces) army.progress=routeProgress(s,army);
     return true;
   }
+  function commandLoyalty(f,u,change) {
+    const o=f.officers.find(o=>o.force===u.id);
+    if (o && o!==f.officers[0]) o.loyalty=clamp(o.loyalty+change);
+  }
+  function combatLoss(unit,count) {
+    if (count && unit.weapons!=null) unit.weapons-=Math.floor(Math.min(unit.weapons,unit.troops)*count/unit.troops);
+    unit.troops-=count;
+  }
   function losses(u,foe,taken,given) {
     const own=Math.min(u.troops,Math.ceil(taken));
     const other=Math.min(foe.troops,Math.ceil(given));
-    u.troops-=own; foe.troops-=other;
+    combatLoss(u,own); combatLoss(foe,other);
     u.loss+=own; u.inflicted+=other;
     u.morale=clamp(u.morale-55*own/Math.max(1,u.origin)-.5);
     return {own,other};
@@ -1093,7 +1296,7 @@
       return;
     }
     u.food=0;
-    u.troops=Math.floor(u.troops*.987);
+    combatLoss(u,u.troops-Math.floor(u.troops*.987));
     u.morale=clamp(u.morale-7);
     u.hungry=(u.hungry||0)+1;
     if (u.hungry===1) {
@@ -1169,6 +1372,10 @@
     const a=strength(u), b=strength(v);
     const winner=a>b*1.04?u:b>a*1.04?v:null;
     const loser=winner===u?v:u;
+    if (winner) {
+      commandLoyalty(s.factions[winner.owner],winner,2);
+      commandLoyalty(s.factions[loser.owner],loser,-4);
+    }
     const result=winner?winner.leader+' drives back '+loser.leader:'Both armies break off';
     log(s,'battle',result+' on the '+s.cities[u.from].name+' road.'+toll(winner||u)+'.',
       (winner||u).owner,u.to,(winner||u).enemy);
@@ -1302,11 +1509,7 @@
       const u=s.forces.find(u=>u.id===old.force);
       if (u) {u.leader='Jing command';u.command=49;}
     }
-    const idx=jing.officers.findIndex(o=>o.name==='Liu Cong');
-    const son=idx<0 ? {name:'Liu Cong',command:39,governance:45,city:jing.capital,force:null} :
-      jing.officers.splice(idx,1)[0];
-    jing.officers.unshift(son);
-    jing.ruler=son.name;
+    installHeir(s,jing,'Liu Cong',39,45);
     jing.prestige=clamp(jing.prestige-12);
     log(s,'council','Liu Biao dies. Liu Cong succeeds him in Jing, but the court is divided.',jing.id,jing.capital);
     for (const c of territory(s,jing)) { c.loyalty=clamp(c.loyalty-8); govern(s,c); }
@@ -1355,7 +1558,7 @@
     for (const c of land) {
       if (moving.some(u=>u.destination===c.id)) continue;
       const grain=c.troops?c.food/dailyGrain(c):Infinity;
-      const pay=c.gold/(Math.max(1,c.troops)/4200+.25);
+      const pay=c.gold/Math.max(.01,dailyPay(f,c));
       const time=Math.min(grain,pay);
       if (time>(f.wars.length?65:44) && c.gold>36) continue;
       requests.push({c,time});
@@ -1363,7 +1566,7 @@
     for (const {c:b} of requests.sort((x,y)=>x.time-y.time)) {
       const paths=roads(s,f,b);
       const stock=Math.max(900,b.troops*.87)-b.food;
-      const wages=150+b.troops*.032-b.gold;
+      const wages=150+dailyPay(f,b)*135-b.gold;
       let best;
       for (const a of land) {
         const path=paths.get(a.id);
@@ -1593,16 +1796,30 @@
       if (u) { u.leader='Acting captain'; u.command=46; }
     } else if (s.cities[o.city]) govern(s,s.cities[o.city]);
   }
+  function installHeir(s,f,name,command,governance) {
+    // A historical heir may have changed allegiance or been sent afield.
+    // Recall that person instead of creating a second officer with the name.
+    const court=s.factions.find(g=>g.officers.some(o=>o.name===name));
+    const heir=court?.officers.find(o=>o.name===name)??{name,command,governance};
+    if (court===f) f.officers.splice(f.officers.indexOf(heir),1);
+    else {
+      if (court) {
+        retire(s,court,heir);
+        log(s,'personnel',name+' leaves '+court.ruler+' to claim the succession.',f.id,f.capital,court.id);
+      }
+      heir.city=f.capital;heir.force=null;
+    }
+    heir.loyalty=100;
+    f.officers.unshift(heir);
+    f.ruler=name;
+  }
   function generations(s) {
     const {year,month}=date(s);
     for (const [y,m,id,old,name,command,governance] of successionYears) {
       const f=s.factions[id];
       if (year!==y || month!==m || !f.cities || f.ruler!==old) continue;
       retire(s,f,f.officers[0]);
-      const i=f.officers.findIndex(o=>o.name===name);
-      const heir=i<0?{name,command,governance,city:f.capital,force:null}:f.officers.splice(i,1)[0];
-      f.officers.unshift(heir);
-      f.ruler=name;
+      installHeir(s,f,name,command,governance);
       f.prestige=clamp(f.prestige-8);
       govern(s,s.cities[f.capital]);
       log(s,'council',old+' dies. '+name+' inherits command of the realm.',f.id,f.capital);
@@ -1659,7 +1876,7 @@
       if (choice==='rush') {
         // A sortie disrupts the siege works at a cost to the garrison.
         const loss=Math.ceil(b.troops*.05);
-        b.troops-=loss;
+        combatLoss(b,loss);
         u.power*=.5;
         log(s,'battle',b.name+' loses '+loss+' troops in a sortie that halves the blockade’s effect.',b.owner,b.id,f.id);
       }
@@ -1672,7 +1889,7 @@
     b.food*=Math.pow(1-.37*power,1/n);
     b.loyalty=clamp(b.loyalty-14*power/n);
     b.damage=clamp(b.damage+29*power/n);
-    b.troops=Math.floor(b.troops*Math.pow(1-.28*power,1/n));
+    combatLoss(b,b.troops-Math.floor(b.troops*Math.pow(1-.28*power,1/n)));
     u.food-=u.food/(n-(s.day-u.began));
     if (s.day-u.began>=n-1) finish(s,u,null);
   }
@@ -1693,6 +1910,7 @@
     if (s.day%30===0) {
       diplomacy(s);
       weather(s);
+      loyaltyMonth(s);
       for (const f of s.factions) if (f.cities) {
         accounts(s,f);
         appointments(s,f);
@@ -1717,7 +1935,9 @@
   }
   function step(s,days) {
     if (!Number.isFinite(days) || days<=0 || s.result || s.pending) return s;
-    const until=s.day+days;
+    // Fractional frames may finish a few floating-point units shy of dawn.
+    const endDay=s.day+days,whole=Math.round(endDay);
+    const until=Math.abs(endDay-whole)<1e-9?whole:endDay;
     for (let day=Math.floor(s.day)+1;day<=until && !s.result;day++) {
       s.day=day;
       dawn(s);
@@ -1730,7 +1950,8 @@
     return s;
   }
   const api={create,step,set,date,log,tally,resolveOffer,restoreRelations,refreshDeployment,pathsTo,duration,
-    dailyGrain,rationDays,provisions,resolveBattle,peaceLock};
+    dailyGrain,dailyPay,rationDays,provisions,resolveBattle,peaceLock,expeditionSize,
+    coverage,irrigationFactor,floodplain,districtOrder,districtPlan};
   if (typeof module!=='undefined' && module.exports) module.exports=api;
   root.HanEngine=api;
 })(typeof window==='undefined'?globalThis:window);

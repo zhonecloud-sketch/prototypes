@@ -55,7 +55,7 @@ const policies={
   posture:['Military posture',{hold:'Hold',balanced:'Cautious',expand:'Expand'},{
     hold:'Guard the frontier. A specific order for war still takes priority.',
     balanced:'Commit troops when the officers see a favourable opening.',
-    expand:'Take greater risks on campaign. Long marches leave fewer men to defend home.'}],
+    expand:'Take greater risks on campaign. With no priority rival from late 219, the council can propose ending safe passage to reopen a quiet front. Peace orders still apply.'}],
   doctrine:['Battle plan',{adapt:'Adapt',rush:'Rush',siege:'Siege',reserve:'Reserve'},{
     adapt:'Let commanders read the ground, food stocks and opposing numbers at first contact.',
     rush:'Strike before reinforcements arrive. Catch siege crews unprepared, but expect higher losses against strong walls and fresh reserves.',
@@ -181,7 +181,7 @@ function tick(now){
     if(now-uiLast>235){
       hud();A.war(s.forces.some(u=>engaged(u)&&(s.player<0||s.player===u.owner||s.player===u.enemy)));
       if(page==='log'&&s.events[0]?.id!==logTop&&body.scrollTop<5)render(true);
-      if(panel.open&&['realm','city','armies','force','relations','rival','world','voyage'].includes(page)&&!body.contains(document.activeElement)&&now-uiLast<800&&Math.floor(uiLast/1500)!==Math.floor(now/1500))render(true);
+      if(panel.open&&['realm','city','district','armies','force','relations','rival','world','voyage'].includes(page)&&!body.contains(document.activeElement)&&now-uiLast<800&&Math.floor(uiLast/1500)!==Math.floor(now/1500))render(true);
       uiLast=now;
     }
     if(now-saveLast>7000){save();saveLast=now}
@@ -205,12 +205,13 @@ function back(){
   if(!stack.length)return close();
   const [p,a,y]=stack.pop();page=p;param=a;render();body.scrollTop=y
 }
+const loyalty=o=>'<span class="'+(o.loyalty<25?'bad':o.loyalty>=70?'good':'')+'">Loyalty '+o.loyalty+'</span>';
 function realmList(f){
   const rows=s.cities.filter(c=>!f||c.owner===f.id);
-  if(tab==='officers')return note('Command shapes field strength. Governance improves the district’s income and grain output.')+
+  if(tab==='officers')return note('Command directs armies and drills. Governance improves harvests, revenue and rewards. Below 25 loyalty, officers may desert. Below 20 they can defect to a neighbouring enemy.')+
     (f?[f]:s.factions).filter(a=>a.cities).map(a=>section(a.ruler+' · '+a.officers.length)+[...a.officers].sort((a,b)=>b.command-a.command).map(o=>{
       let u=s.forces.find(v=>v.id===o.force);
-      return row(u?'force':'city',u?u.id:o.city,o.name,u?'On the road to '+s.cities[u.to].name:s.cities[o.city]?.name||'At court',badge(a),'Command '+o.command+'<br>Gov. '+o.governance)
+      return row(u?'force':'city',u?u.id:o.city,o.name,(u?'En route to '+s.cities[u.to].name:s.cities[o.city]?.name||'At court')+' · '+loyalty(o),badge(a),'Command '+o.command+'<br>Gov. '+o.governance)
     }).join('')).join('');
   return rows.sort((a,b)=>a.name.localeCompare(b.name)).map(c=>row('city',c.id,c.name+(s.factions[c.owner].capital===c.id?' · HQ':''),c.governor+' · '+num(c.troops)+' troops',badge(s.factions[c.owner]),num(c.loyalty)+'% loyal')).join('')
 }
@@ -269,18 +270,52 @@ function scouts(f){
     note((arrival===null?'Assembling':arrival+' days to contact')+' · '+cap(to.terrain)+' · Walls '+num(to.fort)+'%')+
     note(tip)+'</aside>'
 }
+const projectNames={irrigation:'Irrigation',flood:'Flood control',training:'Training',weapons:'Weapons',auto:'Governor decides',save:'Save gold'};
+function workText(work){
+  return work?projectNames[work.key]+' +'+rate(work.gain)+' · '+work.cost+' gold':'No project spending'
+}
+function districtPanel(c){
+  const f=s.factions[c.owner],next=(Math.floor(s.day/30)+1)*30;
+  if(f!==me()||s.result)return note(c.name+' is under '+f.ruler+'’s control. Open the city report for current conditions.');
+  const {reward,work,budget,market}=E.districtPlan(s,c,next);
+  const staff=f.officers.filter(o=>o.city===c.id&&o.force===null&&o!==f.officers[0]).sort((a,b)=>a.loyalty-b.loyalty);
+  const select=(key,items)=>'<select data-district="'+key+'">'+items.map(([value,text])=>
+    '<option value="'+escapeText(value)+'" '+(c[key]===value?'selected':'')+'>'+escapeText(text)+'</option>').join('')+'</select>';
+  const card=(k,value,caption,disabled=false)=>btn('project','<strong>'+projectNames[k]+'</strong><b>'+
+    (disabled?'—':num(value)+'%')+'</b><meter min="0" max="100" value="'+value+'"></meter><small>'+caption+'</small>',
+    k,'project '+(c.project===k?'active':''),disabled);
+  const prior=c.review;
+  return '<div class="office"><div><h3>'+c.name+'</h3><small>'+c.governor+' · Gov. '+c.governorSkill+'</small></div>'+
+    '<div>'+art(4)+'<b>'+num(c.gold)+'</b><small>Local gold</small></div></div>'+
+    section('Monthly project')+group('project',{auto:'Governor decides',save:'Save gold'},c.project)+
+    '<div class="projects">'+card('irrigation',c.irrigation,'Yield '+(c.yield*E.irrigationFactor(c)).toFixed(2)+'×')+
+    card('flood',c.flood,E.floodplain(c)?num(c.flood*.8)+'% less damage':'Outside flood zone',!E.floodplain(c))+
+    card('training',c.training,'Command '+c.defence)+
+    card('weapons',100*E.coverage(c),num(c.weapons)+' in stock')+'</div>'+
+    note('Choose one priority. '+(market?'Arms market open next month.':'Arms market closed next month.')+' One gold buys 100 weapons.')+
+    section('Officer reward')+'<label>Recipient'+select('nominee',[['','Governor decides'],...staff.map(o=>[o.name,o.name+' · Loyalty '+o.loyalty])])+'</label>'+
+    '<label>Monthly limit'+select('rewardLimit',[0,25,50,75,100].map(n=>[n,n?n+' gold':'No rewards']))+'</label>'+
+    '<aside class="scouts"><strong>Next review · '+date(next)+'</strong>'+
+    note('Up to '+num(budget)+' gold available at current reserves.')+
+    note(reward?reward.by+' awards '+reward.cost+' gold to '+reward.target.name+' · Loyalty +'+reward.gain:'No reward planned')+
+    note(workText(work))+'</aside>'+
+    (prior?section('Last review · '+date(prior.day))+note(prior.reward?prior.reward.by+' awarded '+prior.reward.cost+' gold to '+prior.reward.name+' · Loyalty +'+prior.reward.gain:'No reward paid')+note(workText(prior.work)):'')+
+    note('Orders repeat on the first of each month. Payroll and food come first, then one reward and one project. Siege or shortages suspend projects.')+
+    note('Governors favour the least loyal officer below 70. A nomination takes priority. Loyalty gain equals gold × governance ÷ 400, rounded down. The ruler approves the governor’s own reward.')
+}
 function cityStats(c){
   const f=s.factions[c.owner],base=W.cities[c.id];
   const links=c.near.map(i=>s.cities[i]);
   const traders=V.corridors(s).filter(r=>r.stops.includes(c));
   return intro(f,f.name+' · '+cap(c.terrain))+
-    note('Spring 208 · '+c.note)+stats([['Governor',c.governor],['Population',num(c.population)],['Garrison',num(c.troops)],['Training',num(c.training)+'%'],['Grain',num(c.food)],['Gold',num(c.gold)],['Loyalty',num(c.loyalty)+'%'],['Walls',num(c.fort)+'%'],['Crop yield',c.yield.toFixed(2)+'×'],['Trade',c.commerce.toFixed(2)+'×']])+
+    (f===me()&&!s.result?btn('district','District orders · '+projectNames[c.project],c.id,'wide primary'):'')+
+    note('Spring 208 · '+c.note)+stats([['Governor',c.governor],['Population',num(c.population)],['Garrison',num(c.troops)],['Training',num(c.training)+'%'],['Grain',num(c.food)],['Gold',num(c.gold)],['Public loyalty',num(c.loyalty)+'%'],['Walls',num(c.fort)+'%'],['Irrigation',num(c.irrigation)+'%'],['Flood control',E.floodplain(c)?num(c.flood)+'%':'—'],['Crop yield',(c.yield*E.irrigationFactor(c)).toFixed(2)+'×'],['Trade',c.commerce.toFixed(2)+'×'],['Weapons',num(c.weapons)],['Equipped',num(100*E.coverage(c))+'%']])+
     section(c.role||'Garrison')+
     note((c.quota?'Target strength '+num(c.quota)+' troops. ':'')+(c.troops?'Garrison only · '+rate(E.dailyGrain(c))+' grain a day · '+rations(c)+' days without resupply.':'No standing garrison.'))+
-    note('Departing armies take their own grain. Realm shows total military consumption.')+
+    note('Payroll and repairs · '+rate(E.dailyPay(f,c))+' gold a day. Departing armies take their own grain and occupation pay.')+
     (c.troops&&rations(c)<30?'<p class="bad">Low grain. Without fresh supplies, soldiers desert and loyalty falls.</p>':'')+
     s.forces.filter(u=>u.to===c.id||u.destination===c.id).map(forceRow).join('')+
-    section('Officers here')+(f.officers.filter(o=>o.city===c.id&&o.force===null).map(o=>'<div class="row"><span>'+o.name+'</span><em>Command '+o.command+' · Gov. '+o.governance+'</em></div>').join('')||note('Local officials hold the district. A field commander must arrive before it can launch an offensive.'))+
+    section('Officers here')+(f.officers.filter(o=>o.city===c.id&&o.force===null).map(o=>'<div class="row"><span>'+o.name+'<small>'+loyalty(o)+'</small></span><em>Command '+o.command+' · Gov. '+o.governance+'</em></div>').join('')||note('Local officials hold the district. A field commander must arrive before it can launch an offensive.'))+
     section('Opening estimate')+note('Regional weight of '+num(base.registerWeight)+' people × '+base.reach+'% administrative reach ≈ '+num(base.population)+' people available for taxes and recruitment. The council accounts for disruption and displacement.')+
     note('Approximate seat · '+c.lat.toFixed(2)+'° N, '+c.lon.toFixed(2)+'° E')+
     section('Connecting routes')+links.map(d=>row('city',d.id,d.name,s.factions[d.owner].ruler+' · '+compact(d.troops)+' troops',
@@ -298,7 +333,8 @@ function fronts(f){
   if(!camp||!target||camp.owner!==f.id||target.owner===f.id||!f.wars.includes(target.owner)||
      s.forces.some(u=>u.owner===f.id&&u.kind==='attack'&&u.to===target.id))return '';
   const wait=Math.max(0,Math.ceil(f.readyDay-s.day));
-  return row('city',camp.id,camp.name+' → '+target.name,f.ruler+' · '+num(camp.troops)+' troops · '+(wait?'Muster for '+wait+' days':'Awaiting orders'),badge(f));
+  const goal=E.expeditionSize(s,f,camp,target);
+  return row('city',camp.id,camp.name+' → '+target.name,f.ruler+' · Target '+num(goal)+' troops · '+num(camp.troops)+' at base · '+(wait?'Muster for '+wait+' days':'Awaiting orders'),badge(f));
 }
 function battleCouncil(q){
   const u=s.forces.find(x=>x.id===q.force),v=s.forces.find(x=>x.id===q.rival);
@@ -350,12 +386,13 @@ function campaignBrief(u){
     (me()&&[u.owner,u.enemy].includes(s.player)?btn('plans','Plan the next battle','','wide'):'')
 }
 function chronicle(){
-  const tabs={all:'All',...(me()?{own:'Our court'}:{}),battle:'War',treaty:'Diplomacy',supply:'Supply',opening:'Opening'};
+  const tabs={all:'All',...(me()?{own:'Our court'}:{}),battle:'War',treaty:'Diplomacy',supply:'Supply',personnel:'Officers',opening:'Opening'};
   const opening=s.opening||[],diplomacy=s.treaties||[];
   const all=[...new Map([...s.events,...diplomacy,...opening].map(e=>[e.id,e])).values()].sort((a,b)=>b.day-a.day||b.id-a.id);
   const list=filter==='opening'?opening:all.filter(e=>filter==='own'?focusEvent(e):
     filter==='battle'?['battle','capture','defeat','march','muster'].includes(e.type):
     filter==='supply'?['supply','crisis','harvest'].includes(e.type):
+    filter==='personnel'?e.type==='personnel':
     filter==='treaty'?e.type==='treaty':true);
   logTop=s.events[0]?.id||0;
   return group('filter',tabs,filter)+
@@ -432,6 +469,9 @@ function render(keep=false){
         section('Armies and supplies')+note('The ruler and threatened fronts hold the main armies. Most towns keep small guards. Officers muster troops, transport pay and send grain to supply a campaign.')+
         note('If food runs low, the court buys grain or requests a convoy. Soldiers desert if help comes too late. Prolonged shortages can trigger unrest. Open a city to see how many days its stores can last.')+
         note('Realm totals include garrisons, marching troops and armies in combat. Besieging armies use 35% more grain while cutting relief. The Grain layer shows local garrison days.')+
+        note('Attackers size the column for defenders, nearby relief, terrain and walls. They leave stores at home and pack for the march, a long siege and the first weeks of occupation.')+
+        section('District orders')+note('Open a city you control to choose a monthly project and reward policy. Governors act automatically. Irrigation improves harvests. Dikes reduce flood damage along coasts and rivers. Commanders train smaller garrisons faster. Merchants offer up to 100 lots of 100 weapons each month they visit.')+
+        note('Officers lose loyalty after defeats, shortages and lost postings. A subordinate below 25 may desert. Below 20 they defect if a neighbouring enemy offers refuge. At zero they leave even without a rival. A departing commander leaves the army with an acting captain. Chronicle → Officers records personnel changes.')+
         section('Battle plans')+note('In Strategy, set Battle decisions to Ask me to pause when your troops make contact. Auto follows your standing plan. Adapt lets commanders choose for the terrain and supplies. Rush disrupts a siege. A siege cuts supplies to reserves. Reserves counter a rush.')+
         section('Envoys')+note('Diplomacy defaults to Auto. Choose Ask me to pause for proposals. Chronicle keeps the terms, replies and opening relations.')+
         note('When allies join a defensive war, separate peace needs more than 180 days without fighting on that front or a decisive victory. In this game a decisive defeat means losing at least 1,000 troops, 40% of the force and three times the victor’s losses.')+
@@ -461,6 +501,10 @@ function render(keep=false){
         group('tab',{cities:'Districts',officers:'Officers',all:'All cities'},tab)+
         (f&&tab==='cities'?rationReport(f)+section('Districts'):'')+realmList(tab==='all'?null:f);
       buttons=btn('relations','Powers')+done;break
+    }
+    case 'district':{
+      title='District orders';
+      html=districtPanel(s.cities[id]);buttons=btn('back','City report')+done;break
     }
     case 'city':{
       const c=s.cities[id];title=c.name;
@@ -528,13 +572,15 @@ function render(keep=false){
       if(!u){html=note('The force has left the field. Its latest report is in the Chronicle.');buttons=btn('log','Chronicle')+done;break}
       const a=s.cities[u.from],b=s.cities[u.to],dest=s.cities[u.destination]||b;
       const eta=Math.ceil((u.arrival??u.started+u.duration)-s.day);
+      const commander=s.factions[u.owner].officers.find(o=>o.force===u.id);
       html=section(u.kind==='reinforce'&&!u.troops?'Officer transfer':kind[u.kind])+
         note(s.factions[u.owner].ruler+' · '+a.name+' → '+b.name+(dest===b?'':' → '+dest.name))+
         (engaged(u)?campaignBrief(u):'<meter value="'+u.progress+'" max="1"></meter>'+note(Math.max(0,eta)+' days to arrival')+
           (f&&u.kind==='attack'&&[u.owner,u.enemy].includes(f.id)?btn('plans','Review battle plan','','wide'):''))+
-        (u.troops?stats([['Troops',num(u.troops)],['Grain',num(u.food)],['Gold',num(u.gold)],['Morale',num(u.morale)],['Officer',u.leader],['Rations',rations(u)+' days']])+
+        (u.troops?stats([['Troops',num(u.troops)],['Grain',num(u.food)],['Gold',num(u.gold)],['Morale',num(u.morale)],['Officer',u.leader],['Rations',rations(u)+' days'],['Training',num(u.training)+'%'],['Equipped',num(100*E.coverage(u))+'%']])+
           note(rate(E.dailyGrain(u))+' grain a day'+(u.phase==='battle'&&u.plan==='siege'?' including the 35% siege cost.':'.')):
          u.kind==='commission'?note(u.leader+' is taking up a new post.'):stats([['Grain',num(u.food)],['Gold',num(u.gold)]]))+
+        (commander?note(commander.name+' · Command '+commander.command+' · '+loyalty(commander)):'')+
         section('Destination')+row('city',dest.id,dest.name,dest.governor,badge(s.factions[dest.owner]),num(dest.troops)+' troops');
       buttons=btn('track',engaged(u)?'Show battle':'Show route',u.id,'primary');break
     }
@@ -575,6 +621,10 @@ function render(keep=false){
 function action(a,arg=''){
   const id=Number(arg);
   if(s.pending&&!['answer','order'].includes(a))return;
+  if(a==='project'&&page==='district'){
+    if(E.districtOrder(s,+param,{project:arg})){A.play('seal');save()}
+    render(true);return
+  }
   if(a==='plans'){
     open('strategy');$('plans')?.scrollIntoView({block:'start'});return
   }
@@ -693,6 +743,12 @@ body.addEventListener('input',e=>{
   if(k){A.set({[k]:+e.target.value/100});$('level-'+k).textContent=e.target.value+'%'}
 });
 body.addEventListener('change',e=>{
+  const key=e.target.dataset.district;
+  if(key&&page==='district'){
+    const value=key==='rewardLimit'?Number(e.target.value):e.target.value;
+    if(E.districtOrder(s,+param,{[key]:value})){A.play('seal');save()}
+    render(true);return
+  }
   const k=e.target.dataset.role;
   if(k)A.set({[k]:e.target.value});
   if(e.target.dataset.vol){render(true);A.play('select')}
