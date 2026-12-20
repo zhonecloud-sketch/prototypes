@@ -390,7 +390,10 @@ window.HanMap=function(getState,act){
     k.fillStyle=f.color;k.fill();k.lineWidth=1.2;k.stroke();k.shadowBlur=k.shadowOffsetY=0;
     const g=k.createLinearGradient(-3,0,24,0);g.addColorStop(0,'#0006');g.addColorStop(.32,'#fff2');g.addColorStop(.6,'#0003');g.addColorStop(1,'#fff1');
     k.fillStyle=g;k.fill();k.fillStyle='#ffe6a2';k.fillRect(-6,-2,33,2.3);
-    label(k,10.5,14,f.sigil,'#fff4c6',19);
+    if(f.sigil.length===2){
+      label(k,10.5,7.3,f.sigil[0],'#fff4c6',13);
+      label(k,10.5,20.3,f.sigil[1],'#fff4c6',13);
+    }else label(k,10.5,14,f.sigil,'#fff4c6',19);
     k.restore()
   }
   // The anchors are permanent. Reserve their footprints first, then try
@@ -441,7 +444,7 @@ window.HanMap=function(getState,act){
     disc(x,y,r+1.6,'#0c191e','#0f1e26',1);
     bg.shadowBlur=bg.shadowOffsetY=0;
     disc(x,y,r,f.color,mission!=null?'#a7f1da':gold,r>8?1.7:1);
-    if((main||mission!=null)&&r>=8)label(bg,x,y+.8,f.sigil,'#fff7d4',r*1.26);
+    if((main||mission!=null)&&r>=8)label(bg,x,y+.8,f.sigil,'#fff7d4',r*(f.sigil.length===2?.79:1.26));
     else if(!stage&&r>5){
       // Crenellated gate on a seal in the ruling power's colour.
       bg.translate(x,y);bg.scale(r/10,r/10);
@@ -546,7 +549,7 @@ window.HanMap=function(getState,act){
       let title=c.name;
       if(mission==null){
         if(layer==='arms')title+='  '+(c.troops/1000).toFixed(1)+'k';
-        if(layer==='stores')title+='  '+Math.floor(c.food*200/Math.max(1,c.troops))+'d';
+        if(layer==='stores')title+=c.troops?'  '+HanEngine.rationDays(c)+'d':'  —';
       }
       const full=political&&main&&z>=30?title+' · '+f.ruler:title;
       if(placeName(p,boxes,full,fs,plaque))nameplate(p,full,fs,plaque);
