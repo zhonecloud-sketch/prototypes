@@ -132,19 +132,19 @@
     ['Sun Yu',78,78,"Wanling"],['Zhang Hong',53,90,"Wu"],['Gu Yong',55,91,"Shanyin"],
     ['Bu Zhi',67,86],['Lu Xun',76,83],['Yu Fan',56,83]
   ]);
-  seat('Wu',120.62,31.31,'plains',470,69,132,885,69,83,1.32,1.44,
+  seat('Wu',120.62,31.31,'plains',470,69,175,885,69,83,1.32,1.44,
     'Sun Quan’s early headquarters lie among the waterways of the Taihu plain. He moves to Moling only in 211.');
   seat('Shanyin',120.58,30.00,'coast',481,61,61,760,55,71,1.20,1.32,
     'Kuaiji’s lowlands yield rice and textiles. Control weakens beyond the settled coastal plain.');
-  seat('Dantu',119.46,32.19,'river',231,67,80,620,68,74,1.12,1.22,
+  seat('Dantu',119.46,32.19,'river',231,67,95,620,68,74,1.12,1.22,
     'The Jingkou anchorage commands a crossing from Guangling into the lower Yangzi lands.');
   seat('Moling',118.84,31.87,'river',224,54,65,610,49,63,1.10,1.09,
     'The county stands south of the later fortified city of Jianye. Its present value is access to the river.');
   seat('Wanling',118.76,30.94,'forest',407,43,49,570,47,55,.97,.86,
     'The Danyang interior supplies timber and recruits. Mountain communities limit the reach of the administration.');
-  seat('Chaisang',115.88,29.68,'river',330,59,142,670,73,72,1.09,1.31,
+  seat('Chaisang',115.88,29.68,'river',330,59,195,590,73,72,1.09,1.31,
     'Ships assemble near the outlet of Lake Poyang. From here Sun Quan’s fleet can sail upstream against Huang Zu.');
-  seat('Nanchang',115.83,28.69,'river',795,55,81,860,59,68,1.28,1.18,
+  seat('Nanchang',115.83,28.69,'river',795,55,111,860,59,68,1.28,1.18,
     'A storehouse on the Gan River in Yuzhang. Sun Quan secured the region only a few years ago.');
   seat('Xichang',114.88,26.79,'forest',544,35,37,560,43,52,.96,.84,
     'The Luling district connects the upper Gan valley to the southern passes. Its uplands resist direct control.');
@@ -204,15 +204,15 @@
     ['Wang Can',40,81],['Liu Pan',79,62,'Linxiang'],['Deng Yi',54,81],['Zhang Yun',70,61,"Xiangyang"],
     ['Wang Wei',74,62],['Wu Ju',70,59,'Guangxin'],['Lai Gong',47,75],['Fu Xun',56,81]
   ]);
-  seat('Xiangyang',112.14,32.01,'river',579,61,174,910,84,73,1.29,1.35,
+  seat('Xiangyang',112.14,32.01,'river',579,61,241,860,84,73,1.29,1.35,
     'Liu Biao’s seat guards the Han River. Migrants from the north bring both skills and demands for grain.');
-  seat('Jiangling',112.18,30.35,'river',330,76,131,1005,78,72,1.37,1.29,
+  seat('Jiangling',112.18,30.35,'river',330,76,200,740,78,72,1.37,1.29,
     'The main arsenal and supply depot on the middle Yangzi controls access to the river fleets.');
   seat('Yiling',111.28,30.71,'mountain',138,54,41,615,64,66,.85,1.02,
     'The river leaves the Three Gorges here. Narrow passages favour small defensive forces.');
-  seat('Xiakou',114.27,30.57,'river',265,59,83,565,64,59,1.03,1.10,
+  seat('Xiakou',114.27,30.57,'river',265,59,120,565,64,59,1.03,1.10,
     'Huang Zu’s Jiangxia defences at the Han–Yangzi confluence face Sun Quan’s spring offensive. This marker denotes the river base.');
-  seat('Linxiang',112.97,28.20,'river',1059,48,92,925,63,69,1.34,1.25,
+  seat('Linxiang',112.97,28.20,'river',1059,48,122,925,63,69,1.34,1.25,
     'The seat of Changsha commandery lies on the Xiang. Its lowland farms supply the river garrisons.');
   seat('Linyuan',111.69,29.04,'river',251,49,44,615,51,59,1.03,.92,
     'Wuling commands approaches from the Yuan valley. Rugged tributary districts contribute unevenly.');
@@ -348,25 +348,25 @@
     'Geodeung rules at Guya in traditional chronology. Iron markets bring merchants from Wa and the northern commanderies. The early royal dates are uncertain.',[
     ['Geodeung',71,81],['Guya captain',77,65],['Iron master',56,83]
   ]);
-  seat('Guya',128.87,35.24,'coast',112,60,50,580,55,67,1.08,1.45,
+  seat('Guya',128.87,35.24,'coast',112,60,36,580,55,67,1.08,1.45,
     'A polity of Byeonhan near Gimhae. The iron trade links its court to Saro and the ports across the strait.');
   power('Saro · Jinhan','昔','#8c2544',
     'Naehae rules Saro in the traditional Silla chronology. The Samguk Sagi credits I-eum with resisting a Wa incursion in 208. Protect the coast or strike the islands.',[
     ['Naehae',70,82],['I-eum',84,72],['Saro warden',65,63]
   ]);
-  seat('Saro',129.22,35.84,'coast',128,64,64,560,63,74,1.16,1.20,
+  seat('Saro',129.22,35.84,'coast',128,64,43,560,63,74,1.16,1.20,
     'The Gyeongju basin supports the Jinhan polity of Saro. The early reign dates come from later chronicles.');
   power('Tsushima · Wa','对','#2460a0',
     'The strait gives this island court direct access to Guya and Saro. Its chief can send frequent raids. The chronicle does not identify which Wa community attacked in 208.',[
     ['Tsushima chief',79,69],['Strait pilot',74,63],['Island steward',54,76]
   ]);
-  seat('Tsushima',129.32,34.35,'coast',38,63,32,440,42,72,.76,1.36,
+  seat('Tsushima',129.32,34.35,'coast',38,63,9,440,42,72,.76,1.36,
     'The Wa polity of Tsushima trades across the strait. The Records of the Three Kingdoms give titles for its leaders. Their personal names are unknown.');
   power('Iki · Wa','壹','#b34729',
     'Iki’s boats trade between the peninsula and northern Kyushu. This campaign gives the island an independent chief and a raiding fleet. The attribution of specific raids is conjectural.',[
     ['Iki chief',78,74],['Iki boatmaster',73,61],['Harbour elder',57,76]
   ]);
-  seat('Iki',129.765,33.758,'coast',45,65,35,475,45,73,.96,1.4,
+  seat('Iki',129.765,33.758,'coast',45,65,15,475,45,73,.96,1.4,
     'Harunotsuji was the trading centre of the island kingdom of Iki. Its rulers’ titles survive in the account of Wa.');
   power('Yamatai · Wa','倭','#742d61',
     'Queen Himiko leads a league of Wa polities. Ito answers to the queen in the third-century account. Her seat at Makimuku is one disputed reconstruction.',[
@@ -450,7 +450,7 @@
   const scenarios = [{name:'Before Red Cliffs',year:208,owners,capitals}];
   const method = [
     'Spring 208, before the showdown at Xiakou. Banners show military influence, including client commands and autonomous hosts. The Han emperor still reigns.',
-    'Each banner covers a district and its hinterland. Population weights draw mainly on registers from around 140 CE, adjusted for disruption and local reach. Positions and travel routes are approximate.',
+    'Each banner covers a district and its hinterland. Earlier registers help place the depots. The campaign starts each court with four farmers per soldier. Positions and routes are approximate.',
     'The Records of the Three Kingdoms guide affiliations. Frontier chiefs, uncertain seats, strengths and individual ratings are reconstructed for play. A district can represent a port, valley or group of camps.'
   ];
   const world = {cities,links,factions,scenarios,method};

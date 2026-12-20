@@ -171,7 +171,7 @@
     return cities.reduce((a,b)=>!a || distance(b)<distance(a) ? b : a,null);
   }
   function funded(c,m) {
-    return c.gold>=m.cost.gold && c.food>=m.cost.food + Math.ceil(c.troops*30/200);
+    return c.gold>=m.cost.gold && c.food>=m.cost.food + Math.ceil(engine().dailyGrain(c)*30);
   }
   function list(s) {
     const f=court(s), book=record(s), active=book?.active;

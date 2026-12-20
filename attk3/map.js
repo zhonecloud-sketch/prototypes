@@ -584,7 +584,7 @@ window.HanMap=function(getState,act){
       let title=c.name;
       if(mission==null){
         if(layer==='arms')title+='  '+(c.troops/1000).toFixed(1)+'k';
-        if(layer==='stores')title+=c.troops?'  '+HanEngine.rationDays(c)+'d':'  —';
+        if(layer==='stores')title+=HanEngine.dailyGrain(c)?'  '+HanEngine.rationDays(c)+'d':'  —';
       }
       const full=political&&main&&z>=30?title+' · '+f.ruler:title;
       if(placeName(p,boxes,full,fs,plaque))nameplate(p,full,fs,plaque);
@@ -648,12 +648,7 @@ window.HanMap=function(getState,act){
     }
     ctx.translate(0,-Math.abs(Math.sin(t))*.85);
     stroke(ink,5,-13,2,11,2,18,-2);stroke(brass,2,-13,2,11,2,18,-2);
-    if(u.kind==='engineers'){
-      stroke(ink,5,-9,-2,-4,-16,7,-2);
-      stroke(brass,2,-9,-2,-4,-16,7,-2);
-      stroke(brass,3,-10,-5,10,-19);
-      oval(10,-19,4,4,'#b8ac93',ink);
-    }else if(u.food>0)for(const x of [-7,1,8]){
+    if(u.food>0)for(const x of [-7,1,8]){
       oval(x,-5,5.4,6.4,'#d6a053');stroke('#fff0b4',2,x-1,-11,x+1,-11)
     }
     if(u.gold>0){
@@ -724,7 +719,7 @@ window.HanMap=function(getState,act){
         const clock=time/95+u.id;
         if(path.points.at(-1).x<path.points[0].x)ctx.scale(-1,1);
         oval(0,9,19,6,'#09151882',null);
-        if(u.kind==='supply'||u.kind==='engineers')cart(u,color,clock);
+        if(u.kind==='supply')cart(u,color,clock);
         else if(u.kind==='commission')horse(color,clock);
         else column(color,clock,false)
       }
