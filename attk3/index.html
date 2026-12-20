@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101c1e">
+  <meta name="description" content="Command a Three Kingdoms campaign from the council chamber. Your officers govern, march and fight while you decide the fate of the Han.">
+  <title>ATTK III · Council of the Han</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='1' width='30' height='30' rx='3' fill='%23a53020'/%3E%3Ctext x='4' y='25' font-size='24' fill='%23ffefd2'%3E漢%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="council.css">
+  <script defer src="data.js"></script>
+  <script defer src="campaign.js"></script>
+  <script defer src="atlas.js"></script>
+  <script defer src="court.js"></script>
+</head>
+<body>
+  <header class="hud">
+    <button class="sovereign" data-act="realm" title="View your realm" id="ruler"></button>
+    <button id="stats" data-act="realm" title="Realm report"></button>
+    <div class="time">
+      <div id="date"></div>
+      <button class="tool" id="play" data-act="play" aria-label="Pause"></button>
+      <button class="tool" id="speed" data-act="speed" title="Change simulation speed">1×</button>
+    </div>
+    <div class="utilities">
+      <button class="tool" id="sound" data-act="music" title="Music"></button>
+      <button class="tool" id="menu" data-act="menu" aria-label="Campaign menu" title="Campaign menu"></button>
+    </div>
+  </header>
+  <main>
+    <section id="field" aria-label="Campaign map">
+      <canvas id="map" tabindex="0" aria-label="Drag to pan, scroll or pinch to zoom, select a city to inspect it. All cities also appear in the realm report."></canvas>
+      <nav id="layers" class="lacquer" aria-label="Map layers"></nav>
+      <div id="compass" aria-hidden="true"></div>
+      <div id="zoom" class="lacquer"></div>
+      <div id="locator"></div>
+      <div id="detail" class="lacquer" hidden></div>
+      <button id="dispatch" class="lacquer" data-act="log"></button>
+      <button id="return" class="lacquer" data-act="wide" hidden></button>
+    </section>
+    <aside aria-label="Imperial council" id="panel">
+      <div id="scroll">
+        <div class="painting" id="scene">
+          <img id="sceneImage" alt="" hidden>
+          <div class="scrollwork"><span class="seal" lang="zh">議</span><span id="sceneType"></span></div>
+        </div>
+        <section id="brief"></section>
+      </div>
+      <footer id="confirm"></footer>
+    </aside>
+  </main>
+  <dialog id="sheet" aria-labelledby="heading">
+    <div class="sheetHead">
+      <div><small id="category"></small><h2 id="heading"></h2></div>
+      <button data-act="close" class="tool" aria-label="Close" id="exit"></button>
+    </div>
+    <div id="content"></div>
+    <div id="sheetFoot" hidden></div>
+  </dialog>
+  <input type="file" accept="application/json,.json" id="load" hidden>
+  <div id="toast" aria-live="polite" hidden></div>
+  <div aria-live="polite" class="sr" id="reader"></div>
+  <noscript>This campaign requires JavaScript.</noscript>
+</body>
+</html>
