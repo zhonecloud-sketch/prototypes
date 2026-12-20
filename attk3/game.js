@@ -111,6 +111,7 @@ function toast(t){
   toastTimer=setTimeout(()=>el.hidden=true,3000)
 }
 function reportText(){
+  if(s.pending?.kind==='report')return s.pending.headline+' · Paused';
   if(s.pending?.kind==='battle')return 'Your commanders await battle orders.';
   if(s.pending)return 'Envoys await your decision.';
   if(lastNews)return lastNews;
@@ -128,7 +129,7 @@ function hud(force=false){
   }
   const totals=me()||s.factions.reduce((a,b)=>({troops:a.troops+b.troops,gold:a.gold+b.gold,food:a.food+b.food}));
   $('totals').innerHTML=[['Troops',totals.troops,6],['Gold',totals.gold,4],['Grain',totals.food,5]].map(([k,v,i])=>'<span title="'+k+' · '+num(v)+'">'+art(i)+'<small>'+k+'</small>'+compact(v)+'</span>').join('');
-  $('date').innerHTML='<strong>'+date()+'</strong><small>'+d.season+' · '+(s.result?'Ended':running?'Live':'Paused')+'</small>';
+  $('date').innerHTML='<strong>'+date()+'</strong><small>'+d.season+' · '+(s.result&&!s.pending?'Ended':running?'Live':'Paused')+'</small>';
   $('news').textContent=reportText();
   const atWar=s.forces.some(u=>engaged(u)&&(s.player<0||s.player===u.owner||s.player===u.enemy));
   $('armies').classList.toggle('contact',atWar);
@@ -170,15 +171,19 @@ function updates(prev){
   A.play(cue);
   if(cue!=='wind')A.say(watching?'council':report,['battle','loss','danger','retreat','march','defended'].includes(report)?'marshal':'advisor')
 }
+function pauseForCouncil(){
+  play(false);stack=[];open('offer','',true);
+  A.play(s.pending.kind==='battle'||s.pending.channel==='battle'?'battle':'treaty')
+}
 function tick(now){
   const delta=Math.max(0,Math.min(.5,(now-gameLast)/1000));gameLast=now;
   if(running&&!document.hidden){
     const prev=s.events[0]?.id;
     E.step(s,delta*2*speed);
-    const message=s.pending?.kind==='battle'?'':V.step(s);
+    const message=E.awaitingOrders(s)?'':V.step(s);
     if(message){lastNews=message;A.play('quest');A.say(s.voyages.active?'council':'quest')}else if(prev!==s.events[0]?.id)updates(prev);
-    if(s.pending&&!s.result){
-      play(false);stack=[];open('offer','',true);A.play(s.pending.kind==='battle'?'battle':'treaty')
+    if(s.pending){
+      pauseForCouncil()
     }else if(s.result){
       play(false);map.refresh();close();open('end');let win=s.result.winner===s.player||s.player===-1;A.play(win?'victory':'defeat');A.say(s.player<0?'outcome':win?'victory':'defeat','advisor',true)
     }
@@ -258,7 +263,7 @@ function strategic(f){
     let p=section(title)+group(k,options,v)+note(text[v]);
     if(k==='doctrine')p='<div id="plans">'+section('Battle decisions')+
       group('autoBattle',{on:'Auto',off:'Ask me'},s.autoBattle?'on':'off')+
-      note(s.autoBattle?'Commanders follow your battle plan at first contact.':'At first contact, compare commanders and choose a plan or risk an ambush. Your standing plan guides the recommendation.')+
+      note(s.autoBattle?'Commanders follow your battle plan at first contact.':'Choose a plan at first contact. Each battle result involving your court pauses the clock until you press Resume.')+
       riskOrders(f)+p+note('Orders lock at first contact. Changes apply to the next engagement.')+scouts(f)+'</div>';
     if(k==='posture')p+='<label>Priority rival<select id="target"><option value="-1">Let the council decide</option>'+s.factions.filter(a=>a.id!==f.id&&a.cities).map(a=>'<option value="'+a.id+'" '+(a.id===f.target?'selected':'')+'>'+a.ruler+' · '+status(a,f)+'</option>').join('')+'</select></label>';
     if(k==='research')p+=Object.keys(options).map(t=>'<small>'+options[t]+' · Level '+f.levels[t]+' / 3</small><meter min="0" max="300" value="'+(f.levels[t]*100+f.progress[t])+'"></meter>').join('');
@@ -503,7 +508,7 @@ function render(keep=false){
       title=fresh?'New campaign':'Switch ruler';
       html='<div class="orn">'+(fresh?'Spring 208 · Before Red Cliffs':date()+' CE · Day '+(Math.floor(s.day)+1))+'</div>'+
         note(fresh?(started?'Restart in spring 208. Your current game will be saved in Previous campaign.':'Choose a ruler for the opening campaign.'):
-          'Keep the current date, armies and orders. The council takes over when you leave a court.')+
+          'Keep the current date, armies and orders. Changing rulers or observing resets diplomacy and battle decisions to Auto.')+
         (g?intro(g,g.name+' · '+g.cities+(g.cities===1?' city':' cities')+' · '+g.officers.length+' officers')+
           (fresh?note(g.note):note('Capital · '+s.cities[g.capital].name+' · '+num(g.troops)+' troops')):
           '<p>Watch all '+courts.length+' courts. Their councils make every decision.</p>')+
@@ -541,10 +546,11 @@ function render(keep=false){
         note('Attackers size the column for defenders, nearby relief, terrain and walls. They leave stores at home and pack for the march, a long siege and the first weeks of occupation.')+
         section('District orders')+note('Open a city you control to choose a monthly project and reward policy. Governors act automatically. Irrigation improves harvests. Dikes reduce flood damage along coasts and rivers. Commanders train smaller garrisons faster. Merchants offer up to 100 lots of 100 weapons each month they visit.')+
         note('Officers lose loyalty after defeats, shortages and lost postings. A subordinate below 25 may desert. Below 20 they defect if a neighbouring enemy offers refuge. At zero they leave even without a rival. A departing commander leaves the army with an acting captain. Chronicle → Officers records personnel changes.')+
-        section('Battle plans')+note('In Strategy, set Battle decisions to Ask me to pause at first contact. Auto follows your standing plan. On the road, Rush disrupts a siege, Siege pins down reserves and Reserve counters a rush.')+
+        section('Battle plans')+note('In Strategy or Armies, set Battle decisions to Ask me to issue orders at first contact. The clock also pauses for each battle result involving your court. Press Resume after reading it. Auto follows your standing plan.')+
+        note('On the road, Rush disrupts a siege, Siege pins down reserves and Reserve counters a rush.')+
         note('At a fort, Adapt chooses Rush at the displayed threshold of 2–3 attackers per defender. Stronger walls raise it. Below it, commanders choose Siege. Defenders Fortify unless a sortie has at least a 70% chance of success.')+
         note('When a smaller force besieges fortified defenders, both wait. The city has no harvest or market purchases. Grain convoys extend its supplies. Reinforcements can lift the siege. If the garrison runs out of grain first, it surrenders. If the attackers run out, they withdraw.')+
-        section('Envoys')+note('Diplomacy defaults to Auto. Choose Ask me to pause for proposals. Chronicle keeps the terms, replies and opening relations.')+
+        section('Envoys')+note('Choose Ask me in Diplomacy for proposals and foreign decisions affecting your court. Read each outcome and press Resume to continue. Switching rulers resets both diplomacy and battle decisions to Auto.')+
         note('When allies join a defensive war, separate peace needs more than 180 days without fighting on that front or a decisive victory. In this game a decisive defeat means losing at least 1,000 troops, 40% of the force and three times the victor’s losses.')+
         section('Map layers')+note('In Provinces, gold borders separate powers and dotted lines divide districts. Tap a district to inspect its seat. The crosshair returns to headquarters.')+
         note('Armies and supplies travel between bannered districts. Teal routes connect markets and waypoints through intermediaries. Open Expeditions to trace a journey. Every district with a banner can change hands. Unfortified waypoints have no garrison.')+
@@ -590,6 +596,18 @@ function render(keep=false){
     }
     case 'offer':{
       const q=s.pending,opponent=s.factions[q.other];
+      if(q.kind==='report'){
+        const battle=q.channel==='battle',place=s.cities[q.city];
+        title=battle?'Battle result':'Diplomatic report';
+        const standing=battle?'Opponent'+(place?' · '+place.name:''):status(opponent,f);
+        const more=s.offers.filter(item=>item.kind==='report').length;
+        html='<div class="orn">'+date(q.day)+' · Paused</div>'+
+          intro(opponent,standing)+
+          '<article class="dispatch">'+section(escapeText(q.headline))+
+          q.lines.map(line=>'<p>'+escapeText(line)+'</p>').join('')+'</article>'+
+          (more?note(more+' more report'+(more===1?'':'s')+' to read.'):'');
+        buttons=btn('resume','Resume','','primary');break
+      }
       if(q.kind==='battle'){
         ({title,html,buttons}=battleCouncil(q));break
       }
@@ -603,7 +621,7 @@ function render(keep=false){
       title='Diplomacy';
       html=(f&&!s.result?section('Diplomatic decisions')+
         group('autoDiplomacy',{on:'Auto',off:'Ask me'},s.autoDiplomacy?'on':'off')+
-        note(s.autoDiplomacy?'The council answers proposals and records its decisions in Chronicle.':'Time pauses for your answer when a proposal arrives.'):
+        note(s.autoDiplomacy?'The council answers proposals and records its decisions in Chronicle.':'Time pauses for proposals and foreign decisions affecting your court, even when no reply is needed. Press Resume after each report.'):
         note('Select a ruler to see their alliances and wars.'))+
         [...s.factions].sort((a,b)=>b.cities-a.cities||b.troops-a.troops).map(g=>row(g===f?'realm':'rival',g.id,g.ruler,g.cities+' cities · '+compact(g.troops)+' troops',avatar(g),g.cities?(g===f?'Your court':f?status(g,f):g.wars.length?g.wars.length+(g.wars.length===1?' war':' wars'):'At peace'):'Fallen')).join('');
       buttons=btn('treaties','Treaties')+done;break;
@@ -702,7 +720,7 @@ function render(keep=false){
 
 function action(a,arg=''){
   const id=Number(arg);
-  if(s.pending&&!['answer','order'].includes(a))return;
+  if(s.pending&&!['answer','order','resume'].includes(a))return;
   if(a==='project'&&page==='district'){
     if(E.districtOrder(s,+param,{project:arg})){A.play('seal');save()}
     render(true);return
@@ -715,16 +733,16 @@ function action(a,arg=''){
     if(!u)return render();
     close();map.track(u);return
   }
-  if((a==='answer'||a==='order')&&s.pending){
-    if(!(a==='order'?E.resolveBattle(s,arg):E.resolveOffer(s,arg==='yes')))return;
-    if(a==='order'&&s.pending?.kind!=='battle')V.step(s);
+  if(s.pending){
+    const current=s.pending;
+    const resolved=a==='resume'?E.resumeReport(s):a==='order'?E.resolveBattle(s,arg):E.resolveOffer(s,arg==='yes');
+    if(!resolved)return;
+    if(a==='order'&&!E.awaitingOrders(s))V.step(s);
     save();A.play('seal');
     if(s.pending){hud();open('offer','',true);return}
     if(s.result){close();open('end');return}
-    const report=arg==='ambush'&&s.events.find(e=>e.day===s.day&&e.ambush);
-    const reply=(report||s.events[0])?.text;
+    const reply=current.kind==='report'?current.lines.at(-1):s.events[0]?.text;
     close();play(true);lastNews=reply||'';hud();
-    if(report)toast(reply);
     return
   }
   if(a==='older'){logLimit+=70;render(true);return}
@@ -811,6 +829,7 @@ function action(a,arg=''){
   if(a==='focus'||a==='stance'||a==='outmatched'||a in policies){
     const patch=a==='stance'?{rival:Number(param),stance:arg}:a==='focus'?{target:me()?.target===id?-1:id}:{[a]:arg};
     if(E.set(s,patch)){A.play('seal');save()}
+    if(s.pending)return pauseForCouncil();
     render(true);return
   }
   if(a==='menu'||a==='new'||a==='switch') {

@@ -65,6 +65,9 @@ dialog[open]{display:flex;flex-direction:column;max-height:calc(100% - var(--t) 
 #panel[data-page="offer"]{height:fit-content}
 #panel[data-page="offer"] .cap button{display:none}
 #panel[data-page="offer"] h1{white-space:normal;padding:8px 0;outline:none}
+.dispatch{margin:14px 0 6px;padding:14px 16px;border-block:1px solid var(--line);background:#0c171b75;overflow-wrap:anywhere}
+#content .dispatch h2{margin:0 0 8px;color:var(--gold)}
+#content .dispatch p{margin:8px 0 0;line-height:1.48}
 dialog::backdrop{background:#04121560;backdrop-filter:blur(2px)}
 .cap{display:flex;align-items:center;flex:none;position:relative;padding:7px 10px;border-bottom:1px solid var(--line)}
 .cap:before{width:7px;height:7px;bottom:-4px}

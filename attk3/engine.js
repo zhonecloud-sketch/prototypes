@@ -37,6 +37,50 @@
     if (type==='treaty') (s.treaties??=[]).unshift(s.events[0]);
     if (s.events.length > 600) s.events.length = 600;
   }
+  // Reports precede unanswered battle orders, then ordinary proposals.
+  // Keep all three in the save. Reading a report never replays a dawn.
+  function interrupt(s,item) {
+    if (!s.pending) {s.pending=item;return;}
+    if (s.pending.kind!=='report') {
+      s.offers.unshift(s.pending);
+      s.pending=item;
+      return;
+    }
+    let i=0;
+    while (s.offers[i]?.kind==='report') i++;
+    s.offers.splice(i,0,item);
+  }
+  function awaitingOrders(s) {
+    return s.pending?.kind==='battle' || s.pending?.kind==='report' && s.offers.some(q=>q.kind==='battle');
+  }
+  function notify(s,channel,other,headline,text,city=-1,force=null) {
+    if (s.player<0 || !s.factions[other] || other===s.player ||
+        (channel==='battle'?s.autoBattle:s.autoDiplomacy)) return;
+    // A broken garrison, a capture and a fallen court can all be the
+    // outcome of one encounter. Show those lines under one Resume button.
+    const prior=s.pending && [s.pending,...s.offers].find(q=>q.kind==='report' &&
+      q.day===s.day && q.channel===channel && q.other===other && q.force===force);
+    if (prior) {
+      if (!prior.lines.includes(text)) prior.lines.push(text);
+      if (force!=null) prior.headline=headline;
+      return;
+    }
+    interrupt(s,{kind:'report',channel,day:s.day,other,headline,lines:[text],city,force});
+  }
+  function diplomaticReport(s,headline,e=s.events[0]) {
+    if (s.autoDiplomacy || (![e.owner,e.other].includes(s.player) && !e.parties?.includes(s.player))) return;
+    notify(s,'diplomacy',e.owner===s.player?e.other:e.owner,headline,e.text,e.city);
+  }
+  function battleReport(s,u,headline,e=s.events[0]) {
+    if (s.autoBattle || ![e.owner,e.other].includes(s.player)) return;
+    const encounter=u.phase==='clash' && u.rival!=null?Math.min(u.id,u.rival):u.id;
+    notify(s,'battle',e.owner===s.player?e.other:e.owner,headline,e.text,e.city,encounter);
+  }
+  function resumeReport(s) {
+    if (s.pending?.kind!=='report') return false;
+    s.pending=s.offers.shift()||null;
+    return true;
+  }
   function territory(s, f) { return s.cities.filter(c => c.owner === f.id); }
   function local(s, c) { return c.near.map(id => s.cities[id]); }
   function create(world, scenarioIndex=0, player=0, seed=208) {
@@ -86,12 +130,16 @@
   function switchRuler(s,id) {
     if (s.pending || !Number.isInteger(id) || (id!==-1 && !s.factions[id]?.cities)) return false;
     if (id===s.player) return true;
+    s.autoDiplomacy=s.autoBattle=true;
+    const outgoing=s.factions[s.player];
+    if (outgoing?.outmatched==='ambush') outgoing.outmatched='wait';
     if (s.voyages) {
       s.factions[s.voyages.owner].voyages=s.voyages;
       delete s.voyages;
     }
     s.player=id;
     const f=s.factions[id];
+    if (f?.outmatched==='ambush') f.outmatched='wait';
     if (f?.voyages) {
       s.voyages=f.voyages;
       delete f.voyages;
@@ -236,6 +284,7 @@
         w.decisive=true;
         log(s,'treaty','A decisive victory frees the allies facing '+s.factions[w.enemy].ruler+' to negotiate separate peace.',a,-1,b);
         s.events[0].parties=[w.enemy,...w.members];
+        diplomaticReport(s,'Separate peace permitted');
       }
     }
   }
@@ -252,6 +301,8 @@
     log(s,'treaty',g.ruler+' joins '+f.ruler+' in defence against '+s.factions[enemy].ruler+
       '. Separate peace requires a decisive victory or more than six months without fighting.',ally,-1,enemy);
     s.events[0].parties=[enemy,...members];
+    if (s.player===ally) notify(s,'diplomacy',defender,'Defensive alliance',s.events[0].text);
+    else diplomaticReport(s,'A court joins the war');
   }
   function declareWar(s,enemy,defender,value) {
     const f=s.factions[defender];
@@ -336,7 +387,7 @@
     } else settle(s,offer,offer.recommended,involved?'Your council':'');
   }
   function resolveOffer(s,accept) {
-    if (!s.pending || s.pending.kind==='battle' || typeof accept!=='boolean' || s.result) return false;
+    if (!s.pending || ['battle','report'].includes(s.pending.kind) || typeof accept!=='boolean' || s.result) return false;
     const offer=s.pending;
     s.pending=s.offers.shift()||null;
     settle(s,offer,accept,'You');
@@ -348,28 +399,40 @@
     const f=s.factions[a], g=s.factions[b];
     if (!f.cities || !g.cities) {
       log(s,'treaty','The talks between '+f.ruler+' and '+g.ruler+' lapse after a court falls.',a,-1,b);
+      diplomaticReport(s,'Talks have lapsed');
       return;
     }
     if (kind!=='war' && kind!=='aid' && peaceLock(s,a,b)) {
       log(s,'treaty','Talks between '+f.ruler+' and '+g.ruler+' lapse under the defensive alliance.',a,-1,b);
+      diplomaticReport(s,'Talks have lapsed');
       return;
     }
     s.embassies[key]=s.day+180;
     if (who) {
       const outcome=accept?o.accept:o.decline;
       log(s,'treaty',who+' chose “'+outcome+'” in talks with '+s.factions[other].ruler+'. '+o.reason,s.player,-1,other);
+      diplomaticReport(s,o.title+' · '+outcome);
     }
     if (!accept) {
       if (o.incoming) {
         const c=s.cities[g.capital];
         c.loyalty=clamp(c.loyalty-10);
         log(s,'treaty',g.ruler+' secures six months of peace. '+c.name+' loses 10 loyalty.',b,c.id,a);
+        diplomaticReport(s,'Peace secured');
       }
       return;
     }
     if (kind==='aid') return joinDefence(s,o.place,a,b);
     if (kind==='war') declareWar(s,a,b,-82);
-    else if (kind!=='accord') relation(s,a,b,{alliance:86,pact:60,truce:-12,break:12}[kind]);
+    else if (kind!=='accord') {
+      relation(s,a,b,{alliance:86,pact:60,truce:-12,break:12}[kind]);
+      // An agreement between two other courts can be directed at us.
+      if (kind==='alliance' && f.allies.includes(b) &&
+          ((o.effect==='coalition' && s.player===0) || f.wars.includes(s.player) && g.wars.includes(s.player))) {
+        notify(s,'diplomacy',a,'Alliance against your court',f.ruler+' and '+g.ruler+
+          ' have formed a defensive alliance against '+s.factions[s.player].ruler+'.');
+      }
+    }
     if (o.effect) settlement(s,o);
   }
   function set(s,patch) {
@@ -1264,6 +1327,7 @@
     const f=s.factions[u.owner], a=s.cities[u.from], b=s.cities[u.to];
     if (why && u.kind==='attack') commandLoyalty(f,u,-6);
     if (why) log(s,'defeat',u.leader+' withdraws from '+b.name+' after '+why+'.',f.id,b.id,b.owner);
+    if (why && u.phase==='battle') battleReport(s,u,u.owner===s.player?'Your army withdrew':'Enemy repelled');
     const refuge=a.owner===f.id?a:local(s,b).find(c=>c.owner===f.id);
     if (!refuge || u.kind==='retreat') return finish(s,u,null);
     u.from=b.id; u.to=refuge.id;
@@ -1298,6 +1362,7 @@
     c.damage=clamp(c.damage+9);
     c.loyalty=clamp(c.loyalty-4);
     log(s,'battle',u.leader+' raids '+c.name+' and withdraws with '+gold+' gold and '+food+' grain.'+toll(u)+'.',u.owner,c.id,c.owner);
+    battleReport(s,u,u.owner===s.player?'Raid successful':'Stores raided');
     commandLoyalty(s.factions[u.owner],u,1);
     withdraw(s,u);
   }
@@ -1316,9 +1381,12 @@
     commandLoyalty(s.factions[u.owner],u,3);
     finish(s,u,c);
     log(s,'capture',u.leader+' takes '+c.name+(g?' from '+g.ruler:'')+'.',u.owner,c.id,id);
+    const headline=u.owner===s.player?'City captured':'City lost';
+    battleReport(s,u,headline);
     tally(s);
     if (g && !g.cities) {
       log(s,'defeat',g.ruler+' has lost the last seat of power.',g.id,c.id,u.owner);
+      battleReport(s,u,headline);
       for (const unit of s.forces.slice()) if (unit.owner===g.id) finish(s,unit,null);
     }
     const victor=s.factions[u.owner];
@@ -1447,6 +1515,7 @@
     }
     log(s,'battle',report,s.player,b.id,q.other);
     s.events[0].ambush={success,own,enemy};
+    battleReport(s,u,success?(decisive?'Ambush successful':'Vanguard ambushed'):'Ambush failed');
   }
   // Both columns have eaten for the approach. Pause before either commits
   // orders, before fireships, and before processing the next force at dawn.
@@ -1454,10 +1523,10 @@
     if (s.autoBattle || s.player<0 || (s.player!==u.owner && s.player!==u.enemy)) return false;
     const attacking=s.player===u.owner;
     const options=u.kind==='engineers'?(attacking?['siege','withdraw']:['rush','reserve']):Object.keys(counters);
-    if (s.pending) s.offers.unshift(s.pending);
-    s.pending={kind:'battle',force:u.id,rival:v?.id??null,other:attacking?u.enemy:u.owner,
+    const q={kind:'battle',force:u.id,rival:v?.id??null,other:attacking?u.enemy:u.owner,
       recommended,options,attacking};
-    if (ambushForecast(s)) options.push('ambush');
+    if (ambushForecast(s,q)) options.push('ambush');
+    interrupt(s,q);
     return true;
   }
   function resolveBattle(s,choice) {
@@ -1592,6 +1661,7 @@
     const result=winner?winner.leader+' drives back '+loser.leader:'Both armies break off';
     log(s,'battle',result+' on the '+s.cities[u.from].name+' road.'+toll(winner||u)+'.',
       (winner||u).owner,u.to,(winner||u).enemy);
+    battleReport(s,u,!winner?'Both armies withdrew':winner.owner===s.player?'Road victory':'Road defeat');
     if (winner && landslide(loser.loss,winner.loss,loser.troops)) engagement(s,u.owner,v.owner,true);
     for (const army of [u,v]) {
       if (army===winner) resumeRoute(s,army);
@@ -1609,6 +1679,9 @@
     u.food-=grain; u.gold-=gold;
     camp.food+=grain; camp.gold+=gold;
     log(s,'battle',camp.leader+' intercepts '+grain+' grain and '+gold+' gold bound for '+b.name+'.',camp.owner,b.id,b.owner);
+    battleReport(s,camp,'Supplies intercepted');
+    if (u.owner===s.player && u.owner!==b.owner)
+      notify(s,'battle',camp.owner,'Supplies intercepted',s.events[0].text,b.id,camp.id);
   }
   function sortie(s,u,b) {
     const success=random(s)*100<u.sortie;
@@ -1616,6 +1689,7 @@
     const report=b.name+' launches a sortie ('+u.sortie+'% chance). The garrison loses '+
       other.toLocaleString('en-US')+' and the attackers lose '+own.toLocaleString('en-US')+'. ';
     log(s,'battle',report+(success?'The attackers are driven back.':'The survivors fall back behind the walls.'),b.owner,b.id,u.owner);
+    battleReport(s,u,success?'Sortie successful':'Sortie repulsed');
     if (success) {
       commandLoyalty(s.factions[u.owner],u,-4);
       withdraw(s,u);
@@ -1646,6 +1720,7 @@
         }
       } else if (b.food<=1e-9) {
         log(s,'battle',b.name+' yields after the garrison runs out of grain without relief.'+toll(u)+'.',u.owner,b.id,b.owner);
+        battleReport(s,u,'Garrison surrendered');
         occupy(s,u,b);
       }
     }
@@ -1681,6 +1756,7 @@
         u.morale=clamp(u.morale-harm*45);
         u.food*=1-1.5*harm;
         log(s,'battle','Fireships at '+b.name+(u.plan==='reserve'?' hit the screen. The reserves cross safely.':' scatter the crossing and burn grain barges.'),g.id,b.id,f.id);
+        battleReport(s,u,'Fireship attack');
       }
       return;
     }
@@ -1726,6 +1802,7 @@
     if (breach && ((!screened && b.troops<Math.max(100,u.troops*.11)) || u.resolve<12)) {
       const reason=u.resolve<12?'The garrison breaks':'The defenses fall';
       log(s,'battle',reason+' at '+b.name+' after '+maneuvers[u.plan]+'.'+toll(u)+'.',u.owner,b.id,b.owner);
+      battleReport(s,u,reason);
       if (landslide(u.inflicted,u.loss,b.troops)) engagement(s,u.owner,b.owner,true);
       occupy(s,u,b);
     }
@@ -1740,6 +1817,7 @@
     if (u.kind==='attack' && b.owner!==u.owner &&
         (b.owner!==u.enemy || !f.wars.includes(b.owner) || f.stances[b.owner]==='peace')) {
       log(s,'march',u.leader+' recalls the army from '+b.name+' as orders change.',u.owner,b.id,u.enemy);
+      if (u.phase==='battle' || u.phase==='clash') battleReport(s,u,'Battle ended');
       return turnBack(s,u,p);
     }
     if (military && u.phase==='march' && u.hungry>=3) return turnBack(s,u,p,'running short of grain');
@@ -1865,6 +1943,7 @@
     changeOwner(s,c,to.id);
     c.loyalty=Math.max(c.loyalty,65);
     log(s,'treaty',reason,to.id,c.id,from.id);
+    diplomaticReport(s,'Territory transferred');
     tally(s);
     if (!from.cities) for (const u of s.forces.slice()) if (u.owner===from.id) finish(s,u,null);
   }
@@ -2133,6 +2212,7 @@
     const f=s.factions[u.owner],a=s.cities[u.from];
     if (u.enemy!==b.owner || a.owner!==f.id || !f.wars.includes(b.owner) || f.stances[b.owner]==='peace') {
       log(s,'muster','The siege crews bound for '+b.name+' stand down.',f.id,b.id,u.enemy);
+      if (u.phase==='battle') battleReport(s,u,'Blockade lifted');
       return finish(s,u,null);
     }
     if (s.day<u.started+u.duration) return;
@@ -2140,6 +2220,7 @@
       if (!choice && requestBattle(s,u,u.owner===s.player?'siege':'reserve')) return;
       if (choice==='withdraw') {
         log(s,'march','The siege crews leave '+b.name+' without attacking.',f.id,b.id,b.owner);
+        battleReport(s,u,'Blockade cancelled');
         return withdraw(s,u);
       }
       if (choice==='rush') {
@@ -2148,6 +2229,7 @@
         combatLoss(b,loss);
         u.power*=.5;
         log(s,'battle',b.name+' loses '+loss+' troops in a sortie that halves the blockade’s effect.',b.owner,b.id,f.id);
+        battleReport(s,u,'Blockade disrupted');
       }
       u.phase='battle'; u.began=s.day;u.stage='Supply blockade';
       log(s,'battle','Siege crews from '+a.name+' cut the supply roads at '+b.name+'.',f.id,b.id,b.owner);
@@ -2160,7 +2242,14 @@
     b.damage=clamp(b.damage+29*power/n);
     combatLoss(b,b.troops-Math.floor(b.troops*Math.pow(1-.28*power,1/n)));
     u.food-=u.food/(n-(s.day-u.began));
-    if (s.day-u.began>=n-1) finish(s,u,null);
+    if (s.day-u.began>=n-1) {
+      if (!s.autoBattle && [f.id,b.owner].includes(s.player)) {
+        const result='The siege crews finish their work at '+b.name+'. Walls stand at '+Math.round(b.fort)+
+          '%. The garrison has '+b.troops.toLocaleString('en-US')+' troops and '+Math.floor(b.food).toLocaleString('en-US')+' grain.';
+        notify(s,'battle',s.player===f.id?b.owner:f.id,'Blockade complete',result,b.id,u.id);
+      }
+      finish(s,u,null);
+    }
   }
   function dawn(s,resuming=false) {
     if (!resuming) for (const c of s.cities) feedGarrison(c);
@@ -2172,7 +2261,7 @@
     // advance skips each force already processed today, including its rival.
     for (const u of s.forces.slice()) {
       if (s.forces.includes(u)) advance(s,u);
-      if (s.pending?.kind==='battle') return;
+      if (awaitingOrders(s)) return;
     }
     resolveSieges(s);
     for (const c of s.cities) if ((c.id+s.day)%7===0) steward(s,c);
@@ -2201,7 +2290,11 @@
     }
     tally(s);
     end(s);
-    if (s.result) {s.pending=null; s.offers=[];}
+    if (s.result) {
+      // The loss of a last city still needs to be acknowledged.
+      s.offers=[s.pending,...s.offers].filter(q=>q?.kind==='report');
+      s.pending=s.offers.shift()||null;
+    }
   }
   function step(s,days) {
     if (!Number.isFinite(days) || days<=0 || s.result || s.pending) return s;
@@ -2219,7 +2312,7 @@
     }
     return s;
   }
-  const api={create,step,set,date,log,tally,switchRuler,resolveOffer,restoreRelations,refreshDeployment,pathsTo,duration,
+  const api={create,step,set,date,log,tally,switchRuler,resolveOffer,resumeReport,awaitingOrders,restoreRelations,refreshDeployment,pathsTo,duration,
     dailyGrain,dailyPay,rationDays,provisions,resolveBattle,ambushForecast,fortForecast,encircles,peaceLock,expeditionSize,
     coverage,irrigationFactor,floodplain,districtOrder,districtPlan};
   if (typeof module!=='undefined' && module.exports) module.exports=api;
