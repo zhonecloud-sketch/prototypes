@@ -117,6 +117,15 @@ input[type=range]{width:100%;height:26px;vertical-align:middle}
 meter{width:100%;display:block;height:14px;accent-color:#dda859}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--bot) + var(--b) + 56px);z-index:5;background:#102023f5;border:1px solid var(--edge);border-radius:4px;padding:10px 16px;text-align:center;width:max-content;max-width:90%;color:#ffe7b4;box-shadow:0 4px 10px #0004;pointer-events:none}
 #overview{width:100%;aspect-ratio:1.5;display:block;border:1px solid var(--edge);cursor:crosshair;touch-action:none}
+#content .itinerary .row{position:relative;padding:8px 4px 8px 30px;border:0}
+.itinerary .row:before,.itinerary .row:after{content:"";position:absolute;left:9px;background:#73bda9}
+.itinerary .row:before{inset-block:0;width:1px}
+.itinerary .row:first-child:before{top:50%}
+.itinerary .row:last-child:before{bottom:50%}
+.itinerary .row:after{width:7px;height:7px;left:5px;border:1px solid #112329;border-radius:50%;box-shadow:0 0 0 1px #73bda9}
+.itinerary .destination:after{background:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.itinerary .destination{color:var(--gold)}
+#content [data-do=itinerary]{white-space:normal;color:#b6f0d8}
 #content .art.banner{width:60px;height:60px}
 .orn{display:flex;align-items:center;justify-content:center;gap:12px;text-align:center;font:1.1rem var(--serif);color:var(--gold);margin:7px 0 13px}
 @media(min-width:1000px){dialog{margin-right:calc(24px + var(--r))}dialog::backdrop{backdrop-filter:none;background:linear-gradient(90deg,#0a13140d,#060f1075)}dialog[data-page="new"],dialog[data-page="end"],dialog[data-page="world"]{margin:auto;width:min(630px,90vw)}}

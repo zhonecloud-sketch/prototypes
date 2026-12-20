@@ -19,15 +19,15 @@
     Longbian:62, Guangxin:49, Dianchi:47, Buwei:45, Qiongdu:47
   };
   function seat(name, lon, lat, terrain, register, reach, levy, days, fort,
-                loyalty, yieldIndex, commerce, note) {
+                loyalty, yieldIndex, commerce, note, owner=factions.length-1) {
     const population = Math.round(register * reach / 100) * 1000;
     const troops = levy * 100;
-    const training = trainingBySeat[name] ?? [65,75,65,61,70,55,59,62,51][factions.length - 1];
+    const training = trainingBySeat[name] ?? [65,75,65,61,70,55,59,62,51][owner];
     const food = Math.round(troops * days / 200);
     const capital = capitals.length < factions.length;
     const gold = Math.round((90 + Math.sqrt(population) * 1.1) * commerce + (capital ? 185 : 0));
     if (capital) capitals.push(cities.length);
-    owners.push(factions.length - 1);
+    owners.push(owner);
     cities.push({name, lon, lat, x:(lon - 76)/70, y:(55 - lat)/41, terrain, population,
       registerWeight:register * 1000, reach, troops, training, food, gold, fort, loyalty, yield:yieldIndex, commerce, note});
   }
@@ -236,10 +236,38 @@
   seat('Panyu',113.27,23.13,'coast',250,66,43,740,59,68,1.09,1.47,
     'Nanhai’s port connects the Pearl River basin to maritime trade. Shi Wu’s appointment places it in the family’s sphere.');
 
+  // Append seats so earlier saves keep the same city, force and event IDs.
+  // These frontier commands represent local allegiances for play. In particular,
+  // the Liang commanderies were never a single domain under Ma Teng.
+  seat('Jicheng',105.33,34.75,'mountain',130,46,19,435,67,57,.96,1.07,
+    'Ji in Hanyang commandery controls the upper Wei valley. Its local officials and troops are grouped with the Western Hosts for this campaign.',4);
+  seat('Bengu',103.39,23.37,'mountain',42,40,7,510,44,46,.88,1.15,
+    'Mines in the Bengu district supplied metals. The road south follows the Red River drainage through country governed largely by local families.',5);
+  seat('Jinsang',103.84,22.72,'river',56,21,6,435,40,43,.84,1.03,
+    'A staging point on the route from Yi to Jiaozhi. Its location in the border hills above the Red River is approximate.',5);
+  seat('Fuling',108.43,29.42,'mountain',74,43,12,560,57,55,.89,.95,
+    'This Ba district in the Wu River valley traded cinnabar. Rough paths across the divide lead toward Wuling.',5);
+  seat('Gaoliang',111.95,21.86,'coast',31,52,8,535,38,53,1.07,1.18,
+    'A coastal county of Hepu on the way to Panyu. The local communities are loosely grouped with Shi Xie’s ports.',8);
+  seat('Nanye',114.36,25.41,'forest',109,34,12,560,47,51,.98,1.01,
+    'The upper Gan route reaches the southern mountains here. Porters cross the divide toward the Pearl River tributaries.',2);
+  seat('Tuyin',118.17,39.82,'plains',53,46,11,495,53,57,1.04,.90,
+    'The seat of Youbeiping supports the eastern march from Ji. The precise route through the frontier passes varied with conditions.',0);
+  seat('Shang',110.88,33.53,'mountain',69,41,13,540,66,61,.88,.98,
+    'The Dan valley road runs past Shang through Wu Pass, then descends toward the Nanyang basin.',0);
+  seat('Yeyu',100.17,25.71,'river',144,17,9,520,46,48,1.03,1.14,
+    'Communities by Lake Erhai link the highland trade paths to Yongchang. Local chiefs retain considerable autonomy.',5);
+  seat('Huiwu',102.25,26.66,'mountain',84,28,9,555,49,52,.93,1.06,
+    'Ironworking and caravan traffic support this stop south of Qiongdu. The road crosses the upper Yangzi on the way to Dianchi.',5);
+  seat('Maoniu',102.62,29.34,'mountain',64,30,8,475,49,50,.85,.94,
+    'A post in the Dadu valley between the Chengdu plain and the roads of Yuexi. Pack animals carry supplies over the mountain paths.',5);
+  seat('Hongnong',110.89,34.61,'river',123,38,14,565,69,58,1.05,1.12,
+    'The Yellow River narrows below the passes between the two former imperial capitals. A garrison can check movement in either direction.',0);
+
   function route(...names) {
     for (let i=1; i<names.length; ++i) links.push([id(names[i-1]), id(names[i])]);
   }
-  route('Ji','Liucheng','Xiangping','Gaogouli');
+  route('Ji','Tuyin','Liucheng','Xiangping','Gaogouli');
   route('Xiangping','Chaoxian');
   route('Ji','Zhuo','Lunu','Ye','Puyang','Chenliu','Xu','Wan','Xinye','Xiangyang');
   route('Zhuo','Nanpi','Pingyuan','Linzi','Huang');
@@ -248,31 +276,33 @@
   route('Linzi','Xiapi');
   route('Ye','Jinyang','Anyi','Luoyang','Ye');
   route("Chang'an",'Anyi');
-  route("Chang'an",'Luoyang','Chenliu','Qiao','Pengcheng');
-  route("Chang'an",'Wan','Luoyang','Xu','Pingyu','Wan');
+  route("Chang'an",'Hongnong','Luoyang','Chenliu','Qiao','Pengcheng');
+  route('Hongnong','Anyi');
+  route("Chang'an",'Shang','Wan','Luoyang','Xu','Pingyu','Wan');
   route('Xu','Qiao','Pingyu','Shouchun','Hefei','Guangling');
   route('Qiao','Shouchun','Guangling');
   route('Hefei','Moling','Dantu');
   route('Xiakou','Xiangyang','Jiangling','Xiakou');
   route('Hefei','Chaisang','Xiakou','Linxiang','Chaisang');
   route('Moling','Wanling','Wu');
-  route('Wanling','Chaisang','Nanchang','Xichang','Panyu','Hepu','Longbian','Xupu');
+  route('Wanling','Chaisang','Nanchang','Xichang','Nanye','Panyu','Gaoliang','Hepu','Longbian','Xupu');
   route('Xichang','Chen','Linxiang','Quanling','Chen','Panyu');
   route('Jiangling','Linxiang','Linyuan','Jiangling','Yiling','Yufu','Jiangzhou');
   route('Linyuan','Yiling');
   route('Quanling','Guangxin','Panyu');
   route('Guangxin','Hepu');
-  route('Yunwu','Huaili',"Chang'an",'Nanzheng','Xicheng','Xiangyang');
+  route('Yunwu','Jicheng','Huaili',"Chang'an",'Nanzheng','Xicheng','Xiangyang');
   route('Huaili','Nanzheng','Jiameng','Langzhong','Jiangzhou','Chengdu','Fu','Jiameng');
   route('Langzhong','Fu');
-  route('Chengdu','Qiongdu','Dianchi','Buwei');
-  route('Dianchi','Longbian');
-  route('Jiangzhou','Linyuan');
+  route('Chengdu','Maoniu','Qiongdu','Huiwu','Dianchi','Yeyu','Buwei');
+  route('Huiwu','Yeyu');
+  route('Dianchi','Bengu','Jinsang','Longbian');
+  route('Jiangzhou','Fuling','Linyuan');
 
   const scenarios = [{name:'Before Red Cliffs',year:208,owners,capitals}];
   const method = [
     'Spring 208, before the showdown at Xiakou. Banners show military influence, including client commands and autonomous hosts. The Han emperor still reigns.',
-    'Each marker covers a district and its hinterland. Population weights draw mainly on registers from around 140 CE, adjusted for disruption and local reach. Positions and travel routes are approximate.',
+    'Each banner covers a district and its hinterland. Population weights draw mainly on registers from around 140 CE, adjusted for disruption and local reach. Positions and travel routes are approximate.',
     'The Records of the Three Kingdoms guide affiliations and relative army sizes. Stores, garrisons, ratings and officer postings are estimates for play. The campaign can diverge from history.'
   ];
   const world = {cities,links,factions,scenarios,method};

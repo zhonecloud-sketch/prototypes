@@ -71,19 +71,81 @@
           'A polity of Jinhan, Saro grew in the Gyeongju basin. Later Silla chronicles place Naehae here in 196–230, though the early chronology is uncertain.',
           'https://encykorea.aks.ac.kr/Article/E0012585')
       ]
+    },
+    {
+      id:5, region:'Western Regions', name:'Jade through Loulan', days:30, cost:{gold:195,food:1100},
+      story:'Join the caravans at Dunhuang. Exchange silk for jade through the oasis markets of Shanshan and Khotan.',
+      benefit:'The receiving city gains 16% more trade income and the court gains up to 6 prestige.',
+      sites:[
+        site('Loulan',89.09,40.15,'market',
+          'The town near Lop Nur kept the name Loulan. Han writers called the kingdom Shanshan. How much traffic passed here in 208 is uncertain.',
+          'https://depts.washington.edu/silkroad/texts/weilue/notes4_6.html'),
+        site('Khotan',79.84,37.10,'market',
+          'The kingdom of Yutian traded jade from rivers below the Kunlun range. The marker is near Yotkan, a proposed site of its capital.',
+          'https://depts.washington.edu/silkroad/texts/hhshu/notes4.html')
+      ]
     }
   ];
 
-  // Great-circle distance approximates the length of the feeder route. Each
-  // itinerary also allows time for exchanges between its two named stops.
+  // Shared objects mark junctions. A string refers to a campaign seat.
+  // Geographic stages indicate possible exchanges, never invented towns.
+  const market=(name,lon,lat)=>site(name,lon,lat,'market');
+  const stage=(name,lon,lat)=>site(name,lon,lat,'stage');
+  const [rice,tea,wa,horses,iron,jade]=missions;
+  const hex = [
+    'Yunwu', market('Wuwei',102.64,37.93),market('Zhangye',100.45,38.93),
+    market('Jiuquan',98.49,39.74),market('Ming’an',96.6,40.5),market('Dunhuang',94.66,40.14),
+    stage('Yumen Pass',93.86,40.35),stage('White Dragon Mounds',91.53,40.42),
+    jade.sites[0],market('Yuni',88.17,39.02),market('Qiemo',85.53,38.14),
+    market('Niya',82.72,37.96),jade.sites[1]
+  ];
+  const coast = ['Chaoxian',stage('Han estuary',126.62,37.59),
+    stage('Western bays',126.41,35.66),stage('South coast',127.22,34.54),iron.sites[0]];
+  rice.route=['Longbian',rice.sites[1],'Xupu',stage('Rinan coast',106.54,17.55),rice.sites[0]];
+  tea.route=[...hex,stage('Karakash valley',79.65,35.77),stage('Kunlun crossing',79.43,34.52),
+    stage('Upper Indus',80.1,32.87),...tea.sites];
+  wa.route=[...coast,market('Tsushima',129.32,34.35),wa.sites[0],market('Ito',130.24,33.56),
+    stage('Kanmon Strait',130.94,33.96),stage('Inland Sea',133.41,34.24),wa.sites[1]];
+  horses.route=['Jinyang',market('Pingcheng',113.28,40.09),stage('Yinshan',111.42,41.12),
+    stage('Southern Gobi',109.19,42.63),stage('Gobi crossing',106.87,44.23),
+    stage('Steppe pasture',104.73,45.81),...horses.sites];
+  iron.route=[...coast,iron.sites[1]];
+  jade.route=hex;
+  jade.context='The Hexi commanderies lead west to Dunhuang. The route joins the Loulan and southern oasis roads for play. Markets use approximate regional names.';
+  tea.context='Tea finds support exchange by about 200 CE. The high passes and handoffs shown here are conjectural. No single caravan is known to have made this trip.';
+  wa.context='A third-century account describes the crossings through Tsushima and Iki. The onward voyage to Makimuku is a reconstruction.';
+  horses.context='The desert and pasture stages stand for seasonal camps and water stops. Their positions are illustrative.';
+  rice.context='The route follows the river plains and the coast. Rinan marks a region where the precise ports are uncertain.';
+  iron.context='A coastal approach links the commanderies to the southern iron trade. The landing places are approximate.';
+
+  // Only the civil network can cross political borders via intermediaries.
+  // Distances follow the same sequence of stops that appears on the map.
   const radians = Math.PI / 180;
   function km(a,b) {
     const dy = (a.lat-b.lat)*radians, dx = (a.lon-b.lon)*radians;
     const h = Math.sin(dy/2)**2 + Math.cos(a.lat*radians)*Math.cos(b.lat*radians)*Math.sin(dx/2)**2;
     return 12742*Math.asin(Math.min(1,Math.sqrt(h)));
   }
-  function distance(c,m) {
-    return Math.min(km(c,m.sites[0]),km(c,m.sites[1]));
+  const networks=new WeakMap();
+  function corridors(s) {
+    if (!networks.has(s.cities)) {
+      const places=new Map(s.cities.map(c=>[c.name,c]));
+      const paths=new Map();
+      networks.set(s.cities,missions.map(m=>{
+        const stops=m.route.map(p=>typeof p==='string'?places.get(p):p).filter(Boolean);
+        const gate=stops[0];
+        if (gate.id!=null && !paths.has(gate)) paths.set(gate,engine().pathsTo(s,gate,km));
+        return {m,stops,paths:paths.get(gate)};
+      }));
+    }
+    return networks.get(s.cities);
+  }
+  function itinerary(origin,{stops,paths}) {
+    const path=[];
+    for (let c=origin;c&&c!==stops[0];c=paths?.get(c.id)?.next) path.push(c);
+    path.push(...stops);
+    const distance=path.reduce((n,p,i)=>i?n+km(path[i-1],p):0,0);
+    return {path,distance};
   }
   function court(s) {
     return s.player>=0 ? s.factions[s.player] : null;
@@ -91,8 +153,9 @@
   function record(s) {
     return s.voyages?.owner===s.player ? s.voyages : null;
   }
-  function closest(cities,m) {
-    return cities.reduce((a,b)=>!a || distance(b,m)<distance(a,m) ? b : a,null);
+  function closest(cities,{paths,stops}) {
+    const distance=c=>paths?.get(c.id)?.cost ?? km(c,stops[0]);
+    return cities.reduce((a,b)=>!a || distance(b)<distance(a) ? b : a,null);
   }
   function funded(c,m) {
     return c.gold>=m.cost.gold && c.food>=m.cost.food + Math.ceil(c.troops*30/200);
@@ -101,25 +164,27 @@
     const f=court(s), book=record(s), active=book?.active;
     const owned=f ? s.cities.filter(c=>c.owner===s.player) : [];
     const staffed=owned.filter(c=>f.officers.some(o=>o.city===c.id && o.force===null));
-    return missions.map(m=>{
+    return corridors(s).map(route=>{
+      const {m}=route;
       const ready=staffed.filter(c=>funded(c,m));
-      const base=closest(ready.length ? ready : staffed.length ? staffed : owned,m);
+      const base=closest(ready.length ? ready : staffed.length ? staffed : owned,route);
       const road=f?.levels.roads || 0;
-      let origin=base?.id ?? -1;
-      let days=m.days+(base ? Math.ceil(distance(base,m)*(1-.1*road)/10) : 0);
-      let remaining=days, progress=0, status='locked', reason='';
       const done=book?.done[m.id];
+      const journey=done||(active?.id===m.id?active:null);
+      const origin=journey?.origin ?? base?.id ?? -1;
+      const {path,distance}=itinerary(s.cities[origin],route);
+      const days=journey?.days ?? m.days+Math.ceil(distance*(1-.1*road)/10);
+      let remaining=days, progress=0, status='locked', reason='';
       if (done) {
         status='complete'; progress=1; remaining=0;
-        origin=done.origin; days=done.days;
         reason='Delivered to '+s.cities[origin].name+'.';
       } else if (!f) reason='Observers can explore the routes.';
       else if (s.result || !owned.length) reason='Campaign ended.';
       else if (active?.id===m.id) {
-        status='active'; origin=active.origin; days=active.days;
+        status='active';
         remaining=Math.ceil(Math.max(0,active.arrive-s.day));
         progress=Math.min(1,Math.max(0,(s.day-active.depart)/days));
-        reason='Returning to '+s.cities[origin].name+'.';
+        reason=(progress<.5?'Outbound from ':'Returning to ')+s.cities[origin].name+'.';
       } else if (active) reason='An envoy is already away.';
       else if (f.diplomacy==='isolate') reason='Choose trade or alliance to open the borders.';
       else if (!staffed.length) reason='Wait for an officer to return to a city.';
@@ -127,7 +192,7 @@
       else {
         status='ready'; reason='Departs from '+base.name+'.';
       }
-      return {...m,origin,days,remaining,progress,status,reason};
+      return {...m,origin,days,remaining,progress,status,reason,path,distance};
     });
   }
   function report(s,c,message) {
@@ -152,6 +217,7 @@
       case 2: c.commerce*=1.15; boost(f,'prestige',5); break;
       case 3: boost(c,'training',18); boost(f,'prestige',4); break;
       case 4: boost(c,'fort',15); boost(c,'training',10); break;
+      case 5: c.commerce*=1.16; boost(f,'prestige',6); break;
     }
   }
   function step(s) {
@@ -161,9 +227,9 @@
     let c=s.cities[a.origin];
     const m=missions[a.id];
     if (c.owner!==s.player) {
-      const refuge=closest(s.cities.filter(x=>x.owner===s.player),m);
+      const refuge=closest(s.cities.filter(x=>x.owner===s.player),corridors(s)[a.id]);
       if (!refuge) { book.active=null; return ''; }
-      const delay=Math.ceil(km(c,refuge)/25);
+      const delay=Math.ceil((engine().pathsTo(s,refuge,km).get(c.id)?.cost ?? km(c,refuge))/25);
       a.origin=refuge.id; a.days+=delay; a.arrive+=delay;
       if (s.day<a.arrive) return report(s,refuge,'With '+c.name+' lost, the envoys divert to '+refuge.name+'.');
       c=refuge;
@@ -175,7 +241,7 @@
     engine().tally(s);
     return report(s,c,'“'+m.name+'” returns to '+c.name+'. '+m.benefit);
   }
-  const api={missions,list,start,step};
+  const api={missions,list,start,step,corridors,km};
   root.HanVoyages=api;
   if (typeof module!=='undefined' && module.exports) module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

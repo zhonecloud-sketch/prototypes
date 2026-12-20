@@ -71,7 +71,9 @@ function load(slot){
   try{
     const data=JSON.parse(localStorage.getItem(storeKey+slot));
     const saved=data?.s;
-    if(saved?.cities?.length!==W.cities.length||saved.factions.length!==W.factions.length||
+    // Orders in the original 62-seat campaign still refer to its own links.
+    // Keep that graph and its mandate threshold intact, including manual saves.
+    if(![62,W.cities.length].includes(saved?.cities?.length)||saved.factions.length!==W.factions.length||
        saved.year!==208||!saved.cities.every((c,i)=>c.name===W.cities[i].name))return null;
     for(const f of saved.factions){
       f.color=W.factions[f.id].color;
@@ -253,6 +255,7 @@ function scouts(f){
 function cityStats(c){
   const f=s.factions[c.owner],base=W.cities[c.id];
   const links=c.near.map(i=>s.cities[i]);
+  const traders=V.corridors(s).filter(r=>r.stops.includes(c));
   return intro(f,f.name+' · '+cap(c.terrain))+
     note('Spring 208 · '+c.note)+stats([['Governor',c.governor],['Population',num(c.population)],['Garrison',num(c.troops)],['Training',num(c.training)+'%'],['Grain',num(c.food)],['Gold',num(c.gold)],['Loyalty',num(c.loyalty)+'%'],['Walls',num(c.fort)+'%'],['Crop yield',c.yield.toFixed(2)+'×'],['Trade',c.commerce.toFixed(2)+'×']])+
     section(c.role||'Garrison')+
@@ -262,7 +265,9 @@ function cityStats(c){
     section('Officers here')+(f.officers.filter(o=>o.city===c.id&&o.force===null).map(o=>'<div class="row"><span>'+o.name+'</span><em>Command '+o.command+' · Gov. '+o.governance+'</em></div>').join('')||note('Local officials hold the district. A field commander must arrive before it can launch an offensive.'))+
     section('Opening estimate')+note('Regional weight of '+num(base.registerWeight)+' people × '+base.reach+'% administrative reach ≈ '+num(base.population)+' people available for taxes and recruitment. The council accounts for disruption and displacement.')+
     note('Approximate seat · '+c.lat.toFixed(2)+'° N, '+c.lon.toFixed(2)+'° E')+
-    section('Connecting routes')+links.map(d=>row('city',d.id,d.name,s.factions[d.owner].ruler,badge(s.factions[d.owner]),compact(d.troops)+' troops')).join('')
+    section('Connecting routes')+links.map(d=>row('city',d.id,d.name,s.factions[d.owner].ruler+' · '+compact(d.troops)+' troops',
+      badge(s.factions[d.owner]),num(V.km(c,d))+' km<br>'+E.duration(f,c,d)+' days')).join('')+
+    (traders.length?section('Trade routes')+traders.map(({m})=>row('voyage',m.id,m.region,m.name,tradeBadge)).join(''):'')
 }
 function forceRow(u){
   const a=s.cities[u.from],b=s.cities[u.to],destination=s.cities[u.destination]||b;
@@ -325,11 +330,20 @@ function soundPanel(){
     ['advisor','marshal'].map(role=>'<label>'+cap(role)+'<select data-role="'+role+'"><option value="">Automatic · English</option>'+voices.map(v=>'<option value="'+escapeText(v.id)+'" '+(p[role]===v.id?'selected':'')+'>'+escapeText(v.name)+' · '+escapeText(v.lang)+'</option>').join('')+'</select></label>'+btn('sample','Hear '+role,role,'wide',!A.available().voice||p.muted||!p.voice)).join('')
 }
 
+const tradeBadge='<b class="badge" style="--fc:#11615e">旅</b>';
+function itinerary(m){
+  const place=p=>p.id!=null?'District':p.kind==='market'?'Market':p.kind==='pasture'?'Pasture':'Waypoint';
+  return section('Outward journey · ~'+num(m.distance)+' km')+
+    note('Select a stop to find it on the map. Distances are approximate. The journey time includes exchanges and the return trip.')+
+    '<div class="itinerary">'+m.path.map((p,i)=>btn('stop',
+      '<span>'+p.name+'<small>'+place(p)+'</small></span><em>'+(i?num(V.km(m.path[i-1],p))+' km':'Start')+'</em>',
+      m.id+'/'+p.name,'row'+(m.sites.includes(p)?' destination':''))).join('')+'</div>'
+}
 function render(keep=false){
   const old=keep?body.scrollTop:0, f=me(), id=Number(param);
   let title='',html='',buttons='';
   const done=btn('close','Map','','primary');
-  const missionList=()=>V.list(s).map(m=>row('voyage',m.id,m.region,m.name,'<b class="badge">旅</b>',m.status==='active'?m.remaining+' days':cap(m.status))).join('');
+  const missionList=()=>V.list(s).map(m=>row('voyage',m.id,m.region,m.sites.map(p=>p.name).join(' · '),tradeBadge,m.status==='active'?m.remaining+' days':cap(m.status))).join('');
   switch(page){
     case 'menu':
       title='Council menu';
@@ -337,6 +351,7 @@ function render(keep=false){
         btn('new','New campaign','','wide primary')+
         btn('slots','Save or load','','wide')+btn('audio','Music, voices and sound','','wide')+btn('guide','How to play','','wide')+btn('history','History and sources','','wide')+
         (s.legacyOpening?note('This save keeps the old deployment. Start a new campaign to use the revised opening.'):'')+
+        (s.cities.length<W.cities.length?note('This campaign keeps its original roads and '+s.cities.length+' districts. A new campaign uses the expanded map of '+W.cities.length+' districts.'):'')+
         note(priorAwake?'Screen during play · '+priorAwake:'Screen · '+screenStatus())+note(storeOK?'Progress saves on this device.':'Storage unavailable. Progress lasts until this page closes.');
       buttons=done;break;
     case 'new':{
@@ -367,12 +382,13 @@ function render(keep=false){
       title='How to play';
       html=section('Set a direction')+'<p>Tap the portrait to choose a ruler. Press play to run the campaign. In Strategy, decide where your council spends, how it fights and whom it approaches.</p>'+
         note('The clock keeps moving while you read reports. Press pause first to deliberate. Each second represents two days at normal speed. Tap the speed to cycle through 1×, 3×, 8× and 20×.')+
-        section('Follow the campaign')+'<p>Drag the map and pinch to zoom. Select a city to inspect its garrison or a marching force to follow its campaign. Small diamonds expand as you zoom in.</p>'+
+        section('Follow the campaign')+'<p>Drag the map and pinch to zoom. Select a city to inspect its garrison and roads or a marching force to follow its campaign. Zoom in for more city names.</p>'+
         section('Armies and supplies')+note('The ruler and threatened fronts hold the main armies. Most towns keep small guards. Officers muster troops, transport pay and send grain to supply a campaign.')+
         note('If food runs low, the court buys grain or requests a convoy. Soldiers desert if help comes too late. Prolonged shortages can trigger unrest. Open a city to see how many days its stores can last.')+
         section('Battle plans')+note('Rush can break a siege before the lines are ready. A siege cuts supplies to reserves. Reserves absorb a rush and counterattack. Compare terrain, walls and grain before committing. Select Adapt to leave the choice to your commander.')+
         section('Envoys')+note('Diplomacy defaults to Auto. Choose Ask me to pause for proposals. Chronicle keeps the terms, replies and opening relations.')+
-        section('Map layers')+note('Tap a district in Provinces to inspect its seat. Gold lines separate powers. The crosshair returns to headquarters. Expeditions opens the full map and five optional routes.')+
+        section('Map layers')+note('In Provinces, gold borders separate powers and dotted lines divide districts. Tap a district to inspect its seat. The crosshair returns to headquarters.')+
+        note('Armies and supplies travel between bannered districts. Teal routes connect markets and waypoints through intermediaries. Open Expeditions to trace a journey. These trade stops are outside the conquest objective.')+
         note('Tents mark assembly points. Riders carry officers, soldiers march under banners, and carts carry grain and pay. A throwing arm marks a siege train. Tap crossed swords for the two battle plans, losses and morale.')+
         section('Secure the mandate')+'<p>Hold '+Math.ceil(s.cities.length*2/3)+' of '+s.cities.length+' districts for 90 consecutive days or unify the map outright. After the mandate you can continue to unification. If your court falls, you can observe the remaining powers.</p>'+
         note('Food and gold are stored locally. A large treasury cannot rescue an isolated army until a convoy arrives. Officers split between leading troops and governing cities. A skilled officer in the field cannot also run a district.');
@@ -381,7 +397,7 @@ function render(keep=false){
       title='Spring 208';
       html=W.method.map(t=>'<p>'+t+'</p>').join('')+
         section('Reading the map')+note('The court at Xu and Cao Cao’s headquarters at Ye serve different purposes. Liu Bei’s banner marks his command under Liu Biao. Ma Teng and Han Sui share a western coalition in this model.')+
-        note('The relief is painted and the shoreline simplified. The map projects approximate site coordinates. Province lines divide land between nearby seats and update with control. They are estimates of each city’s reach. Some frontier markers represent archaeological sites or seasonal ranges. The missions are fictional.')+
+        note('The relief is painted and the shoreline simplified. The map projects approximate site coordinates. Province lines divide land between nearby seats and update with control. They are estimates of each city’s reach. The Hexi markets and Loulan in the Shanshan region trade through local intermediaries. Some stops represent archaeological sites or seasonal ranges. Missions and precise itineraries are fictional.')+
         section('Records and estimates')+note('A 360-day year keeps seasons consistent. The opening troops include reserves and local garrisons. Gold and grain are simulation units. Treat the ratings as estimates of relative capacity.')+
         '<p><a href="https://zh.wikisource.org/wiki/三國志/卷47" target="_blank" rel="noopener">Sanguozhi · Sun Quan and Huang Zu</a></p><p><a href="https://zh.wikisource.org/wiki/三國志/卷01" target="_blank" rel="noopener">Sanguozhi · Cao Cao’s southern campaign</a></p>'+
         '<p><a href="https://zh.wikisource.org/wiki/後漢書/卷113" target="_blank" rel="noopener">Hou Hanshu · Administrative geography</a></p><p><a href="https://zh.wikisource.org/wiki/三國志/卷54" target="_blank" rel="noopener">Sanguozhi · Zhou Yu and the river campaign</a></p><p><a href="https://hdl.handle.net/1885/148674" target="_blank" rel="noopener">Rafe de Crespigny · Generals of the South</a></p>'+note('Each expedition lists its own geographic and archaeological sources.');
@@ -468,23 +484,24 @@ function render(keep=false){
     }
     case 'world':
       title='Expeditions';
-      html='<canvas id="overview" aria-label="Tap to travel to a region"></canvas>'+note('Tap the map to travel. The five trade missions are optional. Your officers arrange supplies and routes.')+missionList();
+      html='<canvas id="overview" aria-label="Tap to travel to a region"></canvas>'+note('Tap the map to travel. Teal lines mark optional trade routes. Only the '+s.cities.length+' military districts count toward conquest.')+missionList();
       buttons=btn('layer','Map layers')+done;break;
     case 'voyage':{
       const m=V.list(s)[id];title=m.region;
       html=section(m.name)+'<p>'+m.story+'</p>'+note(m.benefit)+stats([['Gold',num(m.cost.gold)],['Grain',num(m.cost.food)],['Journey',m.days+' days'],['Status',cap(m.status)]])+
         (m.status==='active'?'<meter value="'+m.progress+'" max="1"></meter>'+note(m.remaining+' days left'):'')+note(m.reason)+
-        m.sites.map((site,i)=>section(site.name)+note(site.note)+'<small>'+site.lat.toFixed(2)+'° N, '+site.lon.toFixed(2)+'° E · <a target="_blank" rel="noopener" href="'+site.source+'">Source</a></small>'+btn('visit','Show on map',id*2+i,'wide')).join('');
+        btn('itinerary','Show entire route · ~'+num(m.distance)+' km out',id,'wide')+note(m.context)+
+        m.sites.map((site,i)=>section(site.name)+note(site.note)+'<small>'+site.lat.toFixed(2)+'° N, '+site.lon.toFixed(2)+'° E · <a target="_blank" rel="noopener" href="'+site.source+'">Source</a></small>'+btn('visit','Show on map',id*2+i,'wide')).join('')+itinerary(m);
       buttons=btn('world','All routes')+(m.status==='ready'?btn('send','Send envoys',id,'primary'):done);break
     }
     case 'layer':
       title='Map layers';
-      html=[['terrain','Terrain','Cities and roads'],['powers','Provinces','District borders and ruling powers'],['arms','Garrisons','Compare troops stationed in each city'],['stores','Grain','Days of food held in reserve']].map(([k,t,h])=>btn('maplayer','<span>'+t+'<small>'+h+'</small></span>'+(k===map.layer?icon('check'):''),k,'row')).join('')+
+      html=[['terrain','Terrain','Cities, military roads and teal trade routes'],['powers','Provinces','Gold frontiers, dotted districts and capital seals'],['arms','Garrisons','Compare troops stationed in each city'],['stores','Grain','Days of food held in reserve']].map(([k,t,h])=>btn('maplayer','<span>'+t+'<small>'+h+'</small></span>'+(k===map.layer?icon('check'):''),k,'row')).join('')+
         section('Standards')+'<div class="grid">'+s.factions.filter(g=>g.cities).map(g=>btn('locate',badge(g)+g.ruler,g.capital)).join('')+'</div>';buttons=done;break;
     case 'end':{
       const win=s.factions[s.result?.winner];
       title=win?(win===f?'Mandate won':'New mandate'):'Court fallen';
-      html=(win?intro(win,win.cities+' districts · '+date()+' CE'):'')+'<p>'+(win?win.ruler+(s.result.reason==='unified'?' has unified every district.':' held at least '+s.required+' districts for 90 consecutive days.'):'Your last district has fallen after '+Math.floor(s.day)+' days.')+'</p>'+note('Expeditions completed · '+Object.keys(s.voyages?.done||{}).length+' of 5');
+      html=(win?intro(win,win.cities+' districts · '+date()+' CE'):'')+'<p>'+(win?win.ruler+(s.result.reason==='unified'?' has unified every district.':' held at least '+s.required+' districts for 90 consecutive days.'):'Your last district has fallen after '+Math.floor(s.day)+' days.')+'</p>'+note('Expeditions completed · '+Object.keys(s.voyages?.done||{}).length+' of '+V.missions.length);
       buttons=btn('log','Chronicle')+(s.result.reason==='unified'?'':btn('continue',s.result.reason==='eliminated'?'Observe':'Continue'))+btn('new','New','','primary');break
     }
   }
@@ -542,8 +559,14 @@ function action(a,arg=''){
   if(a==='home'){map.centre(s.cities[lead().capital]||s.cities[1]);return}
   if(a==='maplayer'){map.layer=arg;close();return}
   if(a==='locate'){close();map.centre(s.cities[id]);return}
+  if(a==='itinerary'){close();map.showRoute(V.list(s)[id]);return}
+  if(a==='stop'){
+    const [route,name]=arg.split('/'),p=V.list(s)[+route].path.find(c=>c.name===name);
+    if(p){close();map.centre(p,120,+route)}
+    return
+  }
   if(a==='visit'){
-    const m=V.missions[Math.floor(id/2)],site=m.sites[id%2];close();map.centre(site,155);return
+    const m=V.missions[Math.floor(id/2)],site=m.sites[id%2];close();map.centre(site,155,m.id);return
   }
   if(a==='new'){selection=s.player}
   if(a==='choose'){selection=id;render(true);return}

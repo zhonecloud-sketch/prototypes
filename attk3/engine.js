@@ -575,7 +575,7 @@
     const inland=s.historical && ((f.id===2 && b.lat>32.1 && b.origin===0) ||
       (f.id===0 && b.lat<31.35 && [2,6,8].includes(b.origin)));
     const range=(inland?36:95)+f.levels.roads*8+Math.max(0,s.day-3550)*.024;
-    return lines.get(f.capital).days<=range;
+    return lines.get(f.capital).cost<=range;
   }
 
   function plan(s,f,land,opening) {
@@ -602,8 +602,12 @@
         // The spring operation in Jiangxia was a limited campaign.
         if (early && f.id===2 && b.owner===6 && b.name!=='Xiakou' && !ordered) continue;
         const strength=Math.min(1.5,(a.troops+3000)/(b.troops+3000));
+        // Once fronts are broad, prefer a junction supported from several
+        // directions over an exposed extension at the end of one supply line.
+        const support=land.length>=18 && s.day>4200 ?
+          local(s,b).filter(c=>c!==a && c.owner===f.id).length : 0;
         const score=(ordered?8:0)+(b.owner===focus?5:0)+strength*2+
-          (a.cooldown<=s.day?1:0)+a.defence/100-b.troops/18000+
+          (a.cooldown<=s.day?1:0)+a.defence/100-b.troops/18000+Math.min(3,support)*1.4+
           (b.population/600000)+(a===former && b===goal && b.owner===f.opponent && s.day<f.reviewDay?50:0);
         routes.push({a,b,score});
       }
@@ -669,17 +673,27 @@
     return u;
   }
 
-  // Find the shortest friendly chain back from the destination. Every hop
-  // costs time. A broken route forces a new search at the next friendly post.
-  function roads(s,f,target) {
-    const paths=new Map([[target.id,{next:null,days:0}]]);
-    const q=[target];
-    for (const c of q) for (const n of local(s,c)) {
-      if (n.owner!==f.id || paths.has(n.id)) continue;
-      paths.set(n.id,{next:c,days:paths.get(c.id).days+duration(f,n,c)});
-      q.push(n);
+  // Work back from the destination. A longer chain of easy stages can beat
+  // a short mountain road. The cost is directional and includes the arrival terrain.
+  function pathsTo(s,target,cost) {
+    const paths=new Map([[target.id,{next:null,cost:0}]]);
+    const pending=new Set([target]);
+    while (pending.size) {
+      let c;
+      for (const p of pending) if (!c || paths.get(p.id).cost<paths.get(c.id).cost) c=p;
+      pending.delete(c);
+      const total=paths.get(c.id).cost;
+      for (const n of local(s,c)) {
+        const value=total+cost(n,c);
+        if (value >= (paths.get(n.id)?.cost ?? Infinity)) continue;
+        paths.set(n.id,{next:c,cost:value});
+        pending.add(n);
+      }
     }
     return paths;
+  }
+  function roads(s,f,target) {
+    return pathsTo(s,target,(a,b)=>a.owner===f.id ? duration(f,a,b) : Infinity);
   }
   function relay(s,u,b) {
     if (u.destination==null || b.owner!==u.owner || u.kind==='retreat') return false;
@@ -698,7 +712,7 @@
   function dispatch(s,f,a,b,path,kind,men,food,gold,o) {
     const u=launch(s,f,a,path.next,kind,men,food,gold,o);
     u.destination=b.id;
-    u.arrival=s.day+path.days;
+    u.arrival=s.day+path.cost;
     a.lastSupply=s.day;
     const cargo=[];
     if (men) cargo.push(men.toLocaleString('en-US')+' troops');
@@ -706,7 +720,7 @@
     if (gold) cargo.push(gold.toLocaleString('en-US')+' gold');
     const load=kind==='commission'?o.name+' rides':kind==='supply'?
       'A convoy carrying '+cargo.join(' and ')+' departs':(o?.name?'With '+o.name+', ':'')+cargo.join(' and ')+' depart';
-    log(s,kind==='supply'?'supply':'muster',load+' from '+a.name+' for '+b.name+' ('+path.days+' days).',f.id,b.id);
+    log(s,kind==='supply'?'supply':'muster',load+' from '+a.name+' for '+b.name+' ('+path.cost+' days).',f.id,b.id);
   }
   function column(s,f,id) {
     return s.forces.some(u=>u.owner===f.id && u.destination===id && u.kind!=='retreat');
@@ -728,9 +742,9 @@
       if (!path?.next || a.lastSupply>s.day-32 || a.role==='Besieged' || a.cooldown>s.day) continue;
       const reserve=a.role==='Guard'?a.quota:Math.max(a.quota*(s.day>4200?.58:.70),a.troops*.46);
       const men=Math.floor(Math.min(a.troops-reserve,b.quota-b.troops,
-        (a.food-reserve*.32)*185/(path.days+50)));
+        (a.food-reserve*.32)*185/(path.cost+50)));
       if (men<900 || (a.troops<a.quota*1.08 && b.id!==f.camp && b.role!=='Besieged')) continue;
-      const score=men/(path.days+15);
+      const score=men/(path.cost+15);
       if (!best || score>best.score) best={a,men,path,score};
     }
     // A depleted front can request one large levy from a connected, loyal
@@ -742,9 +756,9 @@
         const path=paths.get(a.id);
         if (!path?.next || a.role!=='Guard' || a.loyalty<62 || a.gold<350 ||
             a.lastSupply>s.day-25 || (a.levyDay??-360)>s.day-360) continue;
-        const men=Math.floor(Math.min((a.gold-180)/.072,(a.food-1600)*185/(path.days+92),
+        const men=Math.floor(Math.min((a.gold-180)/.072,(a.food-1600)*185/(path.cost+92),
           a.population*(f.policy==='mobilize'?.022:.014),b.quota-b.troops));
-        const score=men/(path.days+15);
+        const score=men/(path.cost+15);
         if (men>=1800 && (!best || score>best.score)) best={a,men,path,score,levy:true};
       }
     }
@@ -760,7 +774,7 @@
       f.nextLevy=s.day+(f.policy==='mobilize'?68:102);
     }
     const o=!command(f,b) ? envoy(f,a) : null;
-    dispatch(s,f,a,b,path,'reinforce',men,Math.ceil(men*(path.days+50)/185),0,o);
+    dispatch(s,f,a,b,path,'reinforce',men,Math.ceil(men*(path.cost+50)/185),0,o);
     if (best.levy) s.forces[s.forces.length-1].training=Math.min(58,a.training);
   }
   function refreshDeployment(s) {
@@ -1173,7 +1187,7 @@
     const paths=roads(s,f,b);
     const source=land.map(a=>({a,o:envoy(f,a),path:paths.get(a.id)}))
       .filter(({a,o,path})=>o && path?.next && a.role!=='Besieged')
-      .sort((x,y)=>(y.o.command-x.o.command)*1.5+x.path.days-y.path.days)[0];
+      .sort((x,y)=>(y.o.command-x.o.command)*1.5+x.path.cost-y.path.cost)[0];
     if (source) dispatch(s,f,source.a,b,source.path,'commission',0,0,0,source.o);
   }
 
@@ -1202,7 +1216,7 @@
         const food=Math.max(0,Math.floor(Math.min(a.food-a.troops*.62-600,stock)));
         const gold=Math.max(0,Math.floor(Math.min(a.gold-160-a.troops*.027,wages)));
         if (food<120 && gold<24) continue;
-        const score=(food/24+gold)/(path.days+20);
+        const score=(food/24+gold)/(path.cost+20);
         if (!best || score>best.score) best={a,food,gold,path,score};
       }
       if (!best) continue;
@@ -1540,7 +1554,7 @@
     }
     return s;
   }
-  const api={create,step,set,date,log,tally,resolveOffer,restoreRelations,refreshDeployment};
+  const api={create,step,set,date,log,tally,resolveOffer,restoreRelations,refreshDeployment,pathsTo,duration};
   if (typeof module!=='undefined' && module.exports) module.exports=api;
   root.HanEngine=api;
 })(typeof window==='undefined'?globalThis:window);
