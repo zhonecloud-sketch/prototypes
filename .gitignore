@@ -92,6 +92,7 @@ swapfile.sys
 *.swo
 *~
 AGENTS.md
+agent.md
 
 # Ignore local runtime files while allowing the shared Three.js add-ons.
 /lib/*

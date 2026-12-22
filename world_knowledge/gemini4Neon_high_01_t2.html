@@ -1,0 +1,3590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Livia Marcella — Ancient Rome Garden (18-Box Rig)</title>
+  <!-- Tailwind CSS for crisp, responsive glassmorphic controls -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 for real-time WebGL 3D rendering -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+    :root {
+      --roman-ivory: rgba(252, 245, 232, 0.88);
+      --roman-border: rgba(196, 152, 92, 0.42);
+      --roman-gold: #c9861b;
+      --roman-terracotta: #b44e2e;
+      --roman-ink: #3c2818;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #d8c8ad;
+      font-family: 'Inter', sans-serif;
+      color: var(--roman-ink);
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .roman-title {
+      font-family: 'Cinzel', Georgia, serif;
+      letter-spacing: 0.04em;
+    }
+
+    .glass-panel {
+      background: var(--roman-ivory);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--roman-border);
+      box-shadow: 0 10px 30px rgba(62, 39, 18, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    }
+
+    .btn-pill {
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      border: 1px solid rgba(168, 128, 72, 0.28);
+      background: rgba(255, 251, 242, 0.78);
+      color: #46301d;
+    }
+
+    .btn-pill:hover {
+      background: rgba(255, 253, 248, 0.98);
+      border-color: rgba(196, 126, 36, 0.65);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(138, 88, 30, 0.18);
+    }
+
+    .btn-pill.active {
+      background: linear-gradient(135deg, #c96836 0%, #9f3e21 100%);
+      border-color: #822f16;
+      color: #fffaf2;
+      box-shadow: 0 6px 18px rgba(159, 62, 33, 0.35), inset 0 1px 0 rgba(255, 224, 188, 0.35);
+    }
+
+    .btn-expr.active {
+      background: linear-gradient(135deg, #e5a123 0%, #bc760d 100%);
+      border-color: #8e5607;
+      color: #fffdf8;
+      box-shadow: 0 5px 14px rgba(188, 118, 13, 0.32);
+    }
+
+    .btn-cam.active {
+      background: linear-gradient(135deg, #5d7a5b 0%, #3d573c 100%);
+      border-color: #2f452e;
+      color: #f8fbf7;
+    }
+
+    /* Smooth thin scrollbars for compact drawers */
+    .thin-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(160, 122, 74, 0.45);
+      border-radius: 999px;
+    }
+
+    /* Loading veil */
+    #loading-veil {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, #eff5f9 0%, #e7d6ba 100%);
+      z-index: 50;
+      transition: opacity 0.6s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Loading Overlay -->
+  <div id="loading-veil">
+    <div class="w-12 h-12 rounded-full border-4 border-amber-700/20 border-t-amber-700 animate-spin mb-4"></div>
+    <h1 class="roman-title text-xl sm:text-2xl font-bold text-amber-950">Livia Marcella</h1>
+    <p class="text-xs sm:text-sm text-amber-900/75 mt-1">Sculpting the Ancient Rome Garden & 18-Box Rig...</p>
+  </div>
+
+  <!-- WebGL Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Top-Left Title & Status Badge -->
+  <div class="fixed top-3 left-3 sm:top-4 sm:left-4 z-20 flex items-start gap-2 pointer-events-none">
+    <div class="glass-panel rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 pointer-events-auto max-w-[270px] sm:max-w-xs">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h1 class="roman-title text-sm sm:text-base font-bold leading-tight text-amber-950">Livia Marcella</h1>
+          <p class="text-[11px] sm:text-xs text-amber-900/75 font-medium mt-0.5">18-Box Rig &bull; Ancient Rome Garden</p>
+        </div>
+        <button id="toggle-drawer-btn" class="btn-pill rounded-xl px-2.5 py-1.5 text-[11px] font-semibold flex items-center gap-1" title="Toggle Inspector Panel">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+          </svg>
+          <span class="hidden sm:inline">Studio</span>
+        </button>
+      </div>
+      <div class="mt-2 pt-2 border-t border-amber-900/10 flex items-center justify-between gap-2 text-[11px]">
+        <span class="flex items-center gap-1.5 text-amber-950/80 font-medium truncate">
+          <span id="status-dot" class="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>
+          <span id="status-text" class="truncate">Standing in courtyard</span>
+        </span>
+        <span id="expr-badge" class="px-2 py-0.5 rounded-full bg-amber-600/15 text-amber-900 font-semibold shrink-0">Neutral</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right-Side Collapsible Inspector Drawer: Expressions, Cameras, 18-Box Rig Overlay -->
+  <aside id="studio-drawer" class="fixed top-3 right-3 sm:top-4 sm:right-4 z-20 glass-panel rounded-2xl p-3 sm:p-3.5 w-[212px] sm:w-[238px] max-h-[calc(100vh-115px)] overflow-y-auto thin-scroll transition-all duration-300">
+    <!-- Facial Expressions -->
+    <div class="mb-3">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-amber-900/70">Facial Expression</span>
+        <span class="text-[10px] text-amber-800/60">Smooth Morph</span>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5" id="expr-buttons">
+        <button data-expr="neutral" class="btn-pill btn-expr active col-span-2 rounded-xl px-2 py-1.5 text-[11px] font-semibold flex items-center justify-center gap-1.5">
+          <span>🙂</span><span>Neutral</span>
+        </button>
+        <button data-expr="joy" class="btn-pill btn-expr rounded-xl px-2 py-1.5 text-[11px] font-semibold flex items-center justify-center gap-1">
+          <span>😄</span><span>Joy</span>
+        </button>
+        <button data-expr="sadness" class="btn-pill btn-expr rounded-xl px-2 py-1.5 text-[11px] font-semibold flex items-center justify-center gap-1">
+          <span>😢</span><span>Sadness</span>
+        </button>
+        <button data-expr="anger" class="btn-pill btn-expr rounded-xl px-2 py-1.5 text-[11px] font-semibold flex items-center justify-center gap-1">
+          <span>😠</span><span>Anger</span>
+        </button>
+        <button data-expr="fear" class="btn-pill btn-expr rounded-xl px-2 py-1.5 text-[11px] font-semibold flex items-center justify-center gap-1">
+          <span>😨</span><span>Fear</span>
+        </button>
+        <button data-expr="surprise" class="btn-pill btn-expr rounded-xl px-2 py-1.5 text-[11px] font-semibold flex items-center justify-center gap-1">
+          <span>😮</span><span>Surprise</span>
+        </button>
+        <button data-expr="curious" class="btn-pill btn-expr rounded-xl px-2 py-1.5 text-[11px] font-semibold flex items-center justify-center gap-1">
+          <span>🤨</span><span>Curious</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Camera Presets -->
+    <div class="mb-3 pt-2.5 border-t border-amber-900/10">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-amber-900/70 mb-1.5">Camera Angles</div>
+      <div class="grid grid-cols-2 gap-1.5" id="cam-buttons">
+        <button data-cam="garden" class="btn-pill btn-cam active rounded-xl px-2 py-1.5 text-[11px] font-semibold">Garden</button>
+        <button data-cam="livia" class="btn-pill btn-cam rounded-xl px-2 py-1.5 text-[11px] font-semibold">Livia Front</button>
+        <button data-cam="chair" class="btn-pill btn-cam rounded-xl px-2 py-1.5 text-[11px] font-semibold">Chair View</button>
+        <button data-cam="recliner" class="btn-pill btn-cam rounded-xl px-2 py-1.5 text-[11px] font-semibold">Recliner</button>
+      </div>
+    </div>
+
+    <!-- Rig & Playback Tools -->
+    <div class="pt-2.5 border-t border-amber-900/10 space-y-1.5">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-amber-900/70 mb-1">Rig Inspector</div>
+      <button id="toggle-rig-btn" class="btn-pill w-full rounded-xl px-2.5 py-1.5 text-[11px] font-semibold flex items-center justify-between">
+        <span>Show 18-Box Rig</span>
+        <span id="rig-pill-state" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-900/10 text-amber-900">OFF</span>
+      </button>
+      <button id="toggle-pause-btn" class="btn-pill w-full rounded-xl px-2.5 py-1.5 text-[11px] font-semibold flex items-center justify-between">
+        <span>Animation</span>
+        <span id="pause-pill-state" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-700/15 text-emerald-900">LIVE</span>
+      </button>
+      <p class="text-[10px] text-amber-900/60 leading-snug pt-1">
+        Drag to orbit &bull; Scroll/pinch to zoom &bull; Right-drag to pan
+      </p>
+    </div>
+  </aside>
+
+  <!-- Bottom-Center Motion Dock -->
+  <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 w-[calc(100vw-20px)] max-w-[680px] flex justify-center pointer-events-none">
+    <div class="glass-panel rounded-2xl p-1.5 sm:p-2 flex items-center gap-1 sm:gap-1.5 overflow-x-auto thin-scroll pointer-events-auto max-w-full" id="motion-buttons">
+      <button data-motion="stand" class="btn-pill active rounded-xl px-3 py-2 sm:px-3.5 sm:py-2 text-xs font-semibold whitespace-nowrap flex items-center gap-1.5">
+        <span>1.</span><span>Stand</span>
+      </button>
+      <button data-motion="sit_chair" class="btn-pill rounded-xl px-3 py-2 sm:px-3.5 sm:py-2 text-xs font-semibold whitespace-nowrap flex items-center gap-1.5">
+        <span>2.</span><span>Sit on Chair</span>
+      </button>
+      <button data-motion="recline" class="btn-pill rounded-xl px-3 py-2 sm:px-3.5 sm:py-2 text-xs font-semibold whitespace-nowrap flex items-center gap-1.5">
+        <span>3.</span><span>Recline &amp; Read</span>
+      </button>
+      <button data-motion="walk" class="btn-pill rounded-xl px-3 py-2 sm:px-3.5 sm:py-2 text-xs font-semibold whitespace-nowrap flex items-center gap-1.5">
+        <span>4.</span><span>Walk</span>
+      </button>
+      <button data-motion="run" class="btn-pill rounded-xl px-3 py-2 sm:px-3.5 sm:py-2 text-xs font-semibold whitespace-nowrap flex items-center gap-1.5">
+        <span>5.</span><span>Run</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Application Script -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. GLOBAL CONSTANTS & COORDINATE LAYOUT
+      // =========================================================================
+      const CENTER_POINT = new THREE.Vector3(0, 0, 0.72);
+
+      // Ornate carved white marble armchair (Image 3, right side beside ivy pier)
+      const CHAIR_POS = new THREE.Vector3(3.15, 0, -1.35);
+      const CHAIR_YAW = -1.16; // Faces front-left toward courtyard center
+      const CHAIR_SEAT_TOP_Y = 0.365;
+      const CHAIR_ARM_TOP_Y = 0.655;
+
+      // Garden recliner & side table (Image 2, placed gracefully on left mid-patio
+      // between the back statue plinth and center steps, framed by lavender/daisies)
+      const RECLINER_POS = new THREE.Vector3(-1.82, 0, -1.85);
+      const RECLINER_YAW = 0.24; // Angled slightly toward viewer so profile matches Image 2
+      // Recliner local surface stations (X+ = head/backrest side, X- = footrest side)
+      const REC_SEAT_LOCAL = { x: -0.02, y: 0.36 };
+      const REC_BACK_ANGLE = 0.68; // ~39 deg above horizontal, relaxed reading posture
+
+      // Shared floor geometry bounds
+      const FLOOR_BOUNDS = { minX: -2.95, maxX: 3.45, minZ: -6.1, maxZ: 3.65 };
+
+      // Obstacle circles for smooth navigation collision avoidance
+      const OBSTACLES = [
+        { x: -4.65, z: -0.4, r: 1.55 },  // Left plinth + front statue
+        { x: -4.55, z: -2.4, r: 1.45 },  // Left plinth + back statue
+        { x: CHAIR_POS.x, z: CHAIR_POS.z, r: 0.85 }, // Marble chair
+        { x: -2.25, z: -1.95, r: 0.78 }, // Recliner footrest half
+        { x: -1.45, z: -1.75, r: 0.78 }, // Recliner backrest half
+        { x: -0.68, z: -1.65, r: 0.45 }, // Recliner side table
+        { x: 4.35, z: -1.0, r: 0.9 },    // Right colonnade
+        { x: 4.35, z: 2.0, r: 0.9 },
+        { x: -3.55, z: 3.55, r: 0.95 },  // Foreground left flower bank
+        { x: 3.45, z: 3.35, r: 0.95 },   // Foreground right flower bank
+        { x: 3.45, z: -3.15, r: 0.85 }   // Back-right urns/planter
+      ];
+
+      // Global scene & animation state
+      let scene, camera, renderer;
+      let clock = new THREE.Clock();
+      let animTime = 0;
+      let isPaused = false;
+      let showRigMode = false;
+
+      // Scene interactive references
+      let dustPoints;
+      let hangingVines = [];
+      let skyClouds = [];
+      let chairGroup, reclinerGroup, bookObject;
+      let livia; // Complete rigged character controller object
+      let motionCtrl; // Motion state machine controller
+
+      // Custom orbit camera controller state
+      const camState = {
+        theta: 0.0,
+        phi: 1.43,
+        radius: 8.6,
+        target: new THREE.Vector3(0, 1.48, -1.35),
+        desiredTheta: 0.0,
+        desiredPhi: 1.43,
+        desiredRadius: 8.6,
+        desiredTarget: new THREE.Vector3(0, 1.48, -1.35),
+        isTransitioning: false,
+        isDragging: false,
+        isPanning: false,
+        lastX: 0,
+        lastY: 0,
+        pinchDist: 0
+      };
+
+      const CAMERA_PRESETS = {
+        garden: {
+          pos: new THREE.Vector3(0.05, 1.98, 7.65),
+          target: new THREE.Vector3(0.0, 1.55, -1.6)
+        },
+        livia: {
+          pos: new THREE.Vector3(0.15, 1.28, 3.05),
+          target: new THREE.Vector3(0.0, 0.98, 0.72)
+        },
+        chair: {
+          pos: new THREE.Vector3(1.15, 1.25, 0.55),
+          target: new THREE.Vector3(CHAIR_POS.x, 0.82, CHAIR_POS.z)
+        },
+        recliner: {
+          pos: new THREE.Vector3(-0.75, 1.15, 0.88),
+          target: new THREE.Vector3(-1.72, 0.62, -1.85)
+        }
+      };
+
+      // =========================================================================
+      // 2. MATH & UTILITY HELPERS
+      // =========================================================================
+      function clamp(v, min, max) {
+        return Math.max(min, Math.min(max, v));
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function damp(current, target, lambda, dt) {
+        return lerp(current, target, 1 - Math.exp(-lambda * dt));
+      }
+
+      function lerpAngle(a, b, t) {
+        let diff = ((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        return a + diff * t;
+      }
+
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      function seededRandom(seed) {
+        let s = seed % 2147483647;
+        if (s <= 0) s += 2147483646;
+        return function () {
+          s = (s * 16807) % 2147483647;
+          return (s - 1) / 2147483646;
+        };
+      }
+
+      /**
+       * Returns the exact floor height Y at any world (x, z),
+       * handling the two travertine marble steps leading to the upper landing.
+       */
+      function getFloorHeight(x, z) {
+        if (z <= -4.4) return 0.34;
+        if (z <= -3.95 && x > -2.55 && x < 2.55) return 0.17;
+        return 0.0;
+      }
+
+      /**
+       * Creates a slightly rounded / beveled box geometry for stylized toy-like proportions
+       * closely matching Livia Marcella's character sheet.
+       */
+      function createChamferBox(w, h, d, radius, segs) {
+        const r = Math.min(radius || 0.018, w * 0.28, h * 0.28, d * 0.28);
+        const shape = new THREE.Shape();
+        const hw = w / 2 - r;
+        const hh = h / 2 - r;
+        shape.moveTo(-hw, -hh - r);
+        shape.lineTo(hw, -hh - r);
+        shape.quadraticCurveTo(hw + r, -hh - r, hw + r, -hh);
+        shape.lineTo(hw + r, hh);
+        shape.quadraticCurveTo(hw + r, hh + r, hw, hh + r);
+        shape.lineTo(-hw, hh + r);
+        shape.quadraticCurveTo(-hw - r, hh + r, -hw - r, hh);
+        shape.lineTo(-hw - r, -hh);
+        shape.quadraticCurveTo(-hw - r, -hh - r, -hw, -hh - r);
+
+        const extrudeSettings = {
+          depth: Math.max(0.002, d - r * 2),
+          bevelEnabled: true,
+          bevelSegments: segs || 2,
+          steps: 1,
+          bevelSize: r,
+          bevelThickness: r
+        };
+        const geo = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+        geo.center();
+        return geo;
+      }
+
+      // =========================================================================
+      // 3. PROCEDURAL TEXTURES (NO EXTERNAL IMAGE URLs)
+      // =========================================================================
+      function createMarblePatioTextures() {
+        const size = 1024;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const rand = seededRandom(42);
+
+        // Warm travertine cream base
+        ctx.fillStyle = '#e7d5b6';
+        ctx.fillRect(0, 0, size, size);
+
+        // Subtle organic marble clouding
+        for (let i = 0; i < 160; i++) {
+          const gx = rand() * size;
+          const gy = rand() * size;
+          const gr = 35 + rand() * 140;
+          const grad = ctx.createRadialGradient(gx, gy, 4, gx, gy, gr);
+          const warm = rand() > 0.4;
+          grad.addColorStop(0, warm ? 'rgba(196, 152, 92, 0.14)' : 'rgba(255, 248, 234, 0.22)');
+          grad.addColorStop(1, 'rgba(231, 213, 182, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Opus sectile Roman floor border geometry
+        const borderW = 72;
+        ctx.strokeStyle = '#aa6e3e';
+        ctx.lineWidth = borderW;
+        ctx.strokeRect(borderW * 0.5 + 14, borderW * 0.5 + 14, size - borderW - 28, size - borderW - 28);
+
+        // Thin inner cream & terracotta pin-stripes
+        ctx.strokeStyle = '#f2e4c9';
+        ctx.lineWidth = 10;
+        ctx.strokeRect(borderW + 24, borderW + 24, size - (borderW + 24) * 2, size - (borderW + 24) * 2);
+
+        ctx.strokeStyle = '#995c32';
+        ctx.lineWidth = 18;
+        ctx.strokeRect(borderW + 42, borderW + 42, size - (borderW + 42) * 2, size - (borderW + 42) * 2);
+
+        // Inner diamond/grid tile seams
+        const tileCount = 6;
+        const innerStart = borderW + 51;
+        const innerSpan = size - innerStart * 2;
+        const step = innerSpan / tileCount;
+
+        for (let ix = 0; ix < tileCount; ix++) {
+          for (let iz = 0; iz < tileCount; iz++) {
+            const tx = innerStart + ix * step;
+            const tz = innerStart + iz * step;
+            ctx.fillStyle = (ix + iz) % 2 === 0 ? 'rgba(246,232,208,0.28)' : 'rgba(218,187,142,0.25)';
+            ctx.fillRect(tx + 2, tz + 2, step - 4, step - 4);
+
+            // Flowing warm ochre marble veins across each slab
+            ctx.strokeStyle = 'rgba(154, 108, 60, 0.22)';
+            ctx.lineWidth = 1.5 + rand() * 3;
+            ctx.beginPath();
+            ctx.moveTo(tx + rand() * step * 0.3, tz + rand() * step);
+            ctx.bezierCurveTo(
+              tx + step * 0.35, tz + rand() * step,
+              tx + step * 0.65, tz + rand() * step,
+              tx + step - rand() * step * 0.2, tz + rand() * step
+            );
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(128, 92, 54, 0.35)';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(tx, tz, step, step);
+          }
+        }
+
+        // Rich dappled shadow-like warm marble patches matching sunlit feel
+        for (let i = 0; i < 45; i++) {
+          const x = rand() * size;
+          const y = rand() * size;
+          const r = 20 + rand() * 90;
+          ctx.fillStyle = 'rgba(255, 245, 224, 0.08)';
+          ctx.beginPath();
+          ctx.ellipse(x, y, r, r * 0.45, rand() * Math.PI, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const colorTex = new THREE.CanvasTexture(canvas);
+        colorTex.encoding = THREE.sRGBEncoding;
+        colorTex.anisotropy = 4;
+
+        // Roughness/bump subtle texture
+        const bumpCanvas = document.createElement('canvas');
+        bumpCanvas.width = 512;
+        bumpCanvas.height = 512;
+        const bctx = bumpCanvas.getContext('2d');
+        bctx.fillStyle = '#808080';
+        bctx.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 2400; i++) {
+          const shade = 115 + Math.floor(rand() * 28);
+          bctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+          bctx.fillRect(rand() * 512, rand() * 512, 3, 3);
+        }
+        const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+        bumpTex.wrapS = bumpTex.wrapT = THREE.RepeatWrapping;
+
+        return { colorTex, bumpTex };
+      }
+
+      function createTravertineTexture(baseHex, veinHex, repeatX, repeatY) {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const rand = seededRandom(123);
+
+        ctx.fillStyle = baseHex || '#e6d8be';
+        ctx.fillRect(0, 0, size, size);
+
+        for (let i = 0; i < 90; i++) {
+          ctx.fillStyle = i % 2 === 0 ? (veinHex || 'rgba(170,138,100,0.14)') : 'rgba(255,250,240,0.16)';
+          ctx.fillRect(0, rand() * size, size, 1 + rand() * 6);
+        }
+        for (let i = 0; i < 500; i++) {
+          ctx.fillStyle = 'rgba(120,90,60,0.08)';
+          ctx.fillRect(rand() * size, rand() * size, 2 + rand() * 8, 1.5);
+        }
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX || 1, repeatY || 1);
+        return tex;
+      }
+
+      function createWickerTexture() {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#5e4226';
+        ctx.fillRect(0, 0, size, size);
+
+        const cell = 16;
+        for (let y = 0; y < size; y += cell) {
+          for (let x = 0; x < size; x += cell) {
+            const alt = ((x / cell) + (y / cell)) % 2 === 0;
+            // Horizontal strand
+            const gh = ctx.createLinearGradient(0, y, 0, y + cell);
+            gh.addColorStop(0, '#72512f');
+            gh.addColorStop(0.5, alt ? '#be9462' : '#9c7548');
+            gh.addColorStop(1, '#5d4225');
+            if (alt) {
+              ctx.fillStyle = gh;
+              ctx.fillRect(x, y + 1, cell, cell - 2);
+            } else {
+              const gv = ctx.createLinearGradient(x, 0, x + cell, 0);
+              gv.addColorStop(0, '#6a4b2b');
+              gv.addColorStop(0.5, '#b68c5a');
+              gv.addColorStop(1, '#5a3e23');
+              ctx.fillStyle = gv;
+              ctx.fillRect(x + 1, y, cell - 2, cell);
+            }
+          }
+        }
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(3, 3);
+        return tex;
+      }
+
+      function createPlaidCushionTexture() {
+        // Sage-green and warm cream plaid pattern matching Garden-Recliner-10.png
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const rand = seededRandom(77);
+
+        ctx.fillStyle = '#ebe4d3'; // Warm cream base
+        ctx.fillRect(0, 0, size, size);
+
+        const stripe = 64;
+        ctx.fillStyle = 'rgba(116, 132, 106, 0.56)'; // Sage olive check bands
+        for (let i = 0; i < size; i += stripe * 2) {
+          ctx.fillRect(i, 0, stripe, size);
+          ctx.fillRect(0, i, size, stripe);
+        }
+
+        // Thin darker muted olive pinstripe
+        ctx.fillStyle = 'rgba(72, 86, 66, 0.42)';
+        for (let i = 0; i < size; i += stripe) {
+          ctx.fillRect(i + 2, 0, 3, size);
+          ctx.fillRect(0, i + 2, size, 3);
+        }
+
+        // Linen fabric weave grain
+        for (let i = 0; i < 3000; i++) {
+          ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.09)' : 'rgba(60,55,40,0.07)';
+          ctx.fillRect(rand() * size, rand() * size, 2, 1);
+        }
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1.5, 4.2);
+        return tex;
+      }
+
+      function createSkirtPanelTexture() {
+        // Warm cream Roman stola skirt with pleated shadow troughs & double golden-orange hem bands (Image 1)
+        const w = 256, h = 512;
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+
+        // Cream fabric gradient
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, '#f3d8ae');
+        grad.addColorStop(0.5, '#f9e5c2');
+        grad.addColorStop(1, '#f0d5a8');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Soft vertical pleated shading grooves
+        for (let i = 0; i < 4; i++) {
+          const cx = (i + 0.5) * (w / 4);
+          const pgrad = ctx.createLinearGradient(cx - 28, 0, cx + 28, 0);
+          pgrad.addColorStop(0, 'rgba(182, 134, 78, 0.24)');
+          pgrad.addColorStop(0.45, 'rgba(255, 248, 232, 0.26)');
+          pgrad.addColorStop(1, 'rgba(176, 128, 72, 0.22)');
+          ctx.fillStyle = pgrad;
+          ctx.fillRect(cx - 28, 0, 56, h);
+        }
+
+        // Thin upper golden-amber trim band
+        ctx.fillStyle = '#d98a1a';
+        ctx.fillRect(0, h - 88, w, 13);
+
+        // Cream divider stripe
+        ctx.fillStyle = '#f8e3be';
+        ctx.fillRect(0, h - 75, w, 20);
+
+        // Thick lower warm orange-amber hem band
+        ctx.fillStyle = '#e7951c';
+        ctx.fillRect(0, h - 55, w, 34);
+
+        // Subtle shadow highlight along band edges
+        ctx.fillStyle = 'rgba(255,220,140,0.45)';
+        ctx.fillRect(0, h - 55, w, 5);
+        ctx.fillStyle = 'rgba(160,82,8,0.28)';
+        ctx.fillRect(0, h - 24, w, 4);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function createSkyTexture() {
+        // Panoramic azure Mediterranean sky with bright fluffy cumulus clouds behind the cypresses (Image 3)
+        const w = 1024, h = 512;
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+        skyGrad.addColorStop(0.0, '#4d92d3');
+        skyGrad.addColorStop(0.28, '#79b7e8');
+        skyGrad.addColorStop(0.48, '#bcdcf2');
+        skyGrad.addColorStop(0.58, '#edf1e9');
+        skyGrad.addColorStop(1.0, '#b5c2a0');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Paint fluffy cumulus cloud puffs across the mid horizon
+        function drawCloud(cx, cy, scale) {
+          const puffs = [
+            [-52, 8, 34], [-22, -16, 46], [16, -24, 52],
+            [52, -2, 38], [24, 14, 34], [-22, 16, 36], [76, 14, 28]
+          ];
+          puffs.forEach(([ox, oy, r]) => {
+            const x = cx + ox * scale;
+            const y = cy + oy * scale;
+            const rad = r * scale;
+            // Warm underside shadow
+            const sg = ctx.createRadialGradient(x, y + rad * 0.25, rad * 0.1, x, y + rad * 0.1, rad);
+            sg.addColorStop(0, 'rgba(218, 226, 236, 0.92)');
+            sg.addColorStop(1, 'rgba(218, 226, 236, 0)');
+            ctx.fillStyle = sg;
+            ctx.beginPath();
+            ctx.arc(x, y + rad * 0.12, rad, 0, Math.PI * 2);
+            ctx.fill();
+            // Sunlit top cream-white puff
+            const g = ctx.createRadialGradient(x - rad * 0.12, y - rad * 0.24, rad * 0.08, x, y, rad * 0.95);
+            g.addColorStop(0, 'rgba(255, 253, 248, 0.98)');
+            g.addColorStop(0.65, 'rgba(250, 248, 244, 0.85)');
+            g.addColorStop(1, 'rgba(250, 248, 244, 0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(x, y - rad * 0.05, rad * 0.95, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+
+        const rand = seededRandom(55);
+        // Prominent hero cumulus cluster directly behind the garden opening
+        drawCloud(w * 0.74, h * 0.36, 1.35);
+        drawCloud(w * 0.79, h * 0.39, 0.95);
+        drawCloud(w * 0.26, h * 0.36, 1.15);
+        for (let i = 0; i < 8; i++) {
+          drawCloud(rand() * w, h * (0.28 + rand() * 0.16), 0.45 + rand() * 0.7);
+        }
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      // =========================================================================
+      // 4. LIVIA MARCELLA — DYNAMIC SMOOTHLY-MORPHING FACE ENGINE (7 EXPRESSIONS)
+      // =========================================================================
+      const FACE_PRESETS = {
+        neutral: {
+          browLY: 0, browRY: 0, browLTilt: -0.06, browRTilt: 0.06, browArch: 0.14,
+          eyeOpen: 1.0, eyeWide: 0.0, eyeHappy: 0.0, eyeSquint: 0.0,
+          pupilX: 0.0, pupilY: -0.04, pupilScale: 1.0,
+          mouthW: 0.36, mouthH: 0.02, mouthCurve: 0.22, mouthOpen: 0.0,
+          mouthRound: 0.0, mouthShiftX: 0.0, mouthWave: 0.0, blush: 0.24,
+          headTilt: 0.0
+        },
+        joy: {
+          browLY: -0.14, browRY: -0.14, browLTilt: -0.2, browRTilt: 0.2, browArch: 0.42,
+          eyeOpen: 0.0, eyeWide: 0.0, eyeHappy: 1.0, eyeSquint: 0.0,
+          pupilX: 0.0, pupilY: 0.0, pupilScale: 1.0,
+          mouthW: 0.56, mouthH: 0.44, mouthCurve: 0.85, mouthOpen: 1.0,
+          mouthRound: 0.0, mouthShiftX: 0.0, mouthWave: 0.0, blush: 0.58,
+          headTilt: 0.04
+        },
+        sadness: {
+          browLY: -0.08, browRY: -0.08, browLTilt: 0.46, browRTilt: -0.46, browArch: 0.22,
+          eyeOpen: 0.82, eyeWide: 0.0, eyeHappy: 0.0, eyeSquint: 0.15,
+          pupilX: 0.0, pupilY: 0.18, pupilScale: 1.08,
+          mouthW: 0.38, mouthH: 0.03, mouthCurve: -0.62, mouthOpen: 0.0,
+          mouthRound: 0.0, mouthShiftX: 0.0, mouthWave: 0.0, blush: 0.22,
+          headTilt: -0.05
+        },
+        anger: {
+          browLY: 0.16, browRY: 0.16, browLTilt: -0.58, browRTilt: 0.58, browArch: -0.18,
+          eyeOpen: 0.72, eyeWide: 0.0, eyeHappy: 0.0, eyeSquint: 0.48,
+          pupilX: 0.0, pupilY: -0.02, pupilScale: 0.9,
+          mouthW: 0.38, mouthH: 0.03, mouthCurve: -0.55, mouthOpen: 0.0,
+          mouthRound: 0.0, mouthShiftX: 0.0, mouthWave: 0.0, blush: 0.38,
+          headTilt: 0.0
+        },
+        fear: {
+          browLY: -0.18, browRY: -0.18, browLTilt: 0.48, browRTilt: -0.48, browArch: 0.32,
+          eyeOpen: 1.0, eyeWide: 0.78, eyeHappy: 0.0, eyeSquint: 0.0,
+          pupilX: 0.0, pupilY: 0.04, pupilScale: 0.8,
+          mouthW: 0.44, mouthH: 0.30, mouthCurve: -0.82, mouthOpen: 0.92,
+          mouthRound: 0.1, mouthShiftX: 0.0, mouthWave: 1.0, blush: 0.12,
+          headTilt: -0.03
+        },
+        surprise: {
+          browLY: -0.34, browRY: -0.34, browLTilt: -0.08, browRTilt: 0.08, browArch: 0.46,
+          eyeOpen: 1.0, eyeWide: 0.95, eyeHappy: 0.0, eyeSquint: 0.0,
+          pupilX: 0.0, pupilY: 0.0, pupilScale: 0.88,
+          mouthW: 0.22, mouthH: 0.30, mouthCurve: 0.0, mouthOpen: 0.95,
+          mouthRound: 1.0, mouthShiftX: 0.0, mouthWave: 0.0, blush: 0.28,
+          headTilt: 0.0
+        },
+        curious: {
+          browLY: -0.26, browRY: 0.10, browLTilt: -0.22, browRTilt: 0.12, browArch: 0.38,
+          eyeOpen: 0.95, eyeWide: 0.18, eyeHappy: 0.0, eyeSquint: 0.08,
+          pupilX: -0.28, pupilY: -0.12, pupilScale: 1.02,
+          mouthW: 0.25, mouthH: 0.03, mouthCurve: -0.25, mouthOpen: 0.0,
+          mouthRound: 0.0, mouthShiftX: 0.04, mouthWave: 0.0, blush: 0.25,
+          headTilt: 0.24 // Iconic playful head tilt from Image 1
+        }
+      };
+
+      function createFaceController() {
+        const size = 512;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.encoding = THREE.sRGBEncoding;
+
+        const current = Object.assign({}, FACE_PRESETS.neutral);
+        let startSnap = Object.assign({}, FACE_PRESETS.neutral);
+        let targetName = 'neutral';
+        let target = FACE_PRESETS.neutral;
+        let morphT = 1.0;
+        let morphDuration = 0.55;
+        let blinkTimer = 2.6;
+        let blinkVal = 0.0;
+        let readingLookOffset = 0.0;
+
+        function setExpression(name) {
+          if (!FACE_PRESETS[name] || name === targetName) return;
+          startSnap = Object.assign({}, current);
+          targetName = name;
+          target = FACE_PRESETS[name];
+          morphT = 0.0;
+          const badge = document.getElementById('expr-badge');
+          if (badge) {
+            badge.textContent = name.charAt(0).toUpperCase() + name.slice(1);
+          }
+        }
+
+        function drawFace(p, blinkAmt, lookDownY) {
+          // Skin warm peach background with delicate cheek/forehead sculpting gradients
+          const bg = ctx.createLinearGradient(0, 0, 0, size);
+          bg.addColorStop(0.0, '#eab084');
+          bg.addColorStop(0.42, '#f5c298');
+          bg.addColorStop(0.84, '#f1b689');
+          bg.addColorStop(1.0, '#e09d6e');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, size, size);
+
+          // Soft blush cheeks
+          const drawBlush = (cx, cy) => {
+            const rg = ctx.createRadialGradient(cx, cy, 4, cx, cy, 56);
+            rg.addColorStop(0, `rgba(229, 118, 92, ${p.blush * 0.65})`);
+            rg.addColorStop(1, 'rgba(229, 118, 92, 0)');
+            ctx.fillStyle = rg;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, 58, 34, 0, 0, Math.PI * 2);
+            ctx.fill();
+          };
+          drawBlush(136, 308);
+          drawBlush(376, 308);
+
+          // Subtle tiny chin & nose-bridge shading
+          const nsh = ctx.createRadialGradient(256, 290, 4, 256, 290, 44);
+          nsh.addColorStop(0, 'rgba(180, 112, 72, 0.14)');
+          nsh.addColorStop(1, 'rgba(180, 112, 72, 0)');
+          ctx.fillStyle = nsh;
+          ctx.beginPath();
+          ctx.arc(256, 290, 44, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Signature dark brown beauty mark / mole on character's RIGHT cheek (viewer's LEFT!)
+          ctx.fillStyle = '#331c10';
+          ctx.beginPath();
+          ctx.arc(138, 286, 7.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Eyes
+          const eyePositions = [
+            { cx: 172, cy: 222, side: -1 },
+            { cx: 340, cy: 222, side: 1 }
+          ];
+
+          eyePositions.forEach(({ cx, cy, side }) => {
+            const effectiveOpen = Math.max(0, p.eyeOpen * (1 - blinkAmt));
+            const happyAmt = p.eyeHappy;
+
+            ctx.save();
+            ctx.translate(cx, cy);
+
+            // White sclera + dark almond eye (when open > 0.04)
+            if (effectiveOpen > 0.04 && happyAmt < 0.92) {
+              const eyeW = 46 + p.eyeWide * 8;
+              const eyeH = (33 + p.eyeWide * 14) * effectiveOpen * (1 - p.eyeSquint * 0.25);
+
+              ctx.save();
+              ctx.beginPath();
+              ctx.moveTo(-eyeW, 4);
+              ctx.quadraticCurveTo(0, -eyeH * 1.48, eyeW, 2);
+              ctx.quadraticCurveTo(0, eyeH * 1.05, -eyeW, 4);
+              ctx.closePath();
+              ctx.fillStyle = '#ffffff';
+              ctx.fill();
+              ctx.clip();
+
+              // Warm dark espresso iris & pupil
+              const px = p.pupilX * 26;
+              const py = (p.pupilY + lookDownY) * 20;
+              const pr = 25 * p.pupilScale;
+              ctx.fillStyle = '#3b1e10';
+              ctx.beginPath();
+              ctx.ellipse(px, py - 1, pr * 0.92, pr * 1.12, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Inner rich amber highlight bottom crescent
+              ctx.fillStyle = '#6c391d';
+              ctx.beginPath();
+              ctx.arc(px, py + pr * 0.28, pr * 0.62, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Deep pupil center
+              ctx.fillStyle = '#180c06';
+              ctx.beginPath();
+              ctx.arc(px, py - 1, pr * 0.48, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Crisp bright specular catchlights
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              ctx.arc(px + 9, py - 10, 7.2, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.beginPath();
+              ctx.arc(px - 8, py + 8, 3.2, 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.restore();
+
+              // Thick expressive dark upper eyelash line
+              ctx.strokeStyle = '#2b150a';
+              ctx.lineWidth = 10.5;
+              ctx.lineCap = 'round';
+              ctx.lineJoin = 'round';
+              ctx.beginPath();
+              ctx.moveTo(-eyeW - 5, 6 - side * 1 + (p.eyeSquint * 6));
+              ctx.quadraticCurveTo(0, -eyeH * 1.48 - 2, eyeW + 4, 2 + (p.eyeSquint * 4));
+              ctx.stroke();
+
+              // Crisp wing flick on outer lash corner
+              ctx.lineWidth = 8.5;
+              ctx.beginPath();
+              if (side < 0) {
+                ctx.moveTo(-eyeW - 2, 4);
+                ctx.lineTo(-eyeW - 14, -7);
+              } else {
+                ctx.moveTo(eyeW + 2, 2);
+                ctx.lineTo(eyeW + 14, -9);
+              }
+              ctx.stroke();
+            }
+
+            // Happy curved closed eye arc (^ ^) blended in for Joy
+            if (happyAmt > 0.08 || effectiveOpen <= 0.08) {
+              const alpha = happyAmt > 0.08 ? clamp(happyAmt * 1.25, 0, 1) : 1.0;
+              ctx.globalAlpha = alpha;
+              ctx.strokeStyle = '#2b150a';
+              ctx.lineWidth = 11;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              if (happyAmt >= 0.15) {
+                // Upward joyful arc
+                ctx.moveTo(-42, 10);
+                ctx.quadraticCurveTo(0, -34, 42, 10);
+                ctx.stroke();
+                // Tiny happy corner lashes
+                ctx.lineWidth = 7;
+                ctx.beginPath();
+                if (side < 0) {
+                  ctx.moveTo(-40, 8); ctx.lineTo(-52, -2);
+                  ctx.moveTo(-32, -2); ctx.lineTo(-42, -13);
+                } else {
+                  ctx.moveTo(40, 8); ctx.lineTo(52, -2);
+                  ctx.moveTo(32, -2); ctx.lineTo(42, -13);
+                }
+                ctx.stroke();
+              } else {
+                // Calm sleeping/blink crescent
+                ctx.moveTo(-42, 4);
+                ctx.quadraticCurveTo(0, 22, 42, 4);
+                ctx.stroke();
+              }
+              ctx.globalAlpha = 1.0;
+            }
+
+            ctx.restore();
+
+            // Thick sculptural Roman brows (image 1)
+            const bY = 148 + (side < 0 ? p.browLY : p.browRY) * 62;
+            const tilt = side < 0 ? p.browLTilt : p.browRTilt;
+            const arch = p.browArch * 34;
+
+            ctx.save();
+            ctx.translate(cx, bY);
+            ctx.rotate(tilt * 0.55);
+            ctx.fillStyle = '#3b1e10';
+            ctx.beginPath();
+            ctx.moveTo(-46, 8);
+            ctx.quadraticCurveTo(0, -arch - 14, 48, 6);
+            ctx.quadraticCurveTo(0, -arch + 6, -46, 16);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          });
+
+          // Subtle anger brow-furrow crease lines
+          if (p.eyeSquint > 0.3) {
+            ctx.strokeStyle = `rgba(145, 76, 42, ${(p.eyeSquint - 0.3) * 0.85})`;
+            ctx.lineWidth = 4.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(240, 148); ctx.lineTo(245, 174);
+            ctx.moveTo(272, 148); ctx.lineTo(267, 174);
+            ctx.stroke();
+          }
+
+          // Mouth — smoothly interpolates closed lines, joyful open grin, fear wave, & round "O"
+          ctx.save();
+          ctx.translate(256 + p.mouthShiftX * 120, 368);
+
+          const mW = (p.mouthW * 150) * 0.5;
+          const mH = p.mouthH * 115;
+          const mCurve = p.mouthCurve * 44;
+
+          if (p.mouthOpen < 0.08) {
+            // Closed expressive smile / frown / pursed line
+            ctx.strokeStyle = '#6f281e';
+            ctx.lineWidth = 9.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-mW, -mCurve * 0.25);
+            ctx.quadraticCurveTo(0, mCurve * 0.9, mW, -mCurve * 0.25);
+            ctx.stroke();
+
+            // Soft rosy lower lip tint
+            ctx.fillStyle = 'rgba(218, 114, 96, 0.32)';
+            ctx.beginPath();
+            ctx.ellipse(0, mCurve * 0.28 + 10, mW * 0.62, 6.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            // Open mouth: smoothly blends Joy D-shape, Fear wavy gasp, and Surprise "O"
+            ctx.beginPath();
+            if (p.mouthRound > 0.55) {
+              // Surprise rounded oval "O"
+              const rx = lerp(mW * 0.72, 24, p.mouthRound);
+              const ry = lerp(mH * 0.55, 31, p.mouthRound);
+              ctx.ellipse(0, 6, rx, ry, 0, 0, Math.PI * 2);
+            } else if (p.mouthWave > 0.35) {
+              // Fear trembling inverted-U gasp
+              ctx.moveTo(-mW, 20);
+              ctx.quadraticCurveTo(0, -mH * 0.85, mW, 20);
+              ctx.quadraticCurveTo(mW * 0.45, 6, 0, 12);
+              ctx.quadraticCurveTo(-mW * 0.45, 6, -mW, 20);
+            } else {
+              // Joy open happy laugh D-mouth
+              ctx.moveTo(-mW, -14);
+              ctx.quadraticCurveTo(0, -20 + mCurve * 0.05, mW, -14);
+              ctx.quadraticCurveTo(mW * 0.92, mH + 14, 0, mH + 18);
+              ctx.quadraticCurveTo(-mW * 0.92, mH + 14, -mW, -14);
+            }
+            ctx.closePath();
+
+            ctx.fillStyle = '#732121';
+            ctx.fill();
+            ctx.save();
+            ctx.clip();
+
+            // Upper white teeth strip (Joy & subtle Fear)
+            if (p.mouthRound < 0.6) {
+              ctx.fillStyle = '#fff9f2';
+              if (p.mouthWave > 0.35) {
+                ctx.fillRect(-mW * 0.7, -mH * 0.6, mW * 1.4, 18);
+              } else {
+                ctx.fillRect(-mW, -20, mW * 2, 24);
+              }
+            }
+            // Coral-pink tongue
+            ctx.fillStyle = '#df6f6b';
+            ctx.beginPath();
+            ctx.ellipse(0, p.mouthRound > 0.55 ? 28 : (p.mouthWave > 0.35 ? 26 : mH * 0.86), mW * 0.62, 28, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+            ctx.strokeStyle = '#6f281e';
+            ctx.lineWidth = 6;
+            ctx.stroke();
+          }
+
+          ctx.restore();
+          tex.needsUpdate = true;
+        }
+
+        function update(dt, lookDownTarget) {
+          readingLookOffset = damp(readingLookOffset, lookDownTarget || 0, 6, dt);
+
+          // Smooth cubic morph transition between current & target expressions
+          if (morphT < 1.0) {
+            morphT = Math.min(1.0, morphT + dt / morphDuration);
+            const e = easeInOutCubic(morphT);
+            for (const key in FACE_PRESETS.neutral) {
+              current[key] = lerp(startSnap[key], target[key], e);
+            }
+          }
+
+          // Autonomous natural blink when eyes are open
+          blinkTimer -= dt;
+          if (blinkTimer <= 0) {
+            blinkTimer = 2.4 + Math.random() * 2.8;
+          }
+          if (blinkTimer < 0.14 && targetName !== 'joy') {
+            blinkVal = Math.sin((blinkTimer / 0.14) * Math.PI);
+          } else {
+            blinkVal = 0;
+          }
+
+          drawFace(current, blinkVal, readingLookOffset);
+        }
+
+        drawFace(current, 0, 0);
+
+        return {
+          texture: tex,
+          setExpression,
+          update,
+          getHeadTilt: () => current.headTilt,
+          getCurrentName: () => targetName
+        };
+      }
+
+      // =========================================================================
+      // 5. BUILD LIVIA MARCELLA (18-BOX RIG + CLOTH/HAIR/SASH SECONDARY PHYSICS)
+      // =========================================================================
+      function buildLiviaMarcella() {
+        const root = new THREE.Group();
+        const faceCtrl = createFaceController();
+
+        // Materials faithful to Image 1 color palette
+        const skinMat = new THREE.MeshStandardMaterial({
+          color: 0xf1b88e, roughness: 0.62, metalness: 0.02
+        });
+        const faceFrontMat = new THREE.MeshStandardMaterial({
+          map: faceCtrl.texture, roughness: 0.62, metalness: 0.02
+        });
+        const hairMat = new THREE.MeshStandardMaterial({
+          color: 0x6f3b24, roughness: 0.72, metalness: 0.04
+        });
+        const hairDarkMat = new THREE.MeshStandardMaterial({
+          color: 0x562c1a, roughness: 0.76, metalness: 0.04
+        });
+        const tunicMat = new THREE.MeshStandardMaterial({
+          color: 0xf7e0ba, roughness: 0.76, metalness: 0.02
+        });
+        const tunicShadeMat = new THREE.MeshStandardMaterial({
+          color: 0xe6c89a, roughness: 0.80, metalness: 0.02
+        });
+        const skirtPanelMat = new THREE.MeshStandardMaterial({
+          map: createSkirtPanelTexture(), roughness: 0.76, metalness: 0.02, side: THREE.DoubleSide
+        });
+        const shawlMat = new THREE.MeshStandardMaterial({
+          color: 0xc25934, roughness: 0.80, metalness: 0.02, side: THREE.DoubleSide
+        });
+        const shawlDarkMat = new THREE.MeshStandardMaterial({
+          color: 0x993e1f, roughness: 0.84, metalness: 0.02, side: THREE.DoubleSide
+        });
+        const goldMat = new THREE.MeshStandardMaterial({
+          color: 0xeb9e1a, roughness: 0.32, metalness: 0.62
+        });
+        const goldBeltMat = new THREE.MeshStandardMaterial({
+          color: 0xe79817, roughness: 0.48, metalness: 0.25
+        });
+        const leatherMat = new THREE.MeshStandardMaterial({
+          color: 0x6f4024, roughness: 0.72, metalness: 0.05
+        });
+        const soleMat = new THREE.MeshStandardMaterial({
+          color: 0x4b2a17, roughness: 0.85, metalness: 0.04
+        });
+
+        // Track all 18 rig boxes explicitly for inspector toggle
+        const rigBoxes = [];
+        const clothingGroups = [];
+        const rigOverlayMats = [
+          0xf2a57c, 0xee9568, 0xf7d09c, 0xf2c086, 0xeaa122, 0xf0bd82,
+          0xf4af82, 0xeaa072, 0xf7bc93, 0xf4af82, 0xeaa072, 0xf7bc93,
+          0xf0a97c, 0xe69c70, 0x7c4829, 0xf0a97c, 0xe69c70, 0x7c4829
+        ];
+
+        function addRigBox(parent, name, w, h, d, x, y, z, mat, isHeadFace) {
+          let mesh;
+          if (isHeadFace) {
+            const boxGeo = new THREE.BoxGeometry(w, h, d);
+            mesh = new THREE.Mesh(boxGeo, [
+              mat, mat, mat, mat, faceFrontMat, mat
+            ]);
+          } else {
+            mesh = new THREE.Mesh(createChamferBox(w, h, d, 0.016, 2), mat);
+          }
+          mesh.position.set(x, y, z);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          mesh.name = name;
+          parent.add(mesh);
+
+          // Colored translucent overlay indicator shown in "18-Box Rig" mode
+          const wireGeo = new THREE.BoxGeometry(w + 0.012, h + 0.012, d + 0.012);
+          const wireMat = new THREE.MeshBasicMaterial({
+            color: rigOverlayMats[rigBoxes.length % rigOverlayMats.length],
+            wireframe: true,
+            transparent: true,
+            opacity: 0.92
+          });
+          const wire = new THREE.Mesh(wireGeo, wireMat);
+          wire.visible = false;
+          mesh.add(wire);
+
+          rigBoxes.push({ mesh, wire, baseMat: mesh.material });
+          return mesh;
+        }
+
+        // Exact stylized anatomical joint hierarchy (Total height ~1.70m, 18 boxes exact!)
+        // Ground = 0 -> Foot sole bottom = 0
+        const hipPivot = new THREE.Group();
+        hipPivot.position.set(0, 0.67, 0);
+        root.add(hipPivot);
+
+        // Box 6: Pelvis / Hips
+        addRigBox(hipPivot, 'Pelvis', 0.27, 0.13, 0.17, 0, 0.01, 0, skinMat);
+
+        // Waist pivot -> Box 5: Waist / Belt Core
+        const waistPivot = new THREE.Group();
+        waistPivot.position.set(0, 0.075, 0);
+        hipPivot.add(waistPivot);
+        addRigBox(waistPivot, 'WaistCore', 0.20, 0.075, 0.14, 0, 0.038, 0, goldBeltMat);
+
+        // Mid Torso pivot -> Box 4: Abdomen / Mid Torso
+        const midTorsoPivot = new THREE.Group();
+        midTorsoPivot.position.set(0, 0.075, 0);
+        waistPivot.add(midTorsoPivot);
+        addRigBox(midTorsoPivot, 'MidTorso', 0.23, 0.13, 0.15, 0, 0.065, 0, skinMat);
+
+        // Chest pivot -> Box 3: Upper Torso / Chest
+        const chestPivot = new THREE.Group();
+        chestPivot.position.set(0, 0.13, 0);
+        midTorsoPivot.add(chestPivot);
+        addRigBox(chestPivot, 'Chest', 0.28, 0.19, 0.165, 0, 0.095, 0, skinMat);
+
+        // Neck pivot -> Box 2: Neck
+        const neckPivot = new THREE.Group();
+        neckPivot.position.set(0, 0.19, 0);
+        chestPivot.add(neckPivot);
+        addRigBox(neckPivot, 'Neck', 0.095, 0.08, 0.095, 0, 0.04, 0, skinMat);
+
+        // Head pivot -> Box 1: Head (with swappable smoothly-morphing front face texture!)
+        const headPivot = new THREE.Group();
+        headPivot.position.set(0, 0.08, 0.01);
+        neckPivot.add(headPivot);
+        addRigBox(headPivot, 'Head', 0.30, 0.32, 0.26, 0, 0.16, 0, skinMat, true);
+
+        // Subtle sculpted nose prism
+        const noseMesh = new THREE.Mesh(createChamferBox(0.038, 0.044, 0.042, 0.012, 1), skinMat);
+        noseMesh.position.set(0, 0.145, 0.138);
+        headPivot.add(noseMesh);
+
+        // Subtle ears + chunky iconic gold hoop earrings (Image 1!)
+        [-1, 1].forEach((side) => {
+          const ear = new THREE.Mesh(createChamferBox(0.04, 0.075, 0.055, 0.01, 1), skinMat);
+          ear.position.set(side * 0.162, 0.145, -0.01);
+          headPivot.add(ear);
+
+          const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.016, 10, 20), goldMat);
+          hoop.position.set(side * 0.172, 0.082, 0.005);
+          hoop.rotation.y = Math.PI * 0.45;
+          hoop.castShadow = true;
+          headPivot.add(hoop);
+        });
+
+        // ------- ARMS (Boxes 7–12) -------
+        // Note: Viewer-RIGHT = Character's LEFT (+X)
+        const leftShoulder = new THREE.Group();
+        leftShoulder.position.set(0.18, 0.155, 0);
+        chestPivot.add(leftShoulder);
+        addRigBox(leftShoulder, 'LeftUpperArm', 0.09, 0.21, 0.09, 0.01, -0.09, 0, skinMat);
+
+        const leftElbow = new THREE.Group();
+        leftElbow.position.set(0.01, -0.20, 0);
+        leftShoulder.add(leftElbow);
+        addRigBox(leftElbow, 'LeftForearm', 0.082, 0.20, 0.082, 0, -0.095, 0, skinMat);
+
+        const leftWrist = new THREE.Group();
+        leftWrist.position.set(0, -0.195, 0);
+        leftElbow.add(leftWrist);
+        addRigBox(leftWrist, 'LeftHand', 0.078, 0.088, 0.068, 0, -0.045, 0, skinMat);
+
+        const rightShoulder = new THREE.Group();
+        rightShoulder.position.set(-0.18, 0.155, 0);
+        chestPivot.add(rightShoulder);
+        addRigBox(rightShoulder, 'RightUpperArm', 0.09, 0.21, 0.09, -0.01, -0.09, 0, skinMat);
+
+        const rightElbow = new THREE.Group();
+        rightElbow.position.set(-0.01, -0.20, 0);
+        rightShoulder.add(rightElbow);
+        addRigBox(rightElbow, 'RightForearm', 0.082, 0.20, 0.082, 0, -0.095, 0, skinMat);
+
+        const rightWrist = new THREE.Group();
+        rightWrist.position.set(0, -0.195, 0);
+        rightElbow.add(rightWrist);
+        addRigBox(rightWrist, 'RightHand', 0.078, 0.088, 0.068, 0, -0.045, 0, skinMat);
+
+        // ------- LEGS (Boxes 13–18) -------
+        const leftHip = new THREE.Group();
+        leftHip.position.set(0.09, -0.03, 0);
+        hipPivot.add(leftHip);
+        addRigBox(leftHip, 'LeftThigh', 0.115, 0.285, 0.12, 0, -0.135, 0, skinMat);
+
+        const leftKnee = new THREE.Group();
+        leftKnee.position.set(0, -0.27, 0);
+        leftHip.add(leftKnee);
+        addRigBox(leftKnee, 'LeftShin', 0.102, 0.295, 0.108, 0, -0.145, 0, skinMat);
+
+        const leftAnkle = new THREE.Group();
+        leftAnkle.position.set(0, -0.295, 0);
+        leftKnee.add(leftAnkle);
+        addRigBox(leftAnkle, 'LeftFoot', 0.106, 0.068, 0.185, 0, -0.035, 0.035, skinMat);
+
+        const rightHip = new THREE.Group();
+        rightHip.position.set(-0.09, -0.03, 0);
+        hipPivot.add(rightHip);
+        addRigBox(rightHip, 'RightThigh', 0.115, 0.285, 0.12, 0, -0.135, 0, skinMat);
+
+        const rightKnee = new THREE.Group();
+        rightKnee.position.set(0, -0.27, 0);
+        rightHip.add(rightKnee);
+        addRigBox(rightKnee, 'RightShin', 0.102, 0.295, 0.108, 0, -0.145, 0, skinMat);
+
+        const rightAnkle = new THREE.Group();
+        rightAnkle.position.set(0, -0.295, 0);
+        rightKnee.add(rightAnkle);
+        addRigBox(rightAnkle, 'RightFoot', 0.106, 0.068, 0.185, 0, -0.035, 0.035, skinMat);
+
+        // =====================================================================
+        // ROMAN LEATHER SANDALS (attached to Left/Right Foot boxes)
+        // =====================================================================
+        function attachSandal(ankleGroup) {
+          const g = new THREE.Group();
+          // Thick layered sole
+          const sole = new THREE.Mesh(createChamferBox(0.128, 0.032, 0.215, 0.008, 1), soleMat);
+          sole.position.set(0, -0.062, 0.034);
+          sole.castShadow = true;
+          g.add(sole);
+
+          // Front toe horizontal strap
+          const s1 = new THREE.Mesh(createChamferBox(0.122, 0.032, 0.044, 0.006, 1), leatherMat);
+          s1.position.set(0, -0.025, 0.075);
+          g.add(s1);
+
+          // Mid instep strap
+          const s2 = new THREE.Mesh(createChamferBox(0.12, 0.036, 0.044, 0.006, 1), leatherMat);
+          s2.position.set(0, -0.014, 0.012);
+          g.add(s2);
+
+          // Center T-strap
+          const s3 = new THREE.Mesh(createChamferBox(0.036, 0.034, 0.095, 0.005, 1), leatherMat);
+          s3.position.set(0, -0.015, 0.045);
+          g.add(s3);
+
+          // Heel cup / ankle strap
+          const s4 = new THREE.Mesh(createChamferBox(0.124, 0.046, 0.032, 0.006, 1), leatherMat);
+          s4.position.set(0, -0.026, -0.056);
+          g.add(s4);
+
+          ankleGroup.add(g);
+          clothingGroups.push(g);
+        }
+        attachSandal(leftAnkle);
+        attachSandal(rightAnkle);
+
+        // =====================================================================
+        // VOLUMINOUS CHUNKY-CURL HAIR (1:1 from Image 1 + articulated secondary locks!)
+        // =====================================================================
+        const hairCrown = new THREE.Group();
+        headPivot.add(hairCrown);
+        clothingGroups.push(hairCrown);
+
+        function addHairChunk(parent, w, h, d, x, y, z, rx, ry, rz, isDark) {
+          const m = new THREE.Mesh(createChamferBox(w, h, d, 0.022, 1), isDark ? hairDarkMat : hairMat);
+          m.position.set(x, y, z);
+          if (rx) m.rotation.x = rx;
+          if (ry) m.rotation.y = ry;
+          if (rz) m.rotation.z = rz;
+          m.castShadow = true;
+          m.receiveShadow = true;
+          parent.add(m);
+          return m;
+        }
+
+        // High swept pompadour arching from character's right (-X) sweeping up & over to left (+X)
+        addHairChunk(hairCrown, 0.34, 0.14, 0.28, 0.02, 0.32, -0.02, 0.08, 0, -0.08);
+        addHairChunk(hairCrown, 0.26, 0.12, 0.22, -0.04, 0.39, -0.01, 0.05, 0, -0.14);
+        addHairChunk(hairCrown, 0.20, 0.10, 0.20, -0.09, 0.43, -0.04, 0, 0.12, -0.1);
+        addHairChunk(hairCrown, 0.18, 0.13, 0.18, -0.12, 0.34, 0.06, -0.1, 0.18, -0.2);
+        addHairChunk(hairCrown, 0.16, 0.11, 0.16, 0.02, 0.36, 0.08, 0.15, -0.1, 0.08);
+        addHairChunk(hairCrown, 0.20, 0.14, 0.18, 0.14, 0.31, 0.04, 0.08, 0.1, 0.22);
+
+        // Right temple/cheek chunky curl cap (-X)
+        addHairChunk(hairCrown, 0.10, 0.20, 0.16, -0.175, 0.22, -0.01, 0.05, 0, 0.12);
+        addHairChunk(hairCrown, 0.12, 0.16, 0.22, -0.16, 0.19, -0.11, 0.1, 0.12, 0, true);
+
+        // Skull cap rear volume
+        addHairChunk(hairCrown, 0.34, 0.28, 0.16, 0.0, 0.20, -0.13, -0.08, 0, 0, true);
+        addHairChunk(hairCrown, 0.22, 0.20, 0.15, 0.12, 0.24, -0.15, 0.0, -0.12, 0.1);
+
+        // Articulated Left Front Cascading S-Wave Curl Chain (+X side over left shoulder!)
+        const hairLeftChain = [];
+        const hlRoot = new THREE.Group();
+        hlRoot.position.set(0.18, 0.27, 0.02);
+        headPivot.add(hlRoot);
+        clothingGroups.push(hlRoot);
+        addHairChunk(hlRoot, 0.15, 0.18, 0.16, 0.03, -0.07, 0.01, 0.1, -0.15, 0.12);
+        hairLeftChain.push(hlRoot);
+
+        const hlSeg1 = new THREE.Group();
+        hlSeg1.position.set(0.02, -0.14, 0.02);
+        hlRoot.add(hlSeg1);
+        addHairChunk(hlSeg1, 0.15, 0.16, 0.15, 0.01, -0.06, 0.02, -0.12, 0.12, -0.15);
+        addHairChunk(hlSeg1, 0.11, 0.12, 0.12, -0.03, -0.12, 0.04, 0.08, 0, 0.18, true);
+        hairLeftChain.push(hlSeg1);
+
+        const hlSeg2 = new THREE.Group();
+        hlSeg2.position.set(-0.02, -0.13, 0.04);
+        hlSeg1.add(hlSeg2);
+        addHairChunk(hlSeg2, 0.13, 0.14, 0.13, -0.01, -0.05, 0.01, 0.18, 0.1, -0.22);
+        addHairChunk(hlSeg2, 0.10, 0.11, 0.10, -0.03, -0.12, 0.02, 0.12, -0.15, 0.12, true);
+        hairLeftChain.push(hlSeg2);
+
+        // Articulated Back Cascading Chunky Hair Mass (3 segments for smooth backrest/wind sway!)
+        const hairBackChain = [];
+        const hbRoot = new THREE.Group();
+        hbRoot.position.set(0.0, 0.18, -0.14);
+        headPivot.add(hbRoot);
+        clothingGroups.push(hbRoot);
+        addHairChunk(hbRoot, 0.34, 0.18, 0.17, 0.02, -0.06, -0.03, 0.08, 0.06, -0.08);
+        addHairChunk(hbRoot, 0.22, 0.16, 0.16, -0.11, -0.07, -0.04, 0.05, -0.12, 0.14, true);
+        hairBackChain.push(hbRoot);
+
+        const hbSeg1 = new THREE.Group();
+        hbSeg1.position.set(0.0, -0.14, -0.02);
+        hbRoot.add(hbSeg1);
+        addHairChunk(hbSeg1, 0.30, 0.17, 0.16, 0.02, -0.06, -0.01, -0.06, 0.1, -0.1);
+        addHairChunk(hbSeg1, 0.19, 0.15, 0.15, 0.11, -0.09, 0.0, 0.1, 0.12, 0.18, true);
+        hairBackChain.push(hbSeg1);
+
+        const hbSeg2 = new THREE.Group();
+        hbSeg2.position.set(0.01, -0.13, 0.0);
+        hbSeg1.add(hbSeg2);
+        addHairChunk(hbSeg2, 0.24, 0.15, 0.14, 0.02, -0.06, 0.0, 0.12, -0.12, -0.16);
+        addHairChunk(hbSeg2, 0.15, 0.13, 0.12, 0.06, -0.13, 0.0, 0.14, 0.18, 0.18, true);
+        hairBackChain.push(hbSeg2);
+
+        // =====================================================================
+        // CREAM STOLA BODICE & SLEEVES (Image 1)
+        // =====================================================================
+        const bodiceGroup = new THREE.Group();
+        chestPivot.add(bodiceGroup);
+        clothingGroups.push(bodiceGroup);
+
+        // Upper bodice leaving clean wide neckline
+        const upperBodice = new THREE.Mesh(createChamferBox(0.315, 0.20, 0.195, 0.02, 2), tunicMat);
+        upperBodice.position.set(0, 0.088, 0);
+        upperBodice.castShadow = true;
+        upperBodice.receiveShadow = true;
+        bodiceGroup.add(upperBodice);
+
+        // Gentle gold-rimmed neckline collar trim
+        const neckTrim = new THREE.Mesh(createChamferBox(0.245, 0.024, 0.18, 0.008, 1), tunicShadeMat);
+        neckTrim.position.set(0, 0.188, 0.008);
+        bodiceGroup.add(neckTrim);
+
+        // Mid-torso tunic wrapper
+        const midBodice = new THREE.Mesh(createChamferBox(0.255, 0.155, 0.175, 0.018, 2), tunicMat);
+        midBodice.position.set(0, 0.072, 0);
+        midBodice.castShadow = true;
+        midTorsoPivot.add(midBodice);
+        clothingGroups.push(midBodice);
+
+        // Short puffed Roman tunic sleeves attached directly to upper arm joints
+        function attachSleeve(shoulderGroup, side) {
+          const slv = new THREE.Group();
+          const sleeveMesh = new THREE.Mesh(createChamferBox(0.135, 0.13, 0.135, 0.018, 1), tunicMat);
+          sleeveMesh.position.set(side * 0.01, -0.042, 0);
+          sleeveMesh.castShadow = true;
+          slv.add(sleeveMesh);
+          const cuff = new THREE.Mesh(createChamferBox(0.145, 0.026, 0.145, 0.008, 1), tunicShadeMat);
+          cuff.position.set(side * 0.01, -0.098, 0);
+          slv.add(cuff);
+          shoulderGroup.add(slv);
+          clothingGroups.push(slv);
+        }
+        attachSleeve(leftShoulder, 1);
+        attachSleeve(rightShoulder, -1);
+
+        // =====================================================================
+        // ARTICULATED 8-PANEL PLEATED SKIRT (ZERO LEG CLIPPING GUARANTEE!)
+        // =====================================================================
+        // Inner dark-cream lining volume attached cleanly to pelvis for solid bottom look
+        const skirtRoot = new THREE.Group();
+        skirtRoot.position.set(0, 0.065, 0); // Anchored neatly under golden waist belt
+        hipPivot.add(skirtRoot);
+        clothingGroups.push(skirtRoot);
+
+        const NUM_PANELS = 8;
+        const skirtPanels = [];
+        const UPPER_LEN = 0.34;
+        const LOWER_LEN = 0.32;
+        const WAIST_RX = 0.125;
+        const WAIST_RZ = 0.095;
+
+        for (let i = 0; i < NUM_PANELS; i++) {
+          const ang = (i / NUM_PANELS) * Math.PI * 2; // 0 = Front (+Z), PI/2 = Left (+X)
+          const px = Math.sin(ang) * WAIST_RX;
+          const pz = Math.cos(ang) * WAIST_RZ;
+
+          const pPivot = new THREE.Group();
+          pPivot.position.set(px, 0, pz);
+          pPivot.rotation.order = 'YXZ';
+          pPivot.rotation.y = ang;
+          skirtRoot.add(pPivot);
+
+          // Upper panel geometry (narrower at waist, gently flared toward knee)
+          const uTopW = 0.125;
+          const uBotW = 0.195;
+          const uGeo = new THREE.BufferGeometry();
+          const uVerts = new Float32Array([
+            -uTopW / 2, 0, 0,   uTopW / 2, 0, 0,   uBotW / 2, -UPPER_LEN, 0.04,
+            -uTopW / 2, 0, 0,   uBotW / 2, -UPPER_LEN, 0.04,  -uBotW / 2, -UPPER_LEN, 0.04
+          ]);
+          const uUvs = new Float32Array([
+            0, 1,   1, 1,   1, 0.48,
+            0, 1,   1, 0.48, 0, 0.48
+          ]);
+          uGeo.setAttribute('position', new THREE.BufferAttribute(uVerts, 3));
+          uGeo.setAttribute('uv', new THREE.BufferAttribute(uUvs, 2));
+          uGeo.computeVertexNormals();
+          const uMesh = new THREE.Mesh(uGeo, skirtPanelMat);
+          uMesh.castShadow = true;
+          uMesh.receiveShadow = true;
+          pPivot.add(uMesh);
+
+          // Lower panel hinge (knee -> ankle with double golden-orange hem bands!)
+          const kPivot = new THREE.Group();
+          kPivot.position.set(0, -UPPER_LEN, 0.04);
+          pPivot.add(kPivot);
+
+          const lTopW = 0.195;
+          const lBotW = 0.255;
+          const lGeo = new THREE.BufferGeometry();
+          const lVerts = new Float32Array([
+            -lTopW / 2, 0, 0,   lTopW / 2, 0, 0,   lBotW / 2, -LOWER_LEN, 0.032,
+            -lTopW / 2, 0, 0,   lBotW / 2, -LOWER_LEN, 0.032,  -lBotW / 2, -LOWER_LEN, 0.032
+          ]);
+          const lUvs = new Float32Array([
+            0, 0.48,  1, 0.48,  1, 0,
+            0, 0.48,  1, 0,     0, 0
+          ]);
+          lGeo.setAttribute('position', new THREE.BufferAttribute(lVerts, 3));
+          lGeo.setAttribute('uv', new THREE.BufferAttribute(lUvs, 2));
+          lGeo.computeVertexNormals();
+          const lMesh = new THREE.Mesh(lGeo, skirtPanelMat);
+          lMesh.castShadow = true;
+          lMesh.receiveShadow = true;
+          kPivot.add(lMesh);
+
+          skirtPanels.push({
+            ang,
+            dirX: Math.sin(ang),
+            dirZ: Math.cos(ang),
+            upperPivot: pPivot,
+            lowerPivot: kPivot,
+            curUpperAngle: 0.06,
+            curLowerAngle: 0.02
+          });
+        }
+
+        // Cream skirt cap bridging waist belt top so there's zero gap
+        const waistCap = new THREE.Mesh(createChamferBox(0.29, 0.09, 0.21, 0.02, 1), tunicMat);
+        waistCap.position.set(0, 0.015, 0);
+        hipPivot.add(waistCap);
+        clothingGroups.push(waistCap);
+
+        // =====================================================================
+        // TERRACOTTA SHAWL / PALLA (Left shoulder asymmetric drape + fringe tassels!)
+        // =====================================================================
+        const shawlAnchor = new THREE.Group();
+        shawlAnchor.position.set(0.08, 0.19, 0.0);
+        chestPivot.add(shawlAnchor);
+        clothingGroups.push(shawlAnchor);
+
+        // Shoulder wrap band over left shoulder (+X)
+        const shTop = new THREE.Mesh(createChamferBox(0.18, 0.055, 0.225, 0.016, 1), shawlMat);
+        shTop.position.set(0.055, 0.006, 0);
+        shTop.rotation.z = -0.14;
+        shTop.castShadow = true;
+        shawlAnchor.add(shTop);
+
+        // Front diagonal lapel hanging slightly down left chest
+        const shFront = new THREE.Mesh(createChamferBox(0.145, 0.16, 0.042, 0.01, 1), shawlMat);
+        shFront.position.set(0.03, -0.075, 0.108);
+        shFront.rotation.z = -0.32;
+        shFront.rotation.x = -0.08;
+        shFront.castShadow = true;
+        shawlAnchor.add(shFront);
+
+        // Articulated rear/side cascading shawl drape with stepped terracotta fringe
+        const shawlDrapePivot = new THREE.Group();
+        shawlDrapePivot.position.set(0.085, 0.0, -0.085);
+        shawlAnchor.add(shawlDrapePivot);
+
+        const drapeBody = new THREE.Mesh(createChamferBox(0.20, 0.28, 0.048, 0.01, 1), shawlMat);
+        drapeBody.position.set(0.01, -0.14, -0.028);
+        drapeBody.rotation.z = 0.24;
+        drapeBody.castShadow = true;
+        shawlDrapePivot.add(drapeBody);
+
+        // Diagonal terracotta side fold hanging off left shoulder/upper back
+        const shawlSidePivot = new THREE.Group();
+        shawlSidePivot.position.set(0.12, -0.02, -0.02);
+        shawlAnchor.add(shawlSidePivot);
+
+        const sideFold = new THREE.Mesh(createChamferBox(0.042, 0.26, 0.21, 0.01, 1), shawlDarkMat);
+        sideFold.position.set(0.01, -0.13, -0.01);
+        sideFold.castShadow = true;
+        shawlSidePivot.add(sideFold);
+
+        // Lower articulated shawl skirt + row of stepped chunky tassels (matching SHAWL breakout!)
+        const shawlTailPivot = new THREE.Group();
+        shawlTailPivot.position.set(0.02, -0.26, -0.02);
+        shawlDrapePivot.add(shawlTailPivot);
+
+        for (let t = 0; t < 6; t++) {
+          const offsetX = -0.08 + t * 0.036;
+          const dropLen = 0.075 + (5 - t) * 0.024;
+          const tab = new THREE.Mesh(createChamferBox(0.032, dropLen, 0.034, 0.008, 1), t % 2 === 0 ? shawlMat : shawlDarkMat);
+          tab.position.set(offsetX, -dropLen * 0.45, -0.015);
+          tab.castShadow = true;
+          shawlTailPivot.add(tab);
+        }
+
+        // Side stepped fringe along diagonal bottom edge
+        const sideTailPivot = new THREE.Group();
+        sideTailPivot.position.set(0.015, -0.25, -0.01);
+        shawlSidePivot.add(sideTailPivot);
+        for (let t = 0; t < 5; t++) {
+          const oz = -0.08 + t * 0.04;
+          const dropLen = 0.065 + Math.abs(2 - t) * 0.02;
+          const tab = new THREE.Mesh(createChamferBox(0.032, dropLen, 0.032, 0.008, 1), t % 2 === 0 ? shawlMat : shawlDarkMat);
+          tab.position.set(0, -dropLen * 0.4, oz);
+          tab.castShadow = true;
+          sideTailPivot.add(tab);
+        }
+
+        // =====================================================================
+        // GOLDEN CORD BELT & ARTICULATED SASH TIES WITH TASSELS (Image 1!)
+        // =====================================================================
+        const beltGroup = new THREE.Group();
+        beltGroup.position.set(0, 0.032, 0);
+        waistPivot.add(beltGroup);
+        clothingGroups.push(beltGroup);
+
+        // Twisted waist rope wrap
+        const beltRing = new THREE.Mesh(new THREE.TorusGeometry(0.128, 0.028, 10, 28), goldBeltMat);
+        beltRing.rotation.x = Math.PI / 2;
+        beltRing.scale.set(1.06, 0.80, 1.0);
+        beltRing.castShadow = true;
+        beltGroup.add(beltRing);
+
+        // Double knotted front clasp positioned slightly left-of-center (+X, matching Image 1!)
+        const knot1 = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), goldMat);
+        knot1.position.set(0.045, -0.004, 0.118);
+        beltGroup.add(knot1);
+        const knot2 = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 10), goldBeltMat);
+        knot2.position.set(0.082, 0.006, 0.112);
+        beltGroup.add(knot2);
+
+        function buildSashCord(xOff, segLengths) {
+          const chain = [];
+          let parent = beltGroup;
+          let py = -0.015;
+          let pz = 0.122;
+          let px = xOff;
+
+          segLengths.forEach((len, idx) => {
+            const piv = new THREE.Group();
+            piv.position.set(px, py, pz);
+            parent.add(piv);
+
+            const cord = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.017, 0.016, len, 10),
+              idx % 2 === 0 ? goldMat : goldBeltMat
+            );
+            cord.position.set(0, -len / 2, 0);
+            cord.castShadow = true;
+            piv.add(cord);
+
+            chain.push({ piv, len, curRx: 0.08, curRz: 0 });
+            parent = piv;
+            px = 0;
+            py = -len;
+            pz = 0;
+          });
+
+          // Fluted gold tassel bell at cord end
+          const tasselHead = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), goldMat);
+          tasselHead.position.set(0, 0, 0);
+          parent.add(tasselHead);
+          const tasselBell = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.038, 0.072, 10), goldBeltMat);
+          tasselBell.position.set(0, -0.042, 0);
+          tasselBell.castShadow = true;
+          parent.add(tasselBell);
+
+          return chain;
+        }
+
+        // Shorter front-center cord + slightly longer right-side cord matching Image 1
+        const sashCordShort = buildSashCord(0.042, [0.095, 0.095, 0.08]);
+        const sashCordLong = buildSashCord(0.084, [0.115, 0.115, 0.105, 0.085]);
+
+        // Secondary spring state for natural motion & zero clipping
+        const phys = {
+          hairL_rx: 0, hairL_rz: 0,
+          hairB_rx: 0,
+          shawl_rx: 0, shawl_rz: 0,
+          prevPos: new THREE.Vector3(),
+          vel: new THREE.Vector3(),
+          velInit: false
+        };
+
+        /**
+         * Updates all secondary physics layers (articulated skirt, sash ties, shawl, hair)
+         * every frame with explicit geometric clearance clamps against legs, arms, chair & recliner.
+         */
+        function updateSecondaryPhysics(dt, time, poseMode, worldVel) {
+          // Smooth horizontal/vertical speed for billowing drag
+          const speed = Math.min(3.5, Math.hypot(worldVel.x, worldVel.z));
+          const fwdSpeed = worldVel.x * Math.sin(root.rotation.y) + worldVel.z * Math.cos(root.rotation.y);
+          const runFactor = clamp((speed - 1.2) / 1.8, 0, 1);
+
+          // 1. ARTICULATED 8-PANEL SKIRT — mathematically driven outside both legs!
+          const lThighX = leftHip.rotation.x; // negative = thigh lifted forward!
+          const lThighZ = leftHip.rotation.z;
+          const rThighX = rightHip.rotation.x;
+          const rThighZ = rightHip.rotation.z;
+          const lKneeX = leftKnee.rotation.x;   // positive = shin bent back relative to thigh!
+          const rKneeX = rightKnee.rotation.x;
+
+          let frontPanelAngle = 0.08; // Tracks forward skirt tilt for sash cord anti-clipping!
+
+          skirtPanels.forEach((panel) => {
+            // Base A-line flare
+            let targetU = 0.14 + runFactor * 0.10;
+            let targetL = 0.02 + Math.sin(time * (speed > 0.2 ? 9.5 : 2.1) + panel.ang * 2.0) * (0.016 + runFactor * 0.045);
+
+            // Project left & right thighs onto this panel's outward direction (dirX, dirZ)
+            // Note: negative hip.rotation.x raises thigh toward +Z (front)
+            const lFwd = -lThighX * panel.dirZ;
+            const lOut = lThighZ * panel.dirX;
+            const rFwd = -rThighX * panel.dirZ;
+            const rOut = -rThighZ * (-panel.dirX);
+
+            const maxThighPush = Math.max(0.0, lFwd + lOut * 0.6, rFwd + rOut * 0.6);
+            targetU = Math.max(targetU, maxThighPush + 0.13);
+
+            // Breeze / travel billow pushing back panels gently behind Livia
+            if (panel.dirZ < -0.2) {
+              targetU += clamp(fwdSpeed * 0.10, 0, 0.28);
+            }
+
+            // Bend lower skirt panel gracefully downward past bent knees when sitting/reclining!
+            const nearFront = panel.dirZ > 0.35;
+            if (poseMode === 'sit_chair' || poseMode === 'sit_recliner_edge') {
+              if (nearFront) {
+                targetU = Math.max(targetU, 1.48); // Drape cleanly flat along horizontal thighs
+                targetL = -1.36; // Hang vertically down over the shins!
+              } else if (Math.abs(panel.dirX) > 0.7) {
+                targetU = Math.max(targetU, 0.55);
+                targetL = -0.35;
+              } else {
+                targetU = Math.max(0.08, targetU * 0.25);
+                targetL = 0.02;
+              }
+            } else if (poseMode === 'reclined_reading') {
+              // Match Image 2: legs raised slightly over knee bump, front skirt glides neatly over thighs & shins
+              if (nearFront) {
+                const maxLeg = Math.max(-lThighX, -rThighX);
+                targetU = maxLeg + 0.18;
+                const avgKnee = Math.max(lKneeX, rKneeX);
+                targetL = -avgKnee * 0.85 - 0.12;
+              } else if (Math.abs(panel.dirX) > 0.7) {
+                targetU = 0.35;
+                targetL = -0.18;
+              } else {
+                targetU = 0.04;
+                targetL = 0.02;
+              }
+            } else {
+              // While walking / running, keep front lower panel pushed clearly outside advancing knee
+              if (nearFront) {
+                const advKnee = Math.max(
+                  Math.max(0, -lThighX - lKneeX * 0.35),
+                  Math.max(0, -rThighX - rKneeX * 0.35)
+                );
+                targetL = Math.max(targetL, advKnee * 0.3 - 0.06);
+              }
+            }
+
+            // Smooth spring damping
+            panel.curUpperAngle = damp(panel.curUpperAngle, targetU, 14, dt);
+            panel.curLowerAngle = damp(panel.curLowerAngle, targetL, 14, dt);
+            panel.upperPivot.rotation.x = -panel.curUpperAngle;
+            panel.lowerPivot.rotation.x = -panel.curLowerAngle;
+
+            if (panel.dirZ > 0.85) {
+              frontPanelAngle = Math.max(frontPanelAngle, panel.curUpperAngle);
+            }
+          });
+
+          // 2. SASH CORDS & TASSELS — mathematically kept strictly in front of the front skirt panel!
+          const updateCord = (chain, phase, biasRx) => {
+            let worldAngle = -hipPivot.rotation.x - waistPivot.rotation.x;
+            chain.forEach((seg, idx) => {
+              const swing = Math.sin(time * (speed > 0.2 ? 9.5 : 2.4) + phase - idx * 0.65) * (0.025 + runFactor * 0.085);
+              let wantRx = 0.10 + biasRx + swing;
+
+              // Guarantee cord clears the front skirt outer angle!
+              if (idx === 0) {
+                if (poseMode === 'reclined_reading') {
+                  wantRx = -0.22; // Drape comfortably down along her reclined torso/lap onto cushion!
+                } else {
+                  wantRx = -Math.max(frontPanelAngle + 0.08, -wantRx + 0.06);
+                }
+              } else if (poseMode === 'sit_chair' || poseMode === 'sit_recliner_edge') {
+                wantRx = idx === 1 ? 0.55 : 0.65; // Gently curl downward at edge of knees
+              } else if (poseMode === 'reclined_reading') {
+                wantRx = idx === 1 ? 0.16 : 0.08;
+              } else {
+                // Keep swinging naturally down with slight gravity & forward clearance
+                const lag = clamp(fwdSpeed * 0.12, -0.18, 0.22);
+                wantRx = -0.05 + idx * 0.03 + swing + (idx === 0 ? -0.08 : 0.06) + lag * (idx === 0 ? -0.35 : 0.15);
+                if (idx === 0) {
+                  wantRx = Math.min(wantRx, -(frontPanelAngle + 0.06));
+                }
+              }
+
+              // Ensure gentle outward tilt prevents touching hips during runs
+              let wantRz = Math.sin(time * 2.1 + phase + idx * 0.4) * 0.035 + (poseMode === 'reclined_reading' ? 0.18 / (idx + 1) : 0);
+
+              seg.curRx = damp(seg.curRx, wantRx, 12, dt);
+              seg.curRz = damp(seg.curRz, wantRz, 12, dt);
+              seg.piv.rotation.x = seg.curRx;
+              seg.piv.rotation.z = seg.curRz;
+            });
+          };
+          updateCord(sashCordShort, 0.0, 0.02);
+          updateCord(sashCordLong, 0.9, 0.04);
+
+          // 3. SHAWL / PALLA DRAPE — clears back of marble chair & recliner backrest cleanly!
+          const breeze = Math.sin(time * 1.9) * 0.035;
+          let targetShawlBackRx = clamp(fwdSpeed * 0.16, 0, 0.42) + 0.05 + breeze;
+          let targetShawlSideRz = 0.08 + Math.max(0, leftShoulder.rotation.z) * 0.72 + breeze * 0.6;
+          if (poseMode === 'sit_chair' || poseMode === 'reclined_reading') {
+            targetShawlBackRx = -0.05; // Tuck cleanly flush against backrest, ZERO clipping through chair!
+            targetShawlSideRz = 0.16;
+          }
+          phys.shawl_rx = damp(phys.shawl_rx, targetShawlBackRx, 10, dt);
+          phys.shawl_rz = damp(phys.shawl_rz, targetShawlSideRz, 10, dt);
+          shawlDrapePivot.rotation.x = phys.shawl_rx;
+          shawlTailPivot.rotation.x = phys.shawl_rx * 0.45 + breeze * 0.5;
+          shawlSidePivot.rotation.z = phys.shawl_rz;
+          sideTailPivot.rotation.z = phys.shawl_rz * 0.4;
+
+          // 4. HAIR SECONDARY LOCKS — lively bounce when walking/running, pushed forward off backrest when seated/reclined!
+          let targetHairBRx = clamp(fwdSpeed * 0.14, 0, 0.36) + 0.04 + Math.sin(time * 2.2) * 0.025;
+          let targetHairLRx = clamp(fwdSpeed * 0.09, 0, 0.25) + Math.sin(time * 1.8 + 0.7) * 0.025;
+          let targetHairLRz = 0.02 + Math.max(0, leftShoulder.rotation.z) * 0.45;
+          if (poseMode === 'sit_chair') {
+            targetHairBRx = -0.14; // Rests cleanly inside backrest
+          } else if (poseMode === 'reclined_reading') {
+            targetHairBRx = -0.22; // Sits gently atop plaid pillow cushion without sinking through wicker!
+            targetHairLRz = 0.18;  // Draped gracefully aside her shoulder
+          }
+
+          phys.hairB_rx = damp(phys.hairB_rx, targetHairBRx, 11, dt);
+          phys.hairL_rx = damp(phys.hairL_rx, targetHairLRx, 11, dt);
+          phys.hairL_rz = damp(phys.hairL_rz, targetHairLRz, 11, dt);
+
+          hairBackChain.forEach((seg, idx) => {
+            seg.rotation.x = phys.hairB_rx * (idx === 0 ? 0.55 : 0.35);
+          });
+          hairLeftChain.forEach((seg, idx) => {
+            seg.rotation.x = phys.hairL_rx * (idx === 0 ? 0.55 : 0.3);
+            seg.rotation.z = phys.hairL_rz * (idx === 0 ? 0.65 : 0.35);
+          });
+        }
+
+        function setRigOverlay(enabled) {
+          clothingGroups.forEach((g) => {
+            g.visible = !enabled;
+          });
+          rigBoxes.forEach(({ wire }) => {
+            wire.visible = enabled;
+          });
+        }
+
+        return {
+          root,
+          faceCtrl,
+          joints: {
+            hipPivot, waistPivot, midTorsoPivot, chestPivot, neckPivot, headPivot,
+            leftShoulder, leftElbow, leftWrist,
+            rightShoulder, rightElbow, rightWrist,
+            leftHip, leftKnee, leftAnkle,
+            rightHip, rightKnee, rightAnkle
+          },
+          updateSecondaryPhysics,
+          setRigOverlay
+        };
+      }
+
+      // =========================================================================
+      // 6. ANCIENT ROME GARDEN SCENE (1:1 FROM IMAGE 3 + RECLINER FROM IMAGE 2)
+      // =========================================================================
+      function buildRomanGarden() {
+        const world = new THREE.Group();
+
+        // Shared procedural marble & foliage materials
+        const { colorTex: patioColorTex, bumpTex: patioBumpTex } = createMarblePatioTextures();
+        const patioMat = new THREE.MeshStandardMaterial({
+          map: patioColorTex, bumpMap: patioBumpTex, bumpScale: 0.015,
+          roughness: 0.42, metalness: 0.05
+        });
+        const travMat = new THREE.MeshStandardMaterial({
+          map: createTravertineTexture('#e8dac1', 'rgba(170,136,96,0.16)', 2, 2),
+          roughness: 0.58, metalness: 0.03
+        });
+        const creamMarbleMat = new THREE.MeshStandardMaterial({
+          map: createTravertineTexture('#f2e6cf', 'rgba(182,150,112,0.14)', 1, 1),
+          roughness: 0.45, metalness: 0.04
+        });
+        const statueMarbleMat = new THREE.MeshStandardMaterial({
+          color: 0xf1e3ca, roughness: 0.48, metalness: 0.03
+        });
+        const terracottaMat = new THREE.MeshStandardMaterial({
+          color: 0xb75b39, roughness: 0.78, metalness: 0.03
+        });
+        const curtainMat = new THREE.MeshStandardMaterial({
+          color: 0x993e28, roughness: 0.85, metalness: 0.02, side: THREE.DoubleSide
+        });
+        const grassMat = new THREE.MeshStandardMaterial({
+          color: 0x5c8236, roughness: 0.92, metalness: 0.01
+        });
+        const ivyDarkMat = new THREE.MeshStandardMaterial({
+          color: 0x2f5023, roughness: 0.84, metalness: 0.02
+        });
+        const ivyBrightMat = new THREE.MeshStandardMaterial({
+          color: 0x4b7430, roughness: 0.80, metalness: 0.02
+        });
+
+        // Sky dome panoramic background (matching Image 3 cumulus clouds!)
+        const skyGeo = new THREE.SphereGeometry(68, 32, 20);
+        const skyMat = new THREE.MeshBasicMaterial({ map: createSkyTexture(), side: THREE.BackSide, fog: false });
+        const skyMesh = new THREE.Mesh(skyGeo, skyMat);
+        skyMesh.rotation.y = Math.PI * 0.02;
+        world.add(skyMesh);
+
+        // Foreground Opus Sectile Marble Patio Floor (y = 0)
+        const patioMesh = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.24, 9.6), patioMat);
+        patioMesh.position.set(0, -0.12, 0.6);
+        patioMesh.receiveShadow = true;
+        world.add(patioMesh);
+
+        // Subtle sunlit outer lawn extending behind balustrade and beneath far perimeter
+        const lawnMesh = new THREE.Mesh(new THREE.PlaneGeometry(80, 68), grassMat);
+        lawnMesh.rotation.x = -Math.PI / 2;
+        lawnMesh.position.set(0, -0.02, -16);
+        lawnMesh.receiveShadow = true;
+        world.add(lawnMesh);
+
+        // Two crisp travertine marble steps leading up to the rear loggia landing
+        const step1 = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.17, 0.56), travMat);
+        step1.position.set(0, 0.085, -4.18);
+        step1.receiveShadow = true;
+        step1.castShadow = true;
+        world.add(step1);
+
+        const landing = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.34, 2.55), travMat);
+        landing.position.set(0, 0.17, -5.68);
+        landing.receiveShadow = true;
+        landing.castShadow = true;
+        world.add(landing);
+
+        // Rear Stone Balustrade & Pier Pedestals (Image 3 center opening)
+        const balZ = -6.78;
+        const railBottom = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.14, 0.34), travMat);
+        railBottom.position.set(0, 0.41, balZ);
+        world.add(railBottom);
+        const railTop = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.14, 0.38), travMat);
+        railTop.position.set(0, 1.05, balZ);
+        railTop.castShadow = true;
+        world.add(railTop);
+        for (let bx = -1.7; bx <= 1.71; bx += 0.425) {
+          const bShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.09, 0.52, 10), travMat);
+          bShaft.position.set(bx, 0.73, balZ);
+          bShaft.castShadow = true;
+          world.add(bShaft);
+          const bBelly = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), travMat);
+          bBelly.position.set(bx, 0.65, balZ);
+          world.add(bBelly);
+        }
+        [-2.35, 2.35].forEach((px) => {
+          const pier = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.88, 0.54), terracottaMat);
+          pier.position.set(px, 0.78, balZ);
+          pier.castShadow = true;
+          world.add(pier);
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.1, 0.62), travMat);
+          cap.position.set(px, 1.24, balZ);
+          world.add(cap);
+        });
+
+        // Distant rolling Tuscan hills behind cypresses
+        const hillMat = new THREE.MeshStandardMaterial({ color: 0x6b8447, roughness: 0.96 });
+        [-18, 0, 18].forEach((hx, idx) => {
+          const hill = new THREE.Mesh(new THREE.SphereGeometry(14 + idx * 2, 18, 12), hillMat);
+          hill.scale.set(1.4, 0.25, 0.8);
+          hill.position.set(hx, -0.5, -28 - idx * 3);
+          world.add(hill);
+        });
+
+        // Helper: iconic slender Italian / Mediterranean cypress trees matching Image 3 rhythm!
+        function addCypress(x, z, h, radius) {
+          const grp = new THREE.Group();
+          const trunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(radius * 0.22, radius * 0.3, h * 0.22, 8),
+            new THREE.MeshStandardMaterial({ color: 0x5c4632, roughness: 0.95 })
+          );
+          trunk.position.y = h * 0.11;
+          grp.add(trunk);
+
+          const cMat = new THREE.MeshStandardMaterial({ color: 0x3b5c2d, roughness: 0.88 });
+          const cLitMat = new THREE.MeshStandardMaterial({ color: 0x4c7138, roughness: 0.84 });
+          for (let i = 0; i < 6; i++) {
+            const t = i / 5;
+            const r = radius * Math.sin(clamp(t * 0.9 + 0.28, 0, 1) * Math.PI) * (1 - t * 0.25);
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(Math.max(0.18, r), h * 0.32, 10), i % 2 === 0 ? cMat : cLitMat);
+            cone.position.y = h * (0.24 + t * 0.62);
+            cone.castShadow = true;
+            grp.add(cone);
+          }
+          grp.position.set(x, 0, z);
+          world.add(grp);
+        }
+
+        // Exact Image 3 cypress silhouette across the sky opening!
+        addCypress(-4.4, -10.5, 9.5, 0.88);
+        addCypress(-3.2, -13.0, 8.2, 0.72);
+        addCypress(-1.6, -11.5, 8.8, 0.78);
+        addCypress(0.25, -12.8, 8.4, 0.76);
+        addCypress(2.1, -13.6, 6.2, 0.64);
+        addCypress(3.7, -14.2, 5.2, 0.56);
+        addCypress(-6.5, -14.5, 7.6, 0.85);
+        addCypress(6.2, -12.2, 7.2, 0.80);
+
+        // Distant Tuscan villa roofline peeking between trees
+        const villaWall = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.4, 2.2), new THREE.MeshStandardMaterial({ color: 0xe6cca7, roughness: 0.85 }));
+        villaWall.position.set(1.2, 0.9, -20.5);
+        world.add(villaWall);
+        const villaRoof = new THREE.Mesh(new THREE.ConeGeometry(2.5, 0.9, 4), new THREE.MeshStandardMaterial({ color: 0xb86441, roughness: 0.85 }));
+        villaRoof.position.set(1.2, 2.0, -20.5);
+        villaRoof.rotation.y = Math.PI / 4;
+        world.add(villaRoof);
+
+        // Helper: Fluted Corinthian Marble Column
+        function createColumn(height) {
+          const g = new THREE.Group();
+          const base1 = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.14, 0.66), creamMarbleMat);
+          base1.position.y = 0.07;
+          g.add(base1);
+          const base2 = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.31, 0.12, 16), creamMarbleMat);
+          base2.position.y = 0.2;
+          g.add(base2);
+
+          const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.25, height - 0.62, 16), creamMarbleMat);
+          shaft.position.y = (height - 0.62) / 2 + 0.26;
+          shaft.castShadow = true;
+          shaft.receiveShadow = true;
+          g.add(shaft);
+
+          const cap1 = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.22, 0.24, 12), creamMarbleMat);
+          cap1.position.y = height - 0.26;
+          g.add(cap1);
+          const cap2 = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.14, 0.68), creamMarbleMat);
+          cap2.position.y = height - 0.07;
+          g.add(cap2);
+          return g;
+        }
+
+        // Left Villa Wall & Colonnade Piers
+        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.65, 5.4, 8.8), travMat);
+        leftWall.position.set(-5.85, 2.7, -0.5);
+        leftWall.receiveShadow = true;
+        leftWall.castShadow = true;
+        world.add(leftWall);
+
+        // Left Opening Marble Pilasters + Fluted Columns
+        [[-5.25, -3.55], [-5.25, 0.2], [-3.25, -4.35]].forEach(([cx, cz]) => {
+          const col = createColumn(4.9);
+          col.position.set(cx, 0, cz);
+          world.add(col);
+        });
+
+        // Right Opening Fluted Marble Columns + Pier beside marble chair (1:1 Image 3)
+        const rightInnerPier = new THREE.Mesh(new THREE.BoxGeometry(0.95, 5.1, 0.95), travMat);
+        rightInnerPier.position.set(3.45, 2.55, -4.35);
+        rightInnerPier.castShadow = true;
+        rightInnerPier.receiveShadow = true;
+        world.add(rightInnerPier);
+
+        [[4.65, -2.55], [4.65, 0.45], [4.65, 3.2]].forEach(([cx, cz]) => {
+          const col = createColumn(4.9);
+          col.position.set(cx, 0, cz);
+          world.add(col);
+        });
+
+        // Grand overhead architrave lintel + beams creating dappled sunlit shadows!
+        const lintelFront = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.65, 0.85), travMat);
+        lintelFront.position.set(0, 5.05, -4.35);
+        lintelFront.castShadow = true;
+        world.add(lintelFront);
+
+        const lintelRight = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.65, 8.8), travMat);
+        lintelRight.position.set(4.65, 5.05, 0.2);
+        lintelRight.castShadow = true;
+        world.add(lintelRight);
+
+        // Pergola rafters overhead for authentic dappled sunlight patterns on marble floor!
+        for (let rz = -3.2; rz <= 3.6; rz += 1.05) {
+          const beam = new THREE.Mesh(new THREE.BoxGeometry(10.4, 0.18, 0.16), travMat);
+          beam.position.set(0, 5.18, rz);
+          beam.castShadow = true;
+          world.add(beam);
+        }
+
+        // Rich Terracotta Draped Fabric Swags hung between right colonnade columns (Image 3!)
+        function addDrapeSwag(z1, z2, dropY) {
+          const curve = new THREE.QuadraticBezierCurve3(
+            new THREE.Vector3(4.62, 4.75, z1),
+            new THREE.Vector3(4.56, 4.75 - dropY, (z1 + z2) / 2),
+            new THREE.Vector3(4.62, 4.75, z2)
+          );
+          const geo = new THREE.TubeGeometry(curve, 20, 0.16, 10, false);
+          geo.scale(0.55, 1.45, 1.0);
+          const swag = new THREE.Mesh(geo, curtainMat);
+          swag.castShadow = true;
+          world.add(swag);
+        }
+        addDrapeSwag(-2.55, 0.45, 0.92);
+        addDrapeSwag(0.45, 3.2, 1.05);
+
+        // Vertical folded terracotta curtain tail along inner right column
+        const curtainTail = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 1.85, 10), curtainMat);
+        curtainTail.position.set(4.42, 3.85, 0.45);
+        curtainTail.castShadow = true;
+        world.add(curtainTail);
+        const curtainTail2 = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.11, 1.55, 10), curtainMat);
+        curtainTail2.position.set(4.42, 3.98, 2.95);
+        curtainTail2.castShadow = true;
+        world.add(curtainTail2);
+
+        // Lush Cascading Ivy Wall covering the inner right pier & overhead garland vines!
+        const rand = seededRandom(303);
+        function addLeafCluster(parent, x, y, z, radius, mat) {
+          const g = new THREE.Mesh(new THREE.DodecahedronGeometry(radius, 0), mat || (rand() > 0.45 ? ivyDarkMat : ivyBrightMat));
+          g.position.set(x, y, z);
+          g.rotation.set(rand() * 3, rand() * 3, rand() * 3);
+          g.castShadow = true;
+          parent.add(g);
+        }
+
+        // Dense ivy cascade pouring down inner right stone pier above marble chair
+        const ivyWallGrp = new THREE.Group();
+        world.add(ivyWallGrp);
+        for (let i = 0; i < 145; i++) {
+          const ix = 2.85 + rand() * 1.15;
+          const iy = 1.15 + rand() * 3.85;
+          const iz = -4.05 + rand() * 0.55;
+          addLeafCluster(ivyWallGrp, ix, iy, iz, 0.14 + rand() * 0.18);
+        }
+
+        // Overhead hanging leafy grapevine garlands framing the bright blue sky opening (Image 3!)
+        for (let vx = -3.0; vx <= 3.1; vx += 0.24) {
+          const strandLen = 0.28 + Math.sin(vx * 1.6 + 0.5) * 0.22 + (rand() * 0.28);
+          const vGrp = new THREE.Group();
+          vGrp.position.set(vx, 4.78, -3.95 + (rand() - 0.5) * 0.18);
+          for (let s = 0; s < 5; s++) {
+            const r = 0.08 + rand() * 0.08;
+            addLeafCluster(vGrp, (rand() - 0.5) * 0.12, -s * strandLen * 0.34, (rand() - 0.5) * 0.08, r);
+          }
+          world.add(vGrp);
+          hangingVines.push({ grp: vGrp, phase: rand() * Math.PI * 2 });
+        }
+
+        // Left plinth platform holding the two classical draped marble statues (Image 3!)
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.44, 5.2), travMat);
+        plinth.position.set(-4.62, 0.22, -1.25);
+        plinth.receiveShadow = true;
+        plinth.castShadow = true;
+        world.add(plinth);
+        const plinthTrim = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.08, 5.32), creamMarbleMat);
+        plinthTrim.position.set(-4.62, 0.44, -1.25);
+        world.add(plinthTrim);
+
+        // Helper: Classical Roman Draped Female Marble Statue
+        function buildRomanStatue(heightScale, headTiltX, headYawY, armsFolded) {
+          const st = new THREE.Group();
+
+          // Stepped square pedestal block
+          const pBase = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.28, 0.72), creamMarbleMat);
+          pBase.position.y = 0.14;
+          pBase.castShadow = true;
+          st.add(pBase);
+
+          // Flowing draped lower skirt folds
+          const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 1.05, 16), statueMarbleMat);
+          lower.position.y = 0.80;
+          lower.castShadow = true;
+          lower.receiveShadow = true;
+          st.add(lower);
+
+          // Sculpted diagonal toga pleats wrapping waist/hip
+          for (let f = 0; f < 6; f++) {
+            const fold = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.068, 0.92, 8), statueMarbleMat);
+            const ang = (f / 6) * Math.PI - Math.PI / 2;
+            fold.position.set(Math.cos(ang) * 0.19, 0.82, Math.sin(ang) * 0.22 + 0.04);
+            fold.rotation.z = (f - 2.5) * 0.06;
+            st.add(fold);
+          }
+
+          // Upper torso drape
+          const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.20, 0.56, 14), statueMarbleMat);
+          torso.position.y = 1.56;
+          torso.scale.set(1.06, 1.0, 0.82);
+          torso.castShadow = true;
+          st.add(torso);
+
+          // Diagonal himation shawl sash across chest & hip
+          const sash = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.065, 10, 20), statueMarbleMat);
+          sash.position.set(0.0, 1.38, 0.02);
+          sash.rotation.set(Math.PI / 2 + 0.35, 0.2, 0.35);
+          st.add(sash);
+
+          // Draped serene arms
+          const lArm = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.48, 10), statueMarbleMat);
+          lArm.position.set(0.24, 1.52, armsFolded ? 0.09 : 0.04);
+          lArm.rotation.set(armsFolded ? -0.65 : -0.25, 0, -0.35);
+          st.add(lArm);
+
+          const rArm = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.48, 10), statueMarbleMat);
+          rArm.position.set(-0.24, 1.52, 0.09);
+          rArm.rotation.set(-0.75, 0, 0.32);
+          st.add(rArm);
+
+          // Classical neck, head & braided Roman chignon hair bun
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.082, 0.14, 10), statueMarbleMat);
+          neck.position.y = 1.90;
+          st.add(neck);
+
+          const headGrp = new THREE.Group();
+          headGrp.position.set(0, 2.04, 0.02);
+          headGrp.rotation.set(headTiltX || 0, headYawY || 0, 0);
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 14, 12), statueMarbleMat);
+          head.scale.set(0.88, 1.12, 0.96);
+          head.castShadow = true;
+          headGrp.add(head);
+
+          // Upswept curly Roman coiffure + back bun
+          const crown = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.042, 8, 16), statueMarbleMat);
+          crown.position.set(0, 0.07, -0.02);
+          crown.rotation.x = Math.PI / 2 - 0.35;
+          headGrp.add(crown);
+          const bun = new THREE.Mesh(new THREE.SphereGeometry(0.078, 10, 8), statueMarbleMat);
+          bun.position.set(0, 0.04, -0.14);
+          headGrp.add(bun);
+
+          st.add(headGrp);
+          st.scale.setScalar(heightScale);
+          return st;
+        }
+
+        // Front taller statue looking serenely toward garden center
+        const frontStatue = buildRomanStatue(1.16, -0.04, 1.25, true);
+        frontStatue.position.set(-4.65, 0.48, -0.15);
+        world.add(frontStatue);
+
+        // Second inner statue with graceful downward serene gaze (Image 3!)
+        const backStatue = buildRomanStatue(1.04, 0.24, 1.05, false);
+        backStatue.position.set(-4.52, 0.48, -2.55);
+        world.add(backStatue);
+
+        // =====================================================================
+        // TERRACOTTA POTS & LUSH FLOWERING SHRUBS (1:1 FROM IMAGE 3!)
+        // =====================================================================
+        function addFlowerCluster(x, y, z, potRadius, potHeight, bloomColors, lushHeight) {
+          const grp = new THREE.Group();
+          if (potRadius > 0) {
+            const pot = new THREE.Mesh(
+              new THREE.CylinderGeometry(potRadius, potRadius * 0.72, potHeight, 14),
+              terracottaMat
+            );
+            pot.position.y = potHeight / 2;
+            pot.castShadow = true;
+            pot.receiveShadow = true;
+            grp.add(pot);
+            const rim = new THREE.Mesh(new THREE.TorusGeometry(potRadius, potRadius * 0.1, 8, 16), terracottaMat);
+            rim.rotation.x = Math.PI / 2;
+            rim.position.y = potHeight;
+            grp.add(rim);
+          }
+
+          const baseH = potRadius > 0 ? potHeight : 0.08;
+          const leafCount = Math.floor(14 + (lushHeight || 0.4) * 18);
+          for (let i = 0; i < leafCount; i++) {
+            const ang = rand() * Math.PI * 2;
+            const dist = rand() * (potRadius > 0 ? potRadius * 0.95 : 0.55);
+            const h = baseH + rand() * (lushHeight || 0.45);
+            const r = 0.09 + rand() * 0.11;
+            addLeafCluster(grp, Math.cos(ang) * dist, h, Math.sin(ang) * dist, r);
+          }
+
+          bloomColors.forEach((col) => {
+            const bMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.72 });
+            for (let b = 0; b < 9; b++) {
+              const ang = rand() * Math.PI * 2;
+              const dist = rand() * (potRadius > 0 ? potRadius * 0.9 : 0.48);
+              const bh = baseH + 0.08 + rand() * (lushHeight || 0.42);
+              const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.055 + rand() * 0.032, 8, 6), bMat);
+              bloom.position.set(Math.cos(ang) * dist, bh, Math.sin(ang) * dist);
+              grp.add(bloom);
+            }
+          });
+
+          grp.position.set(x, y, z);
+          world.add(grp);
+        }
+
+        // Foreground-left lush pink & white rose/hydrangea corner bank (Image 3)
+        addFlowerCluster(-3.8, 0, 3.65, 0, 0, [0xf6eef0, 0xf7cbd0], 0.58);
+        addFlowerCluster(-2.95, 0, 3.85, 0, 0, [0xf4f2ee, 0xeeccd0], 0.44);
+        addFlowerCluster(-4.15, 0, 2.55, 0.34, 0.32, [0xf29da4, 0xe87b86], 0.48);
+
+        // White blooming shrub tucked between the two marble statues
+        addFlowerCluster(-4.15, 0.48, -1.32, 0.24, 0.26, [0xfaf6ec, 0xeef3e2], 0.58);
+
+        // Low terracotta bowls lining steps & beside marble chair
+        addFlowerCluster(-3.15, 0, -3.55, 0.36, 0.22, [0xeed8c2, 0xf4cdd2], 0.34);
+        addFlowerCluster(2.42, 0, -2.95, 0.38, 0.22, [0xf0c9ca, 0xf4f0ea], 0.34);
+        addFlowerCluster(3.15, 0, -2.42, 0.30, 0.20, [0xefbfc4, 0xd8a39e], 0.28);
+
+        // Tall blooming terracotta urns on the rear landing by balustrade
+        addFlowerCluster(-1.95, 0.34, -5.6, 0.28, 0.44, [0xd14b5b, 0xf6edf0], 0.46);
+        addFlowerCluster(1.85, 0.34, -5.5, 0.26, 0.42, [0xd6647a, 0xf4ccd4], 0.48);
+        addFlowerCluster(-0.95, 0.34, -5.95, 0.22, 0.36, [0x7c3e68, 0xf5dce2], 0.38);
+
+        // Right column square planter with crimson climbing roses (Image 3!)
+        addFlowerCluster(4.15, 0, 1.55, 0.34, 0.46, [0xc42830, 0xe5464f], 0.92);
+
+        // Foreground-right white & pink flower corner bank
+        addFlowerCluster(3.75, 0, 3.35, 0, 0, [0xfaf6f0, 0xf4cad0], 0.55);
+        addFlowerCluster(2.9, 0, 3.75, 0, 0, [0xf6f3ee], 0.38);
+
+        // =====================================================================
+        // ORNATE CARVED WHITE MARBLE ROMAN ARMCHAIR (Image 3 + exact seat math!)
+        // =====================================================================
+        chairGroup = new THREE.Group();
+        chairGroup.position.copy(CHAIR_POS);
+        chairGroup.rotation.y = CHAIR_YAW;
+        world.add(chairGroup);
+
+        // Stepped marble plinth slab under chair feet
+        const cFoot = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.14, 0.72), creamMarbleMat);
+        cFoot.position.set(0, 0.07, 0);
+        cFoot.castShadow = true;
+        cFoot.receiveShadow = true;
+        chairGroup.add(cFoot);
+
+        // Solid sculpted seat block — top surface EXACTLY at CHAIR_SEAT_TOP_Y = 0.365!
+        const cSeat = new THREE.Mesh(new THREE.BoxGeometry(0.76, CHAIR_SEAT_TOP_Y - 0.14, 0.66), creamMarbleMat);
+        cSeat.position.set(0, 0.14 + (CHAIR_SEAT_TOP_Y - 0.14) / 2, 0.02);
+        cSeat.castShadow = true;
+        cSeat.receiveShadow = true;
+        chairGroup.add(cSeat);
+
+        // High carved arched backrest
+        const cBack = new THREE.Mesh(createChamferBox(0.82, 0.88, 0.18, 0.05, 2), creamMarbleMat);
+        cBack.position.set(0, 0.74, -0.25);
+        cBack.castShadow = true;
+        cBack.receiveShadow = true;
+        chairGroup.add(cBack);
+
+        // Arched ornamental crest atop chair backrest
+        const cCrest = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.41, 0.17, 20, 1, false, 0, Math.PI), creamMarbleMat);
+        cCrest.rotation.set(Math.PI / 2, 0, -Math.PI / 2);
+        cCrest.position.set(0, 1.15, -0.25);
+        cCrest.scale.set(0.32, 1.0, 1.0);
+        chairGroup.add(cCrest);
+
+        // Carved sculpted side armrests — top surface EXACTLY at CHAIR_ARM_TOP_Y = 0.655!
+        [-1, 1].forEach((side) => {
+          // Arm support wall
+          const aWall = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.30, 0.64), creamMarbleMat);
+          aWall.position.set(side * 0.35, CHAIR_SEAT_TOP_Y + 0.145, 0.02);
+          aWall.castShadow = true;
+          aWall.receiveShadow = true;
+          chairGroup.add(aWall);
+
+          // Wide resting slab armrest capped with carved scroll front
+          const aTop = new THREE.Mesh(createChamferBox(0.18, 0.085, 0.68, 0.022, 2), statueMarbleMat);
+          aTop.position.set(side * 0.35, CHAIR_ARM_TOP_Y - 0.042, 0.04);
+          aTop.castShadow = true;
+          aTop.receiveShadow = true;
+          chairGroup.add(aTop);
+
+          const scroll = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.19, 14), statueMarbleMat);
+          scroll.rotation.z = Math.PI / 2;
+          scroll.position.set(side * 0.35, CHAIR_ARM_TOP_Y - 0.065, 0.36);
+          chairGroup.add(scroll);
+        });
+
+        // Decorative front carved relief rosette on chair panel
+        const relief = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.022, 8, 18), statueMarbleMat);
+        relief.position.set(0, 0.24, 0.355);
+        chairGroup.add(relief);
+
+        // =====================================================================
+        // GARDEN RECLINER, PLAID CUSHION, SIDE TABLE, LEMON WATER & BOOK (1:1 IMAGE 2!)
+        // =====================================================================
+        reclinerGroup = new THREE.Group();
+        reclinerGroup.position.copy(RECLINER_POS);
+        reclinerGroup.rotation.y = RECLINER_YAW;
+        world.add(reclinerGroup);
+
+        const wickerMat = new THREE.MeshStandardMaterial({
+          map: createWickerTexture(), roughness: 0.78, metalness: 0.03
+        });
+        const teakMat = new THREE.MeshStandardMaterial({
+          color: 0x7e5a38, roughness: 0.68, metalness: 0.05
+        });
+        const plaidMat = new THREE.MeshStandardMaterial({
+          map: createPlaidCushionTexture(), roughness: 0.90, metalness: 0.01
+        });
+
+        // Small mossy garden pocket with purple lavender spikes & white daisies (Image 2 echo!)
+        const mossBed = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.24, 0.04, 24), grassMat);
+        mossBed.scale.set(1.18, 1.0, 0.72);
+        mossBed.position.set(-0.02, 0.018, 0.04);
+        mossBed.receiveShadow = true;
+        reclinerGroup.add(mossBed);
+
+        const lavMat = new THREE.MeshStandardMaterial({ color: 0x8667b8, roughness: 0.85 });
+        const lavStemMat = new THREE.MeshStandardMaterial({ color: 0x5c724c, roughness: 0.9 });
+        const daisyWhiteMat = new THREE.MeshStandardMaterial({ color: 0xfefcf5, roughness: 0.75 });
+        const daisyYellowMat = new THREE.MeshStandardMaterial({ color: 0xf3c632, roughness: 0.7 });
+
+        for (let i = 0; i < 24; i++) {
+          const lx = -1.15 + rand() * 0.65;
+          const lz = (rand() > 0.5 ? 1 : -1) * (0.42 + rand() * 0.25);
+          const lh = 0.26 + rand() * 0.22;
+          const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, lh, 5), lavStemMat);
+          stem.position.set(lx, lh / 2, lz);
+          stem.rotation.z = (rand() - 0.5) * 0.22;
+          reclinerGroup.add(stem);
+          const spike = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.14, 6), lavMat);
+          spike.position.set(lx, lh + 0.04, lz);
+          reclinerGroup.add(spike);
+        }
+        for (let i = 0; i < 12; i++) {
+          const dx = -1.08 + rand() * 0.75;
+          const dz = -0.35 + rand() * 0.95;
+          if (Math.abs(dz) < 0.34 && dx > -0.95) continue;
+          const dh = 0.20 + rand() * 0.18;
+          const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, dh, 5), lavStemMat);
+          stem.position.set(dx, dh / 2, dz);
+          reclinerGroup.add(stem);
+          const flower = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.012, 8), daisyWhiteMat);
+          flower.position.set(dx, dh, dz);
+          reclinerGroup.add(flower);
+          const center = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 5), daisyYellowMat);
+          center.position.set(dx, dh + 0.008, dz);
+          reclinerGroup.add(center);
+        }
+
+        // Exact 3-section ergonomic lounge frame + woven rattan bed + matching plaid cushion!
+        function addReclinerSection(p1x, p1y, p2x, p2y, width) {
+          const dx = p2x - p1x;
+          const dy = p2y - p1y;
+          const len = Math.hypot(dx, dy);
+          const ang = Math.atan2(dy, dx);
+          const mx = (p1x + p2x) / 2;
+          const my = (p1y + p2y) / 2;
+
+          const sec = new THREE.Group();
+          sec.position.set(mx, my, 0);
+          sec.rotation.z = ang;
+
+          // Woven rattan panel bed
+          const bed = new THREE.Mesh(createChamferBox(len + 0.04, 0.045, width, 0.012, 1), wickerMat);
+          bed.position.y = -0.055;
+          bed.castShadow = true;
+          bed.receiveShadow = true;
+          sec.add(bed);
+
+          // Solid wooden side frame rails
+          [-1, 1].forEach((s) => {
+            const rail = new THREE.Mesh(new THREE.BoxGeometry(len + 0.06, 0.052, 0.042), teakMat);
+            rail.position.set(0, -0.065, s * (width / 2 + 0.012));
+            rail.castShadow = true;
+            sec.add(rail);
+          });
+
+          // Thick padded plaid gingham cushion riding right on top!
+          const cushion = new THREE.Mesh(createChamferBox(len + 0.03, 0.068, width - 0.03, 0.024, 2), plaidMat);
+          cushion.position.y = 0.0;
+          cushion.castShadow = true;
+          cushion.receiveShadow = true;
+          sec.add(cushion);
+
+          reclinerGroup.add(sec);
+          return sec;
+        }
+
+        // Backrest: angled comfortably upward toward +X (matching Image 2!)
+        addReclinerSection(0.18, 0.37, 0.78, 0.87, 0.62);
+        // Seat bed: slightly cupped resting zone
+        addReclinerSection(-0.08, 0.34, 0.20, 0.365, 0.62);
+        // Knee arch rise
+        addReclinerSection(-0.46, 0.43, -0.06, 0.34, 0.62);
+        // Footrest downward slope
+        addReclinerSection(-0.98, 0.29, -0.45, 0.43, 0.62);
+
+        // Cushion fabric side-tie straps around backrest frame (charming Image 2 detail!)
+        [-1, 1].forEach((s) => {
+          const tie = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.022, 0.065), plaidMat);
+          tie.position.set(0.56, 0.69, s * 0.32);
+          tie.rotation.z = REC_BACK_ANGLE;
+          reclinerGroup.add(tie);
+        });
+
+        // A-frame wooden folding legs + horizontal lower stretchers reaching ground y = 0
+        function addWoodenStrut(x1, y1, x2, y2, z, thick) {
+          const dx = x2 - x1, dy = y2 - y1;
+          const len = Math.hypot(dx, dy);
+          const m = new THREE.Mesh(new THREE.BoxGeometry(len, thick || 0.042, thick || 0.042), teakMat);
+          m.position.set((x1 + x2) / 2, (y1 + y2) / 2, z);
+          m.rotation.z = Math.atan2(dy, dx);
+          m.castShadow = true;
+          reclinerGroup.add(m);
+        }
+        [-0.31, 0.31].forEach((lz) => {
+          addWoodenStrut(-0.74, 0.02, -0.18, 0.38, lz);
+          addWoodenStrut(-0.56, 0.39, 0.36, 0.02, lz);
+          addWoodenStrut(0.14, 0.02, 0.46, 0.56, lz);
+        });
+        // Cross stretcher bars between left & right legs
+        [[-0.45, 0.14], [0.22, 0.12], [-0.15, 0.26]].forEach(([sx, sy]) => {
+          const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.66, 8), teakMat);
+          bar.rotation.x = Math.PI / 2;
+          bar.position.set(sx, sy, 0);
+          reclinerGroup.add(bar);
+        });
+
+        // Curved wooden armrests on vertical posts
+        [-0.33, 0.33].forEach((az) => {
+          const arm = new THREE.Mesh(createChamferBox(0.46, 0.036, 0.068, 0.01, 1), teakMat);
+          arm.position.set(0.14, 0.585, az);
+          arm.rotation.z = -0.05;
+          arm.castShadow = true;
+          reclinerGroup.add(arm);
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.26, 0.042), teakMat);
+          post.position.set(-0.04, 0.46, az);
+          reclinerGroup.add(post);
+        });
+
+        // Matching Folding Wooden Side Table + Coaster + Glass of Chilled Lemon Water (Image 2!)
+        const sideTable = new THREE.Group();
+        sideTable.position.set(1.06, 0, 0.08);
+        reclinerGroup.add(sideTable);
+
+        // Slatted square tabletop
+        for (let s = -2; s <= 2; s++) {
+          const slat = new THREE.Mesh(createChamferBox(0.46, 0.026, 0.078, 0.006, 1), teakMat);
+          slat.position.set(0, 0.51, s * 0.09);
+          slat.castShadow = true;
+          slat.receiveShadow = true;
+          sideTable.add(slat);
+        }
+        // X-folding crossed legs
+        [-0.17, 0.17].forEach((tz) => {
+          const l1 = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.03, 0.03), teakMat);
+          l1.position.set(0, 0.25, tz);
+          l1.rotation.z = 1.02;
+          l1.castShadow = true;
+          sideTable.add(l1);
+          const l2 = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.03, 0.03), teakMat);
+          l2.position.set(0, 0.25, tz);
+          l2.rotation.z = -1.02;
+          l2.castShadow = true;
+          sideTable.add(l2);
+        });
+        // Square wooden coaster
+        const coaster = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.012, 0.115), new THREE.MeshStandardMaterial({ color: 0x9b744c, roughness: 0.72 }));
+        coaster.position.set(-0.04, 0.53, 0.03);
+        sideTable.add(coaster);
+
+        // Tall sparkling clear glass of iced lemon water
+        const glassGrp = new THREE.Group();
+        glassGrp.position.set(-0.04, 0.536, 0.03);
+        sideTable.add(glassGrp);
+
+        const glassMat = new THREE.MeshPhysicalMaterial({
+          color: 0xffffff, transparent: true, opacity: 0.36, roughness: 0.08, metalness: 0.1, reflectivity: 0.9
+        });
+        const glassShell = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.036, 0.155, 16, 1, true), glassMat);
+        glassShell.position.y = 0.078;
+        glassGrp.add(glassShell);
+
+        const waterMat = new THREE.MeshStandardMaterial({ color: 0xe6f4ef, transparent: true, opacity: 0.48, roughness: 0.1 });
+        const waterFill = new THREE.Mesh(new THREE.CylinderGeometry(0.039, 0.033, 0.125, 16), waterMat);
+        waterFill.position.y = 0.068;
+        glassGrp.add(waterFill);
+
+        // Ice cubes + bright yellow lemon slice floating inside
+        const iceMat = new THREE.MeshStandardMaterial({ color: 0xf4fbff, transparent: true, opacity: 0.7, roughness: 0.15 });
+        [[0.01, 0.09, 0.0], [-0.012, 0.06, 0.01]].forEach(([ix, iy, iz]) => {
+          const ice = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.024, 0.024), iceMat);
+          ice.position.set(ix, iy, iz);
+          ice.rotation.set(0.4, 0.8, 0.2);
+          glassGrp.add(ice);
+        });
+        const lemonSlice = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.028, 0.028, 0.008, 12),
+          new THREE.MeshStandardMaterial({ color: 0xf4d336, roughness: 0.4 })
+        );
+        lemonSlice.position.set(0.008, 0.105, -0.005);
+        lemonSlice.rotation.set(0.65, 0.3, 0.85);
+        glassGrp.add(lemonSlice);
+
+        // =====================================================================
+        // HARDCOVER POWDER-BLUE BOOK (articulated covers & openable cream pages!)
+        // =====================================================================
+        bookObject = createOpenableBook();
+        world.add(bookObject.root);
+
+        // Floating golden sunlit pollen dust motes drifting across sunbeams
+        const dustGeo = new THREE.BufferGeometry();
+        const dustCount = 110;
+        const dustPos = new Float32Array(dustCount * 3);
+        for (let i = 0; i < dustCount; i++) {
+          dustPos[i * 3] = (rand() - 0.5) * 9.5;
+          dustPos[i * 3 + 1] = 0.4 + rand() * 3.8;
+          dustPos[i * 3 + 2] = -3.8 + rand() * 7.2;
+        }
+        dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+        const dustMat = new THREE.PointsMaterial({
+          color: 0xfff1c4, size: 0.045, transparent: true, opacity: 0.65
+        });
+        dustPoints = new THREE.Points(dustGeo, dustMat);
+        world.add(dustPoints);
+
+        return world;
+      }
+
+      function createOpenableBook() {
+        // Pale powder-blue hardcover book matching Garden-Recliner-10.png
+        const coverMat = new THREE.MeshStandardMaterial({ color: 0x99b9c2, roughness: 0.72, metalness: 0.02 });
+        const spineMat = new THREE.MeshStandardMaterial({ color: 0x82a3ac, roughness: 0.76, metalness: 0.02 });
+        const pageMat = new THREE.MeshStandardMaterial({ color: 0xf7efe0, roughness: 0.88, metalness: 0.0 });
+
+        const root = new THREE.Group();
+        const spine = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.215, 0.022), spineMat);
+        spine.castShadow = true;
+        root.add(spine);
+
+        // Left hinged cover + pages block
+        const leftWing = new THREE.Group();
+        leftWing.position.set(-0.012, 0, 0);
+        root.add(leftWing);
+        const lCover = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.215, 0.008), coverMat);
+        lCover.position.set(-0.078, 0, 0.006);
+        lCover.castShadow = true;
+        leftWing.add(lCover);
+        const lPages = new THREE.Mesh(new THREE.BoxGeometry(0.146, 0.205, 0.018), pageMat);
+        lPages.position.set(-0.073, 0, 0.016);
+        leftWing.add(lPages);
+
+        // Right hinged cover + pages block
+        const rightWing = new THREE.Group();
+        rightWing.position.set(0.012, 0, 0);
+        root.add(rightWing);
+        const rCover = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.215, 0.008), coverMat);
+        rCover.position.set(0.078, 0, 0.006);
+        rCover.castShadow = true;
+        rightWing.add(rCover);
+        const rPages = new THREE.Mesh(new THREE.BoxGeometry(0.146, 0.205, 0.018), pageMat);
+        rPages.position.set(0.073, 0, 0.016);
+        rightWing.add(rPages);
+
+        let curOpen = 0.0;
+
+        // Resting local transform on the recliner cushion seat/knee area
+        const restPos = new THREE.Vector3(-0.06, 0.405, 0.04).applyAxisAngle(new THREE.Vector3(0, 1, 0), RECLINER_YAW).add(RECLINER_POS);
+
+        function setOpenAmount(amt) {
+          curOpen = clamp(amt, 0, 1);
+          // closed = folded flat onto right wing (+-PI/2); open = comfortable reading V (~115 deg total!)
+          const closedAng = -Math.PI * 0.49;
+          const openAng = -0.46;
+          leftWing.rotation.y = lerp(closedAng, openAng, curOpen);
+          rightWing.rotation.y = -lerp(closedAng, openAng, curOpen);
+        }
+
+        function placeAtRest() {
+          root.position.copy(restPos);
+          root.rotation.set(-Math.PI / 2 + 0.05, RECLINER_YAW + 0.35, -0.15);
+          setOpenAmount(0.0);
+        }
+
+        placeAtRest();
+
+        return {
+          root,
+          restPos,
+          setOpenAmount,
+          placeAtRest
+        };
+      }
+
+      // =========================================================================
+      // 7. MOTION & NAVIGATION STATE MACHINE (ALL 5 REQUIRED MOTIONS!)
+      // =========================================================================
+      function createMotionController(char) {
+        const j = char.joints;
+
+        // Helper: apply desired Euler rotations cleanly with damping
+        function poseJoints(pose, dt, speed) {
+          const k = speed || 8.0;
+          j.hipPivot.position.y = damp(j.hipPivot.position.y, pose.hipY, k, dt);
+          j.hipPivot.position.z = damp(j.hipPivot.position.z || 0, pose.hipZ || 0, k, dt);
+          j.hipPivot.rotation.set(
+            damp(j.hipPivot.rotation.x, pose.hipRx || 0, k, dt),
+            damp(j.hipPivot.rotation.y, pose.hipRy || 0, k, dt),
+            damp(j.hipPivot.rotation.z, pose.hipRz || 0, k, dt)
+          );
+          j.waistPivot.rotation.set(
+            damp(j.waistPivot.rotation.x, pose.waistRx || 0, k, dt),
+            damp(j.waistPivot.rotation.y, pose.waistRy || 0, k, dt),
+            damp(j.waistPivot.rotation.z, pose.waistRz || 0, k, dt)
+          );
+          j.chestPivot.rotation.set(
+            damp(j.chestPivot.rotation.x, pose.chestRx || 0, k, dt),
+            damp(j.chestPivot.rotation.y, pose.chestRy || 0, k, dt),
+            damp(j.chestPivot.rotation.z, pose.chestRz || 0, k, dt)
+          );
+          const exprTilt = char.faceCtrl.getHeadTilt();
+          j.headPivot.rotation.set(
+            damp(j.headPivot.rotation.x, pose.headRx || 0, k, dt),
+            damp(j.headPivot.rotation.y, pose.headRy || 0, k, dt),
+            damp(j.headPivot.rotation.z, (pose.headRz || 0) + exprTilt, 6, dt)
+          );
+
+          j.leftShoulder.rotation.set(
+            damp(j.leftShoulder.rotation.x, pose.lShRx || 0, k, dt),
+            damp(j.leftShoulder.rotation.y, pose.lShRy || 0, k, dt),
+            damp(j.leftShoulder.rotation.z, pose.lShRz || 0, k, dt)
+          );
+          j.leftElbow.rotation.set(
+            damp(j.leftElbow.rotation.x, pose.lElRx || 0, k, dt),
+            damp(j.leftElbow.rotation.y, pose.lElRy || 0, k, dt),
+            damp(j.leftElbow.rotation.z, pose.lElRz || 0, k, dt)
+          );
+          j.rightShoulder.rotation.set(
+            damp(j.rightShoulder.rotation.x, pose.rShRx || 0, k, dt),
+            damp(j.rightShoulder.rotation.y, pose.rShRy || 0, k, dt),
+            damp(j.rightShoulder.rotation.z, pose.rShRz || 0, k, dt)
+          );
+          j.rightElbow.rotation.set(
+            damp(j.rightElbow.rotation.x, pose.rElRx || 0, k, dt),
+            damp(j.rightElbow.rotation.y, pose.rElRy || 0, k, dt),
+            damp(j.rightElbow.rotation.z, pose.rElRz || 0, k, dt)
+          );
+
+          j.leftHip.rotation.set(
+            damp(j.leftHip.rotation.x, pose.lHipRx || 0, k, dt),
+            damp(j.leftHip.rotation.y, pose.lHipRy || 0, k, dt),
+            damp(j.leftHip.rotation.z, pose.lHipRz || 0, k, dt)
+          );
+          j.leftKnee.rotation.x = damp(j.leftKnee.rotation.x, pose.lKneeRx || 0, k, dt);
+          j.leftAnkle.rotation.x = damp(j.leftAnkle.rotation.x, pose.lAnkRx || 0, k, dt);
+
+          j.rightHip.rotation.set(
+            damp(j.rightHip.rotation.x, pose.rHipRx || 0, k, dt),
+            damp(j.rightHip.rotation.y, pose.rHipRy || 0, k, dt),
+            damp(j.rightHip.rotation.z, pose.rHipRz || 0, k, dt)
+          );
+          j.rightKnee.rotation.x = damp(j.rightKnee.rotation.x, pose.rKneeRx || 0, k, dt);
+          j.rightAnkle.rotation.x = damp(j.rightAnkle.rotation.x, pose.rAnkRx || 0, k, dt);
+        }
+
+        // Precompute exact world approach points for Chair & Recliner
+        const chairApproach = new THREE.Vector3(0, 0, 0.72)
+          .applyAxisAngle(new THREE.Vector3(0, 1, 0), CHAIR_YAW)
+          .add(CHAIR_POS);
+        const chairSeatCenter = new THREE.Vector3(0, 0, 0.04)
+          .applyAxisAngle(new THREE.Vector3(0, 1, 0), CHAIR_YAW)
+          .add(CHAIR_POS);
+
+        const recSideApproach = new THREE.Vector3(-0.08, 0, 0.86)
+          .applyAxisAngle(new THREE.Vector3(0, 1, 0), RECLINER_YAW)
+          .add(RECLINER_POS);
+        const recSitEdge = new THREE.Vector3(-0.05, 0, 0.25)
+          .applyAxisAngle(new THREE.Vector3(0, 1, 0), RECLINER_YAW)
+          .add(RECLINER_POS);
+
+        // Scenic wander waypoints (clear of chair, statues & recliner!)
+        const WANDER_POINTS = [
+          new THREE.Vector3(0.0, 0, 1.85),
+          new THREE.Vector3(1.55, 0, 1.55),
+          new THREE.Vector3(1.75, 0, -0.35),
+          new THREE.Vector3(1.05, 0, -2.95),
+          new THREE.Vector3(0.35, 0, -5.2), // Up the marble steps onto upper terrace!
+          new THREE.Vector3(-0.9, 0, -5.1),
+          new THREE.Vector3(0.2, 0, -2.5),
+          new THREE.Vector3(-1.45, 0, 0.35),
+          new THREE.Vector3(-2.35, 0, 1.85),
+          new THREE.Vector3(-0.85, 0, 2.55)
+        ];
+
+        const RUN_POINTS = [
+          new THREE.Vector3(0.0, 0, 2.25),
+          new THREE.Vector3(1.95, 0, 1.75),
+          new THREE.Vector3(1.65, 0, -1.6),
+          new THREE.Vector3(0.55, 0, -3.25),
+          new THREE.Vector3(-0.95, 0, -0.35),
+          new THREE.Vector3(-2.35, 0, 1.45),
+          new THREE.Vector3(-1.1, 0, 2.55)
+        ];
+
+        // Controller state
+        let desiredMotion = 'stand';
+        let phase = 'standing';
+        let phaseTimer = 0;
+        let wpIndex = 0;
+        let gaitPhase = 0;
+        let holdingBook = false;
+        let bookOpenBlend = 0.0;
+        let currentPos = CENTER_POINT.clone();
+        let currentYaw = 0;
+        let lastPos = currentPos.clone();
+        let worldVel = new THREE.Vector3();
+
+        char.root.position.copy(currentPos);
+        char.root.rotation.y = currentYaw;
+
+        function setStatus(txt) {
+          const el = document.getElementById('status-text');
+          if (el) el.textContent = txt;
+        }
+
+        function setMotion(motion) {
+          if (desiredMotion === motion) return;
+          desiredMotion = motion;
+          phaseTimer = 0;
+
+          // Gracefully exit seated/reclined state before starting new locomotion
+          if (phase === 'reclined_reading' || phase === 'recline_and_open' || phase === 'pickup_book' || phase === 'sit_recliner_edge') {
+            phase = 'exit_recliner';
+            setStatus('Closing book & rising...');
+            return;
+          }
+          if (phase === 'seated_chair') {
+            phase = 'exit_chair';
+            setStatus('Rising from marble chair...');
+            return;
+          }
+          beginDesiredMotion();
+        }
+
+        function beginDesiredMotion() {
+          phaseTimer = 0;
+          if (desiredMotion === 'stand') {
+            phase = 'walk_to_center_stand';
+            setStatus('Walking to center...');
+          } else if (desiredMotion === 'sit_chair') {
+            phase = 'walk_to_chair';
+            setStatus('Walking to marble chair...');
+          } else if (desiredMotion === 'recline') {
+            phase = 'walk_to_recliner';
+            setStatus('Walking to recliner...');
+          } else if (desiredMotion === 'walk') {
+            phase = 'walk_to_center_wander';
+            setStatus('First walking to center...');
+          } else if (desiredMotion === 'run') {
+            phase = 'walk_to_center_run';
+            setStatus('First walking to center...');
+          }
+        }
+
+        /**
+         * Steers smoothly toward a target point while gently sliding around obstacles.
+         */
+        function stepToward(target, speed, dt) {
+          const toTarget = new THREE.Vector3(target.x - currentPos.x, 0, target.z - currentPos.z);
+          const dist = toTarget.length();
+          if (dist < 0.08) return true;
+
+          const dir = toTarget.normalize();
+
+          // Obstacle avoidance steering field
+          OBSTACLES.forEach((ob) => {
+            const dx = currentPos.x - ob.x;
+            const dz = currentPos.z - ob.z;
+            const d = Math.hypot(dx, dz);
+            // Ignore target obstacle itself when approaching right up to chair/recliner
+            const distToTarget = Math.hypot(target.x - ob.x, target.z - ob.z);
+            if (distToTarget < 1.1) return;
+            if (d < ob.r + 0.35 && d > 0.01) {
+              const push = ((ob.r + 0.35 - d) / 0.55) * 1.45;
+              dir.x += (dx / d) * push;
+              dir.z += (dz / d) * push;
+            }
+          });
+          dir.normalize();
+
+          const move = Math.min(dist, speed * dt);
+          currentPos.x = clamp(currentPos.x + dir.x * move, FLOOR_BOUNDS.minX, FLOOR_BOUNDS.maxX);
+          currentPos.z = clamp(currentPos.z + dir.z * move, FLOOR_BOUNDS.minZ, FLOOR_BOUNDS.maxZ);
+          currentPos.y = damp(currentPos.y, getFloorHeight(currentPos.x, currentPos.z), 12, dt);
+
+          const targetYaw = Math.atan2(dir.x, dir.z);
+          currentYaw = lerpAngle(currentYaw, targetYaw, 1 - Math.exp(-7.5 * dt));
+
+          gaitPhase += dt * (speed > 1.8 ? 11.8 : 6.4);
+          return dist < 0.14;
+        }
+
+        function buildWalkPose(isRun) {
+          const s = Math.sin(gaitPhase);
+          const c = Math.cos(gaitPhase);
+          const stride = isRun ? 0.68 : 0.42;
+          const armSwing = isRun ? 0.78 : 0.38;
+          const bob = isRun ? Math.abs(s) * 0.075 + 0.01 : Math.abs(c) * 0.025;
+
+          return {
+            hipY: 0.67 + bob,
+            hipRx: isRun ? 0.18 : 0.03,
+            hipRy: -s * (isRun ? 0.14 : 0.07),
+            waistRy: s * (isRun ? 0.16 : 0.08),
+            chestRy: s * (isRun ? 0.18 : 0.09),
+            chestRx: isRun ? 0.12 : 0.02,
+            headRx: isRun ? -0.14 : -0.02,
+            lShRx: -s * armSwing,
+            lShRz: isRun ? 0.14 : 0.24,
+            lElRx: isRun ? -1.15 - Math.max(0, s) * 0.25 : -0.22 - Math.max(0, s) * 0.18,
+            rShRx: s * armSwing,
+            rShRz: isRun ? -0.14 : -0.24,
+            rElRx: isRun ? -1.15 - Math.max(0, -s) * 0.25 : -0.22 - Math.max(0, -s) * 0.18,
+            lHipRx: -s * stride,
+            lKneeRx: Math.max(0, s * (isRun ? 1.25 : 0.58)) + (isRun ? 0.18 : 0.04),
+            lAnkRx: isRun ? -0.18 * s : 0.06 * s,
+            rHipRx: s * stride,
+            rKneeRx: Math.max(0, -s * (isRun ? 1.25 : 0.58)) + (isRun ? 0.18 : 0.04),
+            rAnkRx: isRun ? 0.18 * s : -0.06 * s
+          };
+        }
+
+        function update(dt, time) {
+          phaseTimer += dt;
+          let poseMode = 'stand';
+          let lookDownTarget = 0.0;
+
+          if (phase === 'standing') {
+            const breathe = Math.sin(time * 2.1);
+            poseJoints({
+              hipY: 0.67 + breathe * 0.006,
+              chestRx: breathe * 0.02,
+              headRx: Math.sin(time * 1.1) * 0.025,
+              headRy: Math.sin(time * 0.65) * 0.055,
+              // Iconic 1:1 slightly outward poised A-pose arms from Image 1
+              lShRz: 0.36 + breathe * 0.015,
+              lElRx: -0.08,
+              rShRz: -0.36 - breathe * 0.015,
+              rElRx: -0.08,
+              lHipRz: 0.03,
+              rHipRz: -0.03
+            }, dt, 8);
+            currentYaw = lerpAngle(currentYaw, 0.0, 1 - Math.exp(-5 * dt));
+
+          } else if (phase === 'walk_to_center_stand') {
+            const arrived = stepToward(CENTER_POINT, 1.35, dt);
+            poseJoints(buildWalkPose(false), dt, 10);
+            if (arrived) {
+              phase = 'standing';
+              setStatus('Standing in courtyard');
+            }
+
+          } else if (phase === 'walk_to_center_wander') {
+            const arrived = stepToward(CENTER_POINT, 1.35, dt);
+            poseJoints(buildWalkPose(false), dt, 10);
+            if (arrived) {
+              phase = 'wandering';
+              wpIndex = 0;
+              setStatus('Wandering the Roman garden');
+            }
+
+          } else if (phase === 'wandering') {
+            const arrived = stepToward(WANDER_POINTS[wpIndex], 1.25, dt);
+            poseJoints(buildWalkPose(false), dt, 10);
+            if (arrived) wpIndex = (wpIndex + 1) % WANDER_POINTS.length;
+
+          } else if (phase === 'walk_to_center_run') {
+            // Explicitly WALK first to the middle of the scene as required!
+            const arrived = stepToward(CENTER_POINT, 1.35, dt);
+            poseJoints(buildWalkPose(false), dt, 10);
+            if (arrived) {
+              phase = 'running';
+              wpIndex = 0;
+              setStatus('Running around the garden');
+            }
+
+          } else if (phase === 'running') {
+            const arrived = stepToward(RUN_POINTS[wpIndex], 2.85, dt);
+            poseJoints(buildWalkPose(true), dt, 12);
+            if (arrived) wpIndex = (wpIndex + 1) % RUN_POINTS.length;
+
+          // --------------------- CHAIR SITTING MOTION (2) ---------------------
+          } else if (phase === 'walk_to_chair') {
+            const arrived = stepToward(chairApproach, 1.35, dt);
+            poseJoints(buildWalkPose(false), dt, 10);
+            if (arrived) {
+              phase = 'turn_and_sit_chair';
+              phaseTimer = 0;
+              setStatus('Sitting on marble chair...');
+            }
+
+          } else if (phase === 'turn_and_sit_chair' || phase === 'seated_chair') {
+            poseMode = 'sit_chair';
+            currentPos.lerp(chairSeatCenter, 1 - Math.exp(-5 * dt));
+            currentYaw = lerpAngle(currentYaw, CHAIR_YAW, 1 - Math.exp(-6 * dt));
+            const br = Math.sin(time * 1.9);
+            // Exact geometry-verified sitting pose:
+            // Feet flat at y=0, knees bent ~90 deg, forearms resting right on CHAIR_ARM_TOP_Y = 0.655!
+            poseJoints({
+              hipY: 0.435,
+              hipZ: 0.04,
+              chestRx: -0.06 + br * 0.015,
+              headRx: 0.04 + Math.sin(time * 0.9) * 0.02,
+              headRy: Math.sin(time * 0.55) * 0.12,
+              lShRx: 0.06,
+              lShRz: 0.36,
+              lElRx: -1.42, // Forearm lies horizontally flush on left carved marble armrest!
+              lElRz: -0.14,
+              rShRx: 0.06,
+              rShRz: -0.36,
+              rElRx: -1.42, // Forearm lies horizontally flush on right carved marble armrest!
+              rElRz: 0.14,
+              lHipRx: -1.48,
+              lHipRz: 0.08,
+              lKneeRx: 1.48,
+              lAnkRx: 0.0,
+              rHipRx: -1.48,
+              rHipRz: -0.08,
+              rKneeRx: 1.48,
+              rAnkRx: 0.0
+            }, dt, 5.5);
+
+            if (phase === 'turn_and_sit_chair' && phaseTimer > 1.0) {
+              phase = 'seated_chair';
+              setStatus('Seated with arms on chair');
+            }
+
+          } else if (phase === 'exit_chair') {
+            currentPos.lerp(chairApproach, 1 - Math.exp(-6 * dt));
+            poseJoints({ hipY: 0.67, lShRz: 0.3, rShRz: -0.3 }, dt, 8);
+            if (phaseTimer > 0.65) {
+              beginDesiredMotion();
+            }
+
+          // ---------------- RECLINER & BOOK SEQUENCE (3) ---------------------
+          } else if (phase === 'walk_to_recliner') {
+            const arrived = stepToward(recSideApproach, 1.35, dt);
+            poseJoints(buildWalkPose(false), dt, 10);
+            if (arrived) {
+              phase = 'sit_recliner_edge';
+              phaseTimer = 0;
+              setStatus('Sitting on the recliner...');
+            }
+
+          } else if (phase === 'sit_recliner_edge') {
+            poseMode = 'sit_recliner_edge';
+            currentPos.lerp(recSitEdge, 1 - Math.exp(-5.5 * dt));
+            currentYaw = lerpAngle(currentYaw, RECLINER_YAW, 1 - Math.exp(-6 * dt));
+            poseJoints({
+              hipY: 0.445,
+              lShRz: 0.28, rShRz: -0.28,
+              lElRx: -0.45, rElRx: -0.45,
+              lHipRx: -1.42, lKneeRx: 1.42,
+              rHipRx: -1.42, rKneeRx: 1.42
+            }, dt, 6);
+            if (phaseTimer > 0.95) {
+              phase = 'pickup_book';
+              phaseTimer = 0;
+              setStatus('Picking up the book...');
+            }
+
+          } else if (phase === 'pickup_book') {
+            poseMode = 'sit_recliner_edge';
+            // Smoothly reach over with her right hand toward the blue book lying on the plaid cushion
+            const reach = Math.sin(clamp(phaseTimer / 0.85, 0, 1) * Math.PI);
+            poseJoints({
+              hipY: 0.445,
+              waistRy: -reach * 0.42,
+              chestRx: reach * 0.26,
+              headRx: reach * 0.34,
+              rShRx: -reach * 0.92,
+              rShRz: -0.28 - reach * 0.22,
+              rElRx: -0.35 - reach * 0.25,
+              lShRz: 0.26, lElRx: -0.35,
+              lHipRx: -1.42, lKneeRx: 1.42,
+              rHipRx: -1.42, rKneeRx: 1.42
+            }, dt, 8);
+            lookDownTarget = reach * 0.35;
+
+            if (phaseTimer > 0.45 && !holdingBook) {
+              holdingBook = true;
+            }
+            if (phaseTimer > 0.95) {
+              phase = 'recline_and_open';
+              phaseTimer = 0;
+              setStatus('Reclining & opening book...');
+            }
+
+          } else if (phase === 'recline_and_open' || phase === 'reclined_reading') {
+            poseMode = 'reclined_reading';
+            // Position hips cleanly inside the plaid seat dip, rotated along recliner lengthwise axis (feet -> -X, head -> +X!)
+            const recHipWorld = new THREE.Vector3(0.06, 0, 0.0)
+              .applyAxisAngle(new THREE.Vector3(0, 1, 0), RECLINER_YAW)
+              .add(RECLINER_POS);
+            currentPos.lerp(recHipWorld, 1 - Math.exp(-5 * dt));
+
+            // Character local +Z faces toward -X of recliner (looking toward her feet & book!)
+            const targetReclineYaw = RECLINER_YAW - Math.PI / 2;
+            currentYaw = lerpAngle(currentYaw, targetReclineYaw, 1 - Math.exp(-5 * dt));
+
+            const br = Math.sin(time * 1.65);
+            const openWant = 1.0;
+            bookOpenBlend = damp(bookOpenBlend, openWant, 3.8, dt);
+
+            // Exact Image 2 Reclined Reading Posture:
+            // Back resting solidly on 39-deg plaid backrest, legs raised gently over knee hump
+            // with left knee bent gracefully slightly higher & both arms holding open book!
+            poseJoints({
+              hipY: 0.425,
+              hipRx: -0.78, // Lean comfortably back against the plaid backrest!
+              waistRx: -0.06,
+              chestRx: -0.05 + br * 0.015,
+              headRx: 0.32 + Math.sin(time * 0.7) * 0.03, // Comfortable head angle gazing gently at book!
+              headRy: Math.sin(time * 0.45) * 0.05,
+              // Both elbows comfortably beside armrests, hands angled up holding the open blue book
+              lShRx: -0.52,
+              lShRz: 0.32,
+              lElRx: -1.16,
+              lElRy: -0.35,
+              rShRx: -0.52,
+              rShRz: -0.32,
+              rElRx: -1.16,
+              rElRy: 0.35,
+              // Left leg gently raised over knee arch (iconic Image 2 silhouette!)
+              lHipRx: -0.96,
+              lHipRz: 0.09,
+              lKneeRx: 0.68,
+              lAnkRx: 0.25,
+              // Right leg slightly more relaxed along footrest cushion
+              rHipRx: -0.78,
+              rHipRz: -0.09,
+              rKneeRx: 0.48,
+              rAnkRx: 0.22
+            }, dt, 4.8);
+
+            lookDownTarget = 0.28;
+
+            if (phase === 'recline_and_open' && phaseTimer > 1.25) {
+              phase = 'reclined_reading';
+              setStatus('Reclining & reading book');
+            }
+
+          } else if (phase === 'exit_recliner') {
+            bookOpenBlend = damp(bookOpenBlend, 0.0, 6.0, dt);
+            if (phaseTimer < 0.55) {
+              poseMode = 'sit_recliner_edge';
+              currentPos.lerp(recSitEdge, 1 - Math.exp(-6 * dt));
+              currentYaw = lerpAngle(currentYaw, RECLINER_YAW, 1 - Math.exp(-6 * dt));
+              poseJoints({
+                hipY: 0.445,
+                lShRz: 0.28, rShRz: -0.28,
+                lHipRx: -1.42, lKneeRx: 1.42,
+                rHipRx: -1.42, rKneeRx: 1.42
+              }, dt, 6);
+            } else {
+              // Return book neatly onto recliner plaid cushion & stand up!
+              holdingBook = false;
+              bookObject.placeAtRest();
+              currentPos.lerp(recSideApproach, 1 - Math.exp(-6 * dt));
+              poseJoints({ hipY: 0.67, lShRz: 0.3, rShRz: -0.3 }, dt, 8);
+              if (phaseTimer > 1.15) {
+                beginDesiredMotion();
+              }
+            }
+          }
+
+          // Commit character world transform
+          char.root.position.copy(currentPos);
+          char.root.rotation.y = currentYaw;
+          char.root.updateMatrixWorld(true);
+
+          // Update Book world position cleanly relative to both hands when held!
+          if (holdingBook) {
+            const lhPos = new THREE.Vector3();
+            const rhPos = new THREE.Vector3();
+            j.leftWrist.getWorldPosition(lhPos);
+            j.rightWrist.getWorldPosition(rhPos);
+
+            if (phase === 'pickup_book') {
+              bookObject.root.position.lerp(rhPos, 1 - Math.exp(-12 * dt));
+              bookObject.root.quaternion.slerp(new THREE.Quaternion(), 1 - Math.exp(-6 * dt));
+            } else {
+              // Position open book cleanly centered between both hands facing Livia's face!
+              const midHands = new THREE.Vector3().addVectors(lhPos, rhPos).multiplyScalar(0.5);
+              midHands.y += 0.04;
+              bookObject.root.position.copy(midHands);
+
+              // Compute crisp readable orientation tilted smoothly toward her face
+              const headWorld = new THREE.Vector3();
+              j.headPivot.getWorldPosition(headWorld);
+              headWorld.y += 0.14;
+              bookObject.root.lookAt(headWorld);
+              bookObject.root.rotateX(-0.18);
+            }
+            bookObject.setOpenAmount(bookOpenBlend);
+          }
+
+          // Compute smooth world velocity & drive secondary anti-clipping physics!
+          if (dt > 0.0001) {
+            worldVel.subVectors(currentPos, lastPos).divideScalar(dt);
+          }
+          lastPos.copy(currentPos);
+
+          char.updateSecondaryPhysics(dt, time, poseMode, worldVel);
+          char.faceCtrl.update(dt, lookDownTarget);
+        }
+
+        return {
+          setMotion,
+          update,
+          getPhase: () => phase
+        };
+      }
+
+      // =========================================================================
+      // 8. CAMERA CONTROLS (ORBIT, ZOOM, PAN, TOUCH + SMOOTH PRESETS)
+      // =========================================================================
+      function setCameraPreset(name, instant) {
+        const preset = CAMERA_PRESETS[name];
+        if (!preset) return;
+
+        const offset = new THREE.Vector3().subVectors(preset.pos, preset.target);
+        const radius = offset.length();
+        const phi = Math.acos(clamp(offset.y / radius, -0.99, 0.99));
+        const theta = Math.atan2(offset.x, offset.z);
+
+        camState.desiredTarget.copy(preset.target);
+        camState.desiredRadius = radius;
+        camState.desiredPhi = phi;
+        camState.desiredTheta = theta;
+
+        if (instant) {
+          camState.target.copy(preset.target);
+          camState.radius = radius;
+          camState.phi = phi;
+          camState.theta = theta;
+          camState.isTransitioning = false;
+        } else {
+          camState.isTransitioning = true;
+        }
+
+        document.querySelectorAll('#cam-buttons button').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.cam === name);
+        });
+      }
+
+      function updateCamera(dt) {
+        if (camState.isTransitioning) {
+          const k = 1 - Math.exp(-4.8 * dt);
+          camState.target.lerp(camState.desiredTarget, k);
+          camState.radius = lerp(camState.radius, camState.desiredRadius, k);
+          camState.phi = lerp(camState.phi, camState.desiredPhi, k);
+          camState.theta = lerpAngle(camState.theta, camState.desiredTheta, k);
+
+          if (
+            camState.target.distanceTo(camState.desiredTarget) < 0.01 &&
+            Math.abs(camState.radius - camState.desiredRadius) < 0.01
+          ) {
+            camState.isTransitioning = false;
+          }
+        }
+
+        const sinPhi = Math.sin(camState.phi);
+        const x = camState.target.x + camState.radius * sinPhi * Math.sin(camState.theta);
+        const y = camState.target.y + camState.radius * Math.cos(camState.phi);
+        const z = camState.target.z + camState.radius * sinPhi * Math.cos(camState.theta);
+
+        camera.position.set(x, Math.max(0.28, y), z);
+        camera.lookAt(camState.target);
+      }
+
+      function attachInputListeners(dom) {
+        const cancelPreset = () => {
+          camState.isTransitioning = false;
+        };
+
+        dom.addEventListener('mousedown', (e) => {
+          cancelPreset();
+          camState.isDragging = true;
+          camState.isPanning = e.button === 2 || e.shiftKey;
+          camState.lastX = e.clientX;
+          camState.lastY = e.clientY;
+        });
+        window.addEventListener('mouseup', () => {
+          camState.isDragging = false;
+          camState.isPanning = false;
+        });
+        window.addEventListener('mousemove', (e) => {
+          if (!camState.isDragging) return;
+          const dx = e.clientX - camState.lastX;
+          const dy = e.clientY - camState.lastY;
+          camState.lastX = e.clientX;
+          camState.lastY = e.clientY;
+
+          if (camState.isPanning) {
+            const panSpeed = camState.radius * 0.0014;
+            const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+            const up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
+            camState.target.addScaledVector(right, -dx * panSpeed);
+            camState.target.addScaledVector(up, dy * panSpeed);
+          } else {
+            camState.theta -= dx * 0.0068;
+            camState.phi = clamp(camState.phi - dy * 0.0058, 0.25, 1.54);
+          }
+        });
+        dom.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        dom.addEventListener('wheel', (e) => {
+          cancelPreset();
+          camState.radius = clamp(camState.radius + e.deltaY * 0.0055, 1.5, 16.5);
+        }, { passive: true });
+
+        // Mobile touch orbit & pinch zoom
+        dom.addEventListener('touchstart', (e) => {
+          cancelPreset();
+          if (e.touches.length === 1) {
+            camState.isDragging = true;
+            camState.lastX = e.touches[0].clientX;
+            camState.lastY = e.touches[0].clientY;
+          } else if (e.touches.length === 2) {
+            camState.isDragging = false;
+            camState.pinchDist = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+          }
+        }, { passive: true });
+
+        dom.addEventListener('touchmove', (e) => {
+          if (e.touches.length === 1 && camState.isDragging) {
+            const dx = e.touches[0].clientX - camState.lastX;
+            const dy = e.touches[0].clientY - camState.lastY;
+            camState.lastX = e.touches[0].clientX;
+            camState.lastY = e.touches[0].clientY;
+            camState.theta -= dx * 0.0072;
+            camState.phi = clamp(camState.phi - dy * 0.006, 0.25, 1.54);
+          } else if (e.touches.length === 2) {
+            const d = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+            const delta = camState.pinchDist - d;
+            camState.pinchDist = d;
+            camState.radius = clamp(camState.radius + delta * 0.014, 1.5, 16.5);
+          }
+        }, { passive: true });
+
+        dom.addEventListener('touchend', () => {
+          camState.isDragging = false;
+        });
+      }
+
+      // =========================================================================
+      // 9. UI BINDINGS
+      // =========================================================================
+      function setupUI() {
+        // Motion buttons
+        document.querySelectorAll('#motion-buttons button').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const motion = btn.dataset.motion;
+            document.querySelectorAll('#motion-buttons button').forEach((b) => {
+              b.classList.toggle('active', b === btn);
+            });
+            motionCtrl.setMotion(motion);
+
+            // Auto-frame helpful camera angles when showcasing Chair or Recliner
+            if (motion === 'recline') setCameraPreset('recliner');
+            else if (motion === 'sit_chair') setCameraPreset('chair');
+            else if (motion === 'stand') setCameraPreset('garden');
+          });
+        });
+
+        // Expression buttons (smooth gradual morphing!)
+        document.querySelectorAll('#expr-buttons button').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const expr = btn.dataset.expr;
+            document.querySelectorAll('#expr-buttons button').forEach((b) => {
+              b.classList.toggle('active', b === btn);
+            });
+            livia.faceCtrl.setExpression(expr);
+          });
+        });
+
+        // Camera preset buttons
+        document.querySelectorAll('#cam-buttons button').forEach((btn) => {
+          btn.addEventListener('click', () => setCameraPreset(btn.dataset.cam));
+        });
+
+        // 18-Box Rig Inspector toggle
+        const rigBtn = document.getElementById('toggle-rig-btn');
+        const rigState = document.getElementById('rig-pill-state');
+        rigBtn.addEventListener('click', () => {
+          showRigMode = !showRigMode;
+          livia.setRigOverlay(showRigMode);
+          rigState.textContent = showRigMode ? 'ON' : 'OFF';
+          rigBtn.classList.toggle('active', showRigMode);
+        });
+
+        // Pause / Resume animation
+        const pauseBtn = document.getElementById('toggle-pause-btn');
+        const pauseState = document.getElementById('pause-pill-state');
+        const statusDot = document.getElementById('status-dot');
+        pauseBtn.addEventListener('click', () => {
+          isPaused = !isPaused;
+          pauseState.textContent = isPaused ? 'PAUSED' : 'LIVE';
+          statusDot.classList.toggle('bg-emerald-600', !isPaused);
+          statusDot.classList.toggle('bg-amber-500', isPaused);
+        });
+
+        // Collapse / Expand right Studio drawer
+        const drawer = document.getElementById('studio-drawer');
+        const toggleDrawerBtn = document.getElementById('toggle-drawer-btn');
+        let drawerOpen = window.innerWidth >= 640;
+        drawer.style.display = drawerOpen ? 'block' : 'none';
+        toggleDrawerBtn.addEventListener('click', () => {
+          drawerOpen = !drawerOpen;
+          drawer.style.display = drawerOpen ? 'block' : 'none';
+        });
+      }
+
+      // =========================================================================
+      // 10. INITIALIZATION & MAIN ANIMATION LOOP
+      // =========================================================================
+      function init() {
+        const container = document.getElementById('canvas-container');
+
+        scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0xe2e8eb, 0.018);
+
+        camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 140);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.06;
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        container.appendChild(renderer.domElement);
+
+        // Lighting matching golden Mediterranean sunlit atmosphere (Image 3!)
+        const hemiLight = new THREE.HemisphereLight(0xbce0ff, 0xa88258, 0.78);
+        hemiLight.position.set(0, 14, 0);
+        scene.add(hemiLight);
+
+        const sunLight = new THREE.DirectionalLight(0xfff1cf, 1.85);
+        sunLight.position.set(7.5, 11.5, -3.5); // Warm sun streaming diagonally across courtyard!
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.set(2048, 2048);
+        sunLight.shadow.camera.near = 1;
+        sunLight.shadow.camera.far = 32;
+        sunLight.shadow.camera.left = -8;
+        sunLight.shadow.camera.right = 8;
+        sunLight.shadow.camera.top = 8;
+        sunLight.shadow.camera.bottom = -8;
+        sunLight.shadow.bias = -0.0005;
+        scene.add(sunLight);
+
+        // Warm front-left marble bounce fill so Livia's face & expressions always glow clearly!
+        const fillLight = new THREE.DirectionalLight(0xffe6c4, 0.62);
+        fillLight.position.set(-4.5, 3.8, 7.5);
+        scene.add(fillLight);
+
+        // Build scene environment & rigged character
+        const garden = buildRomanGarden();
+        scene.add(garden);
+
+        livia = buildLiviaMarcella();
+        scene.add(livia.root);
+
+        motionCtrl = createMotionController(livia);
+
+        setCameraPreset('garden', true);
+        attachInputListeners(renderer.domElement);
+        setupUI();
+
+        window.addEventListener('resize', () => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Fade out loading overlay smoothly
+        const veil = document.getElementById('loading-veil');
+        if (veil) {
+          veil.style.opacity = '0';
+          setTimeout(() => { veil.style.display = 'none'; }, 620);
+        }
+
+        animate();
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+
+        if (!isPaused) {
+          animTime += dt;
+          motionCtrl.update(dt, animTime);
+
+          // Gentle Mediterranean breeze swaying overhead hanging vines
+          hangingVines.forEach((v) => {
+            v.grp.rotation.z = Math.sin(animTime * 1.15 + v.phase) * 0.055;
+            v.grp.rotation.x = Math.cos(animTime * 0.9 + v.phase) * 0.03;
+          });
+
+          // Gently drifting sunlit pollen motes
+          if (dustPoints) {
+            dustPoints.position.y = Math.sin(animTime * 0.35) * 0.12;
+            dustPoints.rotation.y = animTime * 0.015;
+          }
+        }
+
+        updateCamera(dt);
+        renderer.render(scene, camera);
+      }
+
+      // Start on window load as required
+      window.onload = function () {
+        try {
+          init();
+        } catch (err) {
+          console.error('Failed to initialize 3D scene:', err);
+          const veil = document.getElementById('loading-veil');
+          if (veil) {
+            veil.innerHTML = `<div class="p-6 text-center max-w-sm glass-panel rounded-2xl"><h2 class="roman-title font-bold text-red-900">WebGL Error</h2><p class="text-xs mt-2 text-amber-950">${err.message}</p></div>`;
+          }
+        }
+      };
+    })();
+  </script>
+</body>
+</html>

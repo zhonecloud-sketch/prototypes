@@ -1,0 +1,7 @@
+Do not reference any existing local models or assets on this laptop; generate gemini4Neon_high_02.html inside a new folder /Users/chongboochean/auto/prototypes/world_knowledge. Build an 18-box rigged 3D character in an ancient Rome garden scene. Model the character 1:1 from the character sheet (attached image 1), including swappable faces from the sheet that gradually transition when changing facial expressions. Model the ancient Rome garden scene 1:1 from the given image (attached image 3). Provide the following motions for the character:
+1. Standing in the middle of the scene.
+2. Sitting with arms resting on the chair.
+3. Reclining on the recliner, modelled 1:1 from the attached reference (attached image 2). A book lies on the recliner; the character first sits on the recliner, picks up the book, and reclines in the posture shown in image 2.
+4. Walking: first walk to the middle of the scene, then wander around the scene.
+5. Running: first walk to the middle of the scene, then run around the scene.
+Apply a Kawaii Physics-style engine so the character's hair, clothes, and sash ties move naturally and do not clip through throughout all motions.
