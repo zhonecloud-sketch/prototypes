@@ -6,6 +6,7 @@ const bundle=buildSync({entryPoints:['src/main.mjs'],bundle:true,format:'iife',p
   legalComments:'none',write:false,target:'es2021'}).outputFiles[0].text
 const page=read('src/layout.html').replace('/*styles*/',()=>read('src/screen.css'))
   .replace('SOUND_FILE',()=>fs.readFileSync('src/match.mp3').toString('base64'))
+  .replace('SECOND_TRACK',()=>fs.readFileSync('src/view.mp3').toString('base64'))
   .replace('/*script*/',()=>bundle.replaceAll('</script','<\\/script'))
   .replace('<!--license-->',()=>'<!--\n'+read('../lib/three/LICENSE')+'-->')
 fs.writeFileSync('index.html',page)

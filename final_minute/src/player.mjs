@@ -18,14 +18,16 @@ const meshMat=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,sid
 // Build a single draw call per uniform. All weights, pivots and garment seams
 // on the number ten are copied directly from the Blender rest mesh.
 function geometry(role,face,number){
-  const home=role==='home', keep=role==='keeper', hero=role==='hero'
+  const cup=role==='cupkeeper', home=role==='home', keep=role==='keeper'||cup, hero=role==='hero'
   const pos=[], rgb=[], skin=[], weights=[], idx=[]
-  const base=keep?gold:home?paper:red, trim=keep?ink:home?blue:paper
+  const green=role==='green', referee=role==='ref', dark=0x111723
+  const base=keep?gold:home?paper:green?0x087258:referee?dark:red, trim=keep?ink:home?blue:paper
   const tint=faces[face], top=hair[face]
   function vertex(x,y,z,c,b,b2=b,w=1){
     pos.push(x,y,z); rgb.push(...c);skin.push(b,b2,0,0); weights.push(w,1-w,0,0)
   }
   for (const [name,vs,fs] of parts){
+    if(referee && (name.startsWith('Hair') || name==='Beard') || cup && name==='Beard')continue
     if(!hero && (name==='Beard' && face!==1 && !keep || name==='Hair | Fringe' && face!==2 && face!==4))continue
     const start=pos.length/3
     for(let i=0; i<vs.length;i+=7){
@@ -50,6 +52,21 @@ function geometry(role,face,number){
           x+=(x-s*.3977)*.21; y+=(y-.92)*.12; z*=1.5
         }
         if(name.startsWith('Boot')) c=m==='Cobalt'||m==='Ivory'?paper:keep?red:ink
+        if(cup){
+          if(name.startsWith('Shirt')||name.startsWith('Shorts')||name.startsWith('Arm')||name.startsWith('Forearm'))c=0xffcf28
+          if(name.startsWith('Stocking')&&m!=='Tangerine')c=m==='Cobalt'?0xffac1b:0xffda32
+          if(name.startsWith('Hand'))c=0xff502b
+          if(name.startsWith('Boot'))c=m==='Ivory'||m==='Cobalt'?paper:0xff4522
+        }
+        if(green||referee){
+          const shorts=green?0x063f38:dark
+          if(referee && name.startsWith('Forearm') && m!=='Tangerine')c=dark
+          if(name==='Shirt') c=base
+          if(name.startsWith('Shorts')) c=m==='Ivory'||m==='Bone'?shorts:base
+          if(name.startsWith('Stocking')&&m!=='Tangerine') c=m==='Cobalt'?paper:shorts
+          if(name.startsWith('Boot')) c=referee?(m==='Ivory'?paper:dark):number===2?0xeaf259:0xfd545e
+          if(name==='Collar and neck'&&m!=='Tangerine') c=green?0xf24c36:dark
+        }
       }
       vertex(x,y,z,c?byteColor(c):source,vs[i+4],vs[i+5],vs[i+6]/10000)
     }
@@ -67,7 +84,18 @@ function geometry(role,face,number){
     geo.dispose()
   }
   if(!hero){
-    if(face===0){
+    if(referee){
+      // The earpiece and the boom turn with the head on the reverse angle.
+      oval('head',dark,[-.125,1.632,-.004],[.024,.033,.029])
+      for(let i=0;i<=10;i++){
+        const u=i/10
+        oval('head',dark,[-.132+.084*u*u,1.623-.048*u,.013+.119*u],[.006,.006,.009],6)
+      }
+      oval('head',dark,[-.041,1.576,.133],[.018,.01,.012],8)
+      oval('fore.L',0x252e38,[.419,.974,.003],[.017,.026,.023],8)
+      oval('fore.L',paper,[.434,.974,.004],[.004,.015,.016],8)
+    }
+    if(face===0&&!referee){
       oval('head',top,[0,1.777,-.063],[.072,.071,.071])
       oval('head',paper,[0,1.67,0],[.128,.029,.14])
     }
@@ -78,7 +106,7 @@ function geometry(role,face,number){
     if(face===2||face===4)oval('head',top,[.015,1.733,.036],[.113,.07,.123])
     const mask=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg']
     const segs={a:[0,2,3,1],b:[1,1,1,2],c:[1,-1,1,2],d:[0,-2,3,1],e:[-1,-1,1,2],f:[-1,1,1,2],g:[0,0,3,1]}
-    for(const s of [1,-1]){
+    if(!referee)for(const s of [1,-1]){
       const digits=String(number), unit=s>0?.021:.032
       for(let i=0;i<digits.length;i++)for(const code of mask[+digits[i]]){
         const [x,y,w,h]=segs[code], k=pos.length/3
@@ -346,3 +374,5 @@ export function makeSquads(scene) {
     }
   }
 }
+
+export {leg, arm, body, blend, quat, gait, strikeL, strikeR, strikeBody}

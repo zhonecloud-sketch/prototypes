@@ -80,3 +80,168 @@ for (const shot of shots) {
   }
 }
 console.log('Passed 12 boot contacts, pitch clearance, replay timing, 9 shots and 4 tracking cameras.')
+
+// Goal two. Both camera passes must sample identical poses and trajectories.
+import * as gap from './src/gap.mjs'
+import {makeGapSquads, onField, stopShot} from './src/gap-poses.mjs'
+import {directGap} from './src/gap-director.mjs'
+
+const second = makeGapSquads(new Scene())
+function checkTouch(actor, bone, t) {
+  second.update(t)
+  actor.root.updateMatrixWorld()
+  const {mesh} = actor
+  const {skinIndex} = mesh.geometry.attributes
+  const centre = new Vector3(...gap.ballAt(t))
+  let nearest = Infinity
+  for (let i = 0; i < skinIndex.count; ++i) {
+    if (mesh.skeleton.bones[skinIndex.getX(i)].name !== bone) continue
+    mesh.getVertexPosition(i, point).applyMatrix4(mesh.matrixWorld)
+    nearest = Math.min(nearest, point.distanceTo(centre))
+  }
+  assert.ok(Math.abs(nearest - radius) < .005, `Contact at ${t}s off by ${nearest - radius} m`)
+}
+checkTouch(second.roles.passer, 'foot.R', 2.11)
+for (const t of gap.touchTimes) checkTouch(second.main, 'foot.L', t)
+checkTouch(second.roles.block, 'foot.L', gap.DEFLECT)
+checkPitch(second.main, 'Second run', 1.75, 10, t => onField(second.main, t, 'hero'))
+checkPitch(second.goalie, 'Second dive', 5.85, 10, t => stopShot(second.goalie, t))
+checkPitch(second.roles.block, 'Block', 5.5, 8.5, t => onField(second.roles.block, t, 'block', 2))
+for (const p of [gap.strike, gap.otherStrike]) assert.ok(Math.abs(gap.timeAt(p) - KICK) < 1e-8)
+for (const p of [gap.goalTime, 13]) assert.ok(Math.abs(gap.timeAt(p) - GOAL) < 1e-8)
+for (const shot of [gap.standardShot, ...shots.slice(1)]) {
+  const [x, y, z] = gap.ballAt(GOAL, shot)
+  assert.ok(Math.abs(x) < 1e-6 && Math.abs(y - shot.height) < 1e-6 && Math.abs(z + shot.target) < 1e-6)
+  for (let i = 0; i <= 17 * 60; ++i) {
+    const p = i / 60, t = gap.timeAt(p)
+    const ball = gap.ballAt(t, shot)
+    assert.ok(ball.every(Number.isFinite) && ball[1] >= radius - 1e-6)
+    if (t >= GOAL) assert.ok(Math.abs(ball[2]) + radius < 3.66)
+    if (t > 7.12) continue
+    for (const mode of [0, 1, 2, 3, 5]) {
+      if (t < gap.touchTimes[0] && mode !== 0 && mode !== 5) continue
+      directGap(camera, p, t, mode, null, shot)
+      camera.updateMatrixWorld()
+      point.fromArray(ball).project(camera)
+      assert.ok(Math.abs(point.x) < .95 && Math.abs(point.y) < .95 && Math.abs(point.z) < 1,
+        `Camera ${mode} missed the ball at ${p}s`)
+    }
+  }
+}
+for (let i = 0; i <= 144; ++i) {
+  const p = gap.CLOSE + i / 60, t = gap.timeAt(p)
+  onField(second.main, t, 'hero')
+  directGap(camera, p, t, 0, null, gap.standardShot, second.main)
+  camera.updateMatrixWorld()
+  second.main.rig.head.localToWorld(point.set(0, .159, .035)).project(camera)
+  assert.ok(Math.abs(point.x) < .8 && Math.abs(point.y) < .65, `Head out of view at ${p}s`)
+}
+console.log('Passed the pass, 7 touches, deflection, dive, 9 shot paths, 5 cameras and final close-up.')
+
+// Compare the low camera to sampled positions in the 873 by 491 replay.
+const ref=second.roles.ref, keeper=second.goalie
+const joint=(a,name)=>a.rig[name].getWorldPosition(new Vector3())
+function lowFrame(p){
+  const t=gap.timeAt(p)
+  second.update(t)
+  directGap(camera,p,t,0,null,gap.standardShot,second.main,ref)
+  camera.updateMatrixWorld()
+}
+function screenMark(v,x,y,tolerance){
+  v.project(camera)
+  const u=(v.x+1)*436.5, w=(1-v.y)*245.5
+  assert.ok(Math.hypot(u-x,w-y)<tolerance, `Expected (${x}, ${y}), saw (${u}, ${w})`)
+}
+for(const [p,x] of [[.62,710],[.94,698],[1.43,648],[1.85,598],[2.55,477],[3.025,331],[3.34,199]]){
+  lowFrame(p)
+  const u=(joint(ref,'pelvis').project(camera).x+1)*436.5
+  assert.ok(Math.abs(u-x)<17,`Referee at ${p}s is outside the tracking shot`)
+}
+for(const [p,x,y] of [[5.64,820,304],[6.14,543,273],[6.74,314,264],[7.24,178,277],[7.74,109,321]]){
+  lowFrame(p)
+  screenMark(joint(keeper,'pelvis'),x,y,14)
+}
+lowFrame(5.64)
+const facing=()=>keeper.rig.chest.getWorldDirection(new Vector3()).dot(new Vector3(-.56,0,-.83))
+assert.ok(facing()<-.35 && joint(keeper,'foot.L').y<.095)
+lowFrame(6.14)
+assert.ok(joint(keeper,'hand.R').y>1.89 && joint(keeper,'hand.L').y>1.85)
+assert.ok(joint(keeper,'hand.L').distanceTo(joint(keeper,'hand.R'))<.23)
+screenMark(new Vector3(...gap.ballAt(gap.timeAt(6.14))),512,155,8)
+lowFrame(6.74)
+assert.ok(facing()>.6 && joint(keeper,'hand.R').y<joint(keeper,'head').y)
+lowFrame(7.74)
+assert.ok(joint(keeper,'foot.L').y>joint(keeper,'pelvis').y)
+assert.ok(joint(keeper,'foot.L').distanceTo(joint(keeper,'foot.R'))>1.24)
+assert.ok(joint(keeper,'hand.L').y<.3 && joint(keeper,'hand.R').y<.56)
+
+// Check the full glove surface and make sure the boots pass at different
+// depths even when they overlap in the tracking shot.
+const gloves=[]
+const keepMesh=keeper.mesh
+for(let i=0;i<keepMesh.geometry.attributes.skinIndex.count;i++){
+  const index=keepMesh.geometry.attributes.skinIndex.getX(i)
+  if(/^(hand|thumb|index|middle|ring|little)/.test(keepMesh.skeleton.bones[index].name))gloves.push(i)
+}
+let clearance=Infinity
+for(let i=0;i<=120;i++){
+  const t=6.6+i/360
+  stopShot(keeper,t)
+  keeper.root.updateMatrixWorld()
+  const centre=new Vector3(...gap.ballAt(t))
+  for(const index of gloves){
+    keepMesh.getVertexPosition(index,point).applyMatrix4(keepMesh.matrixWorld)
+    clearance=Math.min(clearance,point.distanceTo(centre)-radius)
+  }
+  for(const bone of ['foot','shin']){
+    const span=joint(keeper,bone+'.R').distanceTo(joint(keeper,bone+'.L'))
+    assert.ok(span>.15,`Keeper's ${bone} bones cross at ${t}s`)
+  }
+}
+assert.ok(clearance>.012 && clearance<.095,`Glove clearance is ${clearance} m`)
+stopShot(keeper,gap.timeAt(gap.REF-.001))
+keeper.root.updateMatrixWorld()
+for(let i=0;i<keepMesh.geometry.attributes.position.count;i++){
+  keepMesh.getVertexPosition(i,point).applyMatrix4(keepMesh.matrixWorld)
+  assert.ok(point.y>.012,'Keeper lands before the camera cuts away')
+}
+stopShot(keeper,gap.timeAt(14.45))
+for(const leg of keeper.limbs)assert.ok(leg.shin.getWorldPosition(point).y<.075)
+
+// A supporting boot stays still while the opposite knee swings through.
+checkPitch(ref,'Referee',1.75,8.5,t=>onField(ref,t,'ref'))
+for(const [i,t] of [4.778,5.115,5.478,5.857].entries()){
+  const name=i%2?'foot.R':'foot.L'
+  onField(ref,t,'ref')
+  const plant=joint(ref,name)
+  assert.ok(plant.y<.096)
+  for(const dt of [-.033,.033]){
+    onField(ref,t+dt,'ref')
+    assert.ok(joint(ref,name).distanceTo(plant)<.002,`Referee slides at ${t+dt}s`)
+  }
+}
+for(let i=0;i<403;i++){
+  const p=gap.REF+i/60, t=gap.timeAt(p)
+  onField(ref,t,'ref')
+  directGap(camera,p,t,0,null,gap.standardShot,second.main,ref)
+  camera.updateMatrixWorld()
+  const eye=ref.rig.head.localToWorld(new Vector3(0,.179,.13))
+  assert.ok(eye.distanceTo(camera.position)<1e-5)
+  const block=gap.other(t,'block')
+  assert.ok(Math.hypot(eye.x-block.x,eye.z-block.z)>.8)
+  if(t<7.12){
+    point.fromArray(gap.ballAt(t)).project(camera)
+    assert.ok(Math.abs(point.x)<.95 && Math.abs(point.y)<.95 && Math.abs(point.z)<1)
+  }
+}
+console.log(`Passed the keeper turn, split and landing, ${(clearance*100).toFixed(1)} cm glove clearance, referee foot plants and eye camera.`)
+for(let i=0;i<=64;i++){
+  const t=6.7+i/60
+  stopShot(keeper,t)
+  directGap(camera,t+6.1,t,1,null,gap.standardShot)
+  camera.updateMatrixWorld()
+  for(const name of ['head','foot.L','foot.R','hand.L','hand.R']){
+    const pt=joint(keeper,name).project(camera)
+    assert.ok(Math.abs(pt.x)<.93 && Math.abs(pt.y)<.93, `Touchline lost ${name} at ${t}s`)
+  }
+}

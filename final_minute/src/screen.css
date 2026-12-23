@@ -88,3 +88,42 @@ button svg{width:23px;height:23px;stroke:currentColor;stroke-width:2;fill:none;s
  #options{right:-48px}.length{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#scenes{position:absolute;left:50%;top:max(env(safe-area-inset-top),clamp(18px,5.3vh,65px));transform:translateX(-50%);display:flex;align-items:center;gap:3px;background:#071936eb;border-radius:9px;padding:4px;box-shadow:0 3px 12px #04162c36;transition:opacity .24s;white-space:nowrap}
+#scenes button{padding:0 .93em;min-height:32px;height:2.24em;font-size:clamp(13px,1.04vw,18px);font-weight:650;gap:.51em;border-radius:6px}
+#scenes b{color:var(--lemon);font-size:.8em;font-weight:800;font-variant-numeric:tabular-nums}
+#scenes button[aria-pressed=true]{background:var(--lemon);color:#071936}
+#scenes button[aria-pressed=true] b{color:#695124}
+#scenes #both svg{width:1.22em;height:1.22em}
+#scenes #both{font-weight:500}
+#scenes #both[aria-pressed=true]{color:var(--lemon);background:#22436b}
+.quiet #scenes:not(:focus-visible){opacity:0;pointer-events:none}
+.second .score{visibility:hidden}
+#refTag{display:none;align-items:center;gap:.59em;position:absolute;left:var(--x);bottom:max(111px,15.1vh);font-size:var(--size);font-weight:900;letter-spacing:-.035em;padding:.49em .86em;border:2px solid #59dfda;background:#051125f2;border-radius:.58em;box-shadow:0 3px 0 #164caa;pointer-events:none;transition:bottom .24s}
+#refTag svg{width:1.25em;height:1.25em;fill:#59dfda}
+.official #refTag{display:flex}
+.quiet #refTag{bottom:4.6vh}
+@media(max-width:1070px){
+ #scenes #both span{display:none}
+ #scenes{left:auto;right:calc(var(--x) + 15em);transform:none;font-size:12px}
+ #scenes button{padding:0 .65em}
+}
+@media(max-width:805px){
+ #scenes{right:var(--x);left:auto;top:max(env(safe-area-inset-top),clamp(18px,5.3vh,65px))}
+ #scenes button{min-height:26px;font-size:12px}
+ #scenes #both{min-width:28px}
+ #sim:not(.quiet) .channel{opacity:0}
+}
+@media(max-width:535px){
+ #scenes{left:var(--x);right:auto}
+ #scenes button{font-size:12px}
+ #sim:not(.quiet) .score{opacity:0}
+ #refTag{bottom:94px;font-size:11px}
+}
+@media(max-width:360px){
+ #scenes button{font-size:11px;padding:0 .51em}
+ .readout{display:none}
+ #cameras{right:-42px}
+}
+.clean #control,.clean #scenes,.clean header,.clean #refTag,.clean #toast{opacity:0;pointer-events:none}
+.clean #pitch{cursor:none}

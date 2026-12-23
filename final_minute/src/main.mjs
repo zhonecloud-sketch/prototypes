@@ -1,18 +1,28 @@
 import * as T from '../../lib/three.module.js'
-import {clamp,timeAt,GOAL,standardShot} from './play.mjs'
+import * as solo from './play.mjs'
+import * as gap from './gap.mjs'
+import {makeGapSquads} from './gap-poses.mjs'
+import {directGap} from './gap-director.mjs'
+import {lens,dissolve} from './lens.mjs'
 import {stadium} from './stadium.mjs'
 import {makeSquads} from './player.mjs'
 import {matchProps} from './match.mjs'
 import {direct, angles} from './director.mjs'
 
+const {clamp,GOAL}=solo
 const $=id=>document.getElementById(id)
-const canvas=$('pitch'), sim=$('sim'), track=$('sound')
+const canvas=$('pitch'), sim=$('sim')
+const stages=[
+  {play:solo,seconds:30,audio:$('sound'),squad:makeSquads,view:direct,names:angles,review:23.78,ticks:[9.42,15,27.5]},
+  {play:gap,seconds:17,audio:$('second'),squad:makeGapSquads,view:directGap,names:[...angles,'Referee'],review:3.41,ticks:[gap.strike,gap.REF,gap.otherStrike]}
+]
+let which=location.hash==='#goal-1'?0:1, stage=stages[which], track=stage.audio, duration=stage.seconds,playlist=false
 const setIcon=(el,name,label,key)=>{
   el.querySelector('use').setAttribute('href','#i-'+name)
   el.setAttribute('aria-label',label);el.title=label+' ('+key+')'
 }
 const timer=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
-const shot={...standardShot}
+const shot={...stage.play.standardShot}
 const orbit={az:-.47,el:.172,r:4.78,ball:false}
 let cursor=0,mode=0,rate=1,playing=false,silent=false,drag=null,fade,toast,raf,anchor,at
 let render=()=>{}
@@ -33,21 +43,26 @@ function wake(){
   },2050)
 }
 function ui(t){
-  const replay=cursor>=15
-  $('rail').style.setProperty('--at',cursor*100/30+'%')
+  const replay=which===1||cursor>=15
+  $('rail').style.setProperty('--at',cursor*100/duration+'%')
   $('time').value=cursor;$('elapsed').textContent=timer(cursor)
   $('clock').textContent=timer(88*60+55+t)
   $('home').textContent=t>=GOAL+.005||replay?2:1
   $('status').textContent=replay?'REPLAY':'LIVE'
   sim.classList.toggle('replay',replay)
+  sim.classList.toggle('official',which===1&&(mode===5||mode===0&&cursor>=gap.REF&&cursor<gap.CLOSE))
   sim.classList.toggle('scored',!replay&&t>GOAL&&t<9.25)
 }
 function setup(){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
-  const scene=new T.Scene()
   const camera=new T.PerspectiveCamera(38,1,.05,290)
-  const stadiumUpdate=stadium(scene), squad=makeSquads(scene), props=matchProps(scene,squad)
+  const depthPass=lens(renderer,camera),transition=dissolve(renderer)
+  function world(){
+    const scene=new T.Scene()
+    const stadiumUpdate=stadium(scene,which===1),squad=stage.squad(scene)
+    return {scene,stadiumUpdate,squad,props:matchProps(scene,squad,stage.play)}
+  }
   let cap=1.75,slow=0,last=0
   function size(){
     const {clientWidth:w,clientHeight:h}=canvas
@@ -56,11 +71,31 @@ function setup(){
     renderer.setSize(w,h,false)
     if(!playing)render()
   }
-  render=()=>{
-    const t=timeAt(cursor), focus=direct(camera,cursor,t,mode,orbit,shot)
-    stadiumUpdate(t,focus.x,focus.z);squad.update(t)
+  function draw(p,t){
+    const {scene,stadiumUpdate,squad,props}=stage.world??=world()
+    squad.update(t)
+    const official=which===1&&(mode===5||mode===0&&p>=gap.REF&&p<gap.CLOSE)
+    if(which===1)squad.roles.ref.root.visible=!official
+    const focus=stage.view(camera,p,t,mode,orbit,shot,squad.main,squad.roles?.ref)
+    stadiumUpdate(t,focus.x,focus.z)
     props(t,shot,camera,$('trail').checked)
-    renderer.render(scene,camera);ui(t)
+    if(focus.depth)depthPass(scene,focus.depth,10.5)
+    else if(which===1&&mode===0&&p>=gap.LOW&&p<4.85){
+      const depth=camera.position.distanceTo(squad.main.root.position)
+      depthPass(scene,depth,3.7*(1-solo.ease(4.26,4.85,p)))
+    }else renderer.render(scene,camera)
+  }
+  render=()=>{
+    const t=stage.play.timeAt(cursor)
+    const fade=which===1&&mode===0?[gap.REF,gap.CLOSE].find(cut=>Math.abs(cursor-cut)<.09):null
+    if(fade){
+      const dt=cursor-fade
+      const outgoing=stage.play.timeAt(fade-.0001)+dt*(fade===gap.REF?.1:1)
+      const incoming=stage.play.timeAt(fade)+dt*(fade===gap.REF?1:.366)
+      transition(1-solo.ease(-.09,.09,dt),
+        ()=>draw(Math.min(cursor,fade-.0001),outgoing),()=>draw(Math.max(cursor,fade),incoming))
+    }else draw(cursor,t)
+    ui(t)
     if(playing){
       const now=performance.now()
       slow=now-last>34?slow+1:Math.max(0,slow-1)
@@ -76,20 +111,24 @@ function setup(){
 }
 function showState(){
   if(playing)setIcon($('play'),'pause','Pause','Space')
-  else if(cursor>=30)setIcon($('play'),'back','Replay','Space')
+  else if(cursor>=duration)setIcon($('play'),'back','Replay','Space')
   else setIcon($('play'),'play','Play','Space')
   wake()
 }
 function tick(){
   if(!playing)return
   const elapsed=(performance.now()-anchor)*.001*rate
-  cursor=clamp(silent?at+elapsed:track.ended?30:track.currentTime,0,30)
-  if(cursor>=29.9999||!silent&&track.ended){cursor=30;pause()}
+  cursor=clamp(silent?at+elapsed:track.ended?duration:track.currentTime,0,duration)
+  if(cursor>=duration-.0001||!silent&&track.ended){
+    cursor=duration;pause()
+    if(playlist&&which===0){choose(1,true);return}
+    setList(false)
+  }
   render()
   if(playing)raf=requestAnimationFrame(tick)
 }
 function play(){
-  if(cursor>=29.999)seek(0)
+  if(cursor>=duration-.001)seek(0)
   if(playing)return
   playing=true;silent=false;at=cursor;anchor=performance.now()
   track.currentTime=cursor;track.playbackRate=rate
@@ -105,8 +144,8 @@ function pause(){
 }
 function toggle(){menusOff();playing?pause():play()}
 function seek(p){
-  cursor=clamp(p,0,30)
-  if(cursor===30)pause()
+  cursor=clamp(p,0,duration)
+  if(cursor===duration)pause()
   at=cursor;anchor=performance.now();track.currentTime=cursor
   render();showState()
 }
@@ -142,7 +181,7 @@ function select(id,i){
   })
 }
 function cameraMode(i){
-  mode=i;$('mode').querySelector('span').textContent=angles[i];select('cameras',i)
+  mode=i;$('mode').querySelector('span').textContent=stage.names[i];select('cameras',i)
   if(i===4)message('Drag to orbit · Scroll to zoom · B to follow the ball')
   render();wake()
 }
@@ -163,9 +202,9 @@ function setShot() {
 for(const key of ['target','height','bend'])$(key).oninput=e=>{
   shot[key]=key==='target'?3.66-e.target.value:+e.target.value;setShot()
 }
-$('defaults').onclick=()=>{Object.assign(shot,standardShot);$('trail').checked=true;setShot()}
+$('defaults').onclick=()=>{Object.assign(shot,stage.play.standardShot);$('trail').checked=!which;setShot()}
 $('trail').onchange=()=>render()
-$('review').onclick=()=>{menusOff();seek(23.78);play()}
+$('review').onclick=()=>{menusOff();cameraMode(0);seek(stage.review);play()}
 $('play').onclick=toggle;$('full').onclick=full
 $('reset').onclick=()=>{seek(0);play()}
 $('mute').onclick=mute;$('level').oninput=()=>{track.muted=false;volume()}
@@ -173,13 +212,46 @@ $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1)
 let resume=false
 $('time').onpointerdown=()=>{resume=playing;pause()}
 $('time').oninput=e=>seek(+e.target.value)
-window.addEventListener('pointerup',()=>{if(resume&&cursor<30)play();resume=false})
+window.addEventListener('pointerup',()=>{if(resume&&cursor<duration)play();resume=false})
 $('time').onpointermove=e=>{
-  const b=$('time').getBoundingClientRect(), v=clamp(e.clientX-b.left,0,b.width), p=v/b.width*30
-  $('hint').textContent=timer(p)+' · '+(p<1.25?'Run':p<3.2?'Hurdle':p<7?'Cut inside':p<9.42?'Strike':p<15?'Goal':p<23.8?'Replay':p<27.5?'Strike':'Goal')
+  const b=$('time').getBoundingClientRect(), v=clamp(e.clientX-b.left,0,b.width), p=v/b.width*duration
+  $('hint').textContent=timer(p)+' · '+(which?gap.action(p):p<1.25?'Run':p<3.2?'Hurdle':p<7?'Cut inside':p<9.42?'Strike':p<15?'Goal':p<23.8?'Replay':p<27.5?'Strike':'Goal')
   $('hint').style.left=clamp(v,65,b.width-65)+'px'
 }
-picker('cameras',angles,cameraMode);picker('speeds',rates.map(v=>v+'×'),setRate)
+function setList(on){
+  playlist=on
+  $('both').setAttribute('aria-pressed',String(on))
+}
+function prepare(){
+  stage=stages[which];track=stage.audio;duration=stage.seconds
+  sim.classList.toggle('second',!!which)
+  $('one').setAttribute('aria-pressed',String(!which))
+  $('two').setAttribute('aria-pressed',String(!!which))
+  $('time').max=duration
+  $('duration').textContent=' / '+timer(duration)
+  $('post').textContent=which?'Inside right post':'Inside left post'
+  document.querySelectorAll('.tick').forEach((el,i)=>el.style.left=stage.ticks[i]/duration*100+'%')
+  $('cameras').replaceChildren()
+  picker('cameras',stage.names,cameraMode)
+  $('trail').checked=!which
+  Object.assign(shot,stage.play.standardShot)
+  Object.assign(orbit,{az:which?2.82:-.47,el:.172,r:4.78,ball:false})
+  mode=0;select('cameras',0);$('mode').querySelector('span').textContent=angles[0]
+  volume();setShot();showState()
+}
+function choose(index,sequence=false){
+  sim.classList.remove('clean')
+  const muted=track.muted
+  pause();menusOff();setList(sequence)
+  cursor=0;which=index;stages[which].audio.muted=muted
+  $('toast').classList.remove('show')
+  prepare();play()
+}
+$('one').onclick=()=>choose(0)
+$('two').onclick=()=>choose(1)
+$('both').onclick=()=>playlist?setList(false):choose(0,true)
+$('scenes').onpointerleave=wake
+picker('speeds',rates.map(v=>v+'×'),setRate)
 document.querySelectorAll('.picker').forEach(el=>{
   const btn=el.firstElementChild,list=btn.nextElementSibling
   btn.onclick=()=>{
@@ -188,7 +260,7 @@ document.querySelectorAll('.picker').forEach(el=>{
   }
 })
 window.addEventListener('pointerdown',ev=>{if(!ev.target.closest('.picker'))menusOff()})
-sim.onpointermove=wake
+sim.onpointermove=()=>{sim.classList.remove('clean');wake()}
 $('control').onpointerleave=wake
 canvas.onpointerdown=e=>{
   wake()
@@ -217,14 +289,14 @@ window.addEventListener('keydown',e=>{
   if(e.altKey||e.metaKey||e.ctrlKey)return
   if(e.key.startsWith('Arrow')&&e.target.matches('input:not(#time)'))return
   const key=e.key.toLowerCase(), act={
-    ' ':toggle,k:toggle,r:()=>{seek(0);play()},m:mute,f:full,c:()=>cameraMode((mode+1)%angles.length),
+    ' ':toggle,k:toggle,r:()=>{seek(0);play()},m:mute,f:full,c:()=>cameraMode((mode+1)%stage.names.length),g:()=>choose(1-which),
     arrowleft:()=>seek(cursor-1),arrowright:()=>seek(cursor+1),',':()=>step(-1),'.':()=>step(1),
-    home:()=>seek(0),end:()=>seek(30),escape:menusOff,
+    h:()=>{menusOff();sim.classList.toggle('clean')},home:()=>seek(0),end:()=>seek(duration),escape:menusOff,
     b:()=>{orbit.ball=!orbit.ball;cameraMode(4);message(orbit.ball?'Orbit · Ball':'Orbit · No. 10')},
     '[':()=>setRate(Math.max(0,rates.indexOf(rate)-1)),']':()=>setRate(Math.min(6,rates.indexOf(rate)+1))
   }[key]
-  if(act||/^[1-5]$/.test(key)){e.preventDefault();wake();if(act)act();else cameraMode(+key-1)}
+  if(act||/^[1-6]$/.test(key)&&+key<=stage.names.length){e.preventDefault();wake();if(act)act();else cameraMode(+key-1)}
 })
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pause()})
 window.addEventListener('error',()=>{if(!$('loading').hidden)$('loading').textContent='This broadcast needs WebGL 2. Try a hardware-accelerated browser.'})
-volume();setRate(3);setShot();select('cameras',0);setup()
+setRate(3);prepare();setup()

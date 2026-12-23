@@ -16,10 +16,10 @@ function sheet(scene,geo,mat,x,y,z){
   m.position.set(x,y,z);scene.add(m)
   return m
 }
-function ground(scene) {
+function ground(scene,alt) {
   const rand=randomStream(514)
   const turf=surface(1024,1024,(c,w,h)=>{
-    c.fillStyle='#82b04d'; c.fillRect(0,0,w,h)
+    c.fillStyle=alt?'#739044':'#82b04d'; c.fillRect(0,0,w,h)
     for(let i=0;i<60000;i++){
       const x=rand()*w,y=rand()*h
       c.fillStyle=rand()<.5?'rgba(37,103,47,0.13)':'rgba(227,225,118,0.15)'
@@ -176,10 +176,15 @@ function boards(dark){
     }
   })
 }
-function stands(scene) {
-  band(scene,-2.74,.03,-2.74,.975,0xffffff,boards(false),12)
-  band(scene,-2.735,.98,-2.735,1.035,0x173b70)
-  band(scene,-.4,0,-.4,1.05,0x1e4372)
+function stands(scene,alt) {
+  const setback=alt?-1.09:-2.74
+  band(scene,setback,.03,setback,.975,0xffffff,alt?pitchBoards():boards(false),12)
+  band(scene,setback+.005,.98,setback+.005,1.035,0x173b70)
+  band(scene,-.4,0,-.4,alt?1.84:1.05,0x1e4372)
+  if(alt){
+    band(scene,-.43,1.82,-.43,1.88,0xb3c5d2)
+    band(scene,-.435,1.88,-.435,2.33,0xffffff,rail(),106)
+  }
   const random=randomStream(196)
   const positions=[],uv=[],opts=[],indices=[]
   for(let tier=0;tier<2;tier++) {
@@ -253,7 +258,7 @@ function stands(scene) {
   band(scene,10.39,17.425,10.39,17.53,0x84a8db)
   return t=>{crowdMat.uniforms.clock.value=t}
 }
-export function stadium(scene) {
+export function stadium(scene,alt=false) {
   const sky=new T.Mesh(new T.SphereGeometry(199,36,24),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,
     vertexShader:`varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -263,11 +268,12 @@ export function stadium(scene) {
     #include <colorspace_fragment>
     }`}))
   sky.position.x=52.5;scene.add(sky)
-  scene.fog=new T.FogExp2(0x8db9ee,.0083)
-  ground(scene)
-  const fans=stands(scene)
-  scene.add(new T.HemisphereLight(0xfffaff,0xcddfc2,2.04))
-  const sun=new T.DirectionalLight(0xffefce,2.05)
+  scene.fog=new T.FogExp2(0x8db9ee,alt?.0045:.0083)
+  ground(scene,alt)
+  const fans=stands(scene,alt)
+  const updateBoard=alt?scoreBoard(scene):null
+  scene.add(new T.HemisphereLight(0xfffaff,0xcddfc2,alt?2.07:2.04))
+  const sun=new T.DirectionalLight(0xffefce,alt?1.31:2.05)
   sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
   Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:65})
   sun.shadow.camera.updateProjectionMatrix()
@@ -275,7 +281,65 @@ export function stadium(scene) {
   scene.add(sun,sun.target)
   return (t,x,z)=>{
     fans(t)
+    if(updateBoard)updateBoard(t)
     const xx=Math.round(x*3)/3,zz=Math.round(z*3)/3
     sun.position.set(xx-10,25,zz+11);sun.target.position.set(xx,0,zz)
+  }
+}
+function pitchBoards(){
+  return surface(4096,128,(c,w,h)=>{
+    c.textAlign='center';c.textBaseline='middle'
+    for(let i=0;i<4;i++){
+      c.fillStyle=['#152032','#ec3526','#fdc448','#12388f'][i]
+      c.fillRect(1024*i,0,1024,h)
+      c.fillStyle=i===2?'#102d6b':'#fffef8'
+      c.font='italic 900 82px Arial'
+      c.fillText(['FÚTBOL   ››','VAMOS   VAMOS','COPA  AZUL','Z10   SPORT'][i],512+1024*i,68)
+    }
+  })
+}
+function rail(){
+  return surface(256,36,c=>{
+    c.fillStyle='#334967';c.fillRect(0,0,256,36)
+    c.fillStyle='#f4f7ff'
+    for(let i=0;i<256;i+=8)c.fillRect(i,0,2,36)
+    c.fillRect(0,0,256,2)
+    c.fillStyle='#549fee';c.fillRect(26,0,106,31)
+    c.fillStyle='#fffcf6';c.fillRect(26,8,106,14)
+    c.textAlign='center';c.font='bold 13px Arial';c.fillStyle='#163b68';c.fillText('VAMOS',79,20)
+  })
+}
+// The oval display comes into the referee's field of view as the lens tilts up.
+function scoreBoard(scene){
+  const bg=new T.MeshBasicMaterial({color:0x11244b})
+  for(const z of [-1.1,2.3,5.7,9.1])sheet(scene,new T.BoxGeometry(.43,4.6,.44),bg,-15.6,20.2,z)
+  const disk=sheet(scene,new T.CylinderGeometry(1,1,.73,80),bg,-15.36,20.13,4)
+  disk.rotation.z=-Math.PI/2;disk.scale.set(3.56,1,8.43)
+  const board=surface(768,288,c=>{})
+  const screen=sheet(scene,new T.CircleGeometry(1,80),new T.MeshBasicMaterial({map:board}),-14.95,20.13,4)
+  screen.rotation.y=Math.PI*.5;screen.scale.set(8.31,3.39,1)
+  let last
+  return t=>{
+    const frame=Math.floor(t*15)+(t>=GOAL?1000:0)
+    if(last===frame)return
+    last=frame
+    const c=board.image.getContext('2d')
+    c.fillStyle='#0e1e3c';c.fillRect(0,0,768,288)
+    c.fillStyle='#1d72c9';c.fillRect(0,40,146,207)
+    c.fillStyle='#087054';c.fillRect(622,40,146,207)
+    c.fillStyle='#ffffff';c.font='900 28px Arial';c.textAlign='center'
+    c.fillText('AZU',91,117);c.fillText('VER',677,117)
+    c.font='900 65px Arial';c.fillText(t>=GOAL?'1':'0',91,187);c.fillText('0',677,187)
+    c.font='bold 20px Arial';c.fillText('Z10   •   COPA  AZUL',384,34)
+    c.fillStyle='#79a54e';c.fillRect(150,47,468,196)
+    for(let i=0;i<9;i+=2){c.fillStyle='#6d9b47';c.fillRect(150+52*i,47,52,196)}
+    c.lineWidth=3;c.strokeStyle='white';c.strokeRect(168,56,432,176);c.strokeRect(520,89,80,107)
+    c.strokeRect(565,123,35,45)
+    for(let i=0;i<12;i++){
+      c.fillStyle=i%2?'#eef1ff':'#065944'
+      c.beginPath();c.arc(213+(i*103%267)+22*(t-5),71+(i*77%139),4,0,TAU);c.fill()
+    }
+    c.fillStyle='#fff';c.beginPath();c.arc(mix(403,603,ease(5.34,6.92,t)),138,3,0,TAU);c.fill()
+    board.needsUpdate=true
   }
 }

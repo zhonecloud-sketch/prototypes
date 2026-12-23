@@ -1,24 +1,38 @@
 # Final Minute
 
-Open [index.html](index.html) in a browser with WebGL 2. Press **Play** to hear the commentary and crowd. The file contains the character, stadium, sound and code. You can use it offline.
+Open [index.html](index.html) in a browser with WebGL 2. The page opens on the second goal. Select a goal at the top of the page to play it with commentary and crowd sound. Select **Play both** for the full 47 seconds. The page contains both scenes and works offline.
 
-The first 15 seconds show the attack and celebration. The second half replays the same play in slow motion from new angles. The [reference clip](https://www.youtube.com/watch?v=SttamR1hsRI&t=594s) cuts away from the football. The animation joins the football shots with original poses for the supplied No. 10 rig.
+Both scenes use the supplied No. 10 rig. The poses and camera paths are original approximations of the football action in the reference clips.
+
+| Goal | Length | Camera sequence | Boot contact |
+| --- | --- | --- | --- |
+| [01 Solo run](index.html#goal-1) | 30 s | Moving sideline view, goal, knee slide and slow replay | 7.62 s and 24.96 s |
+| [02 Through the gap](index.html#goal-2) | 17 s | High view, low tracking shot, referee view and celebration close-up | 4.31 s and 12.10 s |
+
+The [first clip](https://www.youtube.com/watch?v=SttamR1hsRI&t=594s) cuts away from the play. Goal 1 joins the football shots into a run and a replay. In Goal 2, the broadcast follows [2:43–3:00 of the second clip](https://www.youtube.com/watch?v=evs534bh0c0&t=163s). The low view starts at 0.36 seconds. The camera switches to the referee at 7.86 seconds and to the celebration at 14.59 seconds.
+
+## Review the keeper and referee
+
+In Goal 2, pause at 0.94, 1.85 and 2.78 seconds to see the referee change feet. His head sets the camera position for the second view. The keeper pushes off at about 6 seconds. The ball passes his gloves near 6.1 seconds. He turns, lowers both hands and spreads his legs before the camera cuts away. Select **Touchline** and go to 13.37 seconds to see the landing.
 
 ## Study the kick
 
 1. Open **Shot settings** beside the speed control.
-2. Set the distance inside the left post, the height at the goal and the curve. Each setting keeps the shot on target.
-3. Select **Watch the strike**. The boot meets the ball at 7.62 seconds in the broadcast and 24.96 seconds in the replay.
+2. Set the distance inside the post, the height at the goal and the curve. Goal 1 targets the left corner. Goal 2 targets the right corner.
+3. Select **Watch the strike** to jump to the slow view.
 4. Press **Space** to pause. Drag the pitch to view the pose from another angle.
 
 | Control | Action |
 | --- | --- |
 | Space or click the pitch | Play or pause |
+| G | Switch goals |
+| H | Hide or show controls and broadcast graphics |
 | R | Restart |
 | Left or right arrow | Skip one second |
 | Comma or period | Step back or forward by 1/60 second |
 | [ or ] | Change speed from 0.25× to 2× |
 | C or 1–5 | Cycle cameras or choose Broadcast, Touchline, Chase, Tactical or Orbit |
+| 6 | Stay with the referee in Goal 2 |
 | Drag or scroll | Orbit or zoom |
 | B | Switch the orbit target between No. 10 and the ball |
 | M or F | Toggle mute or full screen |
@@ -27,8 +41,8 @@ The first 15 seconds show the attack and celebration. The second half replays th
 
 Run these commands from `final_minute` with Node.js 24. The source uses Three.js from `../lib`. The built page includes its MIT license.
 
-1. Edit the paths and timing in `src/play.mjs`, poses in `src/player.mjs` or cameras in `src/director.mjs`.
-2. Run `node test.mjs` to check boot contact, pitch clearance, replay timing, shot placement and camera framing.
+1. For Goal 1, edit paths in `src/play.mjs`, poses in `src/player.mjs` or cameras in `src/director.mjs`. For Goal 2, use `src/gap.mjs`, `src/gap-poses.mjs` and `src/gap-director.mjs`. Edit the second keeper and referee in `src/officials.mjs`.
+2. Run `node test.mjs` to check boot contact, glove clearance, the landing, referee steps, replay timing, shot placement and camera framing.
 3. Run `npm install --no-save --no-package-lock esbuild@0.28.2` once.
 4. Run `node build.cjs` to rebuild `index.html`.
 

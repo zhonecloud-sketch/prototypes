@@ -37,6 +37,15 @@
       <span id="status">LIVE</span>
     </div>
   </header>
+  <nav id="scenes" aria-label="Goal selection">
+    <button id="one" data-scene="0" title="Goal 1 · Solo run"><b>01</b> Solo run</button>
+    <button id="two" data-scene="1" title="Goal 2 · Through the gap"><b>02</b> Through the gap</button>
+    <button id="both" aria-label="Play both goals" title="Play both goals in sequence" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="M3 5h16M3 11h9M3 17h6" stroke-linecap="round"/><path d="M15 10l7 5-7 5z" stroke="none" fill="currentColor"/></svg>
+      <span>Play both</span>
+    </button>
+  </nav>
+  <div id="refTag"><svg viewBox="0 0 24 24"><use href="#i-cam"/></svg> REFEREE VIEW</div>
   <div id="toast" role="status"></div>
   <section id="control" aria-label="Replay controls">
     <div id="rail">
@@ -51,7 +60,7 @@
         <button id="prev" title="Previous frame (,)" aria-label="Previous frame"><svg style="transform:scaleX(-1)"><use href="#i-next"/></svg></button>
         <button id="next" title="Next frame (.)" aria-label="Next frame"><svg><use href="#i-next"/></svg></button>
       </div>
-      <span class="readout"><span id="elapsed">0:00</span><span class="length"> / 0:30</span></span>
+      <span class="readout"><span id="elapsed">0:00</span><span class="length" id="duration"> / 0:30</span></span>
       <div class="space"></div>
       <div class="picker">
         <button id="mode" aria-haspopup="true" aria-expanded="false" aria-label="Camera" title="Camera (C)"><svg><use href="#i-cam"/></svg><span>Broadcast</span><svg class="arr"><use href="#i-arr"/></svg></button>
@@ -65,7 +74,7 @@
         <button id="settings" aria-haspopup="true" aria-expanded="false" aria-label="Shot settings" title="Shot settings"><svg><use href="#i-adjust"/></svg></button>
         <div id="options" class="pop" hidden>
           <div class="sub">Shot settings<button id="defaults">Reset</button></div>
-          <label for="target">Inside left post <output></output></label>
+          <label for="target"><span id="post">Inside left post</span> <output></output></label>
           <input id="target" type="range" min=".24" max=".81" step=".01">
           <label for="height">Height at goal <output></output></label>
           <input id="height" type="range" min="1.88" max="2.27" step=".01">
@@ -85,6 +94,7 @@
   <div id="loading" role="status">Taking the pitch…</div>
 </main>
 <audio id="sound" preload="auto" src="data:audio/mpeg;base64,SOUND_FILE"></audio>
+<audio id="second" preload="auto" src="data:audio/mpeg;base64,SECOND_TRACK"></audio>
 <script>/*script*/</script>
 <!--license-->
 </body>

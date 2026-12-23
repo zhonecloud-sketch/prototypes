@@ -1,5 +1,6 @@
 import * as T from '../../lib/three.module.js'
-import {TAU, clamp, ease, mix, ballAt, ballSpin, runner, GOAL,HIT,KICK,radius} from './play.mjs'
+import * as first from './play.mjs'
+import {TAU, clamp, ease, mix, GOAL,HIT,KICK,radius} from './play.mjs'
 import {surface, randomStream} from './stadium.mjs'
 const V=T.Vector3
 function post(parent,a,b,r=.056,mat=null){
@@ -9,7 +10,7 @@ function post(parent,a,b,r=.056,mat=null){
   m.quaternion.setFromUnitVectors(new V(0,1,0),delta.normalize())
   m.castShadow=true; parent.add(m);return m
 }
-export function goal(scene,far=false){
+export function goal(scene,far=false,ballAt=first.ballAt,hex=false){
   const frame=new T.Group();scene.add(frame)
   if(far){frame.position.x=105;frame.rotation.y=Math.PI}
   for(let z of [-3.66,3.66]){
@@ -28,9 +29,21 @@ export function goal(scene,far=false){
       if(j)ix.push(k-n-1,k)
     }
   }
-  grid(54,18,(s,u)=>[-2+.47*u,2.44*u,7.32*s-3.66])
-  grid(54,12,(s,u)=>[-1.53*u,2.44,7.32*s-3.66])
-  for(let z of [-3.66,3.66])grid(12,18,(s,u)=>[(-2+.47*u)*s,2.44*u,z])
+  function honeycomb(n,m,point){
+    // Each point has two vertical neighbours and one alternating cross tie.
+    const start=pts.length/3
+    for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
+      const index=start+j*(n+1)+i
+      const shift=i===0||i===n?0:((i+j)%2?.18:-.18)
+      pts.push(...point((i+shift)/n,j/m))
+      if(j)ix.push(index-n-1,index)
+      if(i&&((i+j)%2===0||j===0||j===m))ix.push(index-1,index)
+    }
+  }
+  const netting=hex?honeycomb:grid
+  netting(54,hex?24:18,(s,u)=>[-2+.47*u,2.44*u,7.32*s-3.66])
+  netting(54,hex?16:12,(s,u)=>[-1.53*u,2.44,7.32*s-3.66])
+  for(let z of [-3.66,3.66])netting(12,hex?24:18,(s,u)=>[(-2+.47*u)*s,2.44*u,z])
   const geo=new T.BufferGeometry()
   const p=new T.Float32BufferAttribute(pts,3)
   geo.setIndex(ix);geo.setAttribute('position',p)
@@ -48,14 +61,15 @@ export function goal(scene,far=false){
       const r=Math.hypot(b-y,c-z,.83*(a+1.63))
       const lag=dt-.097*r+.014, pin=clamp(-a*1.7)*clamp(b*3.5)
       let dx=0
-      if(lag>0&&moving) dx=pin*(.97*Math.exp(-r*r*1.48)*(1-Math.exp(-34*lag))*Math.exp(-8*lag)+.16*Math.sin(35*lag)*Math.exp(-4.3*lag-r*.92))
+      if(lag>0&&moving) dx=pin*((hex?1.26:.97)*Math.exp(-r*r*1.48)*(1-Math.exp(-34*lag))*Math.exp(-8*lag)+.16*Math.sin(35*lag)*Math.exp(-4.3*lag-r*.92))
       p.setXYZ(i/3,a-dx,b+dx*.27*(y-b),c+dx*.27*(z-c))
     }
     p.needsUpdate=true
   }
 }
 // Truncate an icosahedron. Each red pentagon and ivory hexagon has a rim.
-function makeBall(){
+function makeBall(alt){
+  let patchIndex=0
   const base=new T.IcosahedronGeometry(1,0).attributes.position
   const rings=new Map(), coords=[],colors=[],indices=[]
   const raw=(i)=>new V().fromBufferAttribute(base,i).normalize()
@@ -88,7 +102,7 @@ function makeBall(){
   for(const [axis,pts] of rings.values()){
     const u=pts[0].clone().projectOnPlane(axis).normalize(), v=axis.clone().cross(u)
     const angle=p=>Math.atan2(p.dot(v),p.dot(u))
-    patch(pts.sort((a,b)=>angle(a)-angle(b)),0xe23724)
+    patch(pts.sort((a,b)=>angle(a)-angle(b)),alt?[0x09275d,0x177756,0xf8422d][patchIndex++%3]:0xe23724)
   }
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(coords,3))
@@ -100,7 +114,7 @@ function makeBall(){
   b.scale.setScalar(radius)
   b.castShadow=true;return b
 }
-function trail(scene,color,offset){
+function trail(scene,color,offset,ballAt){
   const n=32, vs=new T.BufferAttribute(new Float32Array(n*2*3),3)
   const geo=new T.BufferGeometry(),ix=[],col=[]
   for(let i=0;i<n;i++){
@@ -131,24 +145,27 @@ function trail(scene,color,offset){
 }
 // Turf is thrown off the studs on push-off, with a larger spray on each slide.
 // Event times and velocities are seeded so a backwards scrub reverses every chip.
-function divots(scene){
+function divots(scene,runner,alt){
   const rng=randomStream(796), seeds=[]
   function spray(t,x,z,n,ax,az,strength){
     for(let i=0;i<n;i++) seeds.push([t+.047*rng(),x+rng()*.106-.053,z+rng()*.106-.053,
       ax+rng()-.5,az+rng()-.5,(.53+rng()*1.08)*strength,.007+.014*rng()])
   }
-  for(let i=0;i<37;i++){
+  for(let i=alt?9:0;i<37;i++){
     const t=.179+i*.25
     if(t>1.1&&t<1.82)continue
     const {x,z,yaw}=runner(t)
     spray(t,x-.199*Math.sin(yaw),z-.199*Math.cos(yaw)+(i%2?-.1:.1),5,-Math.sin(yaw),-Math.cos(yaw),.82)
   }
-  for(let i=0;i<19;i++){
+  if(!alt)for(let i=0;i<19;i++){
     spray(1.01+i*.044,46.61+i*.082,6.62,4,1.1,-.29,1.21)
     const t=9.706+i*.039,{x,z}=runner(t)
     for(let s of [1,-1])spray(t,x+s*.16,z,4,s*.46,.71,1.07)
   }
-  spray(6,21.1,3.94,14,1.6,-.21,1.39)
+  if(alt){
+    spray(6,20.29,-3.97,15,1.55,-.4,1.34)
+    for(let i=0;i<12;i++)spray(6.041+i*.028,18.12+.036*i,-2.47-.029*i,4,.95,-.53,.913)
+  }else spray(6,21.1,3.94,14,1.6,-.21,1.39)
   const geo=new T.OctahedronGeometry(1,0)
   const chips=new T.InstancedMesh(geo,new T.MeshBasicMaterial({vertexColors:false}),seeds.length)
   chips.frustumCulled=false;scene.add(chips)
@@ -189,11 +206,12 @@ function celebration(scene){
     flecks.instanceMatrix.needsUpdate=true
   }
 }
-export function matchProps(scene,squad){
-  const b=makeBall();scene.add(b)
-  const net=goal(scene), confetti=celebration(scene), dirt=divots(scene)
+export function matchProps(scene,squad,play=first){
+  const {runner,ballAt,ballSpin}=play,alt=play!==first
+  const b=makeBall(alt);scene.add(b)
+  const net=goal(scene,false,ballAt,alt), confetti=alt?()=>{}:celebration(scene), dirt=divots(scene,runner,alt)
   goal(scene,true)
-  const streaks=[trail(scene,0x2673ed,-1),trail(scene,0xfffef3,0),trail(scene,0xffbd23,1)]
+  const streaks=[trail(scene,0x2673ed,-1,ballAt),trail(scene,0xfffef3,0,ballAt),trail(scene,0xffbd23,1,ballAt)]
   const shade=surface(128,128,c=>{
     const g=c.createRadialGradient(64,64,0,64,64,64)
     g.addColorStop(0,'#031320cd');g.addColorStop(.45,'#09201769');g.addColorStop(1,'#13281000')
