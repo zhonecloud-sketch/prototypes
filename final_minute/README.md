@@ -11,9 +11,13 @@ Both scenes use the supplied No. 10 rig. The poses and camera paths are original
 
 The [first clip](https://www.youtube.com/watch?v=SttamR1hsRI&t=594s) cuts away from the play. Goal 1 joins the football shots into a run and a replay. In Goal 2, the broadcast follows [2:43–3:00 of the second clip](https://www.youtube.com/watch?v=evs534bh0c0&t=163s). The low view starts at 0.36 seconds. The camera switches to the referee at 7.86 seconds and to the celebration at 14.59 seconds.
 
-## Review the keeper and referee
+## Review the block and dive
 
-In Goal 2, pause at 0.94, 1.85 and 2.78 seconds to see the referee change feet. His head sets the camera position for the second view. The keeper pushes off at about 6 seconds. The ball passes his gloves near 6.1 seconds. He turns, lowers both hands and spreads his legs before the camera cuts away. Select **Touchline** and go to 13.37 seconds to see the landing.
+In **Through the gap**, pause at 4.31 seconds and press the period key to step forward. No. 21 lifts his left boot above the shot. The ball glances off No. 2’s left boot at 4.47 seconds. Watch him turn his head toward goal and brace with his left hand. The referee sees the same strike at 12.10 seconds.
+
+The keeper pushes off at about 6 seconds. The ball passes his gloves at 6.14 seconds. His thighs follow the turn of his pelvis as he lowers his hands. Select **Touchline** and go to 13.37 seconds to see the landing.
+
+In **Solo run**, the same lens effect softens the spectators in every camera view while keeping the pitch and players in focus.
 
 ## Study the kick
 
@@ -42,7 +46,7 @@ In Goal 2, pause at 0.94, 1.85 and 2.78 seconds to see the referee change feet. 
 Run these commands from `final_minute` with Node.js 24. The source uses Three.js from `../lib`. The built page includes its MIT license.
 
 1. For Goal 1, edit paths in `src/play.mjs`, poses in `src/player.mjs` or cameras in `src/director.mjs`. For Goal 2, use `src/gap.mjs`, `src/gap-poses.mjs` and `src/gap-director.mjs`. Edit the second keeper and referee in `src/officials.mjs`.
-2. Run `node test.mjs` to check boot contact, glove clearance, the landing, referee steps, replay timing, shot placement and camera framing.
+2. Run `node test.mjs` to check boot contact, defenders’ positions and gaze, keeper joint limits, glove clearance, the landing, referee steps, replay timing, shot placement and camera framing.
 3. Run `npm install --no-save --no-package-lock esbuild@0.28.2` once.
 4. Run `node build.cjs` to rebuild `index.html`.
 

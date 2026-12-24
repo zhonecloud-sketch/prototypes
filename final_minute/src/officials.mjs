@@ -1,5 +1,5 @@
-import {Vector3 as V,Quaternion as Q,Matrix4} from '../../lib/three.module.js'
-import {arm,leg,quat,body,blend} from './player.mjs'
+import {Vector3 as V,Quaternion as Q,Euler} from '../../lib/three.module.js'
+import {arm,leg,quat,body,blend,hinge} from './player.mjs'
 import {TAU,ease,mix,sample,pulse,clamp} from './play.mjs'
 import {ballAt,other} from './gap.mjs'
 const {sin,cos,PI}=Math
@@ -87,7 +87,7 @@ const dive=[
   [7.854,3.617,0.424,-3.979,-.059,.573,.419,.182,.624,-.204],
   [8.126,3.615,0.459,-3.912,.021,.187,.686,.119,.408,-.084],
   [8.45,3.611,0.446,-3.906,.015,.067,.801,.035,.18,.072],
-  [9.85,3.61,0.428,-3.913,.024,.089,.831,.003,.093,.281]
+  [9.85,3.61,0.446,-3.913,.024,.089,.831,.003,.093,.281]
 ]
 // Left and right wrists relative to the pelvis. Load with low hands, raise
 // the far glove first, meet at full reach, then sweep down into the brace.
@@ -123,35 +123,49 @@ const wrists=[
   [8.22,.443,-.024,.166, -.089,-.041,.403],
   [9.85,.363,-.046,.17, -.105,-.04,.389]
 ]
-// Ankle heights are absolute. The right leg folds first, then scissors
-// past the left while the upper body turns back towards the net.
+// Only planted feet have targets in pitch coordinates. Once both boots
+// leave the turf, the legs follow the pelvis instead of chasing two points.
 const ankles=[
   // time, lateral, height, depth, pitch, yaw, bank for each foot
   [1,-.136,.089,.247,0,-1.97,0, .162,.089,-.246,0,-2.39,0],
   [5.89,-.196,.089,.278,0,-1.861,0, .213,.089,-.311,0,-2.39,0],
   [6.352,-.181,.089,.308,0,-1.835,0, .242,.089,-.34,0,-2.357,0],
   [6.48,-.21,.113,.372,.104,-1.812,0, .29,.089,-.384,0,-2.299,0],
-  [6.563,-.138,.089,.285,0,-1.798,0, .376,.11,-.49,.153,-2.203,0],
-  [6.598,-.071,.089,.205,0,-1.798,0, .424,.148,-.514,.456,-2.133,0],
+  [6.563,-.138,.093,.285,0,-1.798,0, .376,.123,-.49,.153,-2.203,0],
+  [6.598,-.071,.097,.205,0,-1.798,0, .424,.16,-.514,.456,-2.133,0],
   [6.667,.074,.125,.031,.264,-1.75,0, .445,.191,-.439,.87,-1.923,-.127],
-  [6.71,.161,.18,-.073,.72,-1.627,0, .467,.241,-.394,1.051,-1.845,-.177],
-  [6.748,.216,.204,-.103,1.032,-1.491,0, .445,.265,-.419,1.091,-1.837,-.188],
-  [6.793,.359,.329,-.069,1.213,-1.211,.14, .258,.242,-.367,1.241,-1.812,-.123],
-  [6.845,.396,.427,-.086,1.28,-.845,.259, .102,.248,-.235,1.095,-1.642,-.15],
-  [6.897,.426,.527,-.24,1.335,-.484,.416, -.043,.242,-.097,.886,-1.426,-.22],
-  [6.943,.591,.67,-.379,1.201,-.321,.638, -.171,.363,.11,.638,-1.241,-.29],
-  [6.998,.695,.879,-.412,.99,-.211,.893, -.321,.552,.363,.442,-1.16,-.414],
-  [7.055,.713,1.014,-.321,.844,-.075,1.119, -.388,.652,.465,.311,-1.075,-.531],
-  [7.143,.683,.91,-.368,.782,-.069,1.297, -.416,.677,.513,.26,-1.064,-.632],
-  [7.21,.65,.74,-.387,.736,-.047,1.394, -.432,.548,.496,.184,-1.008,-.609],
-  [7.295,.61,.449,-.438,.89,-.084,1.17, -.496,.314,.329,.457,-.852,-.507],
-  [7.409,.481,.227,-.546,1.13,.223,.826, -.56,.193,.019,.812,-.66,-.363],
-  [7.552,.302,.231,-.585,1.25,.35,.59, -.5,.205,-.268,1.18,-.271,-.26],
-  [7.734,.038,.238,-.527,1.326,.45,.243, -.376,.221,-.372,1.305,.146,-.131],
-  [7.94,-.172,.193,-.429,1.345,.721,.038, -.408,.191,-.217,1.355,.508,-.026],
-  [8.27,-.213,.19,-.391,1.42,.853,0, -.418,.188,-.166,1.412,.679,0],
-  [9.85,-.209,.19,-.389,1.42,.858,0, -.418,.188,-.159,1.413,.682,0]
 ]
+
+// Degrees, relative to the turning upper body. First the pelvic tilt, turn
+// and bank, then hip pitch, outward swing, axial twist, knee and ankle
+// for each leg. The right knee tucks in as the left heel swings behind.
+const flight=[
+  [6.55,  0, 0, 0,  -61,28,-20,85,-42,  -35,32,  5, 36, -3],
+  [6.61,  0, 0, 0,  -49,21, -3,75,-38,  -14,31, -7, 15, 23],
+  [6.67,  0, 0, 0,  -23, 8, 10,41,-13,   -2,23,-12,  8, 35],
+  [6.748, 0, 0, 0,    3,-3, 12, 8, 34,    9,14,-15,  8, 34],
+  [6.793, 2, 0, 6,   10, 1,  9,19, 28,    6, 8,-12, 14, 27],
+  [6.845, 7, 4,18,   11, 5, 10,37, 20,   -7, 3,-18, 23, 21],
+  [6.9,   8,10,24,   12,11, 10,50, 20,  -29, 5,-22, 39, 15],
+  [6.966, 9,24,21,   15,28, -4,70, 20,  -65,22,-12, 73, 12],
+  [7.055,15,37,16,   22,46,-14,68, 18,  -87,34, 16, 84, 12],
+  [7.143,18,38,13,   22,47,-17,67, 17,  -90,36, 30, 89, 11],
+  [7.212,19,38, 7,   22,47,-22,63, 15,  -87,41, 32, 92,  8],
+  [7.271,12,29,-2,   22,47,-20,68, 12,  -58,47, 23,101,  5],
+  [7.354, 2,21,-6,   14,38,-17,60,  5,  -45,47,  6, 83,  0],
+  [7.51,  4, 4,-6,   18,34, 10,46,-12,  -35,47, -7, 80,-11],
+  [7.664, 0, 3, 1,   -6,37, 23,84,-22,  -22,47, -7, 92,-23],
+  [7.854, 2, 1,-3,  -12,12, 16,98,-27,  -20,41, -4,105,-29],
+  [8.126, 0, 0, 0,   -2, 3, 10,104,-27,  -7,27,  2,108,-25],
+  [8.45,  0, 0, 0,    5,10,  4,104,-28,   3,22, -2,105,-26],
+  [9.85,  0, 0, 0,    4,10,  4,104,-28,   2,23, -2,106,-26]
+]
+const rad=PI/180
+function bendHip(l,pitch,out,twist){
+  // Flex about the pelvic X axis, swing out, then twist on the femur.
+  l.thigh.rotation.set(clamp(pitch,-92,23)*rad,clamp(twist,-38,38)*rad,
+    l.s*clamp(out,-10,47)*rad,'XZY')
+}
 
 // Two short steps per adjustment. Store each support point in the fixed
 // pitch basis so the soles do not drift while the keeper tracks the run.
@@ -172,40 +186,9 @@ function adjustFeet(ankle,t,steps){
   ankle.set(mix(prevX,x,u),.089+.042*sin(PI*u),mix(prevZ,z,u))
 }
 
-// Place a two-bone limb without changing the bind lengths. Use a common
-// hinge axis for both segments so the boot and wrist can turn independently.
-function reach(start,end,tip,parent,target,pole,isArm,s,landing=0){
-  const a=end.position.length(), b=tip.position.length()
+function reach(start,end,tip,parent,target,pole,isArm,s){
   const origin=start.getWorldPosition(new V()).applyQuaternion(inverse)
-  const dir=target.sub(origin)
-  const d=clamp(dir.length(),Math.abs(a-b)+.007,a+b-.00018)
-  dir.normalize()
-  const along=(a*a-b*b+d*d)/(2*d)
-  pole.addScaledVector(dir,-dir.dot(pole)).normalize()
-  const radius=Math.sqrt(Math.max(0,a*a-along*along))
-  // Slide the knee around the hip-to-ankle line on landing. The sole and
-  // knee can then meet the turf without translating the entire player.
-  if(landing){
-    const up=new V(0,1,0).addScaledVector(dir,-dir.y).normalize()
-    const side=up.clone().cross(dir)
-    const floor=.059+(s>0?.015*(1-ease(.195,.265,origin.y)):0)
-    const h=clamp((floor-origin.y-along*dir.y)/(up.y*radius),-.976,.976)
-    const support=up.multiplyScalar(h).addScaledVector(side,-s*Math.sqrt(1-h*h))
-    pole.lerp(support,landing).normalize()
-  }
-  const upper=dir.clone().multiplyScalar(along).addScaledVector(pole,radius)
-  const lower=dir.clone().multiplyScalar(d).sub(upper)
-  const axis=dir.cross(pole).multiplyScalar(isArm?1:-1)
-  function orient(v){
-    const y=v.normalize().negate()
-    const q=new Q().setFromRotationMatrix(new Matrix4().makeBasis(axis,y,axis.clone().cross(y)))
-    if(isArm)q.multiply(quat(0,0,-s*24*PI/180))
-    return q
-  }
-  const first=orient(upper), second=orient(lower)
-  start.quaternion.copy(parent).invert().multiply(first)
-  end.quaternion.copy(first).invert().multiply(second)
-  return second
+  return hinge(start,end,tip,parent,target.sub(origin),pole,isArm,s)
 }
 
 export function stopShot(a,t){
@@ -218,16 +201,39 @@ export function stopShot(a,t){
   const shoulders=rotation.clone().multiply(chest)
   const hip=a.root.position.clone().applyQuaternion(inverse)
   const hands=sample(wrists,t), boots=sample(ankles,t)
+  const lift=ease(6.55,6.615,t), pose=sample(flight,t)
+  // Share the counter-rotation across the waist and spine. Preserve the
+  // chest orientation so the gloves still meet on the same line.
+  // Limit the combined rotation even when tilt, turn and bank peak together.
+  const tilt=new Q().setFromEuler(new Euler(pose[0]*rad,pose[1]*rad,pose[2]*rad,'YXZ'))
+  const pelvis=new Q().rotateTowards(tilt,44*rad)
+  a.rig.pelvis.quaternion.copy(pelvis)
+  const half=new Q().slerp(pelvis,.5)
+  a.rig.waist.quaternion.premultiply(pelvis.invert()).multiply(half)
+  a.rig.spine.quaternion.premultiply(half.invert())
   const stretch=pulse(t,6.49,6.74,6.805,6.967)
   const brace=ease(6.813,7.214,t), recover=ease(7.34,8.075,t)
   for(const l of a.limbs){
     const {s,upper,fore,hand,thigh,shin,foot,fingers}=l
     const i=s>0?0:6
-    const ankle=hip.clone().add(new V(boots[i],boots[i+1]-y,boots[i+2]))
-    adjustFeet(ankle,t,s>0?leftSet:rightSet)
-    const pole=new V(.239*s,0,1).applyQuaternion(rotation)
-    const shank=reach(thigh,shin,foot,rotation,ankle,pole,false,s,ease(7.162,7.278,t))
-    foot.quaternion.copy(shank).invert().multiply(quat(boots[i+3],boots[i+4],boots[i+5]))
+    const j=s>0?3:8
+    let pitch=pose[j], out=pose[j+1], twist=pose[j+2], knee=pose[j+3]
+    const toe=quat(pose[j+4]*rad)
+    if(lift<1){
+      const ankle=hip.clone().add(new V(boots[i],boots[i+1]-y,boots[i+2]))
+      adjustFeet(ankle,t,s>0?leftSet:rightSet)
+      const pole=new V(.239*s,0,1).applyQuaternion(rotation)
+      const shank=reach(thigh,shin,foot,rotation,ankle,pole,false,s)
+      const hipAngles=new Euler().setFromQuaternion(thigh.quaternion,'XZY')
+      pitch=mix(hipAngles.x/rad,pitch,lift)
+      out=mix(s*hipAngles.z/rad,out,lift)
+      twist=mix(hipAngles.y/rad,twist,lift)
+      knee=mix(shin.rotation.x/rad,knee,lift)
+      toe.slerp(shank.invert().multiply(quat(boots[i+3],boots[i+4],boots[i+5])),1-lift)
+    }
+    bendHip(l,pitch,out,twist)
+    shin.rotation.set(clamp(knee,5,115)*rad,0,0)
+    foot.quaternion.copy(toe)
     const wrist=hip.clone().add(new V().fromArray(hands,i/2))
     const elbow=new V(s*(.78+.53*stretch),-1+1.22*stretch+.52*brace,-.77+.71*recover).applyQuaternion(shoulders)
     elbow.lerp(new V(.207,-1,.72*s),1-ease(6.618,6.72,t))

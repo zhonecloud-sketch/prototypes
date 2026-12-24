@@ -73,14 +73,15 @@ function setup(){
   }
   function draw(p,t){
     const {scene,stadiumUpdate,squad,props}=stage.world??=world()
-    squad.update(t)
+    squad.update(t,shot)
     const official=which===1&&(mode===5||mode===0&&p>=gap.REF&&p<gap.CLOSE)
     if(which===1)squad.roles.ref.root.visible=!official
     const focus=stage.view(camera,p,t,mode,orbit,shot,squad.main,squad.roles?.ref)
     stadiumUpdate(t,focus.x,focus.z)
     props(t,shot,camera,$('trail').checked)
-    if(focus.depth)depthPass(scene,focus.depth,10.5)
-    else if(which===1&&mode===0&&p>=gap.LOW&&p<4.85){
+    if(which===0)depthPass(scene,null,3.7)
+    else if(focus.depth)depthPass(scene,focus.depth,10.5)
+    else if(mode===0&&p>=gap.LOW&&p<4.85){
       const depth=camera.position.distanceTo(squad.main.root.position)
       depthPass(scene,depth,3.7*(1-solo.ease(4.26,4.85,p)))
     }else renderer.render(scene,camera)

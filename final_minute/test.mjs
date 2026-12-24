@@ -245,3 +245,86 @@ for(let i=0;i<=64;i++){
     assert.ok(Math.abs(pt.x)<.93 && Math.abs(pt.y)<.93, `Touchline lost ${name} at ${t}s`)
   }
 }
+
+// Both angles use the same field trajectories. Compare landmarks in the
+// 873 by 491 reference at the approach, the challenge and the recovery.
+const {block,chase,centre}=second.roles
+for(const [p,actor,bone,x,y,tolerance] of [
+  [2.62,chase,'pelvis',68,247,20],[3.34,chase,'pelvis',54,250,20],
+  [4.05,block,'pelvis',750,269,32],[4.31,block,'pelvis',620,275,22],
+  [4.31,chase,'foot.L',227,298,32],[4.465,chase,'foot.L',222,285,33],
+  [4.62,block,'foot.L',274,367,21],[4.84,block,'pelvis',272,299,24],
+  [5.06,centre,'pelvis',687,253,30],[5.48,centre,'pelvis',425,256,25],
+  [5.48,block,'pelvis',62,308,22],[5.74,block,'pelvis',40,300,31],
+  [5.74,centre,'pelvis',330,258,20],[6.14,centre,'pelvis',226,265,22],
+  [8.28,second.roles.press,'pelvis',270,349,26],[9.94,block,'pelvis',135,167,32],
+  [11.16,block,'pelvis',305,219,20],[11.89,block,'pelvis',450,315,24],
+  [12.1,block,'pelvis',502,346,24],[12.1,chase,'pelvis',690,350,24],
+  [12.28,block,'pelvis',541,393,18],[12.5,block,'pelvis',570,478,19]
+]){
+  lowFrame(p)
+  screenMark(joint(actor,bone),x,y,tolerance)
+}
+checkPitch(chase,'High block',5,7,t=>onField(chase,t,'chase',1))
+checkPitch(centre,'Cover',5,7,t=>onField(centre,t,'centre',6))
+second.update(gap.DEFLECT)
+assert.ok(joint(chase,'foot.L').y>gap.ballAt(gap.DEFLECT)[1]+.21)
+assert.ok(block.rig.head.getWorldDirection(point).x>.65)
+// No. 2 turns past the low camera to follow the shot over his shoulder.
+let facingX=block.rig.head.getWorldDirection(point).x
+for(let i=1;i<=30;i++){
+  second.update(gap.DEFLECT+i/120)
+  const nextX=block.rig.head.getWorldDirection(point).x
+  assert.ok(nextX<=facingX+.005 && nextX>facingX-.15,'Head turn reversed or snapped')
+  facingX=nextX
+}
+assert.ok(facingX<-.95)
+second.update(6.32)
+const plant=joint(chase,'foot.L')
+for(const t of [6.296,6.35]){
+  second.update(t)
+  assert.ok(joint(chase,'foot.L').distanceTo(plant)<.002)
+}
+second.update(6.4)
+const palm=joint(block,'hand.L')
+assert.ok(palm.y<.1)
+for(const shot of [gap.standardShot,...shots.slice(1)]){
+  for(let i=0;i<=70;i++){
+    const t=6.34+i/120
+    second.update(t,shot)
+    const ball=new Vector3(...gap.ballAt(t,shot))
+    for(const a of [block,chase,centre]){
+      const eyes=a.rig.head.localToWorld(new Vector3(0,.15,.04))
+      const sight=ball.clone().sub(eyes).normalize()
+      assert.ok(a.rig.head.getWorldDirection(point).dot(sight)>.99,`Lost the shot at ${t}s`)
+    }
+    if(t<6.85)assert.ok(joint(block,'hand.L').distanceTo(palm)<.002)
+  }
+}
+console.log('Passed both challenges, the supporting hand and foot, and three defenders tracking nine shots.')
+
+// Check local rotation, including the transition off planted feet. Fixed
+// segment lengths alone cannot detect an inverted hip or a flipping knee.
+const rad=Math.PI/180
+let previous
+for(let i=0;i<=8*240;i++){
+  const t=1.75+i/240
+  stopShot(keeper,t)
+  const pelvis=keeper.rig.pelvis.quaternion
+  assert.ok(2*Math.acos(Math.abs(pelvis.w))<44*rad)
+  const joints=[pelvis]
+  for(const {s,thigh,shin} of keeper.limbs){
+    const {x,y,z}=thigh.rotation
+    assert.ok(x>=-92*rad && x<=23*rad && Math.abs(y)<=38*rad)
+    assert.ok(z*s>=-10*rad && z*s<=47*rad)
+    assert.ok(shin.rotation.x>=5*rad && shin.rotation.x<=115*rad)
+    assert.equal(shin.rotation.y,0)
+    assert.equal(shin.rotation.z,0)
+    joints.push(thigh.quaternion,shin.quaternion)
+  }
+  if(previous)joints.forEach((q,j)=>{
+    assert.ok(q.angleTo(previous[j])<5*rad,`Keeper joint ${j} snapped at ${t}s`)
+  })
+  previous=joints.map(q=>q.clone())
+}
+console.log('Passed keeper pelvis, hip and knee limits at 240 samples per second.')

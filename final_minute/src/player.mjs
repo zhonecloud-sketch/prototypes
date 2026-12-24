@@ -64,7 +64,9 @@ function geometry(role,face,number){
           if(name==='Shirt') c=base
           if(name.startsWith('Shorts')) c=m==='Ivory'||m==='Bone'?shorts:base
           if(name.startsWith('Stocking')&&m!=='Tangerine') c=m==='Cobalt'?paper:shorts
-          if(name.startsWith('Boot')) c=referee?(m==='Ivory'?paper:dark):number===2?0xeaf259:0xfd545e
+          if(name==='Shirt | Sleeve.L'&&m==='Ink')c=number===2?0xffa620:base
+          if(name.startsWith('Boot'))c=referee?(m==='Ivory'?paper:dark):
+            number===2?(m==='Ivory'?paper:0xeaf259):0xfd545e
           if(name==='Collar and neck'&&m!=='Tangerine') c=green?0xf24c36:dark
         }
       }
@@ -95,7 +97,7 @@ function geometry(role,face,number){
       oval('fore.L',0x252e38,[.419,.974,.003],[.017,.026,.023],8)
       oval('fore.L',paper,[.434,.974,.004],[.004,.015,.016],8)
     }
-    if(face===0&&!referee){
+    if(face===0&&!referee&&!green){
       oval('head',top,[0,1.777,-.063],[.072,.071,.071])
       oval('head',paper,[0,1.67,0],[.128,.029,.14])
     }
@@ -155,13 +157,18 @@ export function player(scene,role,face,number,scale=1){
 const down=new V(0,-1,0)
 // Solve hip, knee, ankle in the player's local plane. Do not stretch the shin
 // when a reach target is outside the boot's working radius.
-function leg(limb,hipQ,hipHeight,[out,y,z,pitch,twist=0]){
+function leg(limb,hipQ,hipHeight,[out,y,z,pitch,twist=0],softness=0){
   const {s,thigh,shin,foot}=limb
   // Envelope of the cleats and the toe box, measured from the ankle.
   y=Math.max(y,.088*cos(pitch)+.133*sin(pitch),.076*cos(pitch)+.174*sin(pitch),.087*cos(pitch)-.039*sin(pitch))
   const hip=thigh.position.clone().applyQuaternion(hipQ)
   const direction=new V(s*out,y-hipHeight,z).sub(hip)
-  const d=clamp(direction.length(),.105,.8068)
+  // Ease into full extension during a block. A hard cutoff here snaps
+  // the knee straight when a boot crosses the edge of its reach.
+  const length=direction.length(), limit=.8068
+  const d=softness && length>limit-softness
+    ?limit-softness*Math.exp((limit-length)/softness-1)
+    :clamp(length,.105,limit)
   direction.normalize()
   const along=(.404**2-.403**2+d*d)/(2*d)
   const lateral=Math.sqrt(Math.max(0,.404**2-along*along))
@@ -184,6 +191,30 @@ function arm(limb,chestQ,[drive,spread,flex,yaw,curl,wrist=0]){
   hand.rotation.set(wrist,.13*s,-.075*s)
   for(const b of fingers) b.rotation.z=-s*curl*(b.name.startsWith('thumb')?.37:b.name.includes('2')?1.21:.83)
 }
+// Place a two-bone limb without changing the bind lengths. Use a common
+// hinge axis for both segments so the boot and wrist can turn independently.
+export function hinge(start,end,tip,parent,dir,pole,isArm,s){
+  const a=end.position.length(), b=tip.position.length()
+  const d=clamp(dir.length(),Math.abs(a-b)+.007,a+b-.00018)
+  dir.normalize()
+  const along=(a*a-b*b+d*d)/(2*d)
+  pole.addScaledVector(dir,-dir.dot(pole)).normalize()
+  const radius=Math.sqrt(Math.max(0,a*a-along*along))
+  const upper=dir.clone().multiplyScalar(along).addScaledVector(pole,radius)
+  const lower=dir.clone().multiplyScalar(d).sub(upper)
+  const axis=dir.cross(pole).multiplyScalar(isArm?1:-1)
+  function orient(v){
+    const y=v.normalize().negate()
+    const q=new Q().setFromRotationMatrix(new T.Matrix4().makeBasis(axis,y,axis.clone().cross(y)))
+    if(isArm)q.multiply(quat(0,0,-s*rest))
+    return q
+  }
+  const first=orient(upper), second=orient(lower)
+  start.quaternion.copy(parent).invert().multiply(first)
+  end.quaternion.copy(first).invert().multiply(second)
+  return second
+}
+
 function body(a,hip,twist,pitch,roll,turn,look,chin){
   const b=a.rig
   b.pelvis.position.y=hip
