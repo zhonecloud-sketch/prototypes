@@ -1,0 +1,1096 @@
+game,group,court,day,old,heir,atRisk,affected,lost,outcome,officer
+1,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+1,classic,0,4320,Cao Cao,Cao Pi,32,37,1430,stable,
+1,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Cai Mao
+1,liu,0,4320,Cao Cao,Cao Pi,27,37,1345,stable,
+1,liu,1,5490,Liu Bei,Liu Shan,10,10,589,revolt,Mi Fang
+1,liu,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+1,dynamic,6,180,Liu Biao,Liu Cong,15,15,587,coup,Liu Pan
+1,dynamic,0,4320,Cao Cao,Cao Pi,33,36,1394,stable,
+1,dynamic,1,5490,Liu Bei,Liu Shan,10,10,559,revolt,Fa Zheng
+1,dynamic,0,6570,Cao Pi,Cao Rui,0,36,296,stable,
+2,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Fu Xun
+2,classic,0,4320,Cao Cao,Cao Pi,32,37,1473,revolt,Jia Kui
+2,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wen Ping
+2,liu,0,4320,Cao Cao,Cao Pi,28,37,1170,stable,
+2,liu,1,5490,Liu Bei,Liu Shan,10,10,619,stable,
+2,liu,0,6570,Cao Pi,Cao Rui,1,37,304,stable,
+2,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,revolt,Wu Ju
+2,dynamic,0,4320,Cao Cao,Cao Pi,39,43,1672,revolt,Cao Zhen
+2,dynamic,1,5490,Liu Bei,Liu Shan,9,9,424,coup,Xu Shu
+2,dynamic,0,6570,Cao Pi,Cao Rui,0,42,340,stable,
+3,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+3,classic,0,4320,Cao Cao,Cao Pi,32,37,1397,stable,
+3,classic,1,5490,Liu Bei,Liu Shan,9,9,460,defection,Xu Shu
+3,classic,0,6570,Cao Pi,Cao Rui,0,38,311,stable,
+3,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+3,liu,0,4320,Cao Cao,Cao Pi,28,37,1290,stable,
+3,liu,1,5490,Liu Bei,Liu Shan,10,10,622,revolt,Fa Zheng
+3,liu,0,6570,Cao Pi,Cao Rui,0,37,300,stable,
+3,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Deng Yi
+3,dynamic,0,4320,Cao Cao,Cao Pi,33,37,1369,stable,
+3,dynamic,1,5490,Liu Bei,Liu Shan,10,10,546,defection,Sun Qian
+3,dynamic,0,6570,Cao Pi,Cao Rui,1,37,286,stable,
+4,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Zhang Yun
+4,classic,0,4320,Cao Cao,Cao Pi,32,37,1447,stable,
+4,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wen Ping
+4,liu,0,4320,Cao Cao,Cao Pi,29,37,1341,stable,
+4,liu,1,5490,Liu Bei,Liu Shan,10,10,600,stable,
+4,liu,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+4,dynamic,6,180,Liu Biao,Liu Cong,15,15,584,defection,Cai Mao
+4,dynamic,0,4320,Cao Cao,Cao Pi,33,37,1367,stable,
+4,dynamic,1,5490,Liu Bei,Liu Shan,10,10,603,stable,
+4,dynamic,0,6570,Cao Pi,Cao Rui,2,37,292,stable,
+5,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Huang Zu
+5,classic,0,4320,Cao Cao,Cao Pi,32,37,1382,stable,
+5,classic,1,5490,Liu Bei,Liu Shan,10,10,539,stable,
+5,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Can
+5,liu,0,4320,Cao Cao,Cao Pi,26,37,1336,stable,
+5,liu,1,5490,Liu Bei,Liu Shan,10,10,620,stable,
+5,liu,0,6570,Cao Pi,Cao Rui,2,39,314,stable,
+5,dynamic,6,180,Liu Biao,Liu Cong,15,15,585,coup,Huang Zhong
+5,dynamic,0,4320,Cao Cao,Cao Pi,32,37,1428,stable,
+5,dynamic,1,5490,Liu Bei,Liu Shan,9,9,477,coup,Mi Fang
+5,dynamic,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+6,classic,6,180,Liu Biao,Liu Cong,15,15,583,revolt,Wen Ping
+6,classic,0,4320,Cao Cao,Cao Pi,32,37,1461,stable,
+6,classic,1,5490,Liu Bei,Liu Shan,9,9,478,defection,Xu Shu
+6,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Cai Mao
+6,liu,0,4320,Cao Cao,Cao Pi,27,37,1309,stable,
+6,liu,1,5490,Liu Bei,Liu Shan,10,10,566,stable,
+6,liu,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+6,dynamic,6,180,Liu Biao,Liu Cong,15,15,587,defection,Huang Zu
+6,dynamic,0,4320,Cao Cao,Cao Pi,31,42,1430,revolt,Zang Ba
+6,dynamic,1,5490,Liu Bei,Liu Shan,10,10,546,stable,
+6,dynamic,0,6570,Cao Pi,Cao Rui,1,41,328,stable,
+7,classic,6,180,Liu Biao,Liu Cong,15,15,583,coup,Kuai Yue
+7,classic,0,4320,Cao Cao,Cao Pi,32,37,1366,stable,
+7,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Cai Mao
+7,liu,0,4320,Cao Cao,Cao Pi,33,37,1351,defection,Liu Ye
+7,liu,1,5490,Liu Bei,Liu Shan,10,11,648,stable,
+7,liu,0,6570,Cao Pi,Cao Rui,0,26,210,stable,
+7,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Wen Ping
+7,dynamic,0,4320,Cao Cao,Cao Pi,32,37,1378,stable,
+7,dynamic,1,5490,Liu Bei,Liu Shan,10,10,545,stable,
+7,dynamic,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+8,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Huang Zu
+8,classic,0,4320,Cao Cao,Cao Pi,27,37,1347,revolt,Xiahou Yuan
+8,classic,1,5490,Liu Bei,Liu Shan,10,10,526,revolt,Zhuge Liang
+8,classic,0,6570,Cao Pi,Cao Rui,0,38,313,stable,
+8,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Can
+8,liu,0,4320,Cao Cao,Cao Pi,26,37,1334,stable,
+8,liu,1,5490,Liu Bei,Liu Shan,10,10,600,coup,Mi Zhu
+8,liu,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+8,dynamic,6,180,Liu Biao,Liu Cong,15,15,585,defection,Deng Yi
+8,dynamic,0,4320,Cao Cao,Cao Pi,38,43,1668,stable,
+8,dynamic,1,5490,Liu Bei,Liu Shan,8,8,326,coup,Zhao Yun
+8,dynamic,0,6570,Cao Pi,Cao Rui,0,43,350,stable,
+9,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Can
+9,classic,0,4320,Cao Cao,Cao Pi,32,37,1355,stable,
+9,classic,1,5490,Liu Bei,Liu Shan,10,10,544,stable,
+9,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Kuai Yue
+9,liu,0,4320,Cao Cao,Cao Pi,25,37,1303,stable,
+9,liu,1,5490,Liu Bei,Liu Shan,10,10,619,coup,Mi Fang
+9,liu,0,6570,Cao Pi,Cao Rui,8,37,430,stable,
+9,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Wen Ping
+9,dynamic,0,4320,Cao Cao,Cao Pi,40,44,1601,stable,
+9,dynamic,1,5490,Liu Bei,Liu Shan,10,10,588,stable,
+9,dynamic,0,6570,Cao Pi,Cao Rui,0,44,353,stable,
+10,classic,6,180,Liu Biao,Liu Cong,15,15,583,coup,Kuai Yue
+10,classic,0,4320,Cao Cao,Cao Pi,32,37,1363,stable,
+10,classic,1,5490,Liu Bei,Liu Shan,9,9,489,coup,Fa Zheng
+10,classic,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+10,liu,6,180,Liu Biao,Liu Cong,15,15,583,coup,Huang Zhong
+10,liu,0,4320,Cao Cao,Cao Pi,43,43,1236,stable,
+10,liu,1,5490,Liu Bei,Liu Shan,9,9,536,revolt,Zhuge Liang
+10,liu,0,6570,Cao Pi,Cao Rui,22,43,465,stable,
+10,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Kuai Yue
+10,dynamic,0,4320,Cao Cao,Cao Pi,34,45,1519,revolt,Liu Fu
+10,dynamic,1,5490,Liu Bei,Liu Shan,10,10,576,revolt,Huang Zhong
+10,dynamic,0,6570,Cao Pi,Cao Rui,0,44,345,stable,
+11,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Cai Mao
+11,classic,0,4320,Cao Cao,Cao Pi,32,37,1390,revolt,Liu Fu
+11,classic,1,5490,Liu Bei,Liu Shan,9,9,478,stable,
+11,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wen Ping
+11,liu,0,4320,Cao Cao,Cao Pi,26,37,1319,stable,
+11,liu,1,5490,Liu Bei,Liu Shan,10,10,595,coup,Mi Zhu
+11,liu,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+11,dynamic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+11,dynamic,0,4320,Cao Cao,Cao Pi,33,37,1407,stable,
+11,dynamic,1,5490,Liu Bei,Liu Shan,10,10,523,stable,
+11,dynamic,0,6570,Cao Pi,Cao Rui,0,37,302,stable,
+12,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+12,classic,0,4320,Cao Cao,Cao Pi,32,37,1461,stable,
+12,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+12,liu,0,4320,Cao Cao,Cao Pi,37,37,1085,coup,Li Tong
+12,liu,1,5490,Liu Bei,Liu Shan,10,10,617,revolt,Huang Quan
+12,dynamic,6,180,Liu Biao,Liu Cong,15,15,584,stable,
+12,dynamic,0,4320,Cao Cao,Cao Pi,33,37,1376,stable,
+12,dynamic,1,5490,Liu Bei,Liu Shan,10,10,548,stable,
+12,dynamic,0,6570,Cao Pi,Cao Rui,0,37,302,stable,
+13,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+13,classic,0,4320,Cao Cao,Cao Pi,32,37,1475,stable,
+13,classic,1,5490,Liu Bei,Liu Shan,9,9,509,stable,
+13,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wen Ping
+13,liu,0,4320,Cao Cao,Cao Pi,25,37,1244,stable,
+13,liu,1,5490,Liu Bei,Liu Shan,10,10,618,revolt,Xu Shu
+13,liu,0,6570,Cao Pi,Cao Rui,0,37,301,stable,
+13,dynamic,6,180,Liu Biao,Liu Cong,15,15,584,defection,Fu Xun
+13,dynamic,0,4320,Cao Cao,Cao Pi,34,39,1520,stable,
+13,dynamic,1,5490,Liu Bei,Liu Shan,10,10,556,stable,
+13,dynamic,0,6570,Cao Pi,Cao Rui,0,40,322,stable,
+14,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Cai Mao
+14,classic,0,4320,Cao Cao,Cao Pi,32,37,1416,stable,
+14,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wen Ping
+14,liu,0,4320,Cao Cao,Cao Pi,29,38,1330,stable,
+14,liu,1,5490,Liu Bei,Liu Shan,10,10,616,defection,Huang Zhong
+14,liu,0,6570,Cao Pi,Cao Rui,0,39,309,stable,
+14,dynamic,6,180,Liu Biao,Liu Cong,15,15,587,stable,
+14,dynamic,0,4320,Cao Cao,Cao Pi,33,37,1454,stable,
+14,dynamic,0,6570,Cao Pi,Cao Rui,1,37,294,stable,
+15,classic,6,180,Liu Biao,Liu Cong,15,15,583,coup,Kuai Yue
+15,classic,0,4320,Cao Cao,Cao Pi,32,37,1415,stable,
+15,classic,1,5490,Liu Bei,Liu Shan,9,9,432,stable,
+15,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Cai Mao
+15,liu,0,4320,Cao Cao,Cao Pi,32,37,1416,revolt,Liu Ye
+15,liu,1,5490,Liu Bei,Liu Shan,9,9,551,stable,
+15,liu,0,6570,Cao Pi,Cao Rui,0,37,289,stable,
+15,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,stable,
+15,dynamic,0,4320,Cao Cao,Cao Pi,34,39,1429,stable,
+15,dynamic,1,5490,Liu Bei,Liu Shan,8,8,394,stable,
+15,dynamic,0,6570,Cao Pi,Cao Rui,0,39,320,stable,
+16,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+16,classic,0,4320,Cao Cao,Cao Pi,32,37,1367,stable,
+16,classic,1,5490,Liu Bei,Liu Shan,9,9,487,stable,
+16,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Can
+16,liu,0,4320,Cao Cao,Cao Pi,33,37,1344,stable,
+16,liu,1,5490,Liu Bei,Liu Shan,10,10,615,stable,
+16,liu,0,6570,Cao Pi,Cao Rui,0,37,298,stable,
+16,dynamic,6,180,Liu Biao,Liu Cong,15,15,587,defection,Kuai Yue
+16,dynamic,0,4320,Cao Cao,Cao Pi,37,42,1634,stable,
+16,dynamic,1,5490,Liu Bei,Liu Shan,9,9,437,coup,Fa Zheng
+16,dynamic,0,6570,Cao Pi,Cao Rui,0,42,332,stable,
+17,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Huang Zu
+17,classic,0,4320,Cao Cao,Cao Pi,32,37,1416,stable,
+17,classic,1,5490,Liu Bei,Liu Shan,10,10,556,defection,Sun Qian
+17,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Can
+17,liu,0,4320,Cao Cao,Cao Pi,32,37,1430,stable,
+17,liu,1,5490,Liu Bei,Liu Shan,10,10,598,revolt,Zhao Yun
+17,liu,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+17,dynamic,6,180,Liu Biao,Liu Cong,15,15,587,defection,Huang Zu
+17,dynamic,0,4320,Cao Cao,Cao Pi,28,44,1544,stable,
+17,dynamic,1,5490,Liu Bei,Liu Shan,9,9,411,coup,Xu Shu
+17,dynamic,0,6570,Cao Pi,Cao Rui,0,44,347,stable,
+18,classic,6,180,Liu Biao,Liu Cong,15,15,583,revolt,Huang Zhong
+18,classic,0,4320,Cao Cao,Cao Pi,32,37,1461,revolt,Li Tong
+18,classic,1,5490,Liu Bei,Liu Shan,9,9,430,defection,Mi Zhu
+18,classic,0,6570,Cao Pi,Cao Rui,0,37,302,stable,
+18,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wen Ping
+18,liu,0,4320,Cao Cao,Cao Pi,32,37,1417,stable,
+18,liu,1,5490,Liu Bei,Liu Shan,10,10,620,coup,Xu Shu
+18,liu,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+18,dynamic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Kuai Yue
+18,dynamic,0,4320,Cao Cao,Cao Pi,38,43,1662,stable,
+18,dynamic,1,5490,Liu Bei,Liu Shan,9,9,447,stable,
+18,dynamic,0,6570,Cao Pi,Cao Rui,0,46,368,stable,
+19,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Wei
+19,classic,0,4320,Cao Cao,Cao Pi,32,37,1367,revolt,Li Tong
+19,liu,6,180,Liu Biao,Liu Cong,15,15,583,coup,Huang Zhong
+19,liu,0,4320,Cao Cao,Cao Pi,34,37,1087,stable,
+19,liu,1,5490,Liu Bei,Liu Shan,21,21,1246,stable,
+19,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,stable,
+19,dynamic,0,4320,Cao Cao,Cao Pi,40,44,1694,stable,
+19,dynamic,1,5490,Liu Bei,Liu Shan,10,10,546,revolt,Huang Quan
+19,dynamic,0,6570,Cao Pi,Cao Rui,0,44,354,stable,
+20,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+20,classic,0,4320,Cao Cao,Cao Pi,32,37,1367,stable,
+20,classic,1,5490,Liu Bei,Liu Shan,9,9,502,defection,Mi Zhu
+20,classic,0,6570,Cao Pi,Cao Rui,0,38,310,stable,
+20,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+20,liu,0,4320,Cao Cao,Cao Pi,37,37,1067,stable,
+20,liu,1,5490,Liu Bei,Liu Shan,10,10,622,coup,Jian Yong
+20,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Cai Mao
+20,dynamic,0,4320,Cao Cao,Cao Pi,37,41,1513,stable,
+20,dynamic,0,6570,Cao Pi,Cao Rui,0,41,324,stable,
+21,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Deng Yi
+21,classic,0,4320,Cao Cao,Cao Pi,32,37,1446,stable,
+21,classic,1,5490,Liu Bei,Liu Shan,9,9,469,stable,
+21,classic,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+21,liu,6,180,Liu Biao,Liu Cong,15,15,583,revolt,Huo Jun
+21,liu,0,4320,Cao Cao,Cao Pi,32,37,1367,stable,
+21,liu,1,5490,Liu Bei,Liu Shan,10,10,608,revolt,Huang Quan
+21,liu,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+21,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,stable,
+21,dynamic,0,4320,Cao Cao,Cao Pi,32,35,1343,revolt,Jia Xu
+21,dynamic,1,5490,Liu Bei,Liu Shan,17,17,907,revolt,Xun You
+21,dynamic,0,6570,Cao Pi,Cao Rui,19,27,290,stable,
+22,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Huang Zu
+22,classic,0,4320,Cao Cao,Cao Pi,32,37,1475,stable,
+22,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+22,liu,0,4320,Cao Cao,Cao Pi,37,37,1046,stable,
+22,liu,1,5490,Liu Bei,Liu Shan,10,10,621,coup,Mi Zhu
+22,liu,0,6570,Cao Pi,Cao Rui,0,37,298,stable,
+22,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,stable,
+22,dynamic,0,4320,Cao Cao,Cao Pi,31,35,1289,stable,
+22,dynamic,1,5490,Liu Bei,Liu Shan,19,20,1184,revolt,Xun You
+22,dynamic,0,6570,Cao Pi,Cao Rui,0,35,280,stable,
+23,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+23,classic,0,4320,Cao Cao,Cao Pi,32,37,1491,stable,
+23,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+23,liu,0,4320,Cao Cao,Cao Pi,27,37,1349,stable,
+23,liu,1,5490,Liu Bei,Liu Shan,10,10,620,stable,
+23,liu,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+23,dynamic,6,180,Liu Biao,Liu Cong,15,15,587,stable,
+23,dynamic,0,4320,Cao Cao,Cao Pi,32,37,1388,revolt,Liu Ye
+23,dynamic,1,5490,Liu Bei,Liu Shan,9,9,512,revolt,Xu Shu
+23,dynamic,0,6570,Cao Pi,Cao Rui,0,37,296,stable,
+24,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Huang Zu
+24,classic,0,4320,Cao Cao,Cao Pi,32,37,1505,stable,
+24,classic,1,5490,Liu Bei,Liu Shan,10,10,513,revolt,Zhao Yun
+24,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Can
+24,liu,0,4320,Cao Cao,Cao Pi,32,37,1382,stable,
+24,liu,1,5490,Liu Bei,Liu Shan,9,9,460,stable,
+24,liu,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+24,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,stable,
+24,dynamic,0,4320,Cao Cao,Cao Pi,32,37,1518,stable,
+24,dynamic,0,6570,Cao Pi,Cao Rui,0,41,326,stable,
+25,classic,6,180,Liu Biao,Liu Cong,15,15,583,coup,Kuai Yue
+25,classic,0,4320,Cao Cao,Cao Pi,32,37,1453,stable,
+25,classic,1,5490,Liu Bei,Liu Shan,9,9,435,defection,Xu Shu
+25,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Cai Mao
+25,liu,0,4320,Cao Cao,Cao Pi,26,37,1295,stable,
+25,liu,1,5490,Liu Bei,Liu Shan,10,10,620,stable,
+25,liu,0,6570,Cao Pi,Cao Rui,0,37,300,stable,
+25,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Fu Xun
+25,dynamic,0,4320,Cao Cao,Cao Pi,33,38,1389,revolt,Jia Xu
+25,dynamic,1,5490,Liu Bei,Liu Shan,14,14,810,stable,
+25,dynamic,0,6570,Cao Pi,Cao Rui,0,37,300,stable,
+26,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Huang Zu
+26,classic,0,4320,Cao Cao,Cao Pi,32,37,1415,stable,
+26,classic,1,5490,Liu Bei,Liu Shan,10,10,512,coup,Huang Quan
+26,classic,0,6570,Cao Pi,Cao Rui,0,37,301,stable,
+26,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Deng Yi
+26,liu,0,4320,Cao Cao,Cao Pi,25,37,1253,stable,
+26,liu,1,5490,Liu Bei,Liu Shan,10,10,622,stable,
+26,liu,0,6570,Cao Pi,Cao Rui,0,37,301,stable,
+26,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Zhang Yun
+26,dynamic,0,4320,Cao Cao,Cao Pi,34,39,1440,stable,
+26,dynamic,1,5490,Liu Bei,Liu Shan,9,9,446,stable,
+26,dynamic,0,6570,Cao Pi,Cao Rui,0,39,316,stable,
+27,classic,6,180,Liu Biao,Liu Cong,15,15,583,coup,Kuai Yue
+27,classic,0,4320,Cao Cao,Cao Pi,32,37,1396,stable,
+27,classic,1,5490,Liu Bei,Liu Shan,9,9,468,coup,Huang Quan
+27,classic,0,6570,Cao Pi,Cao Rui,0,37,300,stable,
+27,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Cai Mao
+27,liu,0,4320,Cao Cao,Cao Pi,32,37,1381,stable,
+27,liu,1,5490,Liu Bei,Liu Shan,10,10,591,revolt,Zhuge Liang
+27,liu,0,6570,Cao Pi,Cao Rui,0,37,301,stable,
+27,dynamic,6,180,Liu Biao,Liu Cong,15,15,587,defection,Fu Xun
+27,dynamic,0,4320,Cao Cao,Cao Pi,31,43,1456,stable,
+27,dynamic,0,6570,Cao Pi,Cao Rui,0,43,346,stable,
+28,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+28,classic,0,4320,Cao Cao,Cao Pi,32,37,1408,revolt,Jia Kui
+28,classic,1,5490,Liu Bei,Liu Shan,9,9,431,defection,Xu Shu
+28,classic,0,6570,Cao Pi,Cao Rui,0,37,302,stable,
+28,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Wei
+28,liu,0,4320,Cao Cao,Cao Pi,28,38,1385,stable,
+28,liu,1,5490,Liu Bei,Liu Shan,10,10,620,revolt,Xu Shu
+28,liu,0,6570,Cao Pi,Cao Rui,0,38,310,stable,
+28,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Zhang Yun
+28,dynamic,0,4320,Cao Cao,Cao Pi,29,42,1459,stable,
+28,dynamic,1,5490,Liu Bei,Liu Shan,12,12,653,defection,Jian Yong
+28,dynamic,0,6570,Cao Pi,Cao Rui,8,43,323,stable,
+29,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Zhang Yun
+29,classic,0,4320,Cao Cao,Cao Pi,32,37,1449,stable,
+29,classic,1,5490,Liu Bei,Liu Shan,10,10,547,stable,
+29,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Wei
+29,liu,0,4320,Cao Cao,Cao Pi,32,37,1406,stable,
+29,liu,1,5490,Liu Bei,Liu Shan,10,10,617,stable,
+29,liu,0,6570,Cao Pi,Cao Rui,0,37,298,stable,
+29,dynamic,6,180,Liu Biao,Liu Cong,15,15,585,defection,Kuai Yue
+29,dynamic,0,4320,Cao Cao,Cao Pi,30,36,1275,stable,
+29,dynamic,1,5490,Liu Bei,Liu Shan,14,14,740,revolt,Zhao Yun
+29,dynamic,0,6570,Cao Pi,Cao Rui,0,36,284,stable,
+30,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+30,classic,0,4320,Cao Cao,Cao Pi,32,37,1461,stable,
+30,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+30,liu,0,4320,Cao Cao,Cao Pi,33,37,1323,stable,
+30,liu,1,5490,Liu Bei,Liu Shan,10,10,599,stable,
+30,liu,0,6570,Cao Pi,Cao Rui,3,37,456,stable,
+30,dynamic,6,180,Liu Biao,Liu Cong,15,15,587,defection,Kuai Yue
+30,dynamic,0,4320,Cao Cao,Cao Pi,30,33,1230,revolt,Zang Ba
+30,dynamic,1,5490,Liu Bei,Liu Shan,10,10,564,revolt,Huang Quan
+30,dynamic,0,6570,Cao Pi,Cao Rui,1,38,304,stable,
+31,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+31,classic,0,4320,Cao Cao,Cao Pi,32,37,1397,stable,
+31,classic,1,5490,Liu Bei,Liu Shan,9,9,489,defection,Mi Zhu
+31,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+31,liu,0,4320,Cao Cao,Cao Pi,32,37,1416,stable,
+31,liu,1,5490,Liu Bei,Liu Shan,10,10,561,stable,
+31,liu,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+31,dynamic,6,180,Liu Biao,Liu Cong,15,15,587,stable,
+31,dynamic,0,4320,Cao Cao,Cao Pi,28,33,1254,stable,
+31,dynamic,1,5490,Liu Bei,Liu Shan,9,9,441,coup,Fa Zheng
+31,dynamic,0,6570,Cao Pi,Cao Rui,0,40,314,stable,
+32,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+32,classic,0,4320,Cao Cao,Cao Pi,43,48,1873,defection,Bu Zhi
+32,classic,1,5490,Liu Bei,Liu Shan,9,9,450,revolt,Xu Shu
+32,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+32,liu,0,4320,Cao Cao,Cao Pi,32,37,1380,stable,
+32,liu,1,5490,Liu Bei,Liu Shan,10,10,617,defection,Zhao Yun
+32,liu,0,6570,Cao Pi,Cao Rui,0,38,312,stable,
+32,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,coup,Wang Wei
+32,dynamic,0,4320,Cao Cao,Cao Pi,35,40,1522,stable,
+32,dynamic,1,5490,Liu Bei,Liu Shan,9,9,463,stable,
+32,dynamic,0,6570,Cao Pi,Cao Rui,0,40,323,stable,
+33,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Cai Mao
+33,classic,0,4320,Cao Cao,Cao Pi,31,36,1433,stable,
+33,classic,1,5490,Liu Bei,Liu Shan,10,10,517,defection,Xu Shu
+33,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wen Ping
+33,liu,0,4320,Cao Cao,Cao Pi,32,37,1381,revolt,Xun You
+33,liu,1,5490,Liu Bei,Liu Shan,10,10,612,revolt,Zhuge Liang
+33,liu,0,6570,Cao Pi,Cao Rui,0,36,290,stable,
+33,dynamic,6,180,Liu Biao,Liu Cong,15,15,585,stable,
+33,dynamic,0,4320,Cao Cao,Cao Pi,38,43,1607,stable,
+33,dynamic,1,5490,Liu Bei,Liu Shan,9,9,444,coup,Mi Zhu
+33,dynamic,0,6570,Cao Pi,Cao Rui,0,45,362,stable,
+34,classic,6,180,Liu Biao,Liu Cong,15,15,583,revolt,Wen Ping
+34,classic,0,4320,Cao Cao,Cao Pi,32,37,1473,stable,
+34,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Zhang Yun
+34,liu,0,4320,Cao Cao,Cao Pi,32,37,1385,stable,
+34,liu,1,5490,Liu Bei,Liu Shan,10,10,620,revolt,Huang Quan
+34,liu,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+34,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Wen Ping
+34,dynamic,0,4320,Cao Cao,Cao Pi,32,37,1419,stable,
+34,dynamic,1,5490,Liu Bei,Liu Shan,9,9,428,stable,
+34,dynamic,0,6570,Cao Pi,Cao Rui,0,42,341,stable,
+35,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Cai Mao
+35,classic,0,4320,Cao Cao,Cao Pi,32,37,1416,stable,
+35,classic,1,5490,Liu Bei,Liu Shan,9,9,470,stable,
+35,classic,0,6570,Cao Pi,Cao Rui,0,37,302,stable,
+35,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wen Ping
+35,liu,0,4320,Cao Cao,Cao Pi,38,38,1102,revolt,Yu Jin
+35,liu,1,5490,Liu Bei,Liu Shan,10,10,617,stable,
+35,liu,0,6570,Cao Pi,Cao Rui,2,35,433,stable,
+35,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,revolt,Huo Jun
+35,dynamic,0,4320,Cao Cao,Cao Pi,27,37,1335,stable,
+35,dynamic,1,5490,Liu Bei,Liu Shan,10,10,443,stable,
+35,dynamic,0,6570,Cao Pi,Cao Rui,0,44,352,stable,
+36,classic,6,180,Liu Biao,Liu Cong,15,15,583,revolt,Huang Zhong
+36,classic,0,4320,Cao Cao,Cao Pi,32,37,1397,stable,
+36,classic,1,5490,Liu Bei,Liu Shan,9,9,485,stable,
+36,classic,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+36,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Kuai Yue
+36,liu,0,4320,Cao Cao,Cao Pi,25,37,1297,stable,
+36,liu,1,5490,Liu Bei,Liu Shan,10,10,622,revolt,Xu Shu
+36,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Liu Qi
+36,dynamic,0,4320,Cao Cao,Cao Pi,36,40,1473,stable,
+36,dynamic,1,5490,Liu Bei,Liu Shan,10,10,608,revolt,Mi Fang
+36,dynamic,0,6570,Cao Pi,Cao Rui,32,40,407,stable,
+37,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Huang Zu
+37,classic,0,4320,Cao Cao,Cao Pi,32,37,1470,stable,
+37,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Cai Mao
+37,liu,0,4320,Cao Cao,Cao Pi,27,37,1246,stable,
+37,liu,1,5490,Liu Bei,Liu Shan,10,10,619,revolt,Zhao Yun
+37,liu,0,6570,Cao Pi,Cao Rui,14,37,394,stable,
+37,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,stable,
+37,dynamic,0,4320,Cao Cao,Cao Pi,33,37,1380,stable,
+37,dynamic,1,5490,Liu Bei,Liu Shan,10,10,580,stable,
+37,dynamic,0,6570,Cao Pi,Cao Rui,0,38,311,stable,
+38,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Cai Mao
+38,classic,0,4320,Cao Cao,Cao Pi,32,37,1395,revolt,Liu Ye
+38,classic,1,5490,Liu Bei,Liu Shan,10,10,570,stable,
+38,classic,0,6570,Cao Pi,Cao Rui,0,36,289,stable,
+38,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Huang Zu
+38,liu,0,4320,Cao Cao,Cao Pi,32,37,1396,stable,
+38,liu,1,5490,Liu Bei,Liu Shan,10,10,612,revolt,Zhuge Liang
+38,liu,0,6570,Cao Pi,Cao Rui,1,35,272,stable,
+38,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Zhang Yun
+38,dynamic,0,4320,Cao Cao,Cao Pi,32,37,1375,stable,
+38,dynamic,1,5490,Liu Bei,Liu Shan,10,10,550,stable,
+38,dynamic,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+39,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+39,classic,0,4320,Cao Cao,Cao Pi,31,36,1372,stable,
+39,classic,1,5490,Liu Bei,Liu Shan,9,9,444,revolt,Mi Fang
+39,classic,0,6570,Cao Pi,Cao Rui,0,36,289,stable,
+39,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+39,liu,0,4320,Cao Cao,Cao Pi,32,37,1381,stable,
+39,liu,1,5490,Liu Bei,Liu Shan,10,10,610,stable,
+39,liu,0,6570,Cao Pi,Cao Rui,0,36,448,stable,
+39,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Kuai Yue
+39,dynamic,0,4320,Cao Cao,Cao Pi,36,41,1549,stable,
+39,dynamic,1,5490,Liu Bei,Liu Shan,10,10,492,stable,
+39,dynamic,0,6570,Cao Pi,Cao Rui,0,39,317,stable,
+40,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Cai Mao
+40,classic,0,4320,Cao Cao,Cao Pi,32,37,1427,stable,
+40,classic,1,5490,Liu Bei,Liu Shan,10,10,521,coup,Huang Quan
+40,classic,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+40,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wen Ping
+40,liu,0,4320,Cao Cao,Cao Pi,48,53,2198,stable,
+40,liu,1,5490,Liu Bei,Liu Shan,10,10,565,revolt,Huang Zhong
+40,liu,0,6570,Cao Pi,Cao Rui,0,52,417,stable,
+40,dynamic,6,180,Liu Biao,Liu Cong,15,15,587,defection,Kuai Yue
+40,dynamic,0,4320,Cao Cao,Cao Pi,32,37,1452,revolt,Liu Ye
+40,dynamic,7,4770,Gongsun Kang,Gongsun Gong,1,2,69,stable,
+40,dynamic,0,6570,Cao Pi,Cao Rui,0,36,288,stable,
+41,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Wei
+41,classic,0,4320,Cao Cao,Cao Pi,32,37,1461,stable,
+41,liu,6,180,Liu Biao,Liu Cong,15,15,583,coup,Huang Zhong
+41,liu,0,4320,Cao Cao,Cao Pi,37,42,1701,stable,
+41,liu,1,5490,Liu Bei,Liu Shan,9,9,556,defection,Xu Shu
+41,liu,0,6570,Cao Pi,Cao Rui,1,36,293,stable,
+41,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Wang Can
+41,dynamic,0,4320,Cao Cao,Cao Pi,43,46,1662,stable,
+41,dynamic,1,5490,Liu Bei,Liu Shan,10,10,548,coup,Mi Zhu
+41,dynamic,0,6570,Cao Pi,Cao Rui,0,46,359,stable,
+42,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+42,classic,0,4320,Cao Cao,Cao Pi,32,37,1428,stable,
+42,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+42,liu,0,4320,Cao Cao,Cao Pi,33,37,1353,stable,
+42,liu,1,5490,Liu Bei,Liu Shan,10,10,622,defection,Huang Zhong
+42,liu,0,6570,Cao Pi,Cao Rui,9,37,408,stable,
+42,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Zhang Yun
+42,dynamic,0,4320,Cao Cao,Cao Pi,32,37,1421,revolt,Liu Fu
+42,dynamic,1,5490,Liu Bei,Liu Shan,10,10,550,revolt,Xu Shu
+42,dynamic,0,6570,Cao Pi,Cao Rui,0,36,290,stable,
+43,classic,6,180,Liu Biao,Liu Cong,15,15,583,coup,Kuai Yue
+43,classic,0,4320,Cao Cao,Cao Pi,32,37,1449,stable,
+43,classic,1,5490,Liu Bei,Liu Shan,9,9,432,revolt,Fa Zheng
+43,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Cai Mao
+43,liu,0,4320,Cao Cao,Cao Pi,36,37,1257,defection,Jia Xu
+43,liu,1,5490,Liu Bei,Liu Shan,11,11,686,stable,
+43,liu,0,6570,Cao Pi,Cao Rui,0,24,178,stable,
+43,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,stable,
+43,dynamic,0,4320,Cao Cao,Cao Pi,32,37,1393,revolt,Zhong Yao
+43,dynamic,1,5490,Liu Bei,Liu Shan,10,10,558,stable,
+43,dynamic,0,6570,Cao Pi,Cao Rui,0,36,288,stable,
+44,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Zhang Yun
+44,classic,0,4320,Cao Cao,Cao Pi,32,37,1449,stable,
+44,classic,1,5490,Liu Bei,Liu Shan,9,9,489,stable,
+44,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Wei
+44,liu,0,4320,Cao Cao,Cao Pi,29,37,1349,stable,
+44,liu,1,5490,Liu Bei,Liu Shan,10,10,622,stable,
+44,liu,0,6570,Cao Pi,Cao Rui,0,37,455,stable,
+44,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Zhang Yun
+44,dynamic,0,4320,Cao Cao,Cao Pi,32,37,1417,revolt,Li Dian
+44,dynamic,1,5490,Liu Bei,Liu Shan,9,9,369,coup,Zhuge Liang
+44,dynamic,0,6570,Cao Pi,Cao Rui,0,36,291,stable,
+45,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Deng Yi
+45,classic,0,4320,Cao Cao,Cao Pi,32,37,1430,stable,
+45,classic,1,5490,Liu Bei,Liu Shan,9,9,478,pending,
+45,liu,6,180,Liu Biao,Liu Cong,15,15,583,revolt,Huo Jun
+45,liu,0,4320,Cao Cao,Cao Pi,26,37,1319,stable,
+45,liu,1,5490,Liu Bei,Liu Shan,10,10,618,stable,
+45,liu,0,6570,Cao Pi,Cao Rui,0,37,302,stable,
+45,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Wen Ping
+45,dynamic,0,4320,Cao Cao,Cao Pi,27,37,1342,stable,
+45,dynamic,1,5490,Liu Bei,Liu Shan,10,10,531,coup,Zhuge Liang
+45,dynamic,0,6570,Cao Pi,Cao Rui,1,37,301,revolt,Xun You
+46,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+46,classic,0,4320,Cao Cao,Cao Pi,32,37,1449,stable,
+46,classic,1,5490,Liu Bei,Liu Shan,9,9,489,stable,
+46,classic,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+46,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+46,liu,0,4320,Cao Cao,Cao Pi,34,34,964,defection,Cheng Yu
+46,liu,1,5490,Liu Bei,Liu Shan,10,10,614,revolt,Xu Shu
+46,liu,0,6570,Cao Pi,Cao Rui,16,33,354,stable,
+46,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,coup,Liu Pan
+46,dynamic,0,4320,Cao Cao,Cao Pi,38,43,1681,stable,
+46,dynamic,0,6570,Cao Pi,Cao Rui,0,43,348,stable,
+47,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Fu Xun
+47,classic,0,4320,Cao Cao,Cao Pi,32,37,1448,stable,
+47,classic,1,5490,Liu Bei,Liu Shan,9,9,495,revolt,Zhao Yun
+47,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+47,liu,0,4320,Cao Cao,Cao Pi,32,37,1292,defection,Man Chong
+47,liu,1,5490,Liu Bei,Liu Shan,11,11,684,stable,
+47,liu,0,6570,Cao Pi,Cao Rui,1,36,287,stable,
+47,dynamic,6,180,Liu Biao,Liu Cong,15,15,587,revolt,Wu Ju
+47,dynamic,0,4320,Cao Cao,Cao Pi,40,45,1714,stable,
+47,dynamic,1,5490,Liu Bei,Liu Shan,9,9,506,stable,
+47,dynamic,0,6570,Cao Pi,Cao Rui,0,43,352,stable,
+48,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Deng Yi
+48,classic,0,4320,Cao Cao,Cao Pi,32,37,1459,stable,
+48,liu,6,180,Liu Biao,Liu Cong,15,15,583,revolt,Huo Jun
+48,liu,0,4320,Cao Cao,Cao Pi,35,36,1226,stable,
+48,liu,1,5490,Liu Bei,Liu Shan,10,10,621,stable,
+48,liu,0,6570,Cao Pi,Cao Rui,1,36,298,stable,
+48,dynamic,6,180,Liu Biao,Liu Cong,15,15,585,defection,Huo Jun
+48,dynamic,0,4320,Cao Cao,Cao Pi,38,43,1686,stable,
+48,dynamic,0,6570,Cao Pi,Cao Rui,0,43,344,stable,
+49,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Cai Mao
+49,classic,0,4320,Cao Cao,Cao Pi,32,37,1448,stable,
+49,classic,1,5490,Liu Bei,Liu Shan,10,10,517,stable,
+49,classic,0,6570,Cao Pi,Cao Rui,0,37,301,stable,
+49,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wen Ping
+49,liu,0,4320,Cao Cao,Cao Pi,26,38,1257,revolt,Xiahou Yuan
+49,liu,1,5490,Liu Bei,Liu Shan,10,10,570,coup,Mi Zhu
+49,liu,0,6570,Cao Pi,Cao Rui,0,37,300,stable,
+49,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Deng Yi
+49,dynamic,0,4320,Cao Cao,Cao Pi,32,37,1389,defection,Zhang Ji
+49,dynamic,1,5490,Liu Bei,Liu Shan,10,10,591,stable,
+49,dynamic,0,6570,Cao Pi,Cao Rui,6,33,373,stable,
+50,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Wei
+50,classic,0,4320,Cao Cao,Cao Pi,39,44,1805,stable,
+50,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Wei
+50,liu,0,4320,Cao Cao,Cao Pi,32,37,1413,stable,
+50,liu,1,5490,Liu Bei,Liu Shan,10,10,614,stable,
+50,liu,0,6570,Cao Pi,Cao Rui,0,37,300,stable,
+50,dynamic,6,180,Liu Biao,Liu Cong,15,15,585,defection,Huang Zu
+50,dynamic,0,4320,Cao Cao,Cao Pi,32,36,1357,stable,
+50,dynamic,1,5490,Liu Bei,Liu Shan,9,9,448,stable,
+50,dynamic,0,6570,Cao Pi,Cao Rui,0,36,288,stable,
+51,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+51,classic,0,4320,Cao Cao,Cao Pi,32,37,1449,stable,
+51,classic,1,5490,Liu Bei,Liu Shan,9,9,425,stable,
+51,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+51,liu,0,4320,Cao Cao,Cao Pi,27,37,1348,revolt,Jia Kui
+51,liu,1,5490,Liu Bei,Liu Shan,10,10,576,revolt,Zhuge Liang
+51,liu,0,6570,Cao Pi,Cao Rui,0,36,293,stable,
+51,dynamic,6,180,Liu Biao,Liu Cong,15,15,587,coup,Wang Wei
+51,dynamic,0,4320,Cao Cao,Cao Pi,35,40,1543,stable,
+51,dynamic,1,5490,Liu Bei,Liu Shan,9,9,476,stable,
+51,dynamic,0,6570,Cao Pi,Cao Rui,0,40,325,stable,
+52,classic,6,180,Liu Biao,Liu Cong,15,15,583,revolt,Wen Ping
+52,classic,0,4320,Cao Cao,Cao Pi,32,37,1430,stable,
+52,classic,1,5490,Liu Bei,Liu Shan,9,9,446,stable,
+52,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Huang Zu
+52,liu,0,4320,Cao Cao,Cao Pi,34,37,1389,stable,
+52,liu,1,5490,Liu Bei,Liu Shan,10,10,621,stable,
+52,liu,0,6570,Cao Pi,Cao Rui,15,37,397,stable,
+52,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Fu Xun
+52,dynamic,0,4320,Cao Cao,Cao Pi,34,37,1360,stable,
+52,dynamic,1,5490,Liu Bei,Liu Shan,8,8,397,revolt,Fa Zheng
+52,dynamic,0,6570,Cao Pi,Cao Rui,0,37,301,stable,
+53,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+53,classic,0,4320,Cao Cao,Cao Pi,32,36,1349,stable,
+53,classic,1,5490,Liu Bei,Liu Shan,9,9,472,stable,
+53,classic,0,6570,Cao Pi,Cao Rui,0,36,298,stable,
+53,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+53,liu,0,4320,Cao Cao,Cao Pi,28,37,1308,stable,
+53,liu,1,5490,Liu Bei,Liu Shan,10,10,611,stable,
+53,liu,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+53,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,stable,
+53,dynamic,0,4320,Cao Cao,Cao Pi,33,37,1450,stable,
+53,dynamic,1,5490,Liu Bei,Liu Shan,10,10,563,stable,
+53,dynamic,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+54,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Can
+54,classic,0,4320,Cao Cao,Cao Pi,32,37,1382,defection,Xiahou Dun
+54,classic,1,5490,Liu Bei,Liu Shan,10,10,513,stable,
+54,classic,0,6570,Cao Pi,Cao Rui,0,36,291,stable,
+54,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Cai Mao
+54,liu,0,4320,Cao Cao,Cao Pi,32,37,1416,stable,
+54,liu,1,5490,Liu Bei,Liu Shan,10,10,621,stable,
+54,liu,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+54,dynamic,6,180,Liu Biao,Liu Cong,15,15,587,coup,Liu Pan
+54,dynamic,0,4320,Cao Cao,Cao Pi,35,39,1465,revolt,Liu Fu
+54,dynamic,1,5490,Liu Bei,Liu Shan,9,9,483,stable,
+54,dynamic,0,6570,Cao Pi,Cao Rui,2,38,307,stable,
+55,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Can
+55,classic,0,4320,Cao Cao,Cao Pi,38,43,1718,stable,
+55,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Deng Yi
+55,liu,0,4320,Cao Cao,Cao Pi,28,37,1267,stable,
+55,liu,1,5490,Liu Bei,Liu Shan,10,10,622,stable,
+55,liu,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+55,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,coup,Wang Wei
+55,dynamic,0,4320,Cao Cao,Cao Pi,32,37,1442,stable,
+55,dynamic,0,6570,Cao Pi,Cao Rui,0,37,302,stable,
+56,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Wei
+56,classic,0,4320,Cao Cao,Cao Pi,32,37,1448,stable,
+56,liu,6,180,Liu Biao,Liu Cong,15,15,583,coup,Huang Zhong
+56,liu,0,4320,Cao Cao,Cao Pi,32,37,1378,stable,
+56,liu,1,5490,Liu Bei,Liu Shan,9,9,437,stable,
+56,liu,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+56,dynamic,6,180,Liu Biao,Liu Cong,15,15,587,stable,
+56,dynamic,0,4320,Cao Cao,Cao Pi,31,35,1336,stable,
+56,dynamic,1,5490,Liu Bei,Liu Shan,8,8,331,coup,Xu Shu
+56,dynamic,0,6570,Cao Pi,Cao Rui,0,35,284,stable,
+57,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Can
+57,classic,0,4320,Cao Cao,Cao Pi,32,37,1449,stable,
+57,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Kuai Yue
+57,liu,0,4320,Cao Cao,Cao Pi,30,34,1281,stable,
+57,liu,1,5490,Liu Bei,Liu Shan,13,13,809,stable,
+57,liu,0,6570,Cao Pi,Cao Rui,0,34,281,stable,
+57,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,stable,
+57,dynamic,0,4320,Cao Cao,Cao Pi,32,37,1443,revolt,Li Dian
+57,dynamic,7,4770,Gongsun Kang,Gongsun Gong,2,2,55,stable,
+57,dynamic,1,5490,Liu Bei,Liu Shan,10,10,610,defection,Xu Shu
+57,dynamic,0,6570,Cao Pi,Cao Rui,0,37,301,stable,
+58,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+58,classic,0,4320,Cao Cao,Cao Pi,32,37,1518,stable,
+58,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+58,liu,0,4320,Cao Cao,Cao Pi,26,37,1297,revolt,Zang Ba
+58,liu,1,5490,Liu Bei,Liu Shan,11,11,653,stable,
+58,liu,0,6570,Cao Pi,Cao Rui,0,36,294,stable,
+58,dynamic,6,180,Liu Biao,Liu Cong,15,15,587,revolt,Wu Ju
+58,dynamic,0,4320,Cao Cao,Cao Pi,32,37,1440,stable,
+58,dynamic,0,6570,Cao Pi,Cao Rui,0,37,302,stable,
+59,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+59,classic,0,4320,Cao Cao,Cao Pi,32,37,1448,stable,
+59,classic,1,5490,Liu Bei,Liu Shan,9,9,438,defection,Mi Zhu
+59,classic,0,6570,Cao Pi,Cao Rui,0,38,310,stable,
+59,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+59,liu,0,4320,Cao Cao,Cao Pi,28,37,1210,defection,Zhang Ji
+59,liu,1,5490,Liu Bei,Liu Shan,11,11,668,defection,Mi Fang
+59,liu,0,6570,Cao Pi,Cao Rui,0,37,298,stable,
+59,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Huang Zu
+59,dynamic,0,4320,Cao Cao,Cao Pi,33,37,1412,stable,
+59,dynamic,7,4770,Gongsun Kang,Gongsun Gong,2,2,58,revolt,Zhang Chang
+59,dynamic,1,5490,Liu Bei,Liu Shan,10,10,541,revolt,Zhuge Liang
+59,dynamic,0,6570,Cao Pi,Cao Rui,0,36,286,stable,
+60,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+60,classic,0,4320,Cao Cao,Cao Pi,32,37,1447,stable,
+60,classic,1,5490,Liu Bei,Liu Shan,9,9,495,revolt,Fa Zheng
+60,classic,0,6570,Cao Pi,Cao Rui,2,37,456,stable,
+60,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+60,liu,0,4320,Cao Cao,Cao Pi,33,37,1273,revolt,Xiahou Dun
+60,liu,1,5490,Liu Bei,Liu Shan,10,10,622,stable,
+60,liu,0,6570,Cao Pi,Cao Rui,19,20,168,defection,Zhang Ji
+60,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,revolt,Wu Ju
+60,dynamic,0,4320,Cao Cao,Cao Pi,34,37,1481,revolt,Li Dian
+60,dynamic,1,5490,Liu Bei,Liu Shan,10,10,565,revolt,Xu Shu
+60,dynamic,0,6570,Cao Pi,Cao Rui,0,36,290,stable,
+61,classic,6,180,Liu Biao,Liu Cong,15,15,583,revolt,Huang Zhong
+61,classic,0,4320,Cao Cao,Cao Pi,33,38,1532,stable,
+61,classic,1,5490,Liu Bei,Liu Shan,9,9,483,revolt,Huang Quan
+61,classic,0,6570,Cao Pi,Cao Rui,0,38,313,stable,
+61,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Kuai Yue
+61,liu,0,4320,Cao Cao,Cao Pi,32,37,1322,stable,
+61,liu,1,5490,Liu Bei,Liu Shan,10,10,622,defection,Fa Zheng
+61,liu,0,6570,Cao Pi,Cao Rui,9,38,267,stable,
+61,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Fu Xun
+61,dynamic,0,4320,Cao Cao,Cao Pi,32,37,1364,revolt,Liu Fu
+61,dynamic,1,5490,Liu Bei,Liu Shan,10,10,562,stable,
+61,dynamic,0,6570,Cao Pi,Cao Rui,0,36,291,stable,
+62,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+62,classic,0,4320,Cao Cao,Cao Pi,32,37,1487,stable,
+62,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+62,liu,0,4320,Cao Cao,Cao Pi,34,37,1354,defection,Dong Zhao
+62,liu,1,5490,Liu Bei,Liu Shan,11,11,683,defection,Dong Zhao
+62,liu,0,6570,Cao Pi,Cao Rui,1,37,297,stable,
+62,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,stable,
+62,dynamic,0,4320,Cao Cao,Cao Pi,32,37,1481,stable,
+62,dynamic,7,4770,Gongsun Kang,Gongsun Gong,2,2,58,stable,
+62,dynamic,1,5490,Liu Bei,Liu Shan,10,10,571,stable,
+62,dynamic,0,6570,Cao Pi,Cao Rui,0,37,299,stable,
+63,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+63,classic,0,4320,Cao Cao,Cao Pi,32,37,1459,stable,
+63,classic,1,5490,Liu Bei,Liu Shan,9,9,387,stable,
+63,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+63,liu,0,4320,Cao Cao,Cao Pi,37,37,1155,stable,
+63,liu,1,5490,Liu Bei,Liu Shan,10,10,622,stable,
+63,liu,0,6570,Cao Pi,Cao Rui,4,37,288,stable,
+63,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,stable,
+63,dynamic,0,4320,Cao Cao,Cao Pi,32,37,1444,stable,
+63,dynamic,1,5490,Liu Bei,Liu Shan,10,10,505,stable,
+63,dynamic,0,6570,Cao Pi,Cao Rui,4,36,290,defection,Cheng Yu
+64,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Wei
+64,classic,0,4320,Cao Cao,Cao Pi,32,37,1461,stable,
+64,classic,1,5490,Liu Bei,Liu Shan,9,9,462,revolt,Zhuge Liang
+64,classic,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+64,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Kuai Yue
+64,liu,0,4320,Cao Cao,Cao Pi,28,37,1273,revolt,Zhong Yao
+64,liu,1,5490,Liu Bei,Liu Shan,10,10,621,defection,Jian Yong
+64,liu,0,6570,Cao Pi,Cao Rui,0,37,298,stable,
+64,dynamic,6,180,Liu Biao,Liu Cong,15,15,587,defection,Zhang Yun
+64,dynamic,0,4320,Cao Cao,Cao Pi,33,38,1444,stable,
+64,dynamic,1,5490,Liu Bei,Liu Shan,9,9,438,revolt,Fa Zheng
+64,dynamic,0,6570,Cao Pi,Cao Rui,0,38,309,stable,
+65,classic,6,180,Liu Biao,Liu Cong,15,15,583,revolt,Wen Ping
+65,classic,0,4320,Cao Cao,Cao Pi,32,37,1412,stable,
+65,classic,1,5490,Liu Bei,Liu Shan,9,9,487,defection,Sun Qian
+65,liu,6,180,Liu Biao,Liu Cong,15,15,583,coup,Huang Zhong
+65,liu,0,4320,Cao Cao,Cao Pi,32,37,1445,stable,
+65,liu,1,5490,Liu Bei,Liu Shan,8,8,396,stable,
+65,liu,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+65,dynamic,6,180,Liu Biao,Liu Cong,15,15,585,defection,Deng Yi
+65,dynamic,0,4320,Cao Cao,Cao Pi,33,37,1375,stable,
+65,dynamic,1,5490,Liu Bei,Liu Shan,10,10,563,stable,
+65,dynamic,0,6570,Cao Pi,Cao Rui,2,37,292,stable,
+66,classic,6,180,Liu Biao,Liu Cong,15,15,583,coup,Kuai Yue
+66,classic,0,4320,Cao Cao,Cao Pi,27,37,1346,stable,
+66,classic,1,5490,Liu Bei,Liu Shan,9,9,489,stable,
+66,classic,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+66,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+66,liu,0,4320,Cao Cao,Cao Pi,37,37,1050,stable,
+66,liu,1,5490,Liu Bei,Liu Shan,10,10,621,stable,
+66,liu,0,6570,Cao Pi,Cao Rui,0,37,295,stable,
+66,dynamic,6,180,Liu Biao,Liu Cong,15,15,587,stable,
+66,dynamic,0,4320,Cao Cao,Cao Pi,33,37,1365,revolt,Zhong Yao
+66,dynamic,1,5490,Liu Bei,Liu Shan,10,10,559,revolt,Huang Zhong
+66,dynamic,0,6570,Cao Pi,Cao Rui,0,36,288,stable,
+67,classic,6,180,Liu Biao,Liu Cong,15,15,583,coup,Kuai Yue
+67,classic,0,4320,Cao Cao,Cao Pi,32,37,1415,revolt,Jia Kui
+67,classic,1,5490,Liu Bei,Liu Shan,9,9,469,stable,
+67,classic,0,6570,Cao Pi,Cao Rui,0,36,294,stable,
+67,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+67,liu,0,4320,Cao Cao,Cao Pi,27,37,1343,stable,
+67,liu,1,5490,Liu Bei,Liu Shan,10,10,619,revolt,Xu Shu
+67,liu,0,6570,Cao Pi,Cao Rui,0,36,297,stable,
+67,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Liu Qi
+67,dynamic,0,4320,Cao Cao,Cao Pi,32,37,1409,stable,
+67,dynamic,0,6570,Cao Pi,Cao Rui,0,37,302,stable,
+68,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Fu Xun
+68,classic,0,4320,Cao Cao,Cao Pi,32,37,1491,revolt,Jia Kui
+68,classic,1,5490,Liu Bei,Liu Shan,9,9,472,stable,
+68,classic,0,6570,Cao Pi,Cao Rui,0,36,294,stable,
+68,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Zhang Yun
+68,liu,0,4320,Cao Cao,Cao Pi,24,37,1271,stable,
+68,liu,1,5490,Liu Bei,Liu Shan,10,10,611,stable,
+68,liu,0,6570,Cao Pi,Cao Rui,0,37,464,stable,
+68,dynamic,6,180,Liu Biao,Liu Cong,15,15,587,defection,Wen Ping
+68,dynamic,0,4320,Cao Cao,Cao Pi,32,37,1376,stable,
+68,dynamic,1,5490,Liu Bei,Liu Shan,10,10,566,revolt,Zhao Yun
+68,dynamic,0,6570,Cao Pi,Cao Rui,0,37,301,stable,
+69,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+69,classic,0,4320,Cao Cao,Cao Pi,31,36,1333,revolt,Xiahou Yuan
+69,classic,1,5490,Liu Bei,Liu Shan,9,9,478,stable,
+69,classic,0,6570,Cao Pi,Cao Rui,0,35,280,stable,
+69,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+69,liu,0,4320,Cao Cao,Cao Pi,32,37,1430,stable,
+69,liu,1,5490,Liu Bei,Liu Shan,10,10,580,revolt,Xu Shu
+69,liu,0,6570,Cao Pi,Cao Rui,0,48,382,stable,
+69,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Wang Wei
+69,dynamic,0,4320,Cao Cao,Cao Pi,37,42,1699,stable,
+69,dynamic,1,5490,Liu Bei,Liu Shan,10,10,547,stable,
+69,dynamic,0,6570,Cao Pi,Cao Rui,0,42,333,stable,
+70,classic,6,180,Liu Biao,Liu Cong,15,15,583,revolt,Huang Zhong
+70,classic,0,4320,Cao Cao,Cao Pi,32,37,1430,stable,
+70,classic,1,5490,Liu Bei,Liu Shan,9,9,459,stable,
+70,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Zhang Yun
+70,liu,0,4320,Cao Cao,Cao Pi,25,37,1284,stable,
+70,liu,1,5490,Liu Bei,Liu Shan,10,10,614,stable,
+70,liu,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+70,dynamic,6,180,Liu Biao,Liu Cong,15,15,587,defection,Huang Zu
+70,dynamic,0,4320,Cao Cao,Cao Pi,38,43,1581,stable,
+70,dynamic,1,5490,Liu Bei,Liu Shan,10,10,538,revolt,Fa Zheng
+70,dynamic,0,6570,Cao Pi,Cao Rui,0,43,342,stable,
+71,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Huang Zu
+71,classic,0,4320,Cao Cao,Cao Pi,32,37,1464,defection,Du Ji
+71,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Can
+71,liu,0,4320,Cao Cao,Cao Pi,32,37,1367,stable,
+71,liu,1,5490,Liu Bei,Liu Shan,10,10,622,stable,
+71,liu,0,6570,Cao Pi,Cao Rui,0,37,463,stable,
+71,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,stable,
+71,dynamic,0,4320,Cao Cao,Cao Pi,39,43,1598,stable,
+71,dynamic,1,5490,Liu Bei,Liu Shan,10,10,585,revolt,Fa Zheng
+71,dynamic,0,6570,Cao Pi,Cao Rui,0,43,339,stable,
+72,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Wei
+72,classic,0,4320,Cao Cao,Cao Pi,32,37,1382,stable,
+72,classic,1,5490,Liu Bei,Liu Shan,10,10,535,stable,
+72,classic,0,6570,Cao Pi,Cao Rui,0,37,302,stable,
+72,liu,6,180,Liu Biao,Liu Cong,15,15,583,coup,Huang Zhong
+72,liu,0,4320,Cao Cao,Cao Pi,32,37,1396,stable,
+72,liu,1,5490,Liu Bei,Liu Shan,8,8,386,stable,
+72,liu,0,6570,Cao Pi,Cao Rui,0,37,302,stable,
+72,dynamic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Huang Zu
+72,dynamic,0,4320,Cao Cao,Cao Pi,38,43,1645,stable,
+72,dynamic,1,5490,Liu Bei,Liu Shan,10,10,558,revolt,Fa Zheng
+72,dynamic,0,6570,Cao Pi,Cao Rui,0,43,344,stable,
+73,classic,6,180,Liu Biao,Liu Cong,15,15,583,revolt,Huo Jun
+73,classic,0,4320,Cao Cao,Cao Pi,32,37,1449,stable,
+73,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Fu Xun
+73,liu,0,4320,Cao Cao,Cao Pi,32,35,1351,revolt,Jia Kui
+73,liu,1,5490,Liu Bei,Liu Shan,10,10,619,stable,
+73,liu,0,6570,Cao Pi,Cao Rui,0,34,274,stable,
+73,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,stable,
+73,dynamic,0,4320,Cao Cao,Cao Pi,35,39,1398,stable,
+73,dynamic,1,5490,Liu Bei,Liu Shan,10,10,587,revolt,Zhuge Liang
+73,dynamic,0,6570,Cao Pi,Cao Rui,0,39,322,stable,
+74,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+74,classic,0,4320,Cao Cao,Cao Pi,32,37,1449,stable,
+74,classic,1,5490,Liu Bei,Liu Shan,9,9,430,defection,Mi Fang
+74,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+74,liu,0,4320,Cao Cao,Cao Pi,27,37,1348,stable,
+74,liu,1,5490,Liu Bei,Liu Shan,10,10,585,stable,
+74,liu,0,6570,Cao Pi,Cao Rui,0,37,298,stable,
+74,dynamic,6,180,Liu Biao,Liu Cong,15,15,585,defection,Huang Zu
+74,dynamic,0,4320,Cao Cao,Cao Pi,31,34,1322,stable,
+74,dynamic,1,5490,Liu Bei,Liu Shan,11,11,529,defection,Xu Shu
+74,dynamic,0,6570,Cao Pi,Cao Rui,2,34,284,stable,
+75,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+75,classic,0,4320,Cao Cao,Cao Pi,32,37,1364,stable,
+75,classic,1,5490,Liu Bei,Liu Shan,9,9,502,revolt,Huang Quan
+75,classic,0,6570,Cao Pi,Cao Rui,0,37,302,stable,
+75,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+75,liu,0,4320,Cao Cao,Cao Pi,37,37,1075,stable,
+75,liu,1,5490,Liu Bei,Liu Shan,10,10,614,defection,Jian Yong
+75,liu,0,6570,Cao Pi,Cao Rui,3,38,266,stable,
+75,dynamic,6,180,Liu Biao,Liu Cong,15,15,584,revolt,Huo Jun
+75,dynamic,0,4320,Cao Cao,Cao Pi,33,38,1413,stable,
+75,dynamic,0,6570,Cao Pi,Cao Rui,0,38,306,stable,
+76,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Zhang Yun
+76,classic,0,4320,Cao Cao,Cao Pi,32,37,1379,stable,
+76,classic,1,5490,Liu Bei,Liu Shan,10,10,517,defection,Xu Shu
+76,classic,0,6570,Cao Pi,Cao Rui,0,37,302,stable,
+76,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Huang Zu
+76,liu,0,4320,Cao Cao,Cao Pi,32,37,1345,revolt,Jia Xu
+76,liu,1,5490,Liu Bei,Liu Shan,10,10,615,stable,
+76,liu,0,6570,Cao Pi,Cao Rui,0,36,284,stable,
+76,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,stable,
+76,dynamic,0,4320,Cao Cao,Cao Pi,42,47,1709,stable,
+76,dynamic,1,5490,Liu Bei,Liu Shan,10,10,539,revolt,Zhao Yun
+76,dynamic,0,6570,Cao Pi,Cao Rui,0,47,374,stable,
+77,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+77,classic,0,4320,Cao Cao,Cao Pi,32,37,1397,stable,
+77,classic,1,5490,Liu Bei,Liu Shan,9,9,451,stable,
+77,classic,0,6570,Cao Pi,Cao Rui,0,37,302,stable,
+77,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+77,liu,0,4320,Cao Cao,Cao Pi,27,37,1284,stable,
+77,liu,1,5490,Liu Bei,Liu Shan,10,10,580,stable,
+77,liu,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+77,dynamic,6,180,Liu Biao,Liu Cong,15,15,584,stable,
+77,dynamic,0,4320,Cao Cao,Cao Pi,36,41,1486,stable,
+77,dynamic,1,5490,Liu Bei,Liu Shan,10,10,538,stable,
+77,dynamic,0,6570,Cao Pi,Cao Rui,0,41,325,stable,
+78,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+78,classic,0,4320,Cao Cao,Cao Pi,32,37,1430,stable,
+78,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+78,liu,0,4320,Cao Cao,Cao Pi,32,34,1139,defection,Li Dian
+78,liu,1,5490,Liu Bei,Liu Shan,10,10,617,revolt,Huang Zhong
+78,liu,0,6570,Cao Pi,Cao Rui,25,25,226,defection,Zhong Yao
+78,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Zhang Yun
+78,dynamic,0,4320,Cao Cao,Cao Pi,29,44,1578,stable,
+78,dynamic,1,5490,Liu Bei,Liu Shan,10,10,561,stable,
+78,dynamic,0,6570,Cao Pi,Cao Rui,1,44,356,stable,
+79,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+79,classic,0,4320,Cao Cao,Cao Pi,32,37,1449,stable,
+79,classic,1,5490,Liu Bei,Liu Shan,9,9,435,revolt,Zhao Yun
+79,classic,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+79,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+79,liu,0,4320,Cao Cao,Cao Pi,32,37,1397,stable,
+79,liu,1,5490,Liu Bei,Liu Shan,10,10,622,revolt,Huang Zhong
+79,liu,0,6570,Cao Pi,Cao Rui,1,37,301,revolt,Cao Ren
+79,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Fu Xun
+79,dynamic,0,4320,Cao Cao,Cao Pi,38,43,1679,defection,Xiahou Dun
+79,dynamic,1,5490,Liu Bei,Liu Shan,11,11,573,revolt,Fa Zheng
+79,dynamic,0,6570,Cao Pi,Cao Rui,0,42,334,stable,
+80,classic,6,180,Liu Biao,Liu Cong,15,15,583,revolt,Huo Jun
+80,classic,0,4320,Cao Cao,Cao Pi,32,37,1488,stable,
+80,classic,1,5490,Liu Bei,Liu Shan,9,9,460,stable,
+80,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Fu Xun
+80,liu,0,4320,Cao Cao,Cao Pi,25,37,1305,stable,
+80,liu,1,5490,Liu Bei,Liu Shan,10,10,621,stable,
+80,liu,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+80,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,coup,Liu Pan
+80,dynamic,0,4320,Cao Cao,Cao Pi,33,37,1511,revolt,Cheng Yu
+80,dynamic,1,5490,Liu Bei,Liu Shan,9,9,473,revolt,Zhuge Liang
+80,dynamic,0,6570,Cao Pi,Cao Rui,0,36,289,stable,
+81,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Deng Yi
+81,classic,0,4320,Cao Cao,Cao Pi,31,36,1366,revolt,Man Chong
+81,classic,1,5490,Liu Bei,Liu Shan,9,9,477,stable,
+81,classic,0,6570,Cao Pi,Cao Rui,0,35,285,stable,
+81,liu,6,180,Liu Biao,Liu Cong,15,15,583,revolt,Huo Jun
+81,liu,0,4320,Cao Cao,Cao Pi,25,35,1265,stable,
+81,liu,1,5490,Liu Bei,Liu Shan,10,10,621,revolt,Zhuge Liang
+81,liu,0,6570,Cao Pi,Cao Rui,0,35,281,stable,
+81,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Wang Can
+81,dynamic,0,4320,Cao Cao,Cao Pi,42,47,1834,stable,
+81,dynamic,1,5490,Liu Bei,Liu Shan,10,10,494,stable,
+81,dynamic,0,6570,Cao Pi,Cao Rui,0,47,376,stable,
+82,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+82,classic,0,4320,Cao Cao,Cao Pi,32,37,1382,stable,
+82,classic,1,5490,Liu Bei,Liu Shan,9,9,486,defection,Sun Qian
+82,classic,0,6570,Cao Pi,Cao Rui,0,38,310,stable,
+82,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+82,liu,0,4320,Cao Cao,Cao Pi,34,39,1544,stable,
+82,liu,1,5490,Liu Bei,Liu Shan,9,9,412,coup,Xu Shu
+82,liu,0,6570,Cao Pi,Cao Rui,0,39,320,stable,
+82,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Fu Xun
+82,dynamic,0,4320,Cao Cao,Cao Pi,31,35,1370,stable,
+82,dynamic,1,5490,Liu Bei,Liu Shan,12,12,620,revolt,Cao Ren
+82,dynamic,0,6570,Cao Pi,Cao Rui,0,41,332,stable,
+83,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+83,classic,0,4320,Cao Cao,Cao Pi,32,37,1427,stable,
+83,classic,1,5490,Liu Bei,Liu Shan,9,9,478,stable,
+83,classic,0,6570,Cao Pi,Cao Rui,0,37,300,stable,
+83,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Can
+83,liu,0,4320,Cao Cao,Cao Pi,32,37,1355,stable,
+83,liu,1,5490,Liu Bei,Liu Shan,10,10,619,stable,
+83,liu,0,6570,Cao Pi,Cao Rui,0,37,301,stable,
+83,dynamic,6,180,Liu Biao,Liu Cong,15,15,587,defection,Kuai Yue
+83,dynamic,0,4320,Cao Cao,Cao Pi,26,37,1286,stable,
+83,dynamic,1,5490,Liu Bei,Liu Shan,11,11,651,revolt,Zhuge Liang
+83,dynamic,0,6570,Cao Pi,Cao Rui,0,38,308,stable,
+84,classic,6,180,Liu Biao,Liu Cong,15,15,583,coup,Kuai Yue
+84,classic,0,4320,Cao Cao,Cao Pi,32,37,1440,stable,
+84,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Cai Mao
+84,liu,0,4320,Cao Cao,Cao Pi,28,37,1257,stable,
+84,liu,1,5490,Liu Bei,Liu Shan,10,10,622,stable,
+84,liu,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+84,dynamic,6,180,Liu Biao,Liu Cong,15,15,587,defection,Huang Zu
+84,dynamic,0,4320,Cao Cao,Cao Pi,32,37,1437,revolt,Jia Kui
+84,dynamic,1,5490,Liu Bei,Liu Shan,13,13,646,defection,Jian Yong
+84,dynamic,0,6570,Cao Pi,Cao Rui,0,37,301,stable,
+85,classic,6,180,Liu Biao,Liu Cong,15,15,583,revolt,Huang Zhong
+85,classic,0,4320,Cao Cao,Cao Pi,32,37,1475,stable,
+85,classic,1,5490,Liu Bei,Liu Shan,9,9,360,defection,Sun Qian
+85,classic,0,6570,Cao Pi,Cao Rui,0,43,349,stable,
+85,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Zhang Yun
+85,liu,0,4320,Cao Cao,Cao Pi,26,37,1319,revolt,Zhong Yao
+85,liu,1,5490,Liu Bei,Liu Shan,10,10,621,stable,
+85,liu,0,6570,Cao Pi,Cao Rui,1,34,261,stable,
+85,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Liu Qi
+85,dynamic,0,4320,Cao Cao,Cao Pi,32,37,1398,stable,
+85,dynamic,1,5490,Liu Bei,Liu Shan,10,10,571,stable,
+85,dynamic,0,6570,Cao Pi,Cao Rui,0,37,298,stable,
+86,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Fu Xun
+86,classic,0,4320,Cao Cao,Cao Pi,32,37,1441,stable,
+86,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Deng Yi
+86,liu,0,4320,Cao Cao,Cao Pi,27,37,1303,stable,
+86,liu,1,5490,Liu Bei,Liu Shan,10,10,611,stable,
+86,liu,0,6570,Cao Pi,Cao Rui,0,37,301,stable,
+86,dynamic,6,180,Liu Biao,Liu Cong,15,15,587,defection,Huang Zu
+86,dynamic,0,4320,Cao Cao,Cao Pi,33,37,1425,stable,
+86,dynamic,1,5490,Liu Bei,Liu Shan,10,10,463,stable,
+86,dynamic,0,6570,Cao Pi,Cao Rui,0,37,301,stable,
+87,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+87,classic,0,4320,Cao Cao,Cao Pi,32,37,1447,stable,
+87,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Fu Xun
+87,liu,0,4320,Cao Cao,Cao Pi,26,37,1213,stable,
+87,liu,1,5490,Liu Bei,Liu Shan,10,10,620,stable,
+87,liu,0,6570,Cao Pi,Cao Rui,31,38,386,stable,
+87,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Huang Zu
+87,dynamic,0,4320,Cao Cao,Cao Pi,32,37,1470,revolt,Jia Kui
+88,classic,6,180,Liu Biao,Liu Cong,15,15,583,revolt,Wen Ping
+88,classic,0,4320,Cao Cao,Cao Pi,32,37,1461,stable,
+88,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Huang Zu
+88,liu,0,4320,Cao Cao,Cao Pi,34,39,1445,stable,
+88,liu,1,5490,Liu Bei,Liu Shan,10,10,622,stable,
+88,liu,0,6570,Cao Pi,Cao Rui,0,39,318,stable,
+88,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,coup,Liu Pan
+88,dynamic,0,4320,Cao Cao,Cao Pi,35,40,1569,stable,
+88,dynamic,1,5490,Liu Bei,Liu Shan,8,8,397,coup,Mi Fang
+88,dynamic,0,6570,Cao Pi,Cao Rui,0,40,326,stable,
+89,classic,6,180,Liu Biao,Liu Cong,15,15,583,revolt,Wu Ju
+89,classic,0,4320,Cao Cao,Cao Pi,32,37,1427,stable,
+89,classic,1,5490,Liu Bei,Liu Shan,9,9,478,stable,
+89,classic,0,6570,Cao Pi,Cao Rui,0,37,302,stable,
+89,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+89,liu,0,4320,Cao Cao,Cao Pi,26,37,1290,stable,
+89,liu,1,5490,Liu Bei,Liu Shan,10,10,622,defection,Xu Shu
+89,liu,0,6570,Cao Pi,Cao Rui,0,38,310,stable,
+89,dynamic,6,180,Liu Biao,Liu Cong,15,15,585,stable,
+89,dynamic,0,4320,Cao Cao,Cao Pi,38,43,1691,stable,
+89,dynamic,1,5490,Liu Bei,Liu Shan,10,10,550,stable,
+89,dynamic,0,6570,Cao Pi,Cao Rui,2,43,338,stable,
+90,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Cai Mao
+90,classic,0,4320,Cao Cao,Cao Pi,32,37,1416,stable,
+90,classic,1,5490,Liu Bei,Liu Shan,10,10,518,stable,
+90,classic,0,6570,Cao Pi,Cao Rui,0,37,302,stable,
+90,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Cai Mao
+90,liu,0,4320,Cao Cao,Cao Pi,35,37,1175,defection,Xun Yu
+90,liu,1,5490,Liu Bei,Liu Shan,11,11,684,revolt,Xu Shu
+90,liu,0,6570,Cao Pi,Cao Rui,0,28,209,stable,
+90,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Fu Xun
+90,dynamic,0,4320,Cao Cao,Cao Pi,38,42,1580,stable,
+90,dynamic,1,5490,Liu Bei,Liu Shan,10,10,530,revolt,Zhao Yun
+90,dynamic,0,6570,Cao Pi,Cao Rui,0,42,331,stable,
+91,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+91,classic,0,4320,Cao Cao,Cao Pi,32,37,1382,stable,
+91,classic,1,5490,Liu Bei,Liu Shan,9,9,489,stable,
+91,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+91,liu,0,4320,Cao Cao,Cao Pi,32,37,1367,stable,
+91,liu,1,5490,Liu Bei,Liu Shan,10,10,620,revolt,Fa Zheng
+91,liu,0,6570,Cao Pi,Cao Rui,1,37,296,stable,
+91,dynamic,6,180,Liu Biao,Liu Cong,15,15,585,coup,Wang Wei
+91,dynamic,0,4320,Cao Cao,Cao Pi,28,43,1429,defection,Xiahou Yuan
+91,dynamic,1,5490,Liu Bei,Liu Shan,9,9,510,revolt,Fa Zheng
+91,dynamic,0,6570,Cao Pi,Cao Rui,8,42,315,stable,
+92,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Zhang Yun
+92,classic,0,4320,Cao Cao,Cao Pi,32,37,1489,stable,
+92,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+92,liu,0,4320,Cao Cao,Cao Pi,28,37,1213,stable,
+92,liu,1,5490,Liu Bei,Liu Shan,10,10,612,coup,Mi Zhu
+92,liu,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+92,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Huang Zu
+92,dynamic,0,4320,Cao Cao,Cao Pi,39,44,1659,revolt,Jia Kui
+92,dynamic,1,5490,Liu Bei,Liu Shan,10,10,548,stable,
+92,dynamic,0,6570,Cao Pi,Cao Rui,0,43,346,stable,
+93,classic,6,180,Liu Biao,Liu Cong,15,15,583,coup,Kuai Yue
+93,classic,0,4320,Cao Cao,Cao Pi,32,37,1446,stable,
+93,classic,1,5490,Liu Bei,Liu Shan,9,9,485,revolt,Zhuge Liang
+93,classic,0,6570,Cao Pi,Cao Rui,0,37,303,stable,
+93,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Cai Mao
+93,liu,0,4320,Cao Cao,Cao Pi,32,37,1360,stable,
+93,liu,1,5490,Liu Bei,Liu Shan,10,10,619,revolt,Zhao Yun
+93,liu,0,6570,Cao Pi,Cao Rui,0,37,301,stable,
+93,dynamic,6,180,Liu Biao,Liu Cong,15,15,587,defection,Wang Can
+93,dynamic,0,4320,Cao Cao,Cao Pi,27,37,1271,stable,
+93,dynamic,1,5490,Liu Bei,Liu Shan,10,10,596,revolt,Zhuge Liang
+93,dynamic,0,6570,Cao Pi,Cao Rui,0,37,298,stable,
+94,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Wei
+94,classic,0,4320,Cao Cao,Cao Pi,32,37,1448,stable,
+94,liu,6,180,Liu Biao,Liu Cong,15,15,583,coup,Huang Zhong
+94,liu,0,4320,Cao Cao,Cao Pi,32,37,1430,revolt,Jia Kui
+94,liu,1,5490,Liu Bei,Liu Shan,9,9,524,stable,
+94,liu,0,6570,Cao Pi,Cao Rui,0,36,294,stable,
+94,dynamic,6,180,Liu Biao,Liu Cong,15,15,584,stable,
+94,dynamic,0,4320,Cao Cao,Cao Pi,32,37,1419,stable,
+94,dynamic,7,4770,Gongsun Kang,Gongsun Gong,2,2,57,stable,
+94,dynamic,1,5490,Liu Bei,Liu Shan,8,8,398,coup,Xu Shu
+94,dynamic,0,6570,Cao Pi,Cao Rui,0,37,302,stable,
+95,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Wei
+95,classic,0,4320,Cao Cao,Cao Pi,32,37,1519,stable,
+95,classic,1,5490,Liu Bei,Liu Shan,9,9,469,defection,Huang Quan
+95,classic,0,6570,Cao Pi,Cao Rui,0,37,302,stable,
+95,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Wei
+95,liu,0,4320,Cao Cao,Cao Pi,27,37,1349,stable,
+95,liu,1,5490,Liu Bei,Liu Shan,10,10,581,coup,Mi Zhu
+95,liu,0,6570,Cao Pi,Cao Rui,0,37,301,stable,
+95,dynamic,6,180,Liu Biao,Liu Cong,15,15,585,defection,Fu Xun
+95,dynamic,0,4320,Cao Cao,Cao Pi,33,37,1449,stable,
+95,dynamic,1,5490,Liu Bei,Liu Shan,16,17,883,coup,Mi Zhu
+95,dynamic,0,6570,Cao Pi,Cao Rui,0,37,311,stable,
+96,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+96,classic,0,4320,Cao Cao,Cao Pi,32,37,1416,stable,
+96,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+96,liu,0,4320,Cao Cao,Cao Pi,27,37,1349,revolt,Jia Kui
+96,liu,1,5490,Liu Bei,Liu Shan,10,10,615,stable,
+96,liu,0,6570,Cao Pi,Cao Rui,0,36,294,stable,
+96,dynamic,6,180,Liu Biao,Liu Cong,15,15,585,defection,Cai Mao
+96,dynamic,0,4320,Cao Cao,Cao Pi,39,43,1590,stable,
+96,dynamic,1,5490,Liu Bei,Liu Shan,10,10,580,revolt,Fa Zheng
+96,dynamic,0,6570,Cao Pi,Cao Rui,0,43,345,stable,
+97,classic,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+97,classic,0,4320,Cao Cao,Cao Pi,30,34,1352,stable,
+97,liu,6,180,Liu Biao,Liu Cong,15,15,583,stable,
+97,liu,0,4320,Cao Cao,Cao Pi,32,37,1382,stable,
+97,liu,1,5490,Liu Bei,Liu Shan,10,10,579,stable,
+97,liu,0,6570,Cao Pi,Cao Rui,0,37,302,stable,
+97,dynamic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Huang Zu
+97,dynamic,0,4320,Cao Cao,Cao Pi,34,38,1451,stable,
+97,dynamic,1,5490,Liu Bei,Liu Shan,10,10,558,coup,Mi Zhu
+97,dynamic,0,6570,Cao Pi,Cao Rui,0,38,313,stable,
+98,classic,6,180,Liu Biao,Liu Cong,15,15,583,revolt,Wen Ping
+98,classic,0,4320,Cao Cao,Cao Pi,32,37,1460,stable,
+98,classic,1,5490,Liu Bei,Liu Shan,9,9,462,stable,
+98,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Huang Zu
+98,liu,0,4320,Cao Cao,Cao Pi,32,37,1382,stable,
+98,liu,1,5490,Liu Bei,Liu Shan,10,10,580,coup,Mi Fang
+98,liu,0,6570,Cao Pi,Cao Rui,0,36,292,stable,
+98,dynamic,6,180,Liu Biao,Liu Cong,15,15,586,defection,Wen Ping
+98,dynamic,0,4320,Cao Cao,Cao Pi,30,37,1261,revolt,Man Chong
+98,dynamic,1,5490,Liu Bei,Liu Shan,10,10,483,defection,Mi Zhu
+98,dynamic,0,6570,Cao Pi,Cao Rui,15,36,386,stable,
+99,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Huang Zu
+99,classic,0,4320,Cao Cao,Cao Pi,32,37,1381,stable,
+99,classic,1,5490,Liu Bei,Liu Shan,10,10,528,stable,
+99,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Can
+99,liu,0,4320,Cao Cao,Cao Pi,38,39,1207,stable,
+99,liu,1,5490,Liu Bei,Liu Shan,9,9,551,stable,
+99,liu,0,6570,Cao Pi,Cao Rui,0,38,316,stable,
+99,dynamic,6,180,Liu Biao,Liu Cong,15,15,585,defection,Cai Mao
+99,dynamic,0,4320,Cao Cao,Cao Pi,41,45,1649,stable,
+99,dynamic,1,5490,Liu Bei,Liu Shan,10,10,592,stable,
+99,dynamic,0,6570,Cao Pi,Cao Rui,0,45,358,stable,
+100,classic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Huang Zu
+100,classic,0,4320,Cao Cao,Cao Pi,32,37,1396,stable,
+100,classic,1,5490,Liu Bei,Liu Shan,10,10,482,coup,Zhuge Liang
+100,classic,0,6570,Cao Pi,Cao Rui,1,37,295,stable,
+100,liu,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Can
+100,liu,0,4320,Cao Cao,Cao Pi,24,36,1195,stable,
+100,liu,1,5490,Liu Bei,Liu Shan,10,10,622,stable,
+100,liu,0,6570,Cao Pi,Cao Rui,0,36,287,stable,
+100,dynamic,6,180,Liu Biao,Liu Cong,15,15,583,defection,Wang Can
+100,dynamic,0,4320,Cao Cao,Cao Pi,30,35,1321,stable,
+100,dynamic,0,6570,Cao Pi,Cao Rui,0,35,276,stable,

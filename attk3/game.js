@@ -81,15 +81,20 @@ function load(slot){
     // Keep every previous campaign's graph, standing orders and mandate.
     const old=[62,74].includes(saved?.cities?.length);
     const opening=W.scenarios[saved?.scenario??0];
-    if(!opening||(!old&&saved?.cities?.length!==W.cities.length)||saved.factions.length!==(old?9:opening.factions.length)||
+    if(!opening||(!old&&saved?.cities?.length!==W.cities.length)||saved.factions.length<(old?9:opening.factions.length)||
+       !saved.factions.every((f,i)=>f.id===i && (i<(old?9:opening.factions.length) ||
+         Number.isInteger(f.parent) && f.parent>=0 && f.parent<i && f.founder &&
+         /^#[0-9a-f]{6}$/i.test(f.color) && f.sigil==='独'))||
        saved.year!==opening.year||!saved.cities.every((c,i)=>c.name===W.cities[i].name))return null;
     W.markHeartland(saved.cities);
     saved.scenario??=0;
     const ratings=new Map(opening.factions.flatMap(f=>f.officers.map(o=>[o.name,o.intelligence])));
     for(const f of saved.factions){
       for(const o of f.officers)o.intelligence??=ratings.get(o.name)??Math.round(.4*o.command+.6*o.governance);
-      f.color=opening.factions[f.id].color;
-      f.sigil=opening.factions[f.id].sigil;
+      if (f.parent==null) {
+        f.color=opening.factions[f.id].color;
+        f.sigil=opening.factions[f.id].sigil;
+      }
       f.doctrine??='adapt';
     }
     saved.treaties??=saved.events.filter(e=>e.type==='treaty');
@@ -103,7 +108,7 @@ function load(slot){
 const speeds=[1,3,8,20];
 const restored=load('auto');
 let s=restored?.s||E.create(W,0,0,208), speed=restored?.speed||1, running=false, started=!!restored, gameLast=0, uiLast=0,saveLast=0;
-let scenario=s.scenario,priorAwake='',logLimit=70,logTop=0;
+let scenario=s.scenario,newAI='dynamic',priorAwake='',logLimit=70,logTop=0;
 let page='',param='',stack=[],selection=s.player,resumeSwitch=false,filter=s.player<0?'all':'own',side='all',tab='cities',storeOK=true, lastNews='',hudRuler='',toastTimer;
 const map=new HanMap(()=>s,action);
 const me=()=>s.factions[s.player];
@@ -238,9 +243,64 @@ function back(){
   const [p,a,y]=stack.pop();page=p;param=a;render();body.scrollTop=y
 }
 const loyalty=o=>'<span class="'+(o.loyalty<25?'bad':o.loyalty>=70?'good':'')+'">Loyalty '+o.loyalty+'</span>';
+function successionReport(f) {
+  const x=f.succession;
+  if (!x) return '';
+  const title=section('Succession · '+date(x.day));
+  const change=note(escapeText(x.heir)+' succeeded '+escapeText(x.old)+'.');
+  const result={coup:'deposed the heir and took control of this court.',
+    revolt:'declared independence.',defection:'defected to a neighbouring court.'};
+  if (x.outcome!=='pending') return title+change+note(result[x.outcome]?
+    escapeText(x.officer)+' '+result[x.outcome]:x.outcome==='ended'?'The reign ended before the review.':'The heir kept control at the review.');
+  if (s.player>=0 && f.id!==s.player) return title+change+note('Allegiance review on '+date(x.review)+'.');
+  const risk=f.officers.slice(1).filter(o=>o.loyalty<65 && x.losses.some(t=>t.name===o.name))
+    .sort((a,b)=>a.loyalty-b.loyalty);
+  return title+change+note('Allegiance review on '+date(x.review)+' · '+risk.length+' officers below 65 loyalty.')+
+    (s.player===f.id && risk.length?note('Select a district to nominate an officer for a reward before the review. Field officers must return first.'):'')+
+    risk.map(o=>{
+      const c=s.cities[o.city];
+      const loss=x.losses.find(t=>t.name===o.name).lost;
+      return row(c&&s.player===f.id?'district':c?'city':'force',c?.id??o.force,o.name,
+        (c?.name||'In the field')+' · Succession −'+loss,portrait(f,o.name),'Loyalty '+o.loyalty);
+    }).join('');
+}
+function jointReport(f) {
+  const j=E.jointOrder(s,f);
+  if (!j) return '';
+  const ally=s.factions[j.partner], enemy=s.factions[j.enemy];
+  const assignment=(g,id,day)=>note(g.ruler+' → '+s.cities[id].name+' · '+
+    (day!=null?'Launched '+date(day):s.cities[id].owner!==enemy.id?'District changed hands':
+      !g.wars.includes(enemy.id)?'Awaiting war orders':'Mustering'));
+  return section('Joint campaign · '+enemy.ruler)+note(date(j.start)+' – '+date(j.until))+
+    assignment(f,j.objective,j.launched)+assignment(ally,j.other,ally.joint.launched);
+}
+// Show the council's private assessment only when observing the campaign.
+function councilReport(g) {
+  if (!g.cities || !E.dynamic(s,g)) return '';
+  const p=E.profile(g.ruler), m=g.council;
+  const traits=section('Council · '+p.style)+note('Risk '+p.risk+' · Cooperation '+p.cooperation+
+    ' · Muster review after '+p.patience+' days');
+  if (s.player>=0 || !m) return traits;
+  const target=s.factions[m.target], last=m.last;
+  const events={loss:'Lost a district',capture:'Captured a district',retreat:'Expedition withdrew',
+    attack:'War declared against this court',betrayal:'Agreement broken by a rival',truce:'Truce signed'};
+  const record=Object.values(m.history).reduce((t,h)=>{
+    t.wins+=h.successes; t.losses+=h.losses; t.retreats+=h.failures; return t;
+  },{wins:0,losses:0,retreats:0});
+  return traits+'<p class="advice">'+escapeText(m.intent)+(target?.cities?' · '+escapeText(target.ruler):'')+'</p>'+
+    note(escapeText(m.reason))+jointReport(g)+
+    (g.fronts?.length?section('Planned fronts')+fronts(g):'')+section('Court memory')+
+    note(num(record.wins)+' captures · '+num(record.losses)+' losses · '+num(record.retreats)+' withdrawals')+
+    (last?note('Day '+num(last.day)+' · '+(events[last.kind]||'Update')+
+      (s.cities[last.city]?' · '+escapeText(s.cities[last.city].name):'')+
+      (s.factions[last.other]?' · '+escapeText(s.factions[last.other].name):'')):
+      note('No military or treaty outcomes yet.'));
+}
+
 function realmList(f){
   const rows=s.cities.filter(c=>!f||c.owner===f.id);
   if(tab==='officers')return note('Command directs armies and drills. Intelligence determines ambush odds. Governance improves harvests, revenue and rewards. Below 25 loyalty, officers may desert. Below 20 they can defect to a neighbouring enemy.')+
+    (s.legacySuccession?'':note('A ruler’s death reduces personal loyalty. Below 65 at the next review, officers can challenge the heir.'))+
     (f?[f]:s.factions).filter(a=>a.cities).map(a=>section(a.ruler+' · '+a.officers.length)+[...a.officers].sort((a,b)=>b.command-a.command).map(o=>{
       let u=s.forces.find(v=>v.id===o.force);
       return row(u?'force':'city',u?u.id:o.city,o.name,(u?'En route to '+s.cities[u.to].name:s.cities[o.city]?.name||'At court')+' · '+loyalty(o),portrait(a,o.name),'Command '+o.command+'<br>Int. '+o.intelligence+' · Gov. '+o.governance)
@@ -411,11 +471,15 @@ function forceRow(u){
   return row('force',u.id,label,[u.leader,engaged(u)?u.stage||'Fighting':u.raid&&u.kind==='attack'?'Raid':kind[u.kind],...cargo].join(' · '),portrait(s.factions[u.owner],u.leader))
 }
 function fronts(f){
-  const camp=s.cities[f.camp],target=s.cities[f.objective];
+  return [{from:f.camp,to:f.objective},...(f.fronts||[])].map(r=>frontRow(f,r)).join('');
+}
+function frontRow(f,r){
+  const camp=s.cities[r.from],target=s.cities[r.to];
   if(!camp||!target||camp.owner!==f.id||target.owner===f.id||!f.wars.includes(target.owner)||
      s.forces.some(u=>u.owner===f.id&&u.kind==='attack'&&u.to===target.id))return '';
   const goal=E.expeditionSize(s,f,camp,target);
-  const reason=E.readiness(s,camp)?.reason||'Waiting for the council.';
+  const readiness=E.readiness(s,camp);
+  const reason=readiness?.target===target || !readiness?.target?readiness?.reason||'Waiting for the council.':'Reviewing this route.';
   return row('city',camp.id,camp.name+' → '+target.name,f.ruler+' · Target '+num(goal)+' troops · '+num(camp.troops)+' at base · '+reason,badge(f));
 }
 function ambushBrief(a,u,v,defending){
@@ -577,7 +641,7 @@ function elapsedTime(){
 function register(f){
   const result=E.unification(s,f.id);
   const own=s.cities.filter(c=>c.owner===f.id);
-  const start=W.scenarios[s.scenario].factions[f.id].ruler;
+  const start=f.founder||W.scenarios[s.scenario].factions[f.id].ruler;
   const otherStart=own.filter(c=>!c.core&&c.origin===f.id).length;
   const list=(title,places)=>!places.length?'':section(title+' · '+places.length)+
     places.sort((a,b)=>a.name.localeCompare(b.name)).map(c=>{
@@ -699,6 +763,11 @@ function render(keep=false){
         (g?intro(g,g.name+' · '+g.cities+(g.cities===1?' city':' cities')+' · '+g.officers.length+' officers')+
           (fresh?note('Opening estimate · '+num(openingTroops)+' soldiers · '+num(4*openingTroops)+' farmers')+note(g.note):note('Capital · '+s.cities[g.capital].name+' · '+num(g.troops)+' troops · '+num(g.farmers)+' farmers')):
           '<p>Watch all '+courts.length+' courts. Their councils make every decision.</p>')+
+        (fresh?section('Computer rulers')+
+          group('councils',{dynamic:'Dynamic',classic:'Classic'},newAI)+
+          note(newAI==='dynamic'?'Rulers coordinate attacks, supply separate armies and contest the mandate. Observe all powers to see their plans in Strategy.':
+            'Use the original council rules for this campaign.')+
+          note('Both modes apply succession loyalty. An officer can defect, declare independence or depose a weak heir.'):'')+
         btn('choose','Observe all powers',-1,'wide '+(selection<0?'active':''))+
         [false,true].map(frontier=>{
           const group=courts.filter(a=>{const h=a.house??a.id;return (h>=9&&h!==21)===frontier});
@@ -730,6 +799,9 @@ function render(keep=false){
         section('Farms and households')+note('Each court starts with four farmers per soldier. Four farmers normally grow eight portions a day. They eat four and one soldier eats two. The two portions left can feed children or go into storage. One grain holds 400 portions.')+
         note('Children eat one portion and begin work at ten. Workers leave the rolls at fifty. Each couple can have 5–10 children over 20 years if food allows. Farmers need land to work. Children also need a share of the stored grain. Each March the rolls update. Only adults aged 18 or older can enlist.')+
         note('A levy takes workers off the land. The council keeps more than four farmers per soldier when recruiting. Prosperity, irrigation and Farming increase the harvest. Capture a city to gain its households and fields.')+
+        section('Succession and loyalty')+note('When a ruler dies, each officer loses loyalty. A weak heir can cause a larger loss. Open Strategy to see who is at risk. Nominate a district officer for a reward before the review in 30 days.')+
+        note('An officer below 65 loyalty can challenge the heir. A provincial leader may take the local garrison independent. A senior officer in the capital may depose the heir. Officers below 50 may defect to a neighbour. You keep control of your court after a coup.')+
+        section('Joint campaigns')+note('Dynamic rulers can agree on two different targets and a common time to march. They need a pact or alliance first. A truce can cancel the plan. A well supplied court can muster up to three armies at different bases.')+
         section('Armies and supplies')+note('Offensives require more than four 30-day months of local grain, a commander, sufficient pay and favourable strength. Short raids and defensive interceptions use separate limits. Open a city report to check readiness.')+note('The ruler and threatened fronts hold the main armies. Most towns keep small guards. Officers muster troops, transport pay and send grain to supply a campaign.')+
         note('Active fronts aim for 165 days of grain. Convoys also cover consumption on the way. The next delivery appears in the city report. An army at the walls can receive grain from several depots.')+
         note('Shortages can lead to desertion and unrest. Opening battle estimates compare the two forces. Sorties and ambushes use their own chances. When a side loses with odds above 70%, the Chronicle adds a fictional account.')+
@@ -778,7 +850,7 @@ function render(keep=false){
     case 'realm':{
       title=f?f.name:'All realms';
       html=(f?intro(f,'Headquarters · '+(s.cities[f.capital]?.name||'Lost'))+position(f)+
-        goal(f)+note(s.mandate!=null?'Unification · Control all '+s.cities.length+' districts.':'Mandate · Hold '+s.required+' districts for 90 days. Current streak '+Math.floor(f.holdDays)+' days.'):'')+
+        successionReport(f)+goal(f)+note(s.mandate!=null?'Unification · Control all '+s.cities.length+' districts.':'Mandate · Hold '+s.required+' districts for 90 days. Current streak '+Math.floor(f.holdDays)+' days.'):'')+
         group('tab',{cities:'Districts',officers:'Officers',all:'All cities'},tab)+
         (f&&tab==='cities'?rationReport(f)+section('Districts'):'')+realmList(tab==='all'?null:f);
       buttons=btn('relations','Powers')+done;break
@@ -826,7 +898,8 @@ function render(keep=false){
     case 'rival':{
       const g=s.factions[id];title=g.name;
       html=intro(g,g.cities?status(g,f)+(f?' · Relations '+Math.round(f.relations[id]):''):'Fallen')+
-        note('Opening position · '+g.note)+position(g)+
+        (g.parent!=null?note('Independent command founded by '+g.founder+' after a revolt in '+s.factions[g.parent].name+'.'):
+          note('Opening position · '+g.note))+position(g)+successionReport(g)+councilReport(g)+
         (g.cities?['wars','allies','pacts'].map((key,i)=>g[key].length?section(['At war','Allied','Safe passage'][i])+note(g[key].map(n=>s.factions[n].ruler).join(' · ')):'').join(''):'');
       if(f&&g!==f&&g.cities&&!s.result){
         const w=E.peaceLock(s,f.id,id);
@@ -843,9 +916,14 @@ function render(keep=false){
     case 'strategy':
       title='Strategy';
       if(!f||s.result){
-        html=note(s.result?'Campaign complete.':'The council directs each realm independently.')+s.factions.filter(a=>a.cities).map(g=>row('rival',g.id,g.ruler,cap(g.policy)+' · '+cap(g.posture)+' · '+cap(g.diplomacy),avatar(g))).join('');buttons=done;break
+        html=note(s.result?'Campaign complete.':s.ai==='classic'?'Classic councils direct each realm.':
+          'Select a ruler to inspect their strategy and court memory.')+
+          s.factions.filter(a=>a.cities).map(g=>row('rival',g.id,g.ruler,
+            s.player<0 && E.dynamic(s,g) && g.council?E.profile(g.ruler).style+' · '+escapeText(g.council.intent):
+            cap(g.policy)+' · '+cap(g.posture)+' · '+cap(g.diplomacy),avatar(g))).join('');
+        buttons=done;break
       }
-      html=note('Standing instructions take effect immediately. Governors choose projects and commanders decide when to march.')+strategic(f);
+      html=successionReport(f)+note('Standing instructions take effect immediately. Governors choose projects and commanders decide when to march.')+strategic(f);
       buttons=btn('world','Expeditions')+btn('apply',running?'Map':started?'Resume':'Begin','','primary');break;
     case 'armies':{
       title='Armies';
@@ -1022,6 +1100,9 @@ function action(a,arg=''){
     selection=me()?.cities?s.player:(a==='new'&&me()?0:-1);
     if(page!=='menu')resumeSwitch=running||!started;
   }
+  if(a==='councils' && page==='new' && (arg==='dynamic'||arg==='classic')){
+    newAI=arg;render(true);return
+  }
   if(a==='choose'){selection=id;render();return}
   if(a==='launch'&&page==='switch'){
     if(!E.switchRuler(s,selection))return;
@@ -1031,7 +1112,7 @@ function action(a,arg=''){
   }
   if(a==='launch'&&page==='new'){
     if(started)save('previous');
-    s=E.create(W,scenario,selection,Math.floor(Math.random()*4294967296));
+    s=E.create(W,scenario,selection,Math.floor(Math.random()*4294967296),{ai:newAI});
     speed=1;started=false;filter=me()?'own':'all';tab='cities';side='all';map.layer='terrain';close();map.start();play(true);save();return
   }
   if(a==='save'){
