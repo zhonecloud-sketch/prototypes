@@ -60,6 +60,13 @@ function snapshot(source, id, year, month, details = {}, context = {}) {
   return {...base,...context,entry:{...base.entry,id,year,month,details:{...base.entry.details,...details}}};
 }
 
+test('a ruler who seeks peace on a crowded front remains the proposer in the chronicle', () => {
+  const truce = snapshot(1369,2,1004,3,{reason:'negotiated',proposer:10});
+  const report = replay([truce]).scenes.at(-1).truce;
+  assert.match(report.decision,/Emperor Basil II sent the offer[.] Caliph Al-Hakim accepted it/);
+  assert.match(report.aftermath,/36,552 from the Fatimid Caliphate, 70,667 from the Byzantine Empire/);
+});
+
 test('a shortage truce times the wait and distinguishes a clean sweep from a troop recall', () => {
   const allies = [
     {id:83,name:'Buyid dynasty',ruler:'Anona of Argthal',balance:-5,revolt:true,otherWars:2,released:0,losses:6500,territoryDelta:0},

@@ -56,9 +56,11 @@ node assets/build-offline.mjs
 | Divide all land | Every province is assigned. Connected regions grow with priority given to the realm with the least land. |
 | Historical starts (Earth only) | Dated historical boundaries assign whole playable provinces to documented realms. The year determines the starting roster and land without a recorded owner stays unclaimed. |
 
-AI realms claim adjoining neutral provinces automatically, including across
-sea routes. The player chooses where to expand. After campaign setup, only a
-successful revolt creates a new realm. Isolated Earth campaigns
+AI rulers compare routes across adjoining neutral provinces and sea links.
+A small province can open a route to larger ones. Each ruler checks the
+route again before each claim. A stable realm with enough funds can use
+Expansion to claim land each month. The player chooses where to expand.
+After campaign setup, only a successful revolt creates a new realm. Isolated Earth campaigns
 with at least two initial realms reserve one procedural founder for mainland
 North America and one for mainland South America. Larger rosters also
 reserve founders for large landmasses outside the historical starting
@@ -221,10 +223,40 @@ Succession deducts the previous ruler's charm from the stability reserve,
 whether the death is scheduled or sudden. A realm defending against an
 active war pays zero stability points for the succession.
 
-AI rulers limit simultaneous wars they voluntarily enter according to
-their warmongering and avoid opening a new front during an uprising.
-They seek negotiated peace more readily when fighting on multiple
-fronts or facing a revolt. The offering leader's charm helps an offer
+### How AI rulers choose orders
+
+The same strategy runs for every computer-controlled realm, including
+new realms that form after revolts. It uses the current map and up to six
+annual observations. It weighs the ruler's traits and the victory rule.
+
+- In a timed game, rulers compare their land with the largest rival.
+  They estimate how a shrinking lead could change over the next 18 months.
+  They also check whether sustained losses could erase their advantage
+  within five years. They protect a safe lead near the deadline.
+- In a dominance game, rulers react when a realm approaches the target.
+  In a conquest game, they keep looking for ways to take the remaining land.
+- Before each research project, a ruler checks the military gap at the
+  borders, active threats, the farm capacity and the cost of maintaining
+  a full army for 18 months. The game finishes the current project first.
+- Warmongering affects how often a ruler considers war and the limit on
+  voluntary fronts. A ruler avoids new fronts during an uprising. The
+  decision also depends on the army already committed, supplies and unrest.
+- A ruler ranks neighbors by land value and strength. The best candidates
+  get a deployment check. The ruler estimates the time to gather soldiers
+  and cross the border, the likely defenders and the land at stake.
+  Taking land from a close rival can change both sides of the race.
+- A ruler can seek peace to protect exposed territory, contain a revolt
+  or leave a stalled or losing front. In peacetime, rulers compare the
+  income from eligible vassals. A shortage can prompt a search further away.
+
+The game checks the same legal orders for every realm. The strategy
+uses the normal rules for troops, resources, battles and victory.
+Players keep control of settlement, research settings, foreign policy,
+peace offers and vassalage.
+
+### Peace and deployment
+
+The offering leader's charm helps an offer
 succeed. An opponent's warmongering makes peace harder to secure, and
 battlefield leverage or pressure on the opponent's other fronts makes
 it easier. A truce frees the troops assigned to that border. Players
@@ -342,6 +374,20 @@ campaign and check zoom, province selection, player centering, battles, and
 solid-color handover fades. Use **World chronicle** and **Back to map**. Enable a timed card and
 confirm the date holds only when its `pause` switch is on.
 Open over HTTP after editing a YAML value and confirm the data updates.
+
+## Compare AI decisions
+
+Run `node tools/strategy-study.mjs` from this directory to compare the
+updated rulers with the previous decision rules. The study runs 24 games
+on generated maps with a 25-year time limit. Each world has six rulers
+using each strategy. All 12 rulers compete independently.
+
+The study uses six seeds. It tests both isolated and divided starts.
+It swaps the strategies between starting positions for the second game
+of each pair. A new revolt state inherits its parent’s strategy. The game
+awards victory to one realm. The study counts the strategy of that realm.
+The updated rulers won all 12 isolated games and 10 of the 12 divided
+games in the initial trial. These results describe these matchups only.
 
 ## Stability succession trials
 

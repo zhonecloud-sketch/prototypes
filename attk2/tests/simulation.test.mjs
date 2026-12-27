@@ -1050,6 +1050,143 @@ test('a second offensive front requires enough troops after setting aside border
   assert.equal(middle.army,total);
 });
 
+test('AI holds the lead only in timed games and targets reachable land before the deadline', () => {
+  const {sim,middle,west,east} = borderCampaign();
+  sim.random = () => 0;
+  middle.stability = 200;
+  middle.leader.warmongering = 100;
+  const setArea = (country,area) => {
+    country.landArea = country.cells[0].area = area;
+    sim.map.landArea = sim.ranking.reduce((sum,c) => sum+c.landArea,0);
+  };
+  const target = () => sim.strategy.intent(middle,sim.ranking);
+  setArea(west,3);
+  setArea(east,10);
+  const before = JSON.stringify(middle.forces);
+  const plan = sim.military.proposal(middle,east);
+  const months = sim.military.contactMonths(middle,east,plan);
+  assert.ok(months > 6);
+  sim.elapsed = 12*sim.options.years-months;
+  assert.equal(target(),east);
+  sim.elapsed = 12*sim.options.years-6;
+  assert.equal(target(),west);
+  assert.equal(JSON.stringify(middle.forces),before);
+  assert.equal(sim.wars.length,0);
+  setArea(east,1);
+  assert.equal(target(),undefined);
+  sim.options.condition = 'conquest';
+  assert.equal(target(),west);
+  sim.options.condition = 'dominance';
+  assert.equal(target(),west);
+  sim.options.condition = 'years';
+  setArea(east,10);
+  sim.elapsed = 12*sim.options.years-1;
+  assert.equal(target(),undefined);
+});
+
+test('AI looks through a small crossing, reacts to a blocked route and respects settlement cooldowns', () => {
+  const {sim,middle,west,east} = borderCampaign(lineMap([0,1,2,3,4,5,6,7]));
+  // The middle realm can take 9 to the west or cross 1 to reach 60 in the east.
+  for (const [i,cell] of sim.cells.entries()) cell.owner = [west.id,0,middle.id,middle.id,0,0,east.id,east.id][i];
+  middle.capitalCell = 2;
+  sim.cells[1].area = 9;
+  sim.cells[4].area = 1;
+  sim.cells[5].area = 60;
+  sim.map.landArea = sim.cells.reduce((sum,c) => sum+c.area,0);
+  for (const c of [west,middle,east]) c.forces = [];
+  sim.refreshTerritory();
+  for (const c of sim.ranking) sim.financeFounding(c);
+  const claim = () => sim.strategy.claim(middle,sim.ranking);
+  assert.equal(claim().cell.id,4);
+  sim.elapsed = 12*sim.options.years-1;
+  assert.equal(claim().cell.id,4);
+  middle.posture = 'defend';
+  assert.equal(claim().cell.id,1);
+  sim.elapsed = 0;
+  assert.equal(claim().cell.id,4);
+  assert.ok(sim.settle(east,sim.cells[5]));
+  assert.equal(claim().cell.id,1);
+  west.settlementAfter = 10;
+  assert.ok(sim.tick());
+  assert.equal(sim.cells[1].owner,middle.id);
+  assert.equal(middle.settlementAfter,sim.elapsed+3);
+  assert.equal(middle.posture,'defend');
+});
+
+test('AI chooses research from current funding, farm capacity and threats without advancing the world', () => {
+  const {sim,middle,west} = borderCampaign();
+  const original = middle.cells.map(c => c.population);
+  const {strategy} = sim;
+  middle.leader.warmongering = 100;
+  middle.happiness = 0;
+  middle.treasury = 0;
+  assert.equal(strategy.research(middle),'economy');
+  middle.treasury = middle.population;
+  assert.equal(strategy.research(middle),'military');
+  middle.leader.warmongering = 0;
+  const population = middle.population;
+  middle.population = sim.populationCapacity(middle);
+  assert.equal(strategy.research(middle),'farming');
+  middle.population = population;
+  assert.deepEqual(middle.cells.map(c => c.population),original);
+  assert.ok(sim.declare(west,middle));
+  sim.research(middle);
+  assert.equal(middle.research.field,'military');
+  sim.takeControl(middle.id);
+  middle.research = null;
+  middle.focus = 'farming';
+  sim.research(middle);
+  assert.equal(middle.research.field,'farming');
+});
+
+test('AI prefers a viable source of tribute and excludes the player', () => {
+  const {sim,middle,west,east} = borderCampaign(lineMap([0,1,2,3,4,5,6,7,8,9,10]));
+  assert.ok(sim.canOfferVassalage(middle,west) && sim.canOfferVassalage(middle,east));
+  east.tech.economy = 300;
+  assert.equal(sim.strategy.vassal(middle,sim.ranking),east);
+  sim.takeControl(east.id);
+  sim.random = () => 0;
+  sim.seekVassals(sim.ranking);
+  assert.equal(east.liegeId,null);
+  assert.equal(west.liegeId,middle.id);
+});
+
+test('AI distinguishes a promising attack from a stalled one and leaves peace with a player to the court', () => {
+  const {sim,middle,west} = borderCampaign();
+  assert.ok(sim.declare(middle,west));
+  const war = sim.activeWar(middle.id);
+  sim.random = () => 0;
+  sim.elapsed = 24;
+  war.battles = 1;
+  war.balance = 1;
+  sim.seekPeace(middle);
+  assert.equal(sim.activeWar(middle.id),war);
+  war.battles = war.balance = 0;
+  sim.takeControl(west.id);
+  sim.seekPeace(middle);
+  sim.seekPeace(west);
+  assert.equal(sim.activeWar(middle.id),war);
+  sim.takeControl(null);
+  sim.seekPeace(middle);
+  assert.equal(sim.activeWar(middle.id),undefined);
+  assert.equal(sim.history.find(row => row.type === 'truce').details.proposer,middle.id);
+});
+
+test('AI remembers recent land losses for one campaign and forgets old ones', () => {
+  const {sim,middle} = borderCampaign();
+  const ranked = sim.ranking;
+  const land = middle.landArea;
+  middle.landArea = 4*land;
+  sim.elapsed = 12;
+  sim.strategy.observe(ranked);
+  middle.landArea = land;
+  for (sim.elapsed=24;sim.elapsed<=72;sim.elapsed+=12) sim.strategy.observe(ranked);
+  assert.equal(sim.strategy.position(middle,ranked).recover,true);
+  sim.strategy.observe(ranked);
+  assert.equal(sim.strategy.position(middle,ranked).recover,false);
+  assert.equal(sim.strategy.position(middle,ranked).secure,true);
+});
+
 test('AI diplomacy limits fronts and can free troops to suppress a revolt', () => {
   const {sim,middle,west,east} = borderCampaign(lineMap([0,1,2,3,4,5]));
   middle.capitalCell = 2;
@@ -1081,6 +1218,31 @@ test('AI diplomacy limits fronts and can free troops to suppress a revolt', () =
   assert.ok(sim.history.some(row => row.type === 'truce' && row.text.includes('negotiated peace')));
   assert.ok(sim.history.some(row => row.details?.eventId === 'revolt-battle' && row.details.contained) ||
     middle.forces.some(force => force.enemy === revolt.orderId));
+});
+
+test('standing orders on many fronts reuse supply regions without computing a route per detachment', () => {
+  const {sim,middle} = borderCampaign(lineMap(Array.from({length:28},(_,i) => i)));
+  const posts = Array.from({length:24},(_,i) => i+2);
+  const military = sim.military;
+  // Every unit can reach its post. None has arrived yet.
+  middle.forces = Array.from({length:2400},(_,i) => ({at:1,enemy:100+i%posts.length,size:1}));
+  const assignments = middle.forces.map(force => force.enemy);
+  military.plan = () => new Map(posts.map((post,i) => [100+i,{post,size:100,minimum:1}]));
+  const routes = military.routes.bind(military);
+  let calls = 0;
+  military.routes = (...args) => { calls++; return routes(...args); };
+  military.deploy(middle);
+  assert.equal(calls,0);
+  assert.deepEqual(middle.forces.map(force => force.enemy),assignments);
+  // Force an ownership change across the supply line. The isolated posts
+  // must lose their assignments, even if a cached route used to exist.
+  assert.ok(military.routes(middle,25).has(1));
+  sim.cells[14].owner = sim.cells[0].owner;
+  sim.refreshTerritory();
+  assert.equal(military.routes(middle,25).has(1),false);
+  military.deploy(middle);
+  assert.equal(middle.forces.filter(f => f.enemy === 123).length,0);
+  assert.equal(middle.forces.filter(f => f.enemy === 100).length,100);
 });
 
 test('a territorial cut preserves formations briefly and only sheds excess troops', () => {
@@ -1268,15 +1430,14 @@ test('role selection renames only the selected country and supports spectators',
   assert.equal(a.name,'House of Amber');
 });
 
-test('the 1000 CE Song archive records every change of ownership through the fall', () => {
+test('the 1000 CE Song archive records each transfer as different AI opponents enter the campaign', () => {
   const sim = fresh('earth',{settlement:'historical'});
   const song = [...sim.countries.values()].find(country => country.key === 'song');
-  const japan = [...sim.countries.values()].find(country => country.name === 'Heian Japan');
   sim.takeControl(song.id);
   start(sim);
   const opposingRealms = new Set();
-  const japanLosses = new Set();
-  for (let step = 0; step < 480 && song.alive; step++) {
+  let transfers = 0;
+  for (let step = 0; step < 1200 && song.alive && (step < 480 || opposingRealms.size < 5); step++) {
     const owners = sim.cells.map(cell => cell.owner);
     const startIndex = sim.allegiance.events.length;
     sim.spawns.length = 0;
@@ -1292,12 +1453,41 @@ test('the 1000 CE Song archive records every change of ownership through the fal
       assert.ok(recorded.length,`Missing transfer for ${cell.name} in ${sim.year}`);
       assert.equal(recorded[0].from,prior);
       assert.equal(recorded.at(-1).to,cell.owner);
-      if (prior === song.id && cell.owner === japan.id) japanLosses.add(cell.name);
+      transfers++;
     }
   }
-  assert.equal(sim.allegiance.ended,true);
+  assert.ok(transfers > 0);
+  assert.equal(sim.allegiance.ended,!song.alive);
   assert.ok(opposingRealms.size >= 5);
-  assert.ok(japanLosses.has('Fujian') && japanLosses.has('Zhejiang'));
+});
+
+test('the Song archive follows Heian Japan through Fujian and Zhejiang to the fall', () => {
+  // Control the last two provinces instead of relying on a particular AI
+  // opening to reproduce the coastal campaign. Use real deployments and ticks.
+  const sim = fresh('earth',{settlement:'historical'},quietRules);
+  const song = sim.ranking.find(c => c.key === 'song');
+  const japan = sim.ranking.find(c => c.name === 'Heian Japan');
+  const [fujian,zhejiang,kinmen] = ['Fujian','Zhejiang','Kinmen'].map(name => sim.cells.find(c => c.name === name));
+  for (const cell of sim.cells) cell.owner = cell === fujian || cell === zhejiang ? song.id : japan.id;
+  song.capitalCell = zhejiang.id;
+  japan.capitalCell = kinmen.id;
+  for (const country of [song,japan]) {
+    country.forces = [];
+    country.posture = 'defend';
+    country.stability = 200;
+  }
+  sim.refreshTerritory();
+  for (const country of sim.ranking) sim.financeFounding(country);
+  sim.takeControl(song.id);
+  start(sim);
+  sim.random = () => .08;
+  assert.ok(sim.declare(japan,song));
+  for (let month=0;month<72 && song.alive;month++) assert.ok(sim.tick());
+  const events = sim.allegiance.events.map(({entry}) => entry);
+  const losses = events.flatMap(e => e.details.territoryChanges ?? []).filter(move => move.from === song.id);
+  assert.deepEqual(losses.map(move => [move.provinceId,move.to]),[[fujian.id,japan.id],[zhejiang.id,japan.id]]);
+  assert.equal(events.at(-1).details.eventId,'realm-fallen');
+  assert.equal(sim.allegiance.ended,true);
 });
 
 test('time, conquest, and dominance check exact thresholds and guard the final state', () => {

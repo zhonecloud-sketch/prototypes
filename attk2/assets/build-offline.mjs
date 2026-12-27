@@ -13,7 +13,7 @@ const bundled = {
   attributes: Object.fromEntries(files.map(file => [file,read(`../attributes/${file}.yaml`)])),
 };
 validateStoryCatalog(yaml.load(bundled.attributes.story,{filename:'story.yaml'}).story);
-const modules = ['geography','military','simulation','relief','event-display','map-view','story','app'];
+const modules = ['geography','military','strategy','simulation','relief','event-display','map-view','story','app'];
 const js = modules.map(name => read(`./${name}.mjs`)
   .replace(/^import .*;\r?\n/gm,'')
   .replace(/^export /gm,'')).join('\n');

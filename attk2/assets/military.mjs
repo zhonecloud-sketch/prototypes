@@ -289,7 +289,10 @@ export class Military {
         }
       }
     }
-    if (cache.size >= 12) cache.delete(cache.keys().next().value);
+    // An alliance can put hundreds of posts in a single deployment. Keep
+    // those routes across declarations until an ownership change invalidates
+    // this country's graph. Bound memory even on a world-spanning front.
+    if (cache.size >= 256) cache.delete(cache.keys().next().value);
     cache.set(post,routes);
     return routes;
   }
@@ -448,13 +451,15 @@ export class Military {
     }
   }
 
-  canDeploy(attacker,defender) {
+  // Check the same reserves for a proposed front and a real declaration.
+  // plan() builds fresh orders. Only deploy() assigns them to live forces.
+  proposal(attacker,defender) {
     const edge = this.front(attacker,defender);
-    if (!edge || attacker.army < this.minimum(attacker,defender,edge.attackerPost)) return false;
+    if (!edge || attacker.army < this.minimum(attacker,defender,edge.attackerPost)) return undefined;
     const current = this.world.activeWars(attacker.id);
     const orders = this.plan(attacker,[...current,{attacker:attacker.id,defender:defender.id,...edge}]);
     const target = orders.get(defender.id);
-    if (!target || Array.from(orders.values()).some(order => order.minimum > order.size)) return false;
+    if (!target || Array.from(orders.values()).some(order => order.minimum > order.size)) return undefined;
     const routes = this.routes(attacker,edge.attackerPost);
     const budget = new Map();
     let available = 0;
@@ -467,7 +472,40 @@ export class Military {
       const reserved = locked && routes.has(locked.post) ? locked.minimum ?? locked.size : 0;
       available += enemy === defender.id ? size : Math.max(0,size-reserved);
     }
-    return available >= target.minimum;
+    if (available >= target.minimum) return {edge,orders,routes,target};
+  }
+
+  canDeploy(attacker,defender) {
+    return Boolean(this.proposal(attacker,defender));
+  }
+
+  // Earliest plausible contact. Keep the soldiers owed to other fronts
+  // and garrisons. A crossing starts only after the army can assemble.
+  contactMonths(attacker,defender,{edge,orders,routes,target}) {
+    const reserves = new Map();
+    for (const [enemy,order] of orders) {
+      if (enemy !== defender.id && routes.has(order.post)) reserves.set(enemy,order.minimum ?? order.size);
+    }
+    const arrivals = [];
+    for (const force of attacker.forces) {
+      const route = routes.get(force.to ?? force.at);
+      if (!route) continue;
+      const held = Math.min(force.size,reserves.get(force.enemy) ?? 0);
+      if (held) reserves.set(force.enemy,reserves.get(force.enemy)-held);
+      if (held === force.size) continue;
+      const time = route.distance + (force.to === undefined ? 0 : force.remaining);
+      arrivals.push({time,size:force.size-held});
+    }
+    arrivals.sort((a,b) => a.time-b.time);
+    let needed = target.minimum;
+    for (const {time,size} of arrivals) {
+      needed -= size;
+      if (needed <= 0) {
+        const crossing = this.travelTimes[edge.attackerPost].get(edge.defenderPost);
+        return Math.max(1,Math.ceil(time)) + Math.ceil(crossing);
+      }
+    }
+    return Infinity;
   }
 
   retreat(country) {
@@ -503,11 +541,14 @@ export class Military {
     const available = country.forces.filter(force => !force.enemy);
     // Keep troops already assigned to each front before drawing from the reserve.
     const assigned = country.forces.filter(force => force.enemy);
+    // Friendly land and sea links are bidirectional. The supply component
+    // answers reachability in constant time, even for a split detachment.
+    const {byCell} = this.supply(country);
     const stationed = force => force.to === undefined && force.at === orders.get(force.enemy)?.post;
     assigned.sort((a,b) => Number(stationed(b))-Number(stationed(a)));
     for (const force of assigned) {
       const order = orders.get(force.enemy);
-      const reachable = order && (stationed(force) || this.routes(country,order.post).has(force.to ?? force.at));
+      const reachable = order && order.size && byCell.get(order.post) === byCell.get(force.to ?? force.at);
       const kept = reachable ? Math.min(force.size,order.size) : 0;
       if (kept) order.size -= kept;
       if (kept === force.size) continue;
@@ -527,9 +568,14 @@ export class Military {
     const vacancies = [...orders].filter(([,order]) => order.size).sort((a,b) => priority(b[1])-priority(a[1]));
     for (const [enemy,order] of vacancies) {
       const routes = this.routes(country,order.post);
-      const time = force => (routes.get(force.to ?? force.at)?.distance ?? Infinity) + (force.to === undefined ? 0 : force.remaining);
-      const nearby = available.filter(force => !force.enemy && Number.isFinite(time(force))).sort((a,b) => time(a)-time(b));
-      for (const force of nearby) {
+      const nearby = [];
+      for (const force of available) {
+        if (force.enemy) continue;
+        const route = routes.get(force.to ?? force.at);
+        if (route) nearby.push({force,time:route.distance + (force.to === undefined ? 0 : force.remaining)});
+      }
+      nearby.sort((a,b) => a.time-b.time);
+      for (const {force} of nearby) {
         if (!order.size) break;
         const size = Math.min(force.size,order.size);
         if (size === force.size) force.enemy = enemy;
