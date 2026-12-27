@@ -1,0 +1,5 @@
+node_modules/
+.venv/
+engine/models/
+test-results/
+__pycache__/

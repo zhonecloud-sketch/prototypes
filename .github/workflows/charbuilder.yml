@@ -1,0 +1,59 @@
+name: Charbuilder
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Opaque Site job ID, or test to verify both engines
+        type: string
+        required: true
+        default: test
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: charbuilder/engine
+    env:
+      CHARBUILDER_JOB: ${{ inputs.job }}
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: charbuilder/engine
+          persist-credentials: false
+      - name: Acknowledge the job
+        if: inputs.job != 'test'
+        run: python3 runner.py starting
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: charbuilder/engine/requirements.txt
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: charbuilder/engine/models
+          key: charbuilder-onnx-${{ hashFiles('charbuilder/engine/models.py') }}
+      - name: Install both geometry engines and verify weights
+        run: |
+          npm ci --ignore-scripts --no-fund --no-audit
+          python -m pip install -q --only-binary=:all: -r requirements.txt
+          python models.py
+      - name: Check the installed engines
+        if: inputs.job == 'test'
+        run: python -m unittest -v test_build
+      - name: Trace, build and return the coloured GLB
+        if: inputs.job != 'test'
+        run: python runner.py
+      - name: Notify the Site on failure
+        if: failure() && inputs.job != 'test'
+        run: python3 runner.py failed

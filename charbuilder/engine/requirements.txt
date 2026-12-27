@@ -1,0 +1,8 @@
+build123d==0.15.0
+numpy==2.5.5
+opencv-python-headless==5.1.0.95
+onnxruntime==1.32.0
+Pillow==13.0.0
+scipy==1.18.1
+shapely==2.2.0
+manifold3d==4.0.0

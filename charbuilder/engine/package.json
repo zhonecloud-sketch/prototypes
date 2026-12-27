@@ -1,0 +1,8 @@
+{
+  "name": "charbuilder-engines",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Build coloured GLB files from reference images",
+  "type": "module",
+  "dependencies": {"sculta-3d":"0.5.1"}
+}
