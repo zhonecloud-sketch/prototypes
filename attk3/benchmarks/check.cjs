@@ -8,7 +8,7 @@ const plain=value=>JSON.parse(JSON.stringify(value));
 const aiSource=fs.readFileSync(require.resolve('../council.js'),'utf8');
 assert(!/\bseed\b|Math\.random|structuredClone|HanEngine|\brequire\s*\(|\.step\s*\(/.test(aiSource));
 const calls={};
-for (const method of ['review','tactics','reply','canMarch']) {
+for (const method of ['review','tactics','reply','canMarch','approach','join','divide']) {
   const original=AI[method];
   calls[method]=0;
   AI[method]=(...args)=>{
@@ -39,7 +39,7 @@ for (const [i,scenario] of W.scenarios.entries()) {
 }
 assert.equal(new Set([...allNames].map(k=>AI.profile(k).style)).size,allNames.size);
 assert([...allNames].every(k=>AI.profile(k).style!=='Pragmatist'));
-assert(Object.values(calls).every(n=>n>0));
+assert(['review','tactics','reply','canMarch'].every(k=>calls[k]>0));
 console.log('Checked all six scenarios, '+allNames.size+' profiles and saved campaigns.',calls);
 
 const legacy=E.create(W,0,-1,208,{ai:'classic'});
@@ -130,18 +130,60 @@ const challenger=AI.review({...view,cities:30,rivals:[{...rival,id:0},
 assert.equal(challenger.target,1);
 console.log('Checked succession risk, coalition vetoes, independent bases and interruption of a mandate.');
 
-// Inspect a real campaign. Keep checks independent of the stored benchmark.
+// The same post changes hands twice. Returning to the old high does not
+// count as progress. A fresh district or a major loss resets the goal.
+const deadlock=AI.memory(view.ruler,1200);
+const flank={...view,cities:20,troops:65000,farmers:340000,rivals:[
+  {...rival,id:0,cities:18,troops:51000,war:true,outgoing:true},
+  {...rival,id:1,cities:5,edges:[{...edge,guard:3400}]}]};
+assert.equal(AI.review({...flank},deadlock).target,0);
+AI.record(deadlock,1400,0,'loss',7);
+AI.review({...flank,cities:19,day:1400},deadlock);
+AI.record(deadlock,1500,0,'capture',7);
+assert.equal(deadlock.posts[7].exchanges,2);
+assert.equal(AI.review({...flank,day:1500},deadlock).target,0);
+assert.equal(deadlock.progress,1200);
+assert.equal(AI.review({...flank,day:1561},deadlock).target,1);
+AI.review({...flank,cities:21,day:1600},deadlock);
+assert.equal(deadlock.progress,1600);
+AI.review({...flank,cities:12,day:1605},deadlock);
+assert.equal(deadlock.best,12);
+assert.equal(deadlock.progress,1605);
+const post={day:510,post:{day:500,exchanges:3},guard:500,men:3600,travel:25,hostile:7000,
+  support:1,reinforce:false,relief:false,ready:true,urgent:false};
+assert(AI.approach(post)<AI.approach({...post,post:null}));
+assert(AI.approach(post)<AI.approach({...post,reinforce:true}));
+assert.equal(AI.approach({...post,urgent:true}),AI.approach({...post,post:null}));
+const siege={ruler:'Liu Bei',men:9000,guard:4100,fort:70,cityDays:300,gap:10,capacity:27000,
+  exposed:true,relief:false};
+assert(!AI.canMarch(siege));
+assert(AI.canMarch({...siege,urgent:true}));
+assert.equal(AI.divide([{to:1,value:6,travel:8},{to:2,value:6,travel:38}],
+  [{to:3,value:7,travel:40}]).left,2);
+console.log('Checked recaptures, weak flanks, supply routes, siege risk and urgent attacks.');
+
+// Check the planned routes at signing, before a district can change hands.
 const exercise=E.create(W,0,-1,77), counts={};
-E.watch(exercise,(k,i,n)=>counts[k]=(counts[k]||0)+n);
-let savedAlliance=false, savedRebel=false;
-while(!exercise.result && exercise.day<10800 && !(savedAlliance && savedRebel && counts.combined && counts.separate)) {
-  E.step(exercise,30);
-  if (exercise.day===180) {
-    const f=exercise.factions[6];
-    assert.equal(f.succession.heir,'Liu Cong');
-    assert.equal(f.officers[0].loyalty,100);
-    assert(f.succession.losses.length>5 && f.succession.losses.every(r=>r.lost>0));
+E.watch(exercise,(k,i,n)=>{
+  counts[k]=(counts[k]||0)+n;
+  if (k!=='plans') return;
+  const first=exercise.factions[i], second=exercise.factions[first.joint.partner];
+  const travel=[first,second].map(g=>{
+    const j=g.joint, a=exercise.cities[j.from], b=exercise.cities[j.objective];
+    assert.equal(a.owner,g.id);
+    assert.equal(b.owner,j.enemy);
+    assert(a.near.includes(b.id));
+    return E.duration(g,a,b);
+  });
+  const urgent=exercise.factions[first.joint.enemy].holdDays>0;
+  for (const [index,{joint:j}] of [first,second].entries()) {
+    assert.equal(j.start,j.day+(urgent?0:14+Math.min(25,Math.max(...travel)-travel[index])));
+    assert.equal(j.until,j.day+(urgent?89:119));
   }
+});
+let savedAlliance=false;
+while(!exercise.result && exercise.day<10800 && !(savedAlliance && counts.combined && counts.separate)) {
+  E.step(exercise,30);
   const pair=exercise.factions.find(f=>E.jointOrder(exercise,f));
   if (pair && !savedAlliance) {
     const j=pair.joint,partner=exercise.factions[j.partner];
@@ -149,20 +191,80 @@ while(!exercise.result && exercise.day<10800 && !(savedAlliance && savedRebel &&
     assert.notEqual(partner.joint.objective,j.objective);
     assert(pair.pacts.includes(partner.id) || pair.allies.includes(partner.id));
     const changed=plain(exercise);
+    E.restoreRelations(changed);
+    assert.deepEqual(E.jointOrder(changed,changed.factions[pair.id]),j);
     assert(E.switchRuler(changed,pair.id));
     assert(!E.jointOrder(changed,changed.factions[partner.id]));
     savedAlliance=true;
   }
-  const rebel=exercise.factions.find(f=>f.parent!=null && f.cities);
+}
+assert(savedAlliance && counts.plans && counts.combined && counts.separate);
+assert(Object.values(calls).every(n=>n>0));
+
+// Hold the board still to isolate dispatch gates on an actual pair of
+// routes. A readiness check must not spend supplies or advance the game.
+{
+  const board=E.create(W,0,-1,123);
+  E.step(board,1470);
+  const first=board.factions.find(f=>E.jointOrder(board,f));
+  assert(first);
+  const j=first.joint, partner=board.factions[j.partner];
+  const base=board.cities[j.from], other=board.cities[partner.joint.from];
+  assert.equal(first.camp,j.from);
+  assert(j.start<partner.joint.start);
+  const check=()=>{
+    const before=JSON.stringify(board);
+    const result=E.readiness(board,base);
+    assert.equal(JSON.stringify(board),before);
+    assert.equal(result.target.id,j.objective);
+    return result;
+  };
+  assert.match(check().reason,/allied muster/);
+  board.day=j.start;
+  assert(check().ready);
+  const oldSave=plain(board);
+  for (const g of oldSave.factions) {
+    if (g.joint) delete g.joint.from;
+    if (!g.council) continue;
+    delete g.council.posts;
+    delete g.council.progress;
+    delete g.council.best;
+  }
+  E.restoreRelations(oldSave);
+  E.step(oldSave,10);
+  assert(Number.isFinite(oldSave.factions[first.id].council.best));
+  other.food=0;
+  assert.match(check().reason,/allied army/);
+  board.day=j.day+49;
+  assert(!check().ready);
+  board.day++;
+  assert(check().ready);
+  board.day=j.until+1;
+  assert(!E.jointOrder(board,first));
+}
+console.log('Checked the allied supply gate, its deadline and earlier joint campaign saves.');
+
+// Exercise succession in a separate campaign with an independent court.
+const province=E.create(W,0,-1,88);
+let savedRebel=false;
+while(!province.result && province.day<10800 && !savedRebel) {
+  E.step(province,30);
+  if (province.day===180) {
+    const f=province.factions[6];
+    assert.equal(f.succession.heir,'Liu Cong');
+    assert.equal(f.officers[0].loyalty,100);
+    assert(f.succession.losses.length>5 && f.succession.losses.every(r=>r.lost>0));
+  }
+  const rebel=province.factions.find(f=>f.parent!=null && f.cities);
   if (rebel && !savedRebel) {
     assert.equal(rebel.officers[0].name,rebel.ruler);
-    assert.equal(exercise.cities[rebel.capital].owner,rebel.id);
-    assert(!exercise.factions[rebel.parent].officers.some(o=>o.name===rebel.ruler));
-    for(const g of exercise.factions) {
-      assert.equal(g.relations.length,exercise.factions.length);
-      assert.equal(g.stances.length,exercise.factions.length);
+    assert.equal(province.cities[rebel.capital].owner,rebel.id);
+    assert(!province.factions[rebel.parent].officers.some(o=>o.name===rebel.ruler));
+    for(const g of province.factions) {
+      assert.equal(g.relations.length,province.factions.length);
+      assert.equal(g.stances.length,province.factions.length);
     }
-    const restored=plain(exercise);
+    const restored=plain(province);
     E.restoreRelations(restored);
     assert.equal(restored.factions[rebel.id].council.ruler,rebel.ruler);
     assert(E.switchRuler(restored,rebel.id));
@@ -172,21 +274,21 @@ while(!exercise.result && exercise.day<10800 && !(savedAlliance && savedRebel &&
     savedRebel=true;
   }
 }
-assert(savedAlliance && savedRebel && counts.combined && counts.separate);
+assert(savedRebel);
 console.log('Checked joint attacks, overlapping campaigns against different rivals and control of an independent court.');
 
-// Isolate the palace challenge in the 228 scenario. A hostile commander
-// controls the seat. The campaign rules still decide the outcome.
-{
-  const state=E.create(W,5,-1,3), f=state.factions[0];
+// In the 228 scenario, the same hostile minister can be sent to the
+// front or remain at the palace. Only the latter can seize the throne.
+for (const campaign of [3,6]) {
+  const state=E.create(W,5,-1,campaign), f=state.factions[0];
   const minister=f.officers.find(o=>o.name==='Sima Yi');
   for (const o of f.officers) o.loyalty=100;
   minister.city=f.capital;
   minister.loyalty=5;
   state.cities[f.capital].rewardLimit=0;
   state.day=(239-state.year)*360-61;
-  // Keep the test minister in the palace. With open frontier vacancies
-  // he can be commissioned to Hefei on the very day of the succession.
+  // Keep the minister at the seat on the day of succession. The new
+  // ruler can commission officers again during the 30-day review.
   for (const c of state.cities) if (c.owner===f.id && c.id!==f.capital) c.role='Guard';
   f.next=state.day+60;
   E.step(state,1);
@@ -198,6 +300,14 @@ console.log('Checked joint attacks, overlapping campaigns against different riva
   E.restoreRelations(saved);
   E.step(state,30); E.step(saved,30);
   assert.deepEqual(plain(state),plain(saved));
+  assert.equal(state.day,f.succession.review);
+  if (campaign===3) {
+    assert.notEqual(minister.force,null);
+    assert.notEqual(f.usurper,'Sima Yi');
+    assert.equal(f.ruler,'Cao Fang');
+    continue;
+  }
+  assert.equal(minister.city,f.capital);
   assert.equal(f.usurper,'Sima Yi');
   assert.equal(f.officers[0].name,f.usurper);
   assert.equal(f.officers[0].loyalty,100);
@@ -211,9 +321,9 @@ if (process.argv[2]) {
   const original=require(path.resolve(process.argv[2]));
   for (const [i,player,n] of [[0,-1,5489],[1,-1,800],[3,2,720]]) {
     const before=original.create(W,i,player,208,{ai:'classic'});
-    const after=E.create(W,i,player,208,{ai:'classic',legacySuccession:true});
+    const after=E.create(W,i,player,208,{ai:'classic',legacySuccession:!original.successionLoss});
     original.step(before,n);E.step(after,n);delete before.ai;delete after.ai;delete after.legacySuccession;
     assert.deepEqual(plain(after),plain(before),'Classic outcome differs from reference');
   }
-  console.log('The legacy replay matches the original engine in three reference games.');
+  console.log('Classic matches the supplied reference engine in three reference games.');
 }

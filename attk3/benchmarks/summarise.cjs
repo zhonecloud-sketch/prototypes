@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {hashes,modes,lastDay,succession,sampleSize,prior,baseline,extra} = require('./compare.cjs');
-const dir = process.argv[2] || path.join(__dirname,'updated');
+const dir = process.argv[2] || path.join(__dirname,'coordinated');
 const read = file => fs.readFileSync(path.join(dir,file),'utf8');
 const manifest=JSON.parse(read('manifest.json'));
 assert.deepEqual(hashes(),manifest.sha256);
@@ -24,6 +24,7 @@ function rows(file,folder=dir) {
   });
 }
 const games=rows('games.csv'), courts=rows('courts.csv'), transitions=rows('successions.csv');
+const operations=rows('operations.csv');
 const reference=prior(), matched=manifest.seeds.every((seed,i)=>seed===reference.seeds[i]);
 const original=rows('games.csv',baseline);
 if (manifest.baseline) assert(matched);
@@ -36,6 +37,17 @@ const groups=Object.keys(modes);
 assert.equal(games.length,sampleSize*groups.length);
 assert.equal(courts.length,games.length*21+sum(games,'revolts'));
 assert.equal(transitions.length,sum(games,'successions'));
+assert.equal(operations.length,sum(games,'plans'));
+for (const op of operations) {
+  assert.equal(op.group,'dynamic');
+  assert.notEqual(op.firstTarget,op.secondTarget);
+  assert.notEqual(op.firstCourt,op.secondCourt);
+  assert.notEqual(op.firstBase,op.secondBase);
+  for(const day of [op.firstLaunch,op.secondLaunch]) assert(day==='' || day>=op.day && day<=op.day+119);
+  const gap=op.firstLaunch!=='' && op.secondLaunch!==''?Math.abs(op.firstLaunch-op.secondLaunch):'';
+  assert.equal(op.daysApart,gap);
+  assert.equal(op.combined,Number(gap!=='' && gap<=90));
+}
 let offset=0;
 for (const [i,g] of games.entries()) {
   assert.equal(g.group,groups[i%groups.length]);
@@ -45,6 +57,10 @@ for (const [i,g] of games.entries()) {
   assert.equal(g.earlyWinner,g.day<=succession?g.winner:-1);
   assert(g.day<=lastDay);
   assert.equal(g.courtCount,g.revolts+21);
+  const plans=operations.filter(t=>t.game===g.game && t.group===g.group);
+  assert.equal(plans.length,g.plans);
+  assert.equal(sum(plans,'combined'),g.combined);
+  if (matched && g.group==='classic') assert.deepEqual(g,original[i]);
   const realm=courts.slice(offset,offset+g.courtCount);
   offset+=g.courtCount;
   const events=transitions.filter(t=>t.game===g.game && t.group===g.group);
@@ -99,8 +115,13 @@ for(const group of groups) {
   const years=sum(list,'day')/360;
   const perYear=Object.fromEntries(['captures','transfers','agreements','casualties'].map(k=>[k,round(sum(list,k)/years)]));
   const successionEvents=transitions.filter(t=>t.group===group);
+  const coordinated=operations.filter(t=>t.group===group && t.combined);
+  const gaps=coordinated.map(r=>r.daysApart).sort((a,b)=>a-b);
+  const mid=Math.floor(gaps.length/2);
   const totals=Object.fromEntries(extra.map(k=>[k,sum(list,k)]));
   result.groups[group]={
+    joint:{rate:pct(totals.combined,totals.plans),withinMonth:gaps.filter(n=>n<=30).length,
+      medianGap:gaps.length?(gaps[mid]+gaps[gaps.length-1-mid])/2:null},
     totals,occurrences:Object.fromEntries(extra.map(k=>[k,list.filter(g=>g[k]>0).length])),
     successionOutcomes:tally(successionEvents,'outcome'),
     meanLoyaltyLoss:round(totals.loyaltyLost/totals.affected),
@@ -125,7 +146,7 @@ for(const [a,b] of [['liu','classic'],['dynamic','classic'],['dynamic','liu']]) 
   result.paired[a+'-vs-'+b]=Object.fromEntries(['earlyLiu','earlyLargest','earlyAlive','liu','largest','alive'].map(k=>[k,compare(a,b,k)]));
 }
 if(matched) for (const group of groups) {
-  const keys=['earlyLiu','earlyLargest','earlyAlive','liu','largest','alive','day','casualties','captures','agreements'];
+  const keys=['earlyLiu','earlyLargest','earlyAlive','liu','largest','alive','day','casualties','captures','agreements','plans','combined'];
   result.versusPrevious[group]=Object.fromEntries(keys.map(k=>[k,compare(group,group,k,original)]));
   const delta=result.versusPrevious[group].resolution={gained:0,lost:0,both:0,neither:0};
   for (const [i,g] of games.entries()) if (g.group===group)

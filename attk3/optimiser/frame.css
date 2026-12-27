@@ -1,0 +1,33 @@
+/* The outer console owns time and orders. The map and council remain inspectable. */
+#run, #speed, #menu, #audio, #report, #ruler small svg,
+#panel :is([data-do="new"],[data-do="continue"],[data-do="apply"],[data-do="send"],[data-do="switch"],[data-do="focus"],[data-do="finish"]) { display:none }
+#ruler:disabled, #panel button.active:disabled { opacity:1 }
+#ruler { cursor:default }
+#date { margin-inline-end:0 }
+#panel[data-page="strategy"] #content::before,
+#panel[data-page="relations"] #content::before,
+#panel[data-page="district"] #content::before {
+  display:block;
+  color:var(--jade);
+  content:"The optimiser controls these orders.";
+  margin-bottom:12px;
+}
+@media (max-width:730px) and (min-height:481px) {
+  header { grid-template-columns:1fr auto; padding-inline:14px }
+  #totals { grid-column:1/-1 }
+}
+@media (max-width:580px) and (max-height:480px) {
+  #ruler strong { display:block }
+  #totals { gap:5px }
+}
+@media (max-width:400px) and (max-height:480px) {
+  #ruler strong { display:none }
+}
+#panel[data-page="end"] { height:fit-content }
+#panel[data-page="end"] #foot { display:flex }
+@media (max-width:410px) and (max-height:480px) {
+  #totals { display:flex; padding:0; border:0; gap:0 }
+  #totals .art { width:19px; height:19px }
+  #totals>span { font-size:.77rem }
+  #clock small { font-size:.69rem }
+}

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="author" content="zhone">
+  <meta name="theme-color" content="#111e20">
+  <title>Liu Bei optimiser · ATTK III</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="policy.js"></script>
+  <script defer src="campaign.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="seal" aria-hidden="true">漢</div>
+    <div class="title">
+      <h1>Liu Bei <span>optimiser</span></h1>
+      <p>ATTK III <span>· Before Red Cliffs · 208 CE</span></p>
+    </div>
+    <button id="choose" aria-haspopup="dialog" title="Start a random game or enter a game number" disabled>Game <strong id="seed">…</strong> <span class="arrow" aria-hidden="true"></span></button>
+    <button id="help" aria-label="How to play" title="How to play" aria-haspopup="dialog">?</button>
+  </header>
+
+  <main>
+    <section id="board" aria-label="Embedded game">
+      <div id="splash" role="status">
+        <h2 id="splashTitle">Opening the council…</h2>
+        <p id="splashText">Loading the local edition of ATTK III.</p>
+        <a id="local" href="http://127.0.0.1:8745/" hidden>Open the local game</a>
+      </div>
+    </section>
+    <aside>
+      <div class="brief">
+        <div class="state"><span id="status" role="status">Loading</span><span id="day">Day 0</span></div>
+        <h2 id="objective">Mandate of Heaven</h2>
+        <p id="summary">Hold 66 of 98 districts for 90 days in a row before Liu Bei’s heir takes power.</p>
+        <div class="goal"><label for="land">Districts held</label><span><b id="cities">1</b> / 66</span></div>
+        <progress id="land" value="1" max="66"></progress>
+        <div class="goal"><label for="streak">Consecutive days</label><span><b id="held">0</b> / 90</span></div>
+        <progress id="streak" value="0" max="90"></progress>
+        <div id="error" role="alert" hidden></div>
+        <div class="actions">
+          <button id="play" class="primary" disabled><span class="playIcon" aria-hidden="true"></span><span id="playLabel">Autoplay</span></button>
+          <button id="step" disabled>Step 30 days</button>
+          <button id="finish" disabled>Finish now</button>
+          <button id="next" hidden>New game</button>
+          <button id="verdict" hidden>Outcome</button>
+        </div>
+        <div id="settings">
+          <label for="speed">Speed</label>
+          <select id="speed" title="Autoplay speed">
+            <option value="0.5">½×</option><option value="1" selected>1×</option>
+            <option value="2">2×</option><option value="4">4×</option>
+          </select>
+          <button class="text" id="reset" disabled>Restart</button>
+          <button class="text" id="overview" disabled>Provinces</button>
+        </div>
+      </div>
+      <nav aria-label="Campaign details">
+        <button class="tab" id="ordersTab" aria-pressed="true" aria-controls="orders">Council log</button>
+        <button class="tab" id="planTab" aria-pressed="false" aria-controls="plan">Strategy</button>
+        <button id="export" class="text" title="Download the decision log as CSV" disabled>Export CSV</button>
+      </nav>
+      <div class="details" id="orders" tabindex="0" aria-label="Campaign events, newest first">
+        <ol id="events"></ol>
+      </div>
+      <div class="details" id="plan" tabindex="0" aria-label="Live strategy" hidden></div>
+      <footer><span id="verification">Local campaign</span><span>by zhone</span></footer>
+    </aside>
+  </main>
+
+  <dialog id="library" aria-labelledby="libraryTitle">
+    <div class="dialogHead"><h2 id="libraryTitle">Choose a campaign</h2><button class="close" aria-label="Close" data-close>×</button></div>
+    <p>Each game starts at Xinye in 208 CE. Liu Bei chooses orders as events unfold.</p>
+    <button id="random" class="primary">Start a random game</button>
+    <form id="selectGame">
+      <label for="input">Replay a game by number</label>
+      <div class="formRow">
+        <input id="input" type="number" min="0" max="4294967295" step="1" required inputmode="numeric">
+        <button type="submit">Start game</button>
+      </div>
+      <p class="hint">The number sets up the world. The council sees only the current campaign.</p>
+    </form>
+    <p><b>6 wins in 100 random games</b><br>94 campaigns reached the succession cutoff.</p>
+    <p><a href="results/games.csv" download="liu-bei-100-games.csv">Download all 100 test results</a></p>
+  </dialog>
+  <dialog id="instructions" aria-labelledby="instructionsTitle">
+    <div class="dialogHead"><h2 id="instructionsTitle">How to play</h2><button class="close" aria-label="Close" data-close>×</button></div>
+    <p>Start in Xinye as Liu Bei on 1 March 208. Keep 66 districts for 90 days before the succession on 1 June 223. The game also awards victory for all 41 traditional cities.</p>
+    <h3>Watch the campaign</h3>
+    <p>Select <b>Autoplay</b> to follow the campaign. At 1× the optimiser plays about four months per second. Use <b>Pause</b> or press the space bar to stop.</p>
+    <p>Select <b>Step 30 days</b> to advance one month. Select <b>Finish now</b> to play at top speed.</p>
+    <p>Drag or zoom the map. Open a city or a council panel to pause and inspect the game. The optimiser controls all orders. Select <b>Resume</b> to close the panel and continue.</p>
+    <h3>How Liu Bei decides</h3>
+    <p>Open <b>Strategy</b> to see troop counts, the realm’s supplies and threats on the borders. Open <b>Council log</b> to read the reasons for orders. Use <b>Export CSV</b> to save this record.</p>
+    <p>The council checks the campaign at least every five days. It answers envoys and chooses tactics at each encounter. It uses the same estimates you see in battle.</p>
+    <h3>Try another campaign</h3>
+    <p>Select <b>Game</b> for a random start or enter a previous game number. Replaying the same game gives the same result with these rules. The session stops before Liu Bei’s heir takes command.</p>
+    <p>This local session keeps your normal saves separate. Reloading starts the current game again.</p>
+  </dialog>
+  <noscript>Enable JavaScript to run the optimiser.</noscript>
+</body>
+</html>

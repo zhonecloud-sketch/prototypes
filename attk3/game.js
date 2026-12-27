@@ -268,11 +268,17 @@ function jointReport(f) {
   const j=E.jointOrder(s,f);
   if (!j) return '';
   const ally=s.factions[j.partner], enemy=s.factions[j.enemy];
-  const assignment=(g,id,day)=>note(g.ruler+' → '+s.cities[id].name+' · '+
-    (day!=null?'Launched '+date(day):s.cities[id].owner!==enemy.id?'District changed hands':
-      !g.wars.includes(enemy.id)?'Awaiting war orders':'Mustering'));
-  return section('Joint campaign · '+enemy.ruler)+note(date(j.start)+' – '+date(j.until))+
-    assignment(f,j.objective,j.launched)+assignment(ally,j.other,ally.joint.launched);
+  const assignment=g=>{
+    const order=g.joint, base=s.cities[order.from], target=s.cities[order.objective];
+    const route=base?base.name+' → '+target.name:target.name;
+    const state=order.launched!=null?'Launched '+date(order.launched):
+      base && base.owner!==g.id?'Base lost':target.owner!==enemy.id?'Target changed hands':
+      !g.wars.includes(enemy.id)?'Awaiting war orders':
+      s.day<order.start && !enemy.holdDays?'Gathering troops':'Awaiting dispatch';
+    return note(escapeText(g.ruler+' · '+route)+'<br>Planned start '+date(order.start)+' · '+state);
+  };
+  return section('Joint campaign · '+escapeText(enemy.ruler))+note('Orders expire '+date(j.until))+
+    assignment(f)+assignment(ally);
 }
 // Show the council's private assessment only when observing the campaign.
 function councilReport(g) {
@@ -291,6 +297,7 @@ function councilReport(g) {
     note(escapeText(m.reason))+jointReport(g)+
     (g.fronts?.length?section('Planned fronts')+fronts(g):'')+section('Court memory')+
     note(num(record.wins)+' captures · '+num(record.losses)+' losses · '+num(record.retreats)+' withdrawals')+
+    (m.best!=null && m.progress!=null?note('Territorial high of '+num(m.best)+' districts · '+num(s.day-m.progress)+' days ago'):'')+
     (last?note('Day '+num(last.day)+' · '+(events[last.kind]||'Update')+
       (s.cities[last.city]?' · '+escapeText(s.cities[last.city].name):'')+
       (s.factions[last.other]?' · '+escapeText(s.factions[last.other].name):'')):
@@ -801,7 +808,8 @@ function render(keep=false){
         note('A levy takes workers off the land. The council keeps more than four farmers per soldier when recruiting. Prosperity, irrigation and Farming increase the harvest. Capture a city to gain its households and fields.')+
         section('Succession and loyalty')+note('When a ruler dies, each officer loses loyalty. A weak heir can cause a larger loss. Open Strategy to see who is at risk. Nominate a district officer for a reward before the review in 30 days.')+
         note('An officer below 65 loyalty can challenge the heir. A provincial leader may take the local garrison independent. A senior officer in the capital may depose the heir. Officers below 50 may defect to a neighbour. You keep control of your court after a coup.')+
-        section('Joint campaigns')+note('Dynamic rulers can agree on two different targets and a common time to march. They need a pact or alliance first. A truce can cancel the plan. A well supplied court can muster up to three armies at different bases.')+
+        section('Joint campaigns')+note('Allies and pact partners can choose separate targets. The longer march usually starts first, after 14 days. A rival close to victory can prompt an earlier start. Each army still needs supplies and permission to attack. A truce can cancel the plan.')+
+        note('A well supplied court can muster up to three armies at different bases. After a year without a territorial gain, large courts look for another route or a rival willing to submit.')+
         section('Armies and supplies')+note('Offensives require more than four 30-day months of local grain, a commander, sufficient pay and favourable strength. Short raids and defensive interceptions use separate limits. Open a city report to check readiness.')+note('The ruler and threatened fronts hold the main armies. Most towns keep small guards. Officers muster troops, transport pay and send grain to supply a campaign.')+
         note('Active fronts aim for 165 days of grain. Convoys also cover consumption on the way. The next delivery appears in the city report. An army at the walls can receive grain from several depots.')+
         note('Shortages can lead to desertion and unrest. Opening battle estimates compare the two forces. Sorties and ambushes use their own chances. When a side loses with odds above 70%, the Chronicle adds a fictional account.')+

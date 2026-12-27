@@ -1,0 +1,14 @@
+{
+  "games": 100,
+  "win": 6,
+  "deadline": 94,
+  "eliminated": 0,
+  "rival": 0,
+  "winRatePercent": 6,
+  "districts": {
+    "min": 11,
+    "median": 41,
+    "max": 69,
+    "mean": 44.47
+  }
+}

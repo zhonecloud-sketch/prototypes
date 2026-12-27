@@ -1,115 +1,131 @@
-# ATTK III · Coalition warfare and succession
+# ATTK III · Coalition timing and the endgame
 
-The new AI won **28 of 100 games for Liu Bei’s dynasty** against Classic opponents. Liu Shan won all 28. Three officers also won after they deposed him. The previous AI won none of these games for Liu Bei’s dynasty.
+With every ruler using the revised AI, **96 of 100 games ended in victory**, up from 62. Games lasted 6.50 fewer years on average. The armies lost 46.9% fewer troops per game. In 84 matched starts the game ended sooner and losses fell.
 
-When every court used the new AI, **Cao Cao’s dynasty won 61 games**, down from 76. Liu Shan won one game. The other 38 games reached the time limit. The new AI increased competition, but fewer games ended with a winner.
+The main trade-off was who won. **Cao Cao’s dynasty won all 96 decided games**. Its share of the 100 starts rose from 61% to 96%. Liu Bei’s dynasty went from one win to zero. The new allies acted together more often per agreement, but they could not stop the leading dynasty from winning.
 
-## Results at 30 years
+## Results on the same 100 starts
 
-Each row covers 100 games in *Before Red Cliffs*, 208 CE. A count is also a percentage. Each pair shows **previous → updated**. A dynasty keeps credit through an ordinary succession. An officer who seizes the throne starts a new dynasty.
+Each pair shows **previous → revised**. Each group used the same 100 random starts from *Before Red Cliffs*, 208 CE. Each game could last up to 30 years. The mean includes games that reached this limit.
 
-| AI group | Cao Cao’s dynasty | Liu Bei’s dynasty | Officers after a coup | No winner | Quiet final year among timeouts |
+| AI group | Decided | Unresolved | Mean years | Games lasting at least 25 years | Mean combat losses per game |
 |---|---:|---:|---:|---:|---:|
-| Classic | 84 → 87 | 0 → 0 | 0 → 0 | 16 → 13 | 0 → 1 |
-| Liu Bei’s court only | 32 → 13 | 0 → 28 | 0 → 3 | 68 → 56 | 14 → 4 |
-| All dynamic | 76 → 61 | 0 → 1 | 0 → 0 | 24 → 38 | 6 → 2 |
+| Classic | 87 → 87 | 13 → 13 | 19.38 → 19.38 | 21 → 21 | 323,736 → 323,736 |
+| Liu Bei’s court only | 44 → 68 | 56 → 32 | 27.01 → 24.26 | 71 → 48 | 577,686 → 463,469 |
+| All dynamic | 62 → 96 | 38 → 4 | 26.48 → 19.98 | 66 → 10 | 769,488 → 408,938 |
 
-A quiet year means that no district changed hands by conquest or transfer during the last 360 days. In the all-dynamic group, 36 of 38 unfinished games had at least one change in that period. Of the 100 matched starts, 46 produced a winner under both versions, 16 only under the update, 30 only under the previous version and 8 under neither version.
+- **Classic** uses the original decisions. All 100 game records matched the previous run exactly.
+- **Liu Bei’s court only** uses the dynamic AI for that court and its successors. Its rivals use Classic. Losses fell 19.8% per game. The new AI resolved 39 previous timeouts. In 15 other games the previous AI reached a decision and the new AI ran out of time.
+- **All dynamic** applies the same strategy rules to every computer ruler, including heirs and independent courts. The new AI resolved 36 previous timeouts. Two previous victories became timeouts. Two starts timed out in both versions. All four remaining timeouts had a capture or transfer in the final year. The largest realm held 54 to 58 districts in those games.
 
-All 193 victories in the updated games came from holding at least **66 of 98 districts for 90 consecutive days**. No ruler took all 98 districts. Observer games do not use the human player’s separate victory for control of the 41 traditional cities.
+### The four all-dynamic games still open after 30 years
 
-### Who actually won
+| Game | Previous result | Largest court | Second court | Days since last capture or transfer |
+|---|---|---|---|---:|
+| 9 | Timeout | Cao Rui (56) | Liu Shan (31) | 0 |
+| 34 | Cao Rui | Cao Rui (54) | Sun Quan (39) | 85 |
+| 49 | Liu Shan | Cao Rui (58) | Sun Quan (23) | 232 |
+| 94 | Timeout | Cao Rui (54) | Sun Quan (27) | 16 |
 
-| Updated group | Cao Pi | Cao Rui | Liu Shan | Other rulers |
+Numbers in parentheses show districts held at the deadline.
+
+## Winners and succession
+
+Every victory in the 300 revised games came from holding at least 66 of 98 districts for 90 consecutive days. No ruler took all 98. The game credits a dynasty through a normal succession. A successful coup gives credit to the officer who took power.
+
+| AI group | Cao Cao’s dynasty | Liu Bei’s dynasty | Officers after a coup | Winning rulers in the revised run |
 |---|---:|---:|---:|---|
-| Classic | 60 | 27 | 0 | None |
-| Liu Bei’s court only | 0 | 13 | 28 | Mi Fang, Jian Yong and Mi Zhu won one each |
-| All dynamic | 1 | 60 | 1 | None |
+| Classic | 87 → 87 | 0 → 0 | 0 → 0 | Cao Pi 60, Cao Rui 27 |
+| Liu Bei’s court only | 13 → 20 | 28 → 45 | 3 → 3 | Liu Shan 43, Liu Bei 2, Cao Rui 19, Cao Pi 1, Jian Yong 2, Huang Quan 1 |
+| All dynamic | 61 → 96 | 1 → 0 | 0 → 0 | Cao Rui 57, Cao Pi 39 |
 
-The three officers took over Liu Bei’s court. The court won 31 games in the single-court test. Its founding dynasty won 28. Liu Bei himself won zero games before his death in each group. The single-court test uses the universal council. The separate player-controlled Liu Bei optimiser has its own policy and test.
+Against Classic rivals, Liu Bei won games 24 and 49 on days 5,129 and 5,489. Liu Shan secured 43 more wins for their dynasty. Jian Yong and Huang Quan won three games after taking control of the same court. That gives the court 48 wins and the founding dynasty 45.
 
-## Before Liu Bei’s succession
+The first checkpoint falls on day 5,489, one day before Liu Bei’s scheduled death. For games that ended earlier, it uses the final position. A defeated court contributes zero districts.
 
-The first checkpoint was day 5,489, one day before the scheduled succession. For earlier victories, the table uses the position at victory. An eliminated court contributes zero districts. Each pair shows **previous → updated**.
-
-| AI group | Liu Bei survived | Mean Liu Bei districts | Mean largest realm | Mean courts left | Games already decided |
+| AI group | Liu Bei’s court survived | Mean Liu Bei districts | Mean largest realm | Mean courts left | Already decided |
 |---|---:|---:|---:|---:|---:|
-| Classic | 100 → 99 | 17.41 → 16.78 | 56.61 → 57.23 | 6.64 → 6.88 | 30 → 32 |
-| Liu Bei’s court only | 100 → 100 | 27.50 → 40.12 | 45.27 → 44.53 | 7.31 → 7.20 | 0 → 0 |
-| All dynamic | 86 → 87 | 17.77 → 18.62 | 47.02 → 41.03 | 8.36 → 9.84 | 0 → 0 |
+| Classic | 99 → 99 | 16.78 → 16.78 | 57.23 → 57.23 | 6.88 → 6.88 | 32 → 32 |
+| Liu Bei’s court only | 100 → 100 | 40.12 → 42.06 | 44.53 → 48.05 | 7.20 → 6.85 | 0 → 2 |
+| All dynamic | 87 → 79 | 18.62 → 15.48 | 41.03 → 53.75 | 9.84 → 8.35 | 0 → 8 |
 
-When only Liu Bei’s court used the new AI, he held more territory in 84 matched starts, the same amount in 5 and less in 11. His average gain was 12.62 districts. The all-dynamic results were uneven. For example, Sun Quan’s court survived to the end of 34 games, down from 77. The number of surviving courts includes new independent commands.
+In the all-dynamic group, 342 successions led to 40 independent revolts, 21 palace coups and 63 defections at the review. Two reviews were pending when games ended. The succession rules stayed the same for both versions.
 
-## Coalition warfare and multiple fronts
+Cao Pi faced nine independent revolts and two defections at the 100 reviews after Cao Cao’s death. No officer deposed him in this group. The 228 scenario test checks both outcomes for Sima Yi. He can seize the throne while stationed at the capital. He cannot do so from the field.
 
-| Measure across 100 updated games | Classic | Liu Bei’s court only | All dynamic |
-|---|---:|---:|---:|
-| Joint plans | 0 | 0 | 2,769 |
-| Plans with both assigned attacks within 90 days | 0 | 0 | 367 |
-| Games with at least one such pair of attacks | 0 | 0 | 95 |
-| Launches with another expedition already active | 620 | 2,277 | 2,584 |
-| Of those, launches against a different enemy | 339 | 303 | 725 |
-| Games with overlapping attacks against different enemies | 82 | 83 | 97 |
+## Did the allies act together?
 
-A joint plan needs two dynamic courts. They must have an alliance or a safe-passage pact. Both choose to participate. Each gets a different district. The plan counts once when the two armies launch at their assigned targets within 90 days of each other. A launch does not guarantee a capture. **13.3% of plans** met that test. The others include changes in ownership, truces, delayed musters and plans that expired. The records count a plan for the initiating court and a completed pair for the second court to launch.
+Both courts now check commanders, supplies, routes and enemy garrisons before they agree. They choose different districts. The longer march can start earlier. Each court checks its partner’s readiness before it sends the first army. The wait has a deadline. A court can respond sooner if a rival begins to hold the mandate.
 
-All groups can have overlapping expeditions. Classic already permitted attacks from watch posts. The update lets a dynamic court supply up to three separate assembly points. The table counts new expeditions on different objectives while an earlier expedition is still attacking. Raids and interceptions do not count.
+Only the all-dynamic group has two or more dynamic courts. All 575 revised plans opposed Cao Cao’s court, the largest power when each plan started.
 
-## Succession reviews
+| Measure across 100 all-dynamic games | Previous | Revised |
+|---|---:|---:|
+| Joint plans | 2,769 | 575 |
+| Both assigned attacks launched within 90 days of each other | 367 | 246 |
+| Share of plans with both launches within 90 days | 13.25% | 42.78% |
+| Games with at least one such pair | 95 | 87 |
+| Both launches within 30 days of each other | 211 | 218 |
+| Share of pairs within 30 days | 57.49% | 88.62% |
+| At least one ally took its assigned district after a paired launch | 333 | 211 |
+| Both allies took their assigned districts after a paired launch | 185 | 108 |
+| Both allies took their districts as a share of paired launches | 50.41% | 43.90% |
+| Both allies took their districts as a share of all plans | 6.68% | 18.78% |
 
-The court reviews allegiance 30 days after the death. Governors can make retention awards first. The following numbers count reviews and outcomes. A court can face one challenge per succession. An officer may also defect during an ordinary monthly review.
+The allies signed fewer plans and timed their attacks more closely. The median gap in the revised pairs was 10 days. The allies launched 1.23 pairs per 10 game years, down from 1.39. Once both armies marched, the chance of taking both targets fell. Timing improved more than battlefield results.
 
-| Updated group | Successions | No challenge | Defections at review | Independent revolts | Palace coups | Pending | Mean loyalty loss per officer |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Classic | 308 | 193 | 62 | 37 | 15 | 1 | 33.73 |
-| Liu Bei’s court only | 396 | 258 | 76 | 43 | 19 | 0 | 28.87 |
-| All dynamic | 391 | 239 | 69 | 58 | 25 | 0 | 27.96 |
-| **Total** | **1,095** | **690** | **207** | **138** | **59** | **1** | **29.84** |
+A pair counts once when both allies launch an expedition against their assigned targets within 90 days of each other. Raids and interceptions do not count. In the revised games, 118 plans had no launch, 210 had one and 247 had two. One of the 247 missed the 90-day window.
 
-In the all-dynamic group, Cao Pi faced 21 independent revolts and 3 defections at his 100 reviews. He kept the throne in all 100. Liu Shan inherited 87 times. He faced 29 independent revolts, 6 defections and 15 coups. The results reflect the heirs’ abilities, existing loyalties, appointments and resources. The game does not force a particular ruler to fall.
+The replay counts a target if the assigned court captures it within 90 days of its own launch. A later expedition can make that capture. A game may also end before the full observation window passes. This measure does not tell us how long an ally held the district.
 
-In single-court game 12, Li Tong deposed Cao Pi. In all-dynamic game 49, Liu Shan secured the mandate on day 10,617. In Classic game 45, Cao Pi won before Liu Shan’s review. Separate replays reproduced the game, court and succession records for each of these three cases.
+## Why losses fell
 
-In a separate test with the 228 scenario, Sima Yi deposed Cao Fang. The test placed Sima Yi at the capital with low loyalty and no reward. It checked the coup rule and a save during the review period. This controlled test is outside the 300 games.
+Large courts look for another route or a submission when they go a year without a new territorial high. Rulers check whether nearby troops can defend a target. They avoid repeated attacks on isolated districts, leave guards at exposed bases and send help to recent conquests.
 
-## Costs and activity
+| All-dynamic measure | Previous | Revised |
+|---|---:|---:|
+| Mean month ends per game with an expedition in progress | 194.30 | 151.96 |
+| Share of month ends with an expedition in progress | 61.22% | 63.52% |
+| Captures per game | 188.58 | 100.30 |
+| Captures of a district already taken earlier in the game | 13,228 | 5,476 |
+| Captures less than 180 days after the previous capture there | 3,529 | 1,163 |
+| Such rapid captures per game year | 1.33 | 0.58 |
+| Failed expeditions per game | 96.45 | 56.13 |
+| Share of completed expeditions that failed | 34.06% | 36.21% |
+| Launches while another expedition was active against a different rival | 725 | 197 |
 
-Each pair shows **previous → updated**. Rates per year divide total events by total days played, then multiply by 360. This accounts for differences in game length.
+The armies fought over the same ground less often. Campaigns had fewer months with an active expedition, even though such months made up a slightly larger share of each game. Failed expeditions fell in number and rose as a share of completed expeditions.
 
-| AI group | Years played per game | Captures per year | Agreements per year | Combat losses per year | Losses per capture | Failed expeditions | Low stores |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Classic | 19.03 → 19.38 | 3.34 → 3.34 | 2.80 → 2.79 | 16,612 → 16,705 | 4,970 → 4,997 | 34.56% → 34.99% | 0.66% → 0.73% |
-| Liu Bei’s court only | 27.75 → 27.01 | 2.73 → 4.34 | 3.23 → 3.26 | 15,564 → 21,386 | 5,705 → 4,924 | 39.53% → 36.83% | 2.55% → 2.18% |
-| All dynamic | 25.53 → 26.48 | 3.32 → 7.12 | 4.10 → 5.25 | 16,345 → 29,055 | 4,924 → 4,080 | 37.36% → 34.06% | 1.00% → 0.68% |
+| AI group | Combat losses per game year | Losses per capture | Captures per year | Agreements per year |
+|---|---:|---:|---:|---:|
+| Classic | 16,705 → 16,705 | 4,997 → 4,997 | 3.34 → 3.34 | 2.79 → 2.79 |
+| Liu Bei’s court only | 21,386 → 19,101 | 4,924 → 4,191 | 4.34 → 4.56 | 3.26 → 3.26 |
+| All dynamic | 29,055 → 20,467 | 4,080 → 4,077 | 7.12 → 5.02 | 5.25 → 5.65 |
 
-The all-dynamic courts lost about 17% fewer troops per capture. They fought more often. Annual combat losses rose about 78%.
-
-- Captures include recaptures. Transfers include grants, submissions and the district that a rebel commander takes independent. Each agreement counts once.
-- Combat losses include both sides in ambushes, sorties, road battles and sieges. They exclude retirement, desertion and garrison reductions after capture.
-- Failed expeditions include withdrawals and recalls without an occupation. The denominator excludes active expeditions, interceptions and raids.
-- Low stores gives the share of active court-months below the grain or treasury threshold at month end.
+Losses fell in 93 all-dynamic games and 79 single-court games. In the all-dynamic group, shorter games alone would have brought average losses down to about 580,513 at the old yearly rate. The observed average was 408,938. Losses per year fell 29.6%. Losses per capture barely changed. The revised all-dynamic AI still lost 26.3% more troops per game than Classic.
 
 ## Method and limits
 
-The previous run drew 100 distinct random 32-bit starting numbers. This test reused them in all three groups. Each group began with 21 computer-controlled courts. The game ran once per start and group until victory or day 10,800. The harness recorded the start list and code hashes before play.
+The previous benchmark drew 100 distinct random 32-bit starting numbers. The test reused them in each group. The 300 games started with 21 computer courts. Practice games used separate starts. The AI cannot read the starting number, the engine’s random state or a plan for a particular game. Orders can change the sequence of later events.
 
-- **Classic** uses the original computer decisions.
-- **Liu Bei’s court only** uses the new AI for that court, including its later rulers. All other courts use Classic.
-- **All dynamic** uses the new AI for every court, including new independent courts.
+- Each game year has 360 days. The limit is 10,800 days. The human victory rule for the 41 cities of China does not apply in observer mode.
+- The test sums losses on both sides of road battles, sieges, sorties and ambushes. It excludes retirement, desertion and reductions in the garrison after capture.
+- The report divides total losses and events by total time played for yearly rates. A failed expedition returned or ended without an occupation. Ongoing expeditions stay out of the failure rate.
+- A repeat counts each military capture after the first at that district. It can involve a third court. Transfers through diplomacy or rebellion do not count as captures.
+- The extra checks replayed all 100 all-dynamic games on each version. The replays matched the recorded winners, days, losses, captures, plan counts and paired launches. They do not increase the sample size.
 
-The update applies succession loyalty to every group. The Classic comparison shows the effect of changing the rules while keeping the original decision policy. The dynamic comparisons include changes to both rules and strategy. These tests cannot isolate the effect of each feature. Different orders and political events can change the sequence of later random draws. The council cannot read the game number or the random generator state.
+The comparison covers one scenario. The changes worked together. These results cannot tell us how much each individual change contributed or whether another scenario will have the same winners.
 
-The tests cover one scenario. Checks for the other scenarios cover gameplay and saving. These results do not establish win rates in other scenarios.
+## Records and reproduction
 
-## Records
+- [Revised games](coordinated/games.csv) and [previous games](updated/games.csv)
+- [Results by founding court](coordinated/by-court.csv) and [6,427 court records](coordinated/courts.csv)
+- [1,029 succession records](coordinated/successions.csv)
+- [575 joint plans and launch dates](coordinated/operations.csv)
+- [200 replays of the all-dynamic games](coordinated/fronts.csv)
+- [Summary and matched changes](coordinated/summary.json) and [starting numbers and code hashes](coordinated/manifest.json)
+- [Previous report](OFFENSIVES.md) and [replay instructions](../README.md)
 
-- [Updated game results](updated/games.csv) and [previous game results](results/games.csv)
-- [Results by founding court](updated/by-court.csv) and [all 6,438 court records](updated/courts.csv)
-- [All 1,095 successions](updated/successions.csv)
-- [Summary and matched changes](updated/summary.json)
-- [Starting numbers and code hashes](updated/manifest.json)
-- [Previous report](PREVIOUS.md) and [replay instructions](../README.md)
-
-The game and group identify a run. The court ID starts at zero. A court retains its ID after a coup. An independent command gets a new ID and records its former court in the parent column. A winner ID of −1 means that no court won. The succession file gives the day of death. The outcome follows 30 days later. The games and courts files include all defections. The succession file counts only challenges at the review.
+The game number and group identify a run. Court and district IDs start at zero. A blank launch date means that the court did not launch its assigned attack during the plan. The base columns identify the planned departure districts. The replay file uses `updated` for the previous AI and `coordinated` for the revised AI.
 
 Creator · zhone

@@ -11,11 +11,14 @@ const modes = {classic:'classic', liu:1, dynamic:'dynamic'};
 const sampleSize = 100, succession = 5489, lastDay = 10800;
 const extra=['plans','combined','parallel','separate','successions','affected','loyaltyLost','defections','revolts','coups'];
 const digest=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-const baseline=path.join(__dirname,'results');
+const baseline=path.join(__dirname,'updated');
 const baselineHashes={
-  'manifest.json':'c535b67c7324b552bfd3d886d0ccbb868a544a7fb05dc9cf8890b2ddff2cd012',
-  'games.csv':'53509e89a08a8fb1092ea0fa8593a50dbd32aeabc997d7acb1aca6ae284a8b77',
-  'courts.csv':'fae59c951b95c7afef242813ffe58b028f4e25d162717e2edf6e2b864b3c7dc0'
+  'by-court.csv':'f97f2155f6e0bbb10cf781e1d940c2f78d9e3dd8233e9cbcd8c4ec760e37fb54',
+  'courts.csv':'503e5fcc1af27f8b63f97ad54090b858ec76e93828a1a21cb1453642da4cb8e0',
+  'games.csv':'b8c63e6426a224470e11a009b06fbe7941d1865b2bcb0c47ba8873f5aaeae9a4',
+  'manifest.json':'90bea9633282ad4e4546d91625361598779388fd0f701acbf5de1873ec22138c',
+  'successions.csv':'4804f71174c9c81e4331f67678fc562c10a90f42549c6703a9d0467c9ad87b7b',
+  'summary.json':'600b56c73fe9ffd964bbaecbe5c8d816fee17ed9ba1f38b16578ab5c3f516561'
 };
 function prior() {
   for (const [file,h] of Object.entries(baselineHashes)) assert.equal(digest(path.join(baseline,file)),h);
@@ -43,7 +46,25 @@ function run(game, seed, group) {
     ...Object.fromEntries(extra.map(k=>[k,0])),beforeSuccession:0,earlyUsurper:''};
   s.factions.forEach(register);
   let lastChange=0, early;
+  // Retain read-only references so that expired plans remain measurable.
+  const orders=[];
   E.watch(s,(event,id,n) => {
+    if (event==='plans') {
+      const left=s.factions[id].joint, right=s.factions[left.partner].joint;
+      assert.equal(right.partner,id);
+      assert.equal(left.day,right.day);
+      assert.equal(left.enemy,right.enemy);
+      assert.notEqual(left.objective,right.objective);
+      assert.equal(left.other,right.objective);
+      assert.equal(right.other,left.objective);
+      assert.equal(s.cities[left.from].owner,id);
+      assert.equal(s.cities[right.from].owner,left.partner);
+      for (const order of [left,right]) {
+        assert.equal(s.cities[order.objective].owner,order.enemy);
+        assert(s.cities[order.from].near.includes(order.objective));
+      }
+      orders.push({id,left,right});
+    }
     register(s.factions[id]);
     assert(Object.hasOwn(courts[id],event));
     courts[id][event]+=n;
@@ -109,7 +130,15 @@ function run(game, seed, group) {
   assert.equal(entry.revolts,courts.length-21);
   assert.equal(entry.coups,transitions.filter(t=>t.outcome==='coup').length);
   assert.equal(entry.loyaltyLost,transitions.reduce((n,t)=>n+t.lost,0));
-  return {entry,courts,transitions};
+  const operations=orders.map(({id,left:a,right:b})=>{
+    const gap=a.launched!=null && b.launched!=null?Math.abs(a.launched-b.launched):null;
+    return {game,group,day:a.day,enemy:a.enemy,firstCourt:id,firstBase:a.from,firstTarget:a.objective,
+      firstLaunch:a.launched??'',secondCourt:a.partner,secondBase:b.from,secondTarget:b.objective,
+      secondLaunch:b.launched??'',daysApart:gap??'',combined:Number(gap!=null && gap<=90)};
+  });
+  assert.equal(entry.plans,operations.length);
+  assert.equal(entry.combined,operations.filter(r=>r.combined).length);
+  return {entry,courts,transitions,operations};
 }
 
 function csv(rows) {
@@ -162,6 +191,7 @@ async function main(folder,repeat) {
   save('games.csv',csv(results.map(r=>r.entry)));
   save('courts.csv',csv(results.flatMap(r=>r.courts)));
   save('successions.csv',csv(results.flatMap(r=>r.transitions)));
+  save('operations.csv',csv(results.flatMap(r=>r.operations)));
   console.log('Saved all '+results.length+' games to '+dir);
 }
 

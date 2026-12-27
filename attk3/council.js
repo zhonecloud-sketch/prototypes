@@ -55,11 +55,17 @@
       risk,cooperation,patience:82+(n>>>14)%75};
   }
   function memory(ruler, day, previous) {
-    return {ruler, since:day, target:-1, intent:'Assess the borders', reason:'Review local stores and troop strength.',
+    return {ruler, posts:previous?.posts||{}, since:day, target:-1, intent:'Assess the borders', reason:'Review local stores and troop strength.',
       history:previous?.history || {}, last:previous?.last || null, changes:previous?.changes || 0};
   }
   function record(m, day, other, kind, city) {
     const h=m.history[other] ||= {successes:0, failures:0, setbacks:0, losses:0};
+    if (city>=0 && (kind==='capture' || kind==='loss' || kind==='retreat')) {
+      const recent=m.posts??={};
+      const previous=recent[city];
+      const exchanges=previous && day-previous.day<360?Math.min(5,previous.exchanges+1):1;
+      recent[city]={kind,day,exchanges};
+    }
     if (kind==='capture') {
       h.successes++; h.setbacks=0; h.avoidUntil=0;
     } else if (kind==='retreat') {
@@ -89,12 +95,12 @@
     if (v.short || v.truce || v.partnerWar || v.unsafe || v.alliedEnemy || v.betrayed) return false;
     if (!v.atWar && v.otherWars && !v.spare) return false;
     const danger=v.enemyCities/v.required;
-    if (danger<.51 || v.enemyCities<=v.cities || v.cities>=v.required-5) return false;
+    if (danger<.44 || v.enemyCities<=v.cities || v.cities>=v.required-5) return false;
     const urgency=danger>=.88 || v.streak>0;
     if (v.cities<3 && !v.atWar && !urgency) return false;
     const balance=(v.troops+v.partnerTroops)/Math.max(1,v.enemyTroops);
     return urgency || (v.allies || v.partnerAtWar || v.atWar || p.cooperation>55) &&
-      p.cooperation+.30*p.risk+balance*35+danger*40>=93;
+      p.cooperation+.30*p.risk+balance*35+danger*40>=85;
   }
 
   // Assign different districts to allied armies. Both routes must start at
@@ -103,8 +109,9 @@
     let best=null;
     for (const a of left) for (const b of right) {
       if (a.to===b.to) continue;
-      const score=a.value+b.value+Math.min(a.value,b.value)*.5;
-      if (!best || score>best.score) best={score,left:a.to,right:b.to};
+      const score=a.value+b.value+Math.min(a.value,b.value)*.5-
+        Math.min(4,Math.abs((a.travel||0)-(b.travel||0))/9);
+      if (!best || score>best.score) best={score,left:a.to,right:b.to,a,b};
     }
     return best;
   }
@@ -119,7 +126,7 @@
         if (chosen.some(x=>x.from===r.from || x.to===r.to)) continue;
         if (chosen.length && !r.viable) continue;
         const separate=chosen.length && !chosen.some(x=>x.enemy===r.enemy);
-        const score=r.score+(separate?11:0);
+        const score=r.score+(separate?5:0);
         if (score>high) {high=score;best=r;}
       }
       if (!best) break;
@@ -133,8 +140,10 @@
     const threatened=g.incoming || recent(v.day,h.lostDay,180);
     const rivalMandate=g.cities>=v.required-3;
     if (g.partner && !g.war) return -Infinity;
-    if (!g.edges.length || g.protected || g.allied && !g.war && !rivalMandate && !v.finalRival && !g.decisive && (v.day<2550 || v.hasAlternative || g.common && !v.closing)) return -Infinity;
-    if (!g.war && (g.truce || g.passage && v.hasAlternative && !rivalMandate && !g.joint && !g.decisive && !v.finalRival)) return -Infinity;
+    const flank=(v.closing || v.deadlock) && !g.streak;
+    const alternative=flank && g.cities*2<v.cities && g.troops*1.8<v.troops;
+    if (!g.edges.length || g.protected || g.allied && !g.war && !alternative && !rivalMandate && !v.finalRival && !g.decisive && (v.day<2550 || v.hasAlternative || g.common && !v.closing)) return -Infinity;
+    if (!g.war && (g.truce || g.passage && !alternative && v.hasAlternative && !rivalMandate && !g.joint && !g.decisive && !v.finalRival)) return -Infinity;
     const opportunity=g.edges.reduce((best,e)=>Math.max(best,routeScore(e,p)),-Infinity);
     const pressure=Math.min(4,g.troops/Math.max(1,v.troops));
     const weak=g.cities<=8 && g.cities*2.6<=v.cities && g.troops*2.7<=v.troops && !g.patron;
@@ -144,8 +153,10 @@
     if (!g.war && !raid && !rivalMandate && !g.joint && !g.decisive && !v.finalRival && pressure>1.45+p.risk/85 && opportunity<8) return -Infinity;
     // Break a live mandate first. Near our own threshold, prefer quick,
     // defensible gains to a costly war against another large realm.
-    const closing=v.closing?(weak?9:Math.max(0,6-pressure*5)):0;
-    return closing+(g.streak>0?60:0)+(g.joint?23:0)+(v.finalRival || g.decisive?14:0)+opportunity + (g.war?3:0) + (g.busy?1.8:0) - Math.min(1,g.relation/32) +
+    // When a front goes nowhere, secure a flank before taking on a
+    // second large field army. A court eligible for terms comes first.
+    const closing=flank?(g.terms?32:weak?23:alternative?16:Math.max(0,9-pressure*8)):0;
+    return closing+(g.streak>0?60:0)+(g.joint?40:0)+(v.finalRival || g.decisive?14:0)+opportunity + (g.war?3:0) + (g.busy?1.8:0) - Math.min(1,g.relation/32) +
       (rivalMandate?15:g.dominant?5:g.sharedThreat?-5:0) + (threatened?3:0) + (revenge?1.5:0) + (raid?6:0)
       + (weak && v.canNegotiate?6:0) - (g.passage || g.allied ? .6+p.cooperation/100:0)
       - pressure*(2.7-p.risk/50) - (g.patron?2.5:0)
@@ -155,6 +166,12 @@
 
   function review(v,m) {
     const p=profile(v.ruler);
+    // Track net territorial progress. Retaking the same post does not
+    // reset the timer. Rebase the goal after a major territorial loss.
+    if (m.best==null || v.cities>m.best || v.cities<m.best*.68) {
+      m.best=v.cities; m.progress=v.day;
+    }
+    v.deadlock=v.cities>=12 && v.day-m.progress>360;
     const shortage=v.lean || v.farmers<4*v.troops;
     const mandate=v.cities>=v.required;
     const danger=v.rivals.some(g=>g.capitalThreat || g.incoming>g.guard*2 && g.guard>0);
@@ -174,7 +191,8 @@
       if (value>score) {best=g;score=value;}
     }
     const urgent=best?.streak>0 || best?.cities>=v.required-2;
-    const hold=mandate || shortage || danger && p.risk<72 && !urgent;
+    const hold=mandate || shortage || danger && !urgent && (v.parallel?
+      v.rivals.some(g=>g.capitalThreat && g.incoming>g.guard*1.2):p.risk<72);
     const reserve=v.parallel && !hold && !danger && v.rivals.filter(g=>g.war && g.edges.length).length<2;
     let second=-1;
     if (reserve && best && !urgent) {
@@ -191,9 +209,9 @@
     const stances=[];
     for (const g of v.rivals) {
       const h=m.history[g.id];
-      const pressure=g.cities>=v.required-3 || g.joint || (v.finalRival || g.decisive) && !hold;
+      const pressure=g.cities>=v.required-3 || g.joint || (v.finalRival || g.decisive || g.id===target && v.closing) && !hold;
       const weak=g.troops*2.7<=v.troops && g.cities<=8 && v.cities>=g.cities*2.6;
-      const seekTerms=g.war && v.reviewSoon && weak && !g.patron && !g.locked;
+      const seekTerms=g.war && !g.locked && (g.terms || v.reviewSoon && weak && !g.patron);
       const losing=g.incoming>g.guard*1.7 && !g.outgoing;
       const deter=g.war && !pressure && (hold || losing || exhausted && !weak ||
         (g.id!==target && g.id!==second && (!v.parallel || h?.avoidUntil>v.day)) || !g.edges.length);
@@ -212,7 +230,7 @@
 
     const intent=mandate?'Defend the mandate':shortage?'Restore supplies':hold?'Protect the capital':
       urgent?'Break the rival mandate':best?.joint?'Coordinate with the allied army':
-      best?.decisive?'Break the deadlock':v.closing && best?'Secure the remaining districts':second>=0?'Open two fronts':
+      best?.terms?'Negotiate a submission':best?.decisive?'Break the deadlock':v.closing && best?'Secure the remaining districts':second>=0?'Open two fronts':
       best?.outgoing?'Support the advance':exhausted?'Rebuild the army':
       best?.war?'Muster for battle':best?'Contest the frontier':'Secure the borders';
     if (m.target!==target || m.intent!==intent) {
@@ -226,6 +244,7 @@
       hold?'An enemy column threatens a key garrison.':
       urgent?'Interrupt the rival’s hold before the mandate becomes permanent.':
       best?.joint?'Attack separate districts while the other court draws away reinforcements.':
+      best?.terms?'Keep the road open for envoys instead of sending another army.':
       best?.decisive?'Contest the main rival’s supply routes before it can rebuild.':
       v.closing && best?'Concentrate on reachable districts and keep a reserve to hold the mandate.':
       second>=0?'Use separate bases and supplies to divide the opposing armies.':
@@ -281,9 +300,11 @@
     }
     if (x.raid || x.mine>=x.needed) return 'rush';
     if (x.mine>=x.needed*.96 && odds>74) return 'reserve';
-    if (trap>=Math.max(28,66-p.risk*.4) && (x.relief || trap>=50 || x.cityDays>x.days)) return 'ambush';
+    if (trap>=56 && x.mine<x.theirs) return 'ambush';
+    if (x.mine>4200 && x.theirs>3200 && trap<62 && !x.urgent && (x.relief || x.cityDays>x.days+45)) return 'withdraw';
+    if (trap>=Math.max(42,68-p.risk*.27) && (x.relief || trap>=50 || x.cityDays>x.days)) return 'ambush';
     if (!x.relief && x.sortie<70 && (x.cityDays<=x.days+75 || x.support)) return 'siege';
-    if (trap>=58-p.risk*.38) return 'ambush';
+    if (trap>=64-p.risk*.22) return 'ambush';
     return 'withdraw';
   }
 
@@ -292,12 +313,28 @@
   function canMarch(x) {
     const risk=profile(x.ruler).risk;
     if (x.men>=x.guard*(2+x.fort/100) || x.guard===0) return true;
-    if (x.gap>=26-risk/8 && x.capacity>=x.guard) return true;
+    if (!x.urgent && x.cityDays>=110 && x.gap<29 &&
+        (x.guard>=4000 || x.guard>=1800 && (x.relief || x.exposed))) return false;
+    if (x.gap>=Math.max(25,33-risk/10) && x.capacity>=x.guard*1.1) return true;
     if (x.relief) return false;
     return x.men>=x.guard*(1.8-risk/100) && (x.cityDays<150 || x.men>=x.guard*1.9);
   }
 
-  const api={profile, memory, record, review, reply, tactics, canMarch, join, divide, fronts};
+  // An exposed district is only valuable if a relief column can hold it.
+  // A distant line of retreat or repeated changes of control make an
+  // isolated salient a poor objective. Keep the mandate race decisive.
+  function approach(x) {
+    const thin=1/(1+x.guard/1800);
+    const guarded=x.support>1 || x.reinforce;
+    const counter=x.hostile>Math.max(3000,x.men*.8);
+    const vulnerable=!guarded && counter;
+    const churn=x.post && x.day-x.post.day<240?Math.min(3,x.post.exchanges):0;
+    const expense=Math.min(14,x.guard/1000)+(x.relief?6:0);
+    const position=Math.min(3,x.support)*2+(x.reinforce?2:0)-(vulnerable?7:0);
+    return (x.ready?14:0)+thin*9+position-expense-
+      (x.urgent?0:churn*(vulnerable?5:1.5))-(x.travel>40?2:0);
+  }
+  const api={approach,profile, memory, record, review, reply, tactics, canMarch, join, divide, fronts};
   if (typeof module!=='undefined' && module.exports) module.exports=api;
   else root.HanCouncil=api;
 })(globalThis);
