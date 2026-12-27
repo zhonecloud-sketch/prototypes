@@ -127,3 +127,118 @@ button svg{width:23px;height:23px;stroke:currentColor;stroke-width:2;fill:none;s
 }
 .clean #control,.clean #scenes,.clean header,.clean #refTag,.clean #toast{opacity:0;pointer-events:none}
 .clean #pitch{cursor:none}
+
+/* The comparison keeps both broadcast frames at the same scale. */
+#sim:not(.comparing) :is(#pair,#animation,#broadcast){width:100%;height:100%}
+#broadcast{position:relative}
+#original,.caption,#cuebar,#compare{display:none}
+.second #compare{display:flex;position:absolute;left:var(--x);top:max(env(safe-area-inset-top),clamp(18px,5.3vh,65px));gap:8px;background:#071936eb;font-size:14px;padding:6px 13px}
+#compare svg{width:19px;height:19px}
+#compare[aria-pressed=true]{background:#173454;color:#fff;box-shadow:inset 0 0 0 1px #779ac34a}
+#compare[aria-pressed=true] svg{color:var(--lemon)}
+#compare:hover{background:#26476b}
+.quiet:not(.comparing) #compare,.clean #compare,.clean .caption{opacity:0;pointer-events:none}
+#sim.comparing{
+  --gap:clamp(12px,1.6vw,30px);
+  --x:clamp(16px,2.65vw,56px);
+  display:grid;grid-template-columns:1fr auto 1fr;grid-template-rows:auto minmax(min-content,1fr) auto;
+  align-items:center;overflow:auto;gap:12px 0;background:linear-gradient(160deg,#0b2343,#060f20 67%);
+  padding:max(19px,env(safe-area-inset-top)) max(var(--x),env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(var(--x),env(safe-area-inset-left))
+}
+.comparing #scenes,.comparing #compare,.comparing header,.comparing #control{position:relative;inset:auto;transform:none}
+.comparing #compare{grid-area:1/1;justify-self:start}
+.comparing #scenes{grid-area:1/2;background:#040f208c;box-shadow:0 0 0 1px #9fbae426}
+.comparing header{grid-area:1/3;justify-self:end}
+.comparing .score{display:none}
+#sim.comparing .channel{opacity:1;font-size:clamp(12px,1.1vw,18px)}
+.comparing.quiet:not(.clean) #control,.comparing.quiet:not(.clean) #scenes{opacity:1;pointer-events:auto}
+.comparing #pair{grid-area:2/1/3/-1;justify-self:center;display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);width:min(100%,max(680px,calc((100dvh - 244px)*32/9 + var(--gap))));height:auto}
+.comparing #animation,.comparing #original{min-width:0;height:auto;display:block}
+.comparing #original{grid-area:1/1}
+.comparing .picture{width:100%;height:auto;aspect-ratio:16/9;position:relative;background:#030914;overflow:hidden;border-radius:8px;box-shadow:0 0 0 1px #d2e7ff24,0 18px 35px #020b1829}
+.comparing #pitch,#footage,#youtube,#youtube iframe,#sourceInfo{position:absolute;inset:0;width:100%;height:100%;border:none}
+#footage{object-fit:contain;cursor:pointer}
+#source{container-type:inline-size}
+#source.dragging{outline:2px solid var(--lemon)}
+.comparing .caption{display:flex;align-items:center;gap:10px;padding:0 1px 12px;color:#b3c7e4;font-size:clamp(13px,1.12vw,18px);line-height:1.2}
+.caption strong{font-size:1.1em;color:#f6f9ff;font-weight:650;letter-spacing:-.015em}
+.caption strong:before{display:inline-block;content:"";background:var(--lemon);width:3px;height:.88em;vertical-align:-.03em;margin-right:.58em}
+#original strong:before{background:#87baf6}
+.caption a,.caption span{margin-left:auto}
+#original a{color:inherit;display:inline-flex;gap:6px;align-items:center;text-decoration:none}
+#original a:hover{text-decoration:underline;color:white}
+#original a svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2}
+#sourceInfo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,4cqw,26px);padding:4%;background:linear-gradient(145deg,#142e50,#0a1c34);text-align:center;font-size:clamp(13px,2.55cqw,18px);line-height:1.4}
+#sourceInfo.unavailable{background:linear-gradient(0deg,#051124f7 3%,#051329dd 48%,#07152b9c),url(https://i.ytimg.com/vi/evs534bh0c0/hqdefault.jpg) center/cover,#102847}
+#sourceMessage{max-width:33em;text-wrap:balance;white-space:pre-line;text-shadow:0 1px 3px #001}
+#sourceActions{display:flex;gap:clamp(12px,4cqw,24px);align-items:center;font-size:.97em;font-weight:600}
+#pick{padding:5px 1em;background:var(--lemon);color:#071936;min-height:38px}
+#pick svg,#changeFile svg{width:1.24em;height:1.24em}
+#pick:hover{background:#ffe492}
+.comparing #control{grid-area:3/1/4/-1;min-width:0;padding:0;background:none}
+.comparing #rail{margin:6px 0 10px}
+.comparing #rail .line{background:#fff4}
+.comparing #cuebar{display:flex;align-items:center;gap:clamp(8px,2vw,32px);font-size:clamp(13px,1vw,17px)}
+#cuebar button{min-height:32px;gap:.55em;color:#e6efff;white-space:nowrap}
+#cuebar button span{font-weight:500;color:#94afce;font-size:.94em}
+#cuebar button:hover span,#cuebar button:focus-visible span{color:var(--lemon)}
+#cuebar #changeFile{margin-left:auto}
+.comparing #refTag,.comparing.quiet #refTag{bottom:5%;left:3%;font-size:clamp(10px,.87vw,16px)}
+.comparing #toast{position:fixed;z-index:3;top:12%;max-width:90vw;text-align:center;white-space:normal}
+.comparing .readout{min-width:9.1em}
+.comparing #hint{pointer-events:none}
+@media(max-width:920px){
+  .second #compare span,#changeFile span,.comparing #status{display:none}
+  .second #compare{min-width:36px;min-height:34px;padding:6px}
+  #sim.comparing .channel .mark,#sim.comparing .channel>span{display:none}
+  .comparing #level{display:none}
+  .comparing .buttons{gap:5px}
+}
+@media(max-width:760px),(max-width:1000px) and (orientation:portrait){
+  #sim.comparing{--x:clamp(10px,3.2vw,22px);--gap:clamp(10px,2.2vh,24px);padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+  .comparing #pair{width:min(100%,max(270px,calc((100dvh - 264px)*8/9)));grid-template-columns:1fr}
+  .comparing #original{grid-area:2/1}
+  .comparing .caption{padding-bottom:7px;font-size:13px}
+  .comparing #rail{margin:2px 0 5px}
+  .comparing #cuebar{gap:1px;justify-content:space-between;font-size:12px}
+  .comparing #cuebar button{padding:3px 5px;gap:4px}
+  .comparing #cuebar #changeFile{margin-left:0}
+  .comparing .readout{min-width:0}
+  .comparing #refTag{border-width:1px}
+  .comparing .buttons{gap:1px}
+  .comparing #mode span,.comparing .arr{display:none}
+}
+@media(max-width:560px){
+  .second:not(.comparing) #scenes{left:auto;right:var(--x)}
+  #sim.comparing{grid-template-columns:1fr auto}
+  .comparing header{display:none}
+  .comparing #compare{grid-area:1/2}
+  .comparing #scenes{grid-area:1/1;justify-self:start}
+  #cuebar button span{display:none}
+  .comparing .step{display:flex}
+  .comparing #control .step button{min-width:26px;padding:3px}
+  .comparing .buttons>button,.comparing .buttons>.picker>button,.comparing .volume button{min-width:30px}
+  .comparing .readout{display:block}
+  #sourceInfo{gap:10px}
+}
+@media(max-width:395px){
+  .comparing #reset{display:none}
+  #sourceActions{font-size:12px}
+  #pick{padding:4px 8px;min-height:34px}
+}
+@media(max-width:355px){
+  .comparing #cuebar button{padding:2px 3px}
+  .comparing .volume{display:none}
+}
+@media(max-height:550px) and (orientation:landscape){
+  #sim.comparing{padding-block:5px;row-gap:3px;--gap:10px}
+  .comparing #pair{width:min(100%,max(490px,calc((100dvh - 158px)*32/9 + var(--gap))));grid-template-columns:1fr 1fr}
+  .comparing #original{grid-area:1/1}
+  .comparing .caption{padding-bottom:4px;font-size:12px}
+  .comparing #rail{margin:0}
+  .comparing #cuebar{display:none}
+  .comparing #scenes button{min-height:26px;height:26px}
+  .comparing #compare{min-height:32px}
+  #sourceInfo{gap:6px;font-size:12px}
+  #pick{min-height:30px;padding:3px 7px}
+}

@@ -85,6 +85,27 @@ console.log('Passed 12 boot contacts, pitch clearance, replay timing, 9 shots an
 import * as gap from './src/gap.mjs'
 import {makeGapSquads, onField, stopShot} from './src/gap-poses.mjs'
 import {directGap} from './src/gap-director.mjs'
+import {clipStart,clipTime,videoTime,length as clipLength} from './src/reference.mjs'
+
+// Both passes through the kick occur at field time 6. Use broadcast time
+// to keep each one on its own source frame.
+assert.equal(clipLength,17)
+assert.equal(clipStart(600),163)
+assert.equal(clipStart(17),0)
+assert.equal(clipStart(12),null)
+assert.equal(clipStart(NaN),null)
+for(const [p,source] of [[0,163],[gap.strike,167.31],[4.465,167.465],[6.14,169.14],
+                        [gap.REF,170.86],[gap.otherStrike,175.10],[gap.CLOSE,177.59],[17,180]]){
+  assert.equal(videoTime(p,clipStart(600)),source)
+  assert.equal(videoTime(p,clipStart(17)),p)
+  assert.ok(Math.abs(clipTime(source,163)-p)<1e-9)
+  assert.equal(clipTime(p,0),p)
+}
+assert.equal(clipTime(162.99,163),0)
+assert.equal(clipTime(180.12,163),17)
+assert.equal(videoTime(-.3,163),163)
+assert.equal(videoTime(17.31,163),180)
+console.log('Passed the 2:43–3:00 video range, both strikes and the trimmed clip.')
 
 const second = makeGapSquads(new Scene())
 function checkTouch(actor, bone, t) {

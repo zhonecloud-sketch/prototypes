@@ -21,9 +21,39 @@
   <symbol id="i-next" viewBox="0 0 24 24"><path d="m5 5 10 7-10 7zM19 5v14"/></symbol>
   <symbol id="i-arr" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-adjust" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></symbol>
+  <symbol id="i-compare" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M12 4v16"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M2 18V6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2ZM2 11h20"/></symbol>
 </svg>
 <main id="sim">
-  <canvas id="pitch" aria-label="3D football broadcast. Click to play or pause. Drag to orbit. Scroll to zoom."></canvas>
+  <div id="pair">
+    <section id="animation" aria-label="Animation">
+      <div class="caption"><strong>Animation</strong><span id="angle">Broadcast</span></div>
+      <div id="broadcast" class="picture">
+        <canvas id="pitch" aria-label="3D football broadcast. Click to play or pause. Drag to orbit. Scroll to zoom."></canvas>
+        <div id="refTag"><svg viewBox="0 0 24 24"><use href="#i-cam"/></svg> REFEREE VIEW</div>
+        <div id="loading" role="status">Taking the pitch…</div>
+      </div>
+    </section>
+    <section id="original" aria-label="Original video">
+      <div class="caption">
+        <strong>Original</strong>
+        <a href="https://www.youtube.com/watch?v=evs534bh0c0&amp;t=163s" target="_blank" rel="noopener" title="Watch on YouTube at 2:43">2:43 – 3:00 <svg><use href="#i-open"/></svg></a>
+      </div>
+      <div id="source" class="picture">
+        <video id="footage" muted playsinline preload="auto" hidden aria-label="Original footage. Click to play or pause both views."></video>
+        <div id="youtube" hidden></div>
+        <div id="sourceInfo">
+          <div id="sourceMessage" role="status">Loading the original…</div>
+          <div id="sourceActions" hidden>
+            <button id="pick"><svg><use href="#i-folder"/></svg>Choose video</button>
+            <a id="watch" href="https://www.youtube.com/watch?v=evs534bh0c0&amp;t=163s" target="_blank" rel="noopener">Watch on YouTube <svg><use href="#i-open"/></svg></a>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="file" accept="video/*" hidden>
+    </section>
+  </div>
   <header>
     <div class="score" aria-label="Score and match time">
       <span id="clock">88:55</span>
@@ -37,6 +67,7 @@
       <span id="status">LIVE</span>
     </div>
   </header>
+  <button id="compare" aria-pressed="true" title="Show or hide the original video"><svg><use href="#i-compare"/></svg><span>Compare</span></button>
   <nav id="scenes" aria-label="Goal selection">
     <button id="one" data-scene="0" title="Goal 1 · Solo run"><b>01</b> Solo run</button>
     <button id="two" data-scene="1" title="Goal 2 · Through the gap"><b>02</b> Through the gap</button>
@@ -45,9 +76,15 @@
       <span>Play both</span>
     </button>
   </nav>
-  <div id="refTag"><svg viewBox="0 0 24 24"><use href="#i-cam"/></svg> REFEREE VIEW</div>
   <div id="toast" role="status"></div>
   <section id="control" aria-label="Replay controls">
+    <div id="cuebar" aria-label="Jump to a moment">
+      <button data-cue="4.31"><span>04.31</span>Strike</button>
+      <button data-cue="4.465"><span>04.47</span>Deflection</button>
+      <button data-cue="6.14"><span>06.14</span>Dive</button>
+      <button data-cue="12.10"><span>12.10</span>Referee view</button>
+      <button id="changeFile" title="Choose a full video or a 17-second clip"><svg><use href="#i-folder"/></svg><span>Change video</span></button>
+    </div>
     <div id="rail">
       <div class="line"><span id="fill"></span><i class="tick" style="left:31.4%"></i><i class="tick" style="left:50%"></i><i class="tick" style="left:91.66%"></i><b></b></div>
       <input id="time" type="range" min="0" max="30" step=".001" value="0" aria-label="Seek through the play">
@@ -91,7 +128,6 @@
       <button id="full" aria-label="Full screen" title="Full screen (F)"><svg><use href="#i-full"/></svg></button>
     </div>
   </section>
-  <div id="loading" role="status">Taking the pitch…</div>
 </main>
 <audio id="sound" preload="auto" src="data:audio/mpeg;base64,SOUND_FILE"></audio>
 <audio id="second" preload="auto" src="data:audio/mpeg;base64,SECOND_TRACK"></audio>

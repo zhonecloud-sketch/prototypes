@@ -1,6 +1,6 @@
 # Final Minute
 
-Open [index.html](index.html) in a browser with WebGL 2. The page opens on the second goal. Select a goal at the top of the page to play it with commentary and crowd sound. Select **Play both** for the full 47 seconds. The page contains both scenes and works offline.
+Open [index.html](index.html) in a browser with WebGL 2. **Through the gap** opens first, with **Compare** on. The original goes on the left on wide screens and below the animation on phones in portrait. Press **Play** to start. Turn **Compare** off to fill the screen with the animation. Select **Play both** to play the two goals in sequence for 47 seconds.
 
 Both scenes use the supplied No. 10 rig. The poses and camera paths are original approximations of the football action in the reference clips.
 
@@ -10,6 +10,15 @@ Both scenes use the supplied No. 10 rig. The poses and camera paths are original
 | [02 Through the gap](index.html#goal-2) | 17 s | High view, low tracking shot, referee view and celebration close-up | 4.31 s and 12.10 s |
 
 The [first clip](https://www.youtube.com/watch?v=SttamR1hsRI&t=594s) cuts away from the play. Goal 1 joins the football shots into a run and a replay. In Goal 2, the broadcast follows [2:43–3:00 of the second clip](https://www.youtube.com/watch?v=evs534bh0c0&t=163s). The low view starts at 0.36 seconds. The camera switches to the referee at 7.86 seconds and to the celebration at 14.59 seconds.
+
+## Compare the two views
+
+The player loads [through-the-gap.mp4](through-the-gap.mp4) when you open the page. Keep the clip beside `index.html`. It contains 2:43–3:00 of the 480p broadcast at 854 × 480 pixels. The project excludes the two full downloads from Git.
+
+1. Press **Play** to start both views. The video controls the timing. The animation supplies the commentary.
+2. Select **Strike**, **Deflection**, **Dive** or **Referee view** to pause both views at that moment.
+
+To compare another copy, select **Change video** or drop a file on **Original**. The player starts the full video at 2:43 and a 17-second clip at 0:00. It keeps your file on your device.
 
 ## Review the block and dive
 
@@ -43,17 +52,19 @@ In **Solo run**, the same lens effect softens the spectators in every camera vie
 
 ## Edit and test
 
-Run these commands from `final_minute` with Node.js 24. The source uses Three.js from `../lib`. The built page includes its MIT license.
+Run these commands from the prototypes root with Node.js 24. The source uses Three.js from `lib`. The built page includes its MIT license.
 
-1. For Goal 1, edit paths in `src/play.mjs`, poses in `src/player.mjs` or cameras in `src/director.mjs`. For Goal 2, use `src/gap.mjs`, `src/gap-poses.mjs` and `src/gap-director.mjs`. Edit the second keeper and referee in `src/officials.mjs`.
-2. Run `node test.mjs` to check boot contact, defenders’ positions and gaze, keeper joint limits, glove clearance, the landing, referee steps, replay timing, shot placement and camera framing.
-3. Run `npm install --no-save --no-package-lock esbuild@0.28.2` once.
-4. Run `node build.cjs` to rebuild `index.html`.
+1. Edit the source in `final_minute/src`. For Goal 1, use `play.mjs`, `player.mjs` and `director.mjs`. For Goal 2, use `gap.mjs`, `gap-poses.mjs`, `gap-director.mjs` and `officials.mjs`. The video controls are in `reference.mjs` and `main.mjs`.
+2. Run `node final_minute/test.mjs` to check video timing, player motion, shot placement and cameras.
+3. Run `npm install --prefix final_minute --no-save --no-package-lock esbuild@0.28.2` once.
+4. Run `node final_minute/build.cjs` to rebuild `final_minute/index.html`.
+5. Run `python3 -m http.server 8000 --bind 127.0.0.1` to serve the workspace.
+6. Open [the local replay](http://127.0.0.1:8000/final_minute/).
 
 The project includes the rig export. To update it after a change to the source character, use Blender 5 with the following command. The script writes `src/player.json` and leaves the Blender file unchanged.
 
 ```sh
-blender --background --factory-startup --disable-autoexec "/path/to/Footballer.blend" --python-exit-code 1 --python export_player.py
+blender --background --factory-startup --disable-autoexec "/path/to/Footballer.blend" --python-exit-code 1 --python final_minute/export_player.py
 ```
 
 Artist — zhone

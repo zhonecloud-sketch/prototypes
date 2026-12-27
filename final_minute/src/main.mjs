@@ -8,13 +8,14 @@ import {stadium} from './stadium.mjs'
 import {makeSquads} from './player.mjs'
 import {matchProps} from './match.mjs'
 import {direct, angles} from './director.mjs'
+import {makeReference,length as clipLength} from './reference.mjs'
 
 const {clamp,GOAL}=solo
 const $=id=>document.getElementById(id)
 const canvas=$('pitch'), sim=$('sim')
 const stages=[
   {play:solo,seconds:30,audio:$('sound'),squad:makeSquads,view:direct,names:angles,review:23.78,ticks:[9.42,15,27.5]},
-  {play:gap,seconds:17,audio:$('second'),squad:makeGapSquads,view:directGap,names:[...angles,'Referee'],review:3.41,ticks:[gap.strike,gap.REF,gap.otherStrike]}
+  {play:gap,seconds:clipLength,audio:$('second'),squad:makeGapSquads,view:directGap,names:[...angles,'Referee'],review:3.41,ticks:[gap.strike,gap.REF,gap.otherStrike]}
 ]
 let which=location.hash==='#goal-1'?0:1, stage=stages[which], track=stage.audio, duration=stage.seconds,playlist=false
 const setIcon=(el,name,label,key)=>{
@@ -25,6 +26,9 @@ const timer=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 const shot={...stage.play.standardShot}
 const orbit={az:-.47,el:.172,r:4.78,ball:false}
 let cursor=0,mode=0,rate=1,playing=false,silent=false,drag=null,fade,toast,raf,anchor,at
+let compare=true
+const reference=makeReference({play,pause,changed:syncSource,notice:message})
+const paired=()=>which===1&&compare
 let render=()=>{}
 function message(str){
   $('toast').textContent=str;$('toast').classList.add('show')
@@ -45,7 +49,9 @@ function wake(){
 function ui(t){
   const replay=which===1||cursor>=15
   $('rail').style.setProperty('--at',cursor*100/duration+'%')
-  $('time').value=cursor;$('elapsed').textContent=timer(cursor)
+  $('time').value=cursor
+  $('elapsed').textContent=paired()?'0:'+(Math.round(cursor*100)/100).toFixed(2).padStart(5,'0'):timer(cursor)
+  if(paired())$('angle').textContent=mode===0?gap.action(cursor):stage.names[mode]
   $('clock').textContent=timer(88*60+55+t)
   $('home').textContent=t>=GOAL+.005||replay?2:1
   $('status').textContent=replay?'REPLAY':'LIVE'
@@ -66,6 +72,7 @@ function setup(){
   let cap=1.75,slow=0,last=0
   function size(){
     const {clientWidth:w,clientHeight:h}=canvas
+    if(!w||!h)return
     camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix()
     renderer.setPixelRatio(Math.min(window.devicePixelRatio,cap,Math.sqrt(3500000/(w*h))))
     renderer.setSize(w,h,false)
@@ -107,6 +114,7 @@ function setup(){
     }
   }
   window.addEventListener('resize',size)
+  new ResizeObserver(size).observe(canvas)
   canvas.addEventListener('webglcontextrestored',size)
   size();$('loading').hidden=true
 }
@@ -116,12 +124,45 @@ function showState(){
   else setIcon($('play'),'play','Play','Space')
   wake()
 }
+function startAudio(){
+  const audio=track
+  audio.play().catch(error=>{
+    if(!playing||track!==audio||error.name==='AbortError')return
+    silent=true;at=cursor;anchor=performance.now()
+    message('Sound unavailable in this browser')
+  })
+}
+function syncSource(){
+  at=cursor;anchor=performance.now()
+  track.currentTime=cursor
+  if(playing){
+    reference.run(cursor,rate)
+    if(track.paused&&!silent)startAudio()
+  }else reference.seek(cursor)
+}
+function showComparison(){
+  sim.classList.toggle('comparing',paired())
+  $('compare').setAttribute('aria-pressed',String(paired()))
+  reference.show(paired())
+  if(paired())syncSource()
+}
 function tick(){
   if(!playing)return
   const elapsed=(performance.now()-anchor)*.001*rate
-  cursor=clamp(silent?at+elapsed:track.ended?duration:track.currentTime,0,duration)
-  if(cursor>=duration-.0001||!silent&&track.ended){
-    cursor=duration;pause()
+  const original=reference.read(cursor)
+  if(original){
+    // Drive the animation from the video clock. A network stall, a slow
+    // decode or a seek must not let the rendering run ahead of the footage.
+    cursor=original.time
+    if(original.stalled)track.pause()
+    else if(!silent&&cursor<duration&&!track.ended){
+      if(Math.abs(track.currentTime-cursor)>.08)track.currentTime=cursor
+      if(track.paused)startAudio()
+    }
+  }else cursor=clamp(silent?at+elapsed:track.ended?duration:track.currentTime,0,duration)
+  if(cursor>=duration-.0001||!original&&!silent&&track.ended){
+    pause();cursor=duration
+    if(original)reference.seek(duration)
     if(playlist&&which===0){choose(1,true);return}
     setList(false)
   }
@@ -133,21 +174,28 @@ function play(){
   if(playing)return
   playing=true;silent=false;at=cursor;anchor=performance.now()
   track.currentTime=cursor;track.playbackRate=rate
-  track.play().catch(error=>{
-    if(!playing||error.name==='AbortError')return
-    silent=true;message('Sound unavailable in this browser')
-  })
+  reference.run(cursor,rate)
+  startAudio()
   showState()
   raf=requestAnimationFrame(tick)
 }
 function pause(){
-  cancelAnimationFrame(raf);playing=false;track.pause();showState()
+  cancelAnimationFrame(raf)
+  const original=playing&&reference.read(cursor)
+  playing=false;track.pause();reference.stop()
+  if(original&&!original.stalled){
+    cursor=original.time
+    track.currentTime=cursor
+    render()
+  }
+  showState()
 }
 function toggle(){menusOff();playing?pause():play()}
 function seek(p){
+  if(p>=duration)pause()
   cursor=clamp(p,0,duration)
-  if(cursor===duration)pause()
   at=cursor;anchor=performance.now();track.currentTime=cursor
+  reference.seek(cursor)
   render();showState()
 }
 function step(n){pause();seek((Math.round(cursor*60)+n)/60)}
@@ -190,6 +238,7 @@ const rates=[.25,.5,.75,1,1.25,1.5,2]
 function setRate(i){
   at=cursor;anchor=performance.now()
   rate=rates[i];track.playbackRate=rate
+  reference.speed(rate)
   $('speed').textContent=rate+'×';select('speeds',i)
 }
 function setShot() {
@@ -206,6 +255,16 @@ for(const key of ['target','height','bend'])$(key).oninput=e=>{
 $('defaults').onclick=()=>{Object.assign(shot,stage.play.standardShot);$('trail').checked=!which;setShot()}
 $('trail').onchange=()=>render()
 $('review').onclick=()=>{menusOff();cameraMode(0);seek(stage.review);play()}
+$('compare').onclick=()=>{
+  menusOff()
+  compare=!compare
+  showComparison()
+  if(!compare)syncSource()
+  render();wake()
+}
+for(const button of $('cuebar').querySelectorAll('[data-cue]')){
+  button.onclick=()=>{pause();menusOff();cameraMode(0);seek(+button.dataset.cue)}
+}
 $('play').onclick=toggle;$('full').onclick=full
 $('reset').onclick=()=>{seek(0);play()}
 $('mute').onclick=mute;$('level').oninput=()=>{track.muted=false;volume()}
@@ -226,6 +285,7 @@ function setList(on){
 function prepare(){
   stage=stages[which];track=stage.audio;duration=stage.seconds
   sim.classList.toggle('second',!!which)
+  showComparison()
   $('one').setAttribute('aria-pressed',String(!which))
   $('two').setAttribute('aria-pressed',String(!!which))
   $('time').max=duration
