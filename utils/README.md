@@ -2,6 +2,19 @@
 
 Run commands from the prototypes root. On macOS, double-click either Open command in this folder for a desktop dialog. Both dialogs require Tkinter.
 
+## Media Check
+
+Double-click a command in this folder to choose local media.
+
+| Tool | Use it to |
+| --- | --- |
+| [Verify Watermarks](Verify%20Watermarks.command) | Read signed records, image matches and optional labels. Check OpenAI first, Google second and other providers next. |
+| [Remove AI Labels](Remove%20AI%20Labels.command) | Save new copies with optional labels removed and the creator set to `zhone`. |
+| [Use Reviewed Source](Use%20Reviewed%20Source.command) | Make a copy of an authorized original with a matching review. |
+
+Follow [the media check](media-check.md) for the command line and the final review.
+Keep the export incomplete if you cannot verify a hidden signal.
+
 ## Land Mask Builder
 
 Use [build_land_mask.py](build_land_mask.py) to make the 360 × 180 land grid for a dotted world map. Install Pillow in your Python environment with `python3 -m pip install Pillow` if needed.
@@ -35,7 +48,7 @@ Open preview.html in a browser to check the result. Use `-o rou/real.html` only 
 
 Read [catalog.json](catalog.json). Set the working directory to the prototypes root.
 Replace each placeholder with one path. Pass the command as an argument array.
-Check the exit code before reading the output. Both scripts support `--help`.
+Check the exit code before reading the output. All three Python utilities support `--help`.
 
 The former build_landmask.py and generate_real.py scripts now have the names above.
 Project-specific tools stay inside their own projects.

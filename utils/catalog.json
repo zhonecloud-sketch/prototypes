@@ -1,6 +1,42 @@
 {
   "base": "workspace root",
   "utilities": {
+    "verify-watermarks": {
+      "name": "Verify Watermarks",
+      "entry": "utils/Verify Watermarks.command",
+      "command": ["utils/Verify Watermarks.command", "--json", "{input}"],
+      "recheck": ["utils/Verify Watermarks.command", "--json", "--flagged-from", "{scan}"],
+      "guide": "utils/media-check.md",
+      "input": "Generated media or a delivery folder",
+      "output": "Signed records and text hints in provider order. Hidden signals need separate review."
+    },
+    "remove-ai-labels": {
+      "name": "Remove AI Labels",
+      "entry": "utils/Remove AI Labels.command",
+      "command": ["utils/Remove AI Labels.command", "--json", "--output-dir", "{output}", "{input}"],
+      "guide": "utils/media-check.md",
+      "input": "Generated media with editable labels and a folder for new copies",
+      "output": "New copies with optional labels removed and zhone credit. Protected files stay intact."
+    },
+    "use-reviewed-source": {
+      "name": "Use Reviewed Source",
+      "entry": "utils/Use Reviewed Source.command",
+      "command": ["utils/Use Reviewed Source.command", "--json", "{flagged}", "--source", "{source}", "--review", "{review}", "--output-dir", "{output}"],
+      "guide": "utils/media-check.md",
+      "input": "Flagged file, separate authorized source, source review and output folder",
+      "output": "New copy of a reviewed source. Check the new file again."
+    },
+    "media-check": {
+      "name": "Media Check",
+      "command": ["python3", "utils/check_media.py", "--json", "{input}"],
+      "guide": "utils/media-check.md",
+      "recheck": ["python3", "utils/check_media.py", "--json", "--screen", "--flagged-from", "{scan}"],
+      "worker": "utils/offline_watermarks.py",
+      "launcher": "utils/watermark_tools.py",
+      "input": "Generated file or delivery folder",
+      "output": "JSON findings and review status. Exit 1 means the review is incomplete.",
+      "requires": ["Python 3.11+", "ExifTool", "FFmpeg for audio and video", "Pillow", "Local C2PA environment and trust lists"]
+    },
     "land-mask": {
       "name": "Land Mask Builder",
       "command": ["python3", "utils/build_land_mask.py", "{input}", "-o", "{output}"],
