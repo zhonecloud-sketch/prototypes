@@ -1,4 +1,4 @@
-import * as T from '../../lib/three.module.js'
+import * as T from '../../lib/three/build/three.module.js'
 
 // Use the scene's depth for selective focus and the stadium backdrop.
 // Sample at the current presentation time so paused frames and seeks agree.

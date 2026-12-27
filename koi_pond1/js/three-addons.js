@@ -20,7 +20,7 @@ const [
   { OutputPass },
   { ShaderPass },
   { mergeGeometries, mergeVertices }
-] = await loadAddons('../../lib/three/').catch(error => {
+] = await loadAddons('../../lib/three/addons/').catch(error => {
   console.warn('Local Three.js add-ons failed to load. Trying the CDN.', error);
   return loadAddons('https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/');
 });

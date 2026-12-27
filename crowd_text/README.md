@@ -14,7 +14,7 @@ Chong Boo Chean and Family
 Happy 2027
 ```
 
-Serve the parent directory so `../lib/three.module.js` and its companion
+Serve the parent directory so `../lib/three/build/three.module.js` and its companion
 `three.core.js` are accessible. Local import is attempted first; failure
 loads Three.js 0.186.0 from jsDelivr. See `three-loader.mjs:1`.
 

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
-import * as THREE from '../../lib/three.module.js';
+import * as THREE from '../../lib/three/build/three.module.js';
 
 // Exercise app orchestration with actual Three.js scene objects. Only browser
 // services and WebGL drawing are substituted; this is not a visual UI test.

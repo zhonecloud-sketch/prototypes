@@ -1,0 +1,22 @@
+{
+  "base": "prototypes",
+  "libraries": {
+    "three": {
+      "name": "Three.js",
+      "version": "0.186.0",
+      "format": "esm",
+      "entry": "lib/three/build/three.module.js",
+      "core": "lib/three/build/three.core.js",
+      "addons": "lib/three/addons/",
+      "license": "lib/three/LICENSE"
+    },
+    "js-yaml": {
+      "name": "js-yaml",
+      "version": "4.1.1",
+      "format": "umd",
+      "entry": "lib/js-yaml/js-yaml.js",
+      "global": "jsyaml",
+      "license": "lib/js-yaml/LICENSE"
+    }
+  }
+}

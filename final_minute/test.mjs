@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {PerspectiveCamera, Scene, Vector3} from '../lib/three.module.js'
+import {PerspectiveCamera, Scene, Vector3} from '../lib/three/build/three.module.js'
 import {animateKeeper, animateRunner, makeSquads} from './src/player.mjs'
 import {angles, direct} from './src/director.mjs'
 import {ballAt, GOAL, KICK, radius, standardShot, timeAt, touchTimes} from './src/play.mjs'

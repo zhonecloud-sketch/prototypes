@@ -7,7 +7,7 @@ git ls-tree HEAD -- profile2609
 git status --porcelain -uall -- profile2609
 git show bef85bc:profile2612/README.md | Select-Object -Last 7
 node -e @'
-const yaml = require('./lib/js-yaml.js');
+const yaml = require('./lib/js-yaml/js-yaml.js');
 const raw = require('fs').readFileSync('profile2609/profile.yaml','utf8');
 const p = yaml.load(raw);
 const rows = p.work.flatMap(j => j.locations.customers);
@@ -174,8 +174,8 @@ procedural geometry, shaders and lettering. The unmodified portrait is from
 [the earlier profile](../../profile2609/assets/cbc.jpg). DM Sans and
 Newsreader came from `bef85bc:profile2612/assets/fonts` with the accompanying
 [SIL licences](../assets/fonts/). Arial Narrow is a local display font in
-the B studies. Library versions come from `lib/three.core.js:6` and
-`lib/js-yaml.js:1`. Review images are [A](A.jpg), [B](B.jpg), [C](C.jpg)
+the B studies. Library versions come from `lib/three/build/three.core.js:6` and
+`lib/js-yaml/js-yaml.js:1`. Review images are [A](A.jpg), [B](B.jpg), [C](C.jpg)
 and [the three openings](openings.jpg).
 
 [6] Local checks on 12 December 2026. Visual Studio Installer's

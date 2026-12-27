@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
-import * as THREE from '../../lib/three.module.js';
+import * as THREE from '../../lib/three/build/three.module.js';
 import { DEFAULT_MESSAGE, initialMessage, validateMessage, sampleMask,
   boundsOf, fitView, scatterTargets } from '../formation.mjs';
 import { ArticulatedCrowd } from '../crowd.mjs';
@@ -321,7 +321,7 @@ test('loader uses local Three first, then a matching CDN, and reports total fail
     await module.evaluate();
     if (failures === 2) await assert.rejects(module.namespace.loadThree(), /Network failure/);
     else assert.equal((await module.namespace.loadThree()).REVISION, '186');
-    assert.equal(calls[0], '../lib/three.module.js');
+    assert.equal(calls[0], '../lib/three/build/three.module.js');
     if (failures) assert.equal(calls[1],
       'https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js');
   }

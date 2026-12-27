@@ -1,4 +1,4 @@
-import {Vector3, Quaternion} from '../../lib/three.module.js'
+import {Vector3, Quaternion} from '../../lib/three/build/three.module.js'
 import {ease, mix, sample, clamp} from './play.mjs'
 import {LOW, REF, CLOSE, runner, other, ballAt} from './gap.mjs'
 import {refereePhase} from './officials.mjs'

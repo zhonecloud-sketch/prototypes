@@ -94,9 +94,13 @@ swapfile.sys
 AGENTS.md
 agent.md
 
-# Ignore local runtime files while allowing the shared Three.js add-ons.
+# Track the shared libraries and their usage guide.
 /lib/*
 !/lib/three/
+!/lib/js-yaml/
+!/lib/catalog.json
+!/lib/README.md
+!/lib/check.mjs
 
 # Keep RTK2's user-authored project instructions in version control.
 !/attk2/AGENTS.md

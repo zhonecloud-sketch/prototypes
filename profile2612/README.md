@@ -36,7 +36,7 @@ fonts, three sound files and the profile over HTTP. Opening the HTML file
 directly offers an offline [recording](review/universe.mp4). [1]
 
 For GitHub Pages, serve the repository root from the publishing branch.
-Keep the paths and case intact, including `lib/three/utils/`. There is no
+Keep the paths and case intact, including `lib/three/addons/utils/`. There is no
 package installation or server code for the viewer. After deployment, visit
 `/prototypes/profile2612/` on the Pages host. Check the portrait, switch on
 sound and open **Career history**. A working film alone cannot confirm

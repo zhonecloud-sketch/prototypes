@@ -8,7 +8,7 @@ run the following command. [1][2]
 ```powershell
 node -e @'
 const fs = require('node:fs');
-const y = require('../lib/js-yaml.js');
+const y = require('../lib/js-yaml/js-yaml.js');
 const p = y.load(fs.readFileSync('profile.yaml','utf8'));
 console.log(p.basics.name, p.work.length, p.education.length);
 for (const row of [...p.signatureValues, ...p.work]) {

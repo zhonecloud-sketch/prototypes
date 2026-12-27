@@ -1,4 +1,4 @@
-import {Vector3 as V} from '../../lib/three.module.js'
+import {Vector3 as V} from '../../lib/three/build/three.module.js'
 import {player,leg,arm,body,blend,gait,strikeL,strikeR,strikeBody,hinge,quat} from './player.mjs'
 import {TAU,clamp,mix,sample,pulse,ease} from './play.mjs'
 import {runner,other,ballAt,touchTimes,DEFLECT,standardShot} from './gap.mjs'

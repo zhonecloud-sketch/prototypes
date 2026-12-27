@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import vm from 'node:vm';
-import * as T from '../../lib/three.core.js';
+import * as T from '../../lib/three/build/three.core.js';
 import {FEED_ANCHOR,INTERVAL,WEEK,PER_WEEK,position,parseArchive,weeklyHtml} from '../client/recorded-feed.js';
 import {buildPathBank,STRIDE} from '../client/wheel-path-bank.js';
 

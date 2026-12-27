@@ -1,4 +1,4 @@
-import {Vector3 as V,Quaternion as Q,Euler} from '../../lib/three.module.js'
+import {Vector3 as V,Quaternion as Q,Euler} from '../../lib/three/build/three.module.js'
 import {arm,leg,quat,body,blend,hinge} from './player.mjs'
 import {TAU,ease,mix,sample,pulse,clamp} from './play.mjs'
 import {ballAt,other} from './gap.mjs'

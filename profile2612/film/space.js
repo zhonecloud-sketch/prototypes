@@ -6,7 +6,7 @@ import { islands } from './models/islands.js';
 import { camera } from './models/optics.js';
 import { likeness, tests, quality, workshop, globe } from './worlds.js';
 import { coupe } from './models/road.js';
-import { mergeGeometries } from '../../lib/three/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from '../../lib/three/addons/utils/BufferGeometryUtils.js';
 import { inspection } from './inspect.js';
 import { chapter, ramp } from './edit.js';
 

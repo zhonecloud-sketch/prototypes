@@ -1,4 +1,4 @@
-import * as T from '../../lib/three.core.js';
+import * as T from '../../lib/three/build/three.core.js';
 const TAU=Math.PI*2,SPIN_SECONDS=7,BALL_GRAVITY=98.1,clamp=(n,a,b)=>Math.min(b,Math.max(a,n)),mod=(n,m)=>((n%m)+m)%m,contextMod=mod;
 export class BallSimulation{
  constructor(geometry,motion){this.T=T;this.trajectory=motion;this.pocketColliders=geometry.pockets.map(p=>({...p,faces:p.faces.map(f=>({surface:f.surface,triangle:new T.Triangle(...f.vertices.map(v=>new T.Vector3(...v)))}))}));this.deflectors=geometry.deflectors.map(d=>({...d,center:new T.Vector3(...d.center),faces:d.faces.map(f=>new T.Triangle(...f.map(v=>new T.Vector3(...v))))}));}

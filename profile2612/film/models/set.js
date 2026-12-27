@@ -1,5 +1,5 @@
 // Shared geometry and photographic lighting for the film and its studies.
-import * as T from '../../../lib/three.module.js';
+import * as T from '../../../lib/three/build/three.module.js';
 
 export { T };
 export const TAU = 2 * Math.PI;

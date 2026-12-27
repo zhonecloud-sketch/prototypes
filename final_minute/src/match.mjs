@@ -1,4 +1,4 @@
-import * as T from '../../lib/three.module.js'
+import * as T from '../../lib/three/build/three.module.js'
 import * as first from './play.mjs'
 import {TAU, clamp, ease, mix, GOAL,HIT,KICK,radius} from './play.mjs'
 import {surface, randomStream} from './stadium.mjs'

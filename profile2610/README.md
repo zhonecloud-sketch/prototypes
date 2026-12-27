@@ -8,7 +8,7 @@ python -m http.server 8000 --bind 127.0.0.1
 
 Open <http://localhost:8000/profile2610/>. Keep the server running while
 viewing the profile. The parent folder must be served because `index.html`
-loads its YAML parser from `../lib/js-yaml.js`.
+loads its YAML parser from `../lib/js-yaml/js-yaml.js`.
 
 The expected page has a single-line name and three section links: Profile,
 Value signatures, and Career & education. All three values and all career

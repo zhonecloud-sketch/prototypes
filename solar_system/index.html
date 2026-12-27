@@ -2,7 +2,7 @@
 <!--
 Run from C:\automation\prototypes: python -m http.server 8000
 Open http://localhost:8000/solar_system/ to see the interactive atlas.
-Serve the parent directory so ../lib/three.module.js and three.core.js
+Serve the parent directory so ../lib/three/build/three.module.js and three.core.js
 are reachable. All app code and texture maps are embedded in this file.
 Keep favicon.ico beside this file for the browser tab icon.
 Data, texture credits, and model limitations are in the field guide below.
@@ -265,7 +265,7 @@ $('info-toggle').onclick = () => {
   $('info-toggle').setAttribute('aria-label', expanded ? 'Collapse object details' : 'Expand object details');
 };
 try {
-  const THREE = await import('../lib/three.module.js');
+  const THREE = await import('../lib/three/build/three.module.js');
   const assets = JSON.parse($('texture-data').textContent);
   $('texture-data').remove();
   const renderer = new THREE.WebGLRenderer({antialias:devicePixelRatio < 2,alpha:true,powerPreference:'low-power'});

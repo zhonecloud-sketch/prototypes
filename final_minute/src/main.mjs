@@ -1,4 +1,4 @@
-import * as T from '../../lib/three.module.js'
+import * as T from '../../lib/three/build/three.module.js'
 import * as solo from './play.mjs'
 import * as gap from './gap.mjs'
 import {makeGapSquads} from './gap-poses.mjs'

@@ -1,4 +1,4 @@
-import * as T from '../../lib/three.module.js'
+import * as T from '../../lib/three/build/three.module.js'
 import model from './player.json' with { type:'json' }
 import {clamp, mix, sample, TAU, ease, pulse, runner, other, GOAL} from './play.mjs'
 

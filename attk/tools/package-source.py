@@ -18,7 +18,8 @@ def main():
     release=json.loads((APP/'config/release.json').read_text())
     for asset in release['activeEventArt']:
         assert hashlib.sha256((APP/asset['file']).read_bytes()).hexdigest()==asset['sha256'],asset['file']
-    shared=APP.parent/'lib/js-yaml.js'
+    shared=APP.parent/'lib/js-yaml/js-yaml.js'
+    if not shared.is_file():shared=APP.parent/'lib/js-yaml.js'
     if args.include_shared and not shared.is_file():raise SystemExit('The complete download requires lib/js-yaml.js.')
     with zipfile.ZipFile(output,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as archive:
         for file in sorted(APP.rglob('*')):

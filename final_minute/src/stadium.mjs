@@ -1,4 +1,4 @@
-import * as T from '../../lib/three.module.js'
+import * as T from '../../lib/three/build/three.module.js'
 import {ease, mix, TAU, GOAL} from './play.mjs'
 export function randomStream(seed){
   return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
