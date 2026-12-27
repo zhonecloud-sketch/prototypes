@@ -2,6 +2,23 @@
 
 [Open the guide](index.html) · [Play Twelve Months at the Bank](https://agx.cool/#/gamehub/play/monetary) · Standard game v0.1.1 · zhone
 
+## Play automatically
+
+1. Open [FedSim](http://127.0.0.1:8735/fedsim/). If the launcher has stopped, double-click [Start FedSim.command](Start%20FedSim.command) in Finder. Keep the Terminal window open.
+2. Choose **Inflation first** or **Unemployment first**.
+3. Select **Open game**. The game starts at meeting 1. FedSim takes all 24 actions.
+4. Select **Pause** to inspect the current decision. **Step** takes one action. **Resume** continues autoplay. The speed control ranges from ½× to 4×.
+5. Check the final readings and the two-month forecast. On a narrow screen, select **Results**.
+6. Select **Try inflation first** or **Try unemployment first** to compare both plans on the same replay.
+7. Select **Next game** to advance to the next replay. The game's **Chair another year** button also starts the next replay.
+8. Close the game to return to your guide. Closing stops autoplay. Your manual meeting log stays intact.
+
+**My game** starts a random standard replay. **Worked example** starts the selected example. To run a specific replay, pause the game or wait for it to finish. Enter a number from 1 to 100,000. Select **Run replay**.
+
+FedSim uses the official Game-Anything offline edition. It runs on your computer. The **Play manually on AGX** link opens the hosted game separately. Autoplay cannot take over a game already in progress on that website. It does not post results to AGX.
+
+## Results
+
 Choose a priority before the first meeting. Each plan won all 100,000 standard replays. The table uses the result **after the press answer at meeting 12**. Each replay contributes one reading for each measure.
 
 | Priority | Mean final inflation | Mean final unemployment | Wins |
@@ -13,7 +30,7 @@ The unemployment plan lowered final unemployment by 1.0211 percentage points on 
 
 For comparison, the earlier Balanced plan finished at 2.3296% inflation and 4.0223% unemployment. The new unemployment plan improved both final means. Holding the rate and giving steady guidance each month finished at 2.0183% and 4.8924%. That policy lost eight games because inflation fell too low.
 
-## Use the guide
+## Play manually
 
 1. Open `index.html` in a browser. Keep the files in this folder together.
 2. Select one plan under **Choose your priority**.
@@ -97,7 +114,19 @@ I retained only complete plans with zero losses. I ranked each plan by its first
 
 I used the same replays for selection and verification. The inflation plan has 89,035 distinct combinations of prior choices and current readings. Of these, 45,189 occurred once. The unemployment plan has 29,688 combinations, of which 12,762 occurred once. The win rate covers this version, these 100,000 standard replays and the exact choices from meeting 1. It does not predict results on unseen games.
 
-The live guide reads only your choices and the current gauges and news. It has no access to the game, hidden variables, replay number or future events. The meeting 12 range uses cases with the same earlier choices and the selected current readings. It appears after the guide has selected the action.
+The manual guide uses the readings you enter. Autoplay reads the local game's current state and checks each action against the game's legal actions. Both modes choose a move using only the previous actions, rounded gauges and current news. The replay number selects the game. It never enters the decision rule. The manual meeting 12 range uses cases with the same earlier choices and the selected current readings. Autoplay shows the actual outcome from the game.
+
+## Run the launcher
+
+The launcher uses Python 3 and curl. It checks the SHA-256 digest of the complete [official offline ZIP](https://hub.gameanything.cc/gamehub/downloads/3cb4e961956b6ccbd274ecebac1c83268503bad0f2515f52761c6f559b5e6ce5.zip) before use. On macOS, it keeps the original archive in `~/Library/Caches/FedSim/`. The first download needs internet access. The launcher reads the unmodified game, licenses and credits from that ZIP. It serves only FedSim and the game on the loopback address.
+
+Run this command from the prototypes folder if you prefer Terminal.
+
+```sh
+python3 fedsim/serve.py --open
+```
+
+The default port is 8735. If another service uses it, the launcher tries 8736. Use `--archive /path/to/monetary.zip` to supply the original download. Press Control-C in the launcher window to stop the server. Opening `index.html` alone still supports the manual guide.
 
 ## Check the results
 
@@ -118,3 +147,9 @@ node fedsim/verify.cjs /path/to/monetary.zip
 ```
 
 Add `--export` to rebuild `results.js`, `outcomes.js` and `replays.csv.gz`. The verifier uses the game's own verdict for each replay.
+
+This separate test runs the autoplay controller against the official API. It compares every move and press answer, final readings, trust, forecast and verdict with the saved data. Add `--sample` for 100 replays per plan.
+
+```sh
+node fedsim/test-autoplay.cjs /path/to/monetary.zip
+```

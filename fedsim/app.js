@@ -263,5 +263,11 @@
   $('clear').onclose=()=>{if($('clear').returnValue==='clear'){live[priority]=fresh();render();}};
   $('reportBtn').onclick=report;
   $('closeReport').onclick=()=>$('report').close();
+  $('openGame').onclick=()=>FedPlayer.launch(priority,demo?Number(sample):1+Math.floor(Math.random()*100000));
   render();
+  const start=new URLSearchParams(location.hash.slice(1));
+  if(start.has('autoplay') && (location.hostname==='127.0.0.1'||location.hostname==='localhost')){
+    history.replaceState(null,'',location.pathname+location.search);
+    FedPlayer.launch(start.get('autoplay'),Number(start.get('replay')));
+  }
 })();

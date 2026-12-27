@@ -7,10 +7,13 @@
   <meta name="theme-color" content="#123f36">
   <title>FedSim · Meeting guide</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="player.css">
   <script defer src="policy.js"></script>
   <script defer src="plans.js"></script>
   <script defer src="results.js"></script>
   <script defer src="outcomes.js"></script>
+  <script defer src="session.js"></script>
+  <script defer src="player.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -20,7 +23,7 @@
       <span class="descriptor">Meeting guide</span>
       <nav>
         <button type="button" class="link" id="reportBtn">Test results</button>
-        <a class="out" href="https://agx.cool/#/gamehub/play/monetary" rel="noopener noreferrer" target="_blank">Open game <span aria-hidden="true">↗</span></a>
+        <button type="button" class="out" id="openGame" aria-haspopup="dialog" title="Play all 12 meetings automatically with the selected priority"><span aria-hidden="true">▶</span> Open game</button>
       </nav>
     </div>
   </header>
@@ -36,6 +39,7 @@
         <button id="example" aria-pressed="false">Worked example</button>
       </div>
       <select aria-label="Example replay" id="replay" hidden></select>
+      <a class="manual" href="https://agx.cool/#/gamehub/play/monetary" rel="noopener noreferrer" target="_blank">Play manually on AGX <span aria-hidden="true">↗</span></a>
       <button class="link" id="reset" type="button"><span aria-hidden="true">↺</span> Start over</button>
     </div>
     <section class="board">
@@ -64,6 +68,7 @@
     <details id="help">
       <summary>How to use this guide</summary>
       <div class="helptext">
+        <p>Select <strong>Open game</strong> to autoplay a new game with your selected priority. In <strong>Worked example</strong>, the same button plays that example from meeting 1. Use <strong>Pause</strong> to inspect the game. <strong>Step</strong> takes one action while paused. Close the game to return to your log.</p>
         <p>Pick a priority before meeting 1. Follow that plan for the whole game. Each plan keeps its own meeting log in this browser.</p>
         <p>Read the Prices, Jobless and Trust gauges <strong>before</strong> each rate decision. Use the gauges at the top of the game. The chart can round differently.</p>
         <p>Watch for the news banner when the meeting starts. It stays for about four seconds. If you missed it, leave News banner blank unless you know which event occurred. Choose “No banner” only for a quiet meeting.</p>
@@ -75,6 +80,58 @@
     </details>
   </main>
   <footer class="wrap"><span>Twelve Months at the Bank · Standard game · v0.1.1</span><span>FedSim by zhone</span></footer>
+  <dialog id="player" aria-labelledby="playTitle">
+    <div class="playbar">
+      <div class="playbrand"><h2 id="playTitle">FedSim</h2><span id="playState" role="status">Loading</span></div>
+      <div class="transport" id="transport" hidden>
+        <select id="speed" aria-label="Autoplay speed">
+          <option value="0.5">½× speed</option>
+          <option value="1" selected>1× speed</option>
+          <option value="2">2× speed</option>
+          <option value="4">4× speed</option>
+        </select>
+        <button id="pause" class="primary" type="button">Pause</button>
+        <button id="step" type="button" disabled>Step</button>
+      </div>
+      <button id="showResults" type="button" hidden>Results ↓</button>
+      <button id="closePlayer" type="button" aria-label="Close game" title="Back to guide" autofocus>×</button>
+    </div>
+    <section class="playnotice" id="playNotice">
+      <h3 id="noticeTitle">Opening the game…</h3>
+      <p id="noticeText">Connecting to the local edition of Twelve Months at the Bank.</p>
+      <div id="launchHelp" hidden>
+        <p>Double-click <strong>Start FedSim.command</strong> in the FedSim folder. Keep that window open while you play.</p>
+        <p>From the prototypes folder, you can also run <code>python3 fedsim/serve.py</code>.</p>
+      </div>
+      <div id="recover" hidden>
+        <button type="button" id="retry" class="primary">Try again</button>
+        <a href="https://agx.cool/#/gamehub/play/monetary" target="_blank" rel="noopener noreferrer">Play manually on AGX ↗</a>
+      </div>
+    </section>
+    <div id="playbody" hidden>
+      <div id="gameView"></div>
+      <aside id="playrail" aria-label="Autoplay controls and results">
+        <div class="plan-title">
+          <div class="overline" id="playNumber"></div>
+          <h3 id="playPlan"></h3>
+          <div id="playProgress" class="progress"></div>
+        </div>
+        <div id="playData"></div>
+        <div id="playActions">
+          <button id="compare" type="button" hidden></button>
+          <button id="nextGame" class="primary" type="button" hidden>Next game →</button>
+        </div>
+        <form id="pickGame" hidden>
+          <label for="replayId">Replay from 1 to 100,000</label>
+          <div><input id="replayId" type="number" inputmode="numeric" min="1" max="100000" step="1" required>
+          <button type="submit">Run replay</button></div>
+        </form>
+        <div class="playCredit">Game-Anything · v0.1.1 · Local play<br>
+          <a href="official/LICENSE" target="_blank" rel="noopener">License</a> · <a href="official/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Credits</a>
+        </div>
+      </aside>
+    </div>
+  </dialog>
   <dialog id="report" aria-labelledby="reportTitle">
     <div class="dhead"><h2 id="reportTitle">Final-round results</h2><button aria-label="Close results" class="close" id="closeReport">×</button></div>
     <div id="evidence"></div>
