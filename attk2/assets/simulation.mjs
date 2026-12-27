@@ -354,7 +354,7 @@ export class Simulation {
   constructor(map, config, options) {
     this.map = map;
     this.cells = map.cells;
-    this.options = {settlement:'isolated',...options, count: clamp(Math.trunc(options.count), 1, this.cells.length)};
+    this.options = {settlement:'isolated', dominance:20, ...options, count: clamp(Math.trunc(options.count), 1, this.cells.length)};
     if (map.kind !== 'earth' && this.options.settlement === 'historical') this.options.settlement = 'isolated';
     this.config = config;
     this.random = seededRandom(`simulation:${options.seed}`);

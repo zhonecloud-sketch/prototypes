@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="author" content="zhone">
+  <title>North Song · ATTK2 optimiser</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="mast">
+    <div class="wrap mast-row">
+      <div class="identity"><span class="seal" lang="zh" aria-hidden="true">宋</span>
+        <div><h1>North Song</h1><p class="label">ATTK2 campaign optimiser</p></div>
+      </div>
+      <nav><button id="guide" class="link">How to play</button><button id="new">New campaign</button></nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div id="launcher" class="panel" hidden>
+      <h2>Start the local game</h2>
+      <p>Double-click <a href="../Start%20North%20Song.command">Start North Song.command</a> in the ATTK2 folder. Keep its Terminal window open. The launcher opens the campaign in your browser.</p>
+      <a href="http://127.0.0.1:8747/">Connect to the running game →</a>
+    </div>
+    <div id="workspace">
+      <div class="context">
+        <div><span class="dot" id="state" role="status">Loading</span><span id="scenario">Historical Earth · 1000–2000 CE</span></div>
+        <div class="context-plan"><a id="jump-results" href="#comparison" hidden>Results ↓</a><span id="plan-name"></span><span id="seed-name"></span></div>
+      </div>
+      <div class="layout">
+        <section class="board panel" aria-label="Embedded game and playback">
+          <div id="map-holder">
+            <div id="loading" role="status">Opening the historical atlas…</div>
+          </div>
+          <div class="transport">
+            <div class="period"><span id="date">Jan 1000</span><span id="elapsed">0 / 1,000 years</span><span id="deadline">Jan 2000</span></div>
+            <progress id="progress" value="0" max="12000" aria-label="Time elapsed"></progress>
+            <div class="toolbar">
+              <button class="primary" id="play" disabled>Autoplay</button>
+              <button id="step" disabled>Step month</button>
+              <label class="speed">Speed <select id="speed" aria-label="Playback speed">
+                <option value="1">1×</option><option value="12">12×</option>
+                <option value="120">120×</option><option value="0" selected>Max</option>
+              </select></label>
+              <button class="link" id="restart" disabled>Restart</button>
+            </div>
+          </div>
+        </section>
+        <aside class="brief panel" aria-label="Live campaign">
+          <div class="section">
+            <div class="line"><h2 id="brief-title">Land race</h2><span class="rank" id="rank">—</span></div>
+            <div class="line land"><span class="realm">North Song</span><strong id="land">—</strong></div>
+            <div class="track"><div id="land-bar"></div></div>
+            <div class="line rival"><span id="rival">Strongest rival</span><b id="rival-land">—</b></div>
+            <div class="track"><div id="rival-bar"></div></div>
+            <p id="margin"></p>
+            <dl class="figures">
+              <div><dt>Provinces</dt><dd id="provinces">—</dd></div>
+              <div><dt>Soldiers</dt><dd id="army">—</dd></div>
+              <div><dt>Stability</dt><dd id="stability">—</dd></div>
+            </dl>
+          </div>
+          <div class="section advice">
+            <div class="line"><p class="label" id="advice-title">Next order</p><span id="war-count"></span></div>
+            <h3 id="order">Awaiting the court</h3>
+            <p id="why"></p>
+            <p id="focus"></p>
+            <details id="assessment" hidden>
+              <summary>Decision details</summary>
+              <p id="objective"></p>
+              <p id="outlook"></p>
+              <p id="forces"></p>
+              <p id="research"></p>
+            </details>
+          </div>
+          <div class="section orders">
+            <div class="line"><h2>Orders</h2><button id="download" disabled class="link">Save log</button></div>
+            <p id="totals"></p>
+            <ol id="orders"><li>The first order will appear here.</li></ol>
+            <details id="changes" hidden>
+              <summary>Recent strategy changes</summary>
+              <ol id="decisions"></ol>
+            </details>
+          </div>
+        </aside>
+        <section class="comparison panel" id="comparison">
+          <div class="line"><h2>Compare plans</h2><button id="search" disabled>Run search</button></div>
+          <p id="search-note">Test all four plans on this seed and time limit.</p>
+          <progress id="search-progress" value="0" max="4" aria-label="Plan search" hidden></progress>
+          <div id="table-wrap" hidden>
+            <table>
+              <thead><tr><th>Plan</th><th>Result</th><th>Land</th><th>Lead <span class="unit">(pp)</span></th><th><span class="sr">Replay</span></th></tr></thead>
+              <tbody id="scores"></tbody>
+            </table>
+          </div>
+          <details id="review" hidden>
+            <summary id="review-title">Review the recorded game</summary>
+            <div class="line"><b id="sample-date"></b><span id="sample-score"></span></div>
+            <input id="checkpoint" type="range" min="0" step="1" aria-label="Recorded campaign date">
+            <output for="checkpoint" id="sample-land"></output>
+          </details>
+        </section>
+      </div>
+      <footer><span>North Song · zhone</span><span>Historical Earth · Most land at the deadline wins</span>
+        <a id="original-game" href="../" target="_blank" rel="noopener">Open original game ↗</a>
+      </footer>
+    </div>
+  </main>
+  <dialog id="settings" aria-labelledby="settings-title">
+    <form id="setup">
+      <div class="line"><h2 id="settings-title">New campaign</h2><button type="button" class="link close" aria-label="Close">×</button></div>
+      <p>Emperor Zhenzong starts in Bianjing in January 1000 CE. North Song holds 38 provinces.</p>
+      <label for="seed">World seed</label>
+      <div class="row"><input id="seed" maxlength="50" required value="first-age" pattern=".*\S.*"><button type="button" id="shuffle">Next seed</button></div>
+      <label for="years">Time limit</label>
+      <select id="years">
+        <option value="1000">1,000 years · standard</option>
+        <option value="100">100 years</option><option value="25">25 years · short game</option>
+      </select>
+      <label for="plan">Strategy</label>
+      <select id="plan">
+        <option value="dynamic">Dynamic · reassess each month</option>
+        <option value="frontier">Direct claims</option>
+        <option value="passes">Open routes</option>
+        <option value="reserve">Hold the lead</option>
+      </select>
+      <p id="plan-hint"></p>
+      <div class="actions"><button type="submit" value="ready">Load paused</button><button type="submit" class="primary" value="play">Start autoplay</button></div>
+    </form>
+  </dialog>
+  <dialog id="guide-dialog" aria-labelledby="guide-title">
+    <div class="line"><h2 id="guide-title">How to play</h2><button class="link close" aria-label="Close">×</button></div>
+    <p>North Song is the historical Song Dynasty. The optimiser uses the game's rename option. It keeps that founding realm through every succession.</p>
+    <h3>Win the land race</h3>
+    <p>Hold the most land when time runs out. Population breaks ties. The map uses province area. The bars compare North Song with its largest rival.</p>
+    <h3>Run the court</h3>
+    <p>Select <b>Autoplay</b> to start. Select <b>Pause</b> to inspect the next order. <b>Step month</b> gives the court its orders and advances one month. Max speed skips map redraws between updates. A full campaign can take several minutes.</p>
+    <h3>Follow the strategy</h3>
+    <p><b>Dynamic</b> reassesses the campaign each month and after each diplomatic reply. It weighs land gains against the time left, troop strength and threats to the realm. It can open a front, seek peace, request tribute, claim land or wait. The game moves the armies.</p>
+    <p>Open <b>Decision details</b> to see the objective, the risk to the lead and the reason for the next research choice. A project in progress must finish first. The court reviews the choice again before it starts the next project.</p>
+    <h3>Test your seed</h3>
+    <p><b>Run search</b> pauses the map and simulates four separate games. The results do not change the live strategy. A win ranks first. The lead over the largest rival breaks ties. Use the slider to review recorded standings. Select <b>Play</b> to start a plan from January 1000. A new campaign replaces the current game.</p>
+    <p><b>Save log</b> exports the orders, changes in strategy, annual standings and current result. The game also has a world chronicle in its menu.</p>
+  </dialog>
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('launcher').hidden = false;
+      document.getElementById('workspace').hidden = true;
+      document.querySelector('nav').hidden = true;
+      fetch('http://127.0.0.1:8747/runtime.json',{signal:AbortSignal.timeout(1800)})
+        .then(r => r.json()).then(r => { if (r.app === 'North Song') location.replace('http://127.0.0.1:8747/'); }).catch(() => {});
+    } else {
+      import('./app.mjs').catch(error => { document.getElementById('loading').textContent = error.message; });
+    }
+  </script>
+</body>
+</html>

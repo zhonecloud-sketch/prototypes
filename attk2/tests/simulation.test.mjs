@@ -14,7 +14,7 @@ const earth = JSON.parse(read('../assets/earth-provinces.json'));
 earth.historical = JSON.parse(read('../assets/earth-historical.json'));
 const config = validateConfig(Object.assign({},...['countries','leaders','provinces','territories','scenarios','eras','events'].map(file =>
   yaml.load(read(`../attributes/${file}.yaml`)))),new Set(earth.provinces.map(([id]) => id)),earth.historical);
-const settings = {settlement:'divided',seed:'first-age', year:1000, count:12, condition:'years', years:1000, dominance:65};
+const settings = {settlement:'divided',seed:'first-age', year:1000, count:12, condition:'years', years:1000};
 const fresh = (map = 'earth', options = {}, rules = config) => {
   const selected = {...settings,...options};
   const scenario = selected.settlement === 'historical' && historicalScenario(rules,selected.year);
@@ -1488,6 +1488,15 @@ test('the Song archive follows Heian Japan through Fujian and Zhejiang to the fa
   assert.deepEqual(losses.map(move => [move.provinceId,move.to]),[[fujian.id,japan.id],[zhejiang.id,japan.id]]);
   assert.equal(events.at(-1).details.eventId,'realm-fallen');
   assert.equal(sim.allegiance.ended,true);
+});
+
+test('land dominance defaults to 20% and respects a custom threshold', () => {
+  const options = {...settings,count:5,condition:'dominance'};
+  const campaign = rules => start(new Simulation(lineMap([0,8,16,24,32]),quietRules,rules));
+  const standard = campaign(options);
+  assert.equal(standard.options.dominance,20);
+  assert.equal(standard.winner.share,20);
+  assert.equal(campaign({...options,dominance:20.1}).winner,null);
 });
 
 test('time, conquest, and dominance check exact thresholds and guard the final state', () => {

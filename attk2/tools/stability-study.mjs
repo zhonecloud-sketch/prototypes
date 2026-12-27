@@ -27,7 +27,7 @@ function advance(world) {
 function run(branch) {
   const {profile,charm,stability,happiness,heir} = branch;
   const world = new Simulation(makeMap('earth',seed,earth),config,
-    {settlement:'isolated',seed,year:1000,count:12,condition:'years',years:1000,dominance:65});
+    {settlement:'isolated',seed,year:1000,count:12,condition:'years',years:1000});
   world.spawns.length = 0;
   world.start();
   world.spawns.length = 0;
