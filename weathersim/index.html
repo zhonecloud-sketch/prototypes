@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="author" content="zhone">
+  <meta name="theme-color" content="#153650">
+  <title>SkySim · Forecast optimiser</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="player.css">
+  <script defer src="policy.js"></script>
+  <script defer src="examples.js"></script>
+  <script defer src="session.js"></script>
+  <script defer src="player.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap mast">
+      <div class="brand"><span class="mark" aria-hidden="true"></span>SkySim</div>
+      <span class="descriptor">Tomorrow’s Sky</span>
+      <nav>
+        <button id="results" class="link" aria-haspopup="dialog">Results</button>
+        <button id="play" class="primary" aria-haspopup="dialog"><span class="triangle" aria-hidden="true"></span>Open game</button>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="heading">
+      <h1>Forecast optimiser</h1>
+      <div class="picker">
+        <label for="seed">Season</label>
+        <form id="selectSeed" class="stepper">
+          <button type="button" id="prior" aria-label="Previous season">‹</button>
+          <input type="number" min="1" max="6" required step="1" inputmode="numeric" id="seed" value="1">
+          <button type="button" id="later" aria-label="Next season">›</button>
+        </form>
+        <button id="random" class="outline">Random</button>
+      </div>
+    </div>
+    <div id="strategies" role="group" aria-label="Forecast strategy"></div>
+    <div class="subnav">
+      <span id="source"></span>
+      <div>
+        <button id="manual" class="link" aria-haspopup="dialog">Check my readings</button>
+        <a class="link" href="https://agx.cool/#/gamehub/play/weather" target="_blank" rel="noopener noreferrer">Play on AGX ↗</a>
+      </div>
+    </div>
+    <div class="workspace">
+      <section class="card daily" aria-label="Daily forecast">
+        <div class="skyline">
+          <div class="dayline">
+            <h2 id="dayTitle"></h2>
+            <span id="double" hidden>Double points</span>
+          </div>
+          <div class="segments" id="progress" aria-hidden="true"></div>
+          <div class="horizon" aria-hidden="true"><i></i><b></b><span></span></div>
+          <div class="eyebrow caption" id="caption"></div>
+          <dl class="observations" id="signals"></dl>
+        </div>
+        <div class="dailybody">
+          <div class="pair">
+            <label><span class="eyebrow">1 · Temperature</span>
+              <span class="choice"><span id="tempIcon" aria-hidden="true"></span><select id="temp" aria-label="Temperature choice"></select></span>
+            </label>
+            <label><span class="eyebrow">2 · Weather flag</span>
+              <span class="choice"><span id="skyIcon" aria-hidden="true"></span><select id="sky" aria-label="Weather flag"></select></span>
+            </label>
+          </div>
+          <div id="reason" aria-live="polite"></div>
+          <div class="meterhead"><strong>Trust after forecast</strong><div id="trustValue"></div></div>
+          <div class="meter" id="trustTrack" role="meter" aria-label="Projected trust" aria-valuemin="0" aria-valuemax="60">
+            <div></div><span></span><i></i>
+          </div>
+          <div class="scale"><span>0</span><span>Target 24</span><span>60</span></div>
+          <div class="actions">
+            <button id="back" class="outline">← Back</button>
+            <button id="revert" class="link" hidden>Undo edit</button>
+            <button id="next" class="primary">Next day →</button>
+          </div>
+        </div>
+      </section>
+      <aside class="card ledger" aria-label="Season plan">
+        <div class="ledgerhead"><h2>Season plan</h2><button id="reset" class="link">↺ Start over</button></div>
+        <div class="gridrow labels" aria-hidden="true"><span>Day</span><span>Temperature</span><span>Weather</span><span>Trust</span></div>
+        <div id="rows"></div>
+        <div class="logfoot" id="logfoot"></div>
+      </aside>
+    </div>
+    <details class="guide card">
+      <summary>How to use SkySim</summary>
+      <div>
+        <h3>Follow a season</h3>
+        <p>Start with season 1 on a fresh page. Increase the season number each time you press <b>New season</b> in the game. The first six seasons also work without the launcher.</p>
+        <p><b>Maximise trust</b> compares all 15 temperature and weather pairs against the selected replay. <b>Steady temperature</b> always picks Same temperature. Both plans use the known answers for this replay. <b>Clues only</b> uses the day number and current readings. Its forecasts can miss.</p>
+        <h3>Test a choice</h3>
+        <p>Choose a day in the plan. Change either choice to recalculate the remaining scores. Each strategy shows its final Trust, including your edits. Select <b>Results</b> to compare with the original. <b>Start over</b> clears edits for the selected season and strategy.</p>
+        <p>The weather flag earns up to 2 points and temperature earns 1. A double day doubles both values. If you mix up wet, dry or foggy weather, the game halves the remaining Trust after scoring. Reach day 16 with at least 24 Trust to win.</p>
+        <h3>Play automatically</h3>
+        <p>Open the game to play the current plan from day 1, including edits. Pause to take one action at a time. Closing the player stops the game. Your guide stays separate. Use the AGX link to play on the website by hand.</p>
+      </div>
+    </details>
+    <noscript>Enable JavaScript to use SkySim.</noscript>
+  </main>
+  <footer class="wrap"><span>Tomorrow’s Sky · Standard game v0.1.1</span><span>SkySim by zhone</span></footer>
+
+  <dialog id="report" class="sheet" aria-labelledby="reportTitle">
+    <div class="dhead"><h2 id="reportTitle">Season results</h2><button class="close" data-close aria-label="Close results">×</button></div>
+    <div id="reportBody"></div>
+    <div class="actions"><button id="csv" class="outline">Export plan CSV</button><button class="primary" data-close>Back to guide</button></div>
+  </dialog>
+  <dialog id="readings" class="sheet" aria-labelledby="readTitle">
+    <div class="dhead"><h2 id="readTitle">Check my readings</h2><button class="close" data-close aria-label="Close readings">×</button></div>
+    <p>Use the 18:00 readings in your own game. This estimate uses only the clues below.</p>
+    <form id="clueForm">
+      <label>Day<input required name="day" type="number" min="1" max="16"></label>
+      <label>Temperature (°C)<input required name="degrees" type="number" min="-50" max="60"></label>
+      <label>Humidity (%)<input required name="humidity" type="number" min="0" max="100"></label>
+      <label>Pressure (hPa)<input required name="pressure" type="number" min="900" max="1100"></label>
+      <label>Change since 06:00 (hPa)<input required name="change" type="number" step="0.1" min="-50" max="50"></label>
+      <label>Westbrook<select name="west"></select></label>
+      <label>Sky<select name="sky">
+        <option value="clear">Clear</option><option value="wisps">Wispy clouds</option><option value="clouds">Cloud layer</option>
+        <option value="halo">Sun halo</option><option value="tower">Towering clouds</option>
+      </select></label>
+      <button type="submit" class="primary">Get forecast</button>
+    </form>
+    <div id="estimate" role="status"></div>
+  </dialog>
+  <dialog id="clear" class="sheet" aria-labelledby="clearTitle">
+    <div class="dhead"><h2 id="clearTitle">Start over?</h2></div>
+    <p id="clearText"></p>
+    <div class="actions"><button data-close class="outline">Keep edits</button><button id="clearOK" class="primary">Start over</button></div>
+  </dialog>
+  <dialog id="player" aria-labelledby="playerTitle">
+    <div class="playbar">
+      <h2 id="playerTitle">SkySim</h2><span id="status" role="status"></span>
+      <div id="transport" hidden>
+        <select id="speed" aria-label="Autoplay speed">
+          <option value="0.5">½× speed</option><option value="1" selected>1× speed</option>
+          <option value="2">2× speed</option><option value="4">4× speed</option>
+        </select>
+        <button id="pause" class="primary">Pause</button><button id="step" class="outline">Step</button>
+      </div>
+      <button id="jump" class="outline" hidden>Results ↓</button>
+      <button class="close" aria-label="Close game" id="closeGame" data-close autofocus>×</button>
+    </div>
+    <div id="notice" hidden>
+      <h3 id="noticeTitle"></h3><p id="noticeText"></p>
+      <div id="recovery" hidden><button id="retry" class="primary">Try again</button>
+        <a href="https://agx.cool/#/gamehub/play/weather" rel="noopener noreferrer" target="_blank">Play on AGX ↗</a></div>
+    </div>
+    <div id="playBody" hidden>
+      <div id="gameView"></div>
+      <aside id="rail" aria-label="Game progress">
+        <div class="eyebrow" id="gameDay"></div><h3 id="gamePlan"></h3>
+        <div class="segments" id="playProgress"></div>
+        <div id="live"></div>
+        <div id="playerControls" hidden>
+          <div id="postgame" hidden>
+            <button class="primary" id="nextGame">Next season →</button>
+            <button class="outline" id="compare"></button>
+            <button class="link" id="inspect">View this plan</button>
+          </div>
+          <form id="pickGame">
+            <label for="runSeed">Season 1 to 100,000</label>
+            <div><input type="number" min="1" max="100000" required step="1" id="runSeed">
+              <button class="outline">Run replay</button></div>
+          </form>
+        </div>
+        <div class="credits">Local game by Game-Anything · v0.1.1<br>
+          <a href="official/LICENSE" target="_blank" rel="noopener">Licence</a> ·
+          <a href="official/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Credits</a> · SkySim by zhone
+        </div>
+      </aside>
+    </div>
+  </dialog>
+</body>
+</html>
