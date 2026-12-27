@@ -51,6 +51,25 @@ let previewMapSeed;
 const map = new MapView($('map'),inspect);
 if (matchMedia('(max-width: 600px)').matches) showArmies(false);
 
+// Only expose campaign controls in the frame requested by the North Song optimiser.
+if (window.parent !== window && location.search === '?embed=north-song') {
+  window.songAtlas = {
+    get world() { return world; },
+    get atlas() { return geo; },
+    consumeEvents, presentationBlocks, refreshCampaign,
+    showHome(follow) {
+      if (follow) {
+        inspected = world.playerId;
+        province = null;
+        map.highlight(inspected);
+      }
+      $('follow-country').checked = follow;
+      map.reset();
+      update();
+    }
+  };
+}
+
 async function fetchRequired(path) {
   const response = await fetch(path,{cache:'no-cache'});
   if (!response.ok) throw new Error(`Unable to load ${path} (HTTP ${response.status}).`);
@@ -69,7 +88,7 @@ function settings() {
     year:values.get('calendar-era') === 'bce' ? 1-startYear : startYear,
     seed, condition:values.get('condition'),
     years:Number(values.get('years')) || Number($('years').value) || 1000,
-    dominance:Number(values.get('dominance')) || Number($('dominance').value) || 65,
+    dominance:Number($('dominance').value) || Number($('dominance').defaultValue),
   };
 }
 

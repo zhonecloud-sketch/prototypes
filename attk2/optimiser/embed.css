@@ -1,0 +1,15 @@
+/* Leave the game's map, inspection, rankings, chronicle and camera available.
+   There must be only one clock and one source of orders during autoplay. */
+#play, #campaign-button, .playback, .court-form, .playing #story-button, #phase { display:none }
+.menu-actions { display:flex; justify-content:flex-end }
+.menu-section:has(.playback) { margin-top:0; border:0 }
+.masthead { background:#152f2d }
+.brand h1 { font: 18px Georgia,serif; letter-spacing:-.02em }
+.brand-mark { background:transparent; border:none; }
+.date-box strong { color:#f8edd4 }
+@media(max-width:650px) { .brand h1 { display:none } }
+#song-view {
+  position:absolute; left:12px; bottom:12px; z-index:1; min-height:34px;
+  background:#142826ef; color:#fff8e6; border-color:#b2b49999;
+}
+#song-view:hover{background:#24443b}

@@ -9,12 +9,22 @@ HTTP. From the project directory:
 python3 -m http.server 8080
 ```
 
-Open `http://localhost:8080/` in a browser. To refresh the direct-file launch
-after editing a source module, the Earth map, or any YAML file:
+Open `http://localhost:8080/` in a browser. After you edit the game, a
+strategy, the Earth map or any YAML file, rebuild the offline game and
+the optimiser's version file for static hosting.
 
 ```sh
 node assets/build-offline.mjs
 ```
+
+## North Song optimiser
+
+Open the [North Song optimiser](https://zhonecloud-sketch.github.io/prototypes/attk2/optimiser/)
+and select **Autoplay**. For local play on macOS, double-click
+[Start North Song.command](../Start%20North%20Song.command) in the `attk2` folder.
+Keep the Terminal window open while you play locally.
+The [optimiser guide](../optimiser/README.md) explains how to compare
+strategies, review saved campaigns and run tests.
 
 ## Play
 
@@ -71,7 +81,7 @@ Short crossings follow the shoreline, including the Torres Strait.
 | --- | --- |
 | Time limit | Most land at the deadline. Population breaks ties. |
 | Total conquest | One realm holds every playable province. |
-| Land dominance | A realm meets the configured share of playable land. |
+| Land dominance | A realm reaches the chosen share of playable land. The default is 20%. |
 
 Ranking and victory use the area of each province. Earth uses fixed
 administrative polygons in Equal Earth projection. Generated worlds
