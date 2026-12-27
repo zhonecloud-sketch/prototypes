@@ -312,11 +312,11 @@ function rail(){
 // The oval display comes into the referee's field of view as the lens tilts up.
 function scoreBoard(scene){
   const bg=new T.MeshBasicMaterial({color:0x11244b})
-  for(const z of [-1.1,2.3,5.7,9.1])sheet(scene,new T.BoxGeometry(.43,4.6,.44),bg,-15.6,20.2,z)
-  const disk=sheet(scene,new T.CylinderGeometry(1,1,.73,80),bg,-15.36,20.13,4)
+  for(const z of [-1.1,2.3,5.7,9.1])sheet(scene,new T.BoxGeometry(.43,4.6,.44),bg,-15.6,19.32,z)
+  const disk=sheet(scene,new T.CylinderGeometry(1,1,.73,80),bg,-15.36,19.25,4)
   disk.rotation.z=-Math.PI/2;disk.scale.set(3.56,1,8.43)
   const board=surface(768,288,c=>{})
-  const screen=sheet(scene,new T.CircleGeometry(1,80),new T.MeshBasicMaterial({map:board}),-14.95,20.13,4)
+  const screen=sheet(scene,new T.CircleGeometry(1,80),new T.MeshBasicMaterial({map:board}),-14.95,19.25,4)
   screen.rotation.y=Math.PI*.5;screen.scale.set(8.31,3.39,1)
   let last
   return t=>{

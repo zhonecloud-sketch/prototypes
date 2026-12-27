@@ -1,6 +1,6 @@
 import {Vector3, Quaternion} from '../../lib/three/build/three.module.js'
 import {ease, mix, sample, clamp} from './play.mjs'
-import {LOW, REF, CLOSE, runner, other, ballAt} from './gap.mjs'
+import {REF, CLOSE, runner, other, ballAt, shotIndex} from './gap.mjs'
 import {refereePhase} from './officials.mjs'
 const V=Vector3
 const norm=16/9
@@ -20,52 +20,70 @@ function frame(camera,eye,subject,angle,u=.5,v=.5,roll=0){
   camera.updateProjectionMatrix()
   return {x:subject[0],z:subject[2]}
 }
-// The long lens stays outside the end line. It opens up as the ball
-// approaches the camera. The final keys settle the near post just off centre.
-const lowKeys=[
-  // seconds, vertical angle, striker screen x/y
-  [LOW,3.68,.302,.503],[.53,3.685,.312,.504],[1.24,3.99,.30,.51],
-  [1.86,4.16,.369,.523],[2.47,4.15,.407,.512],[2.75,4.24,.41,.51],
-  [3.04,4.38,.365,.505],[3.34,4.53,.31,.507],[3.55,4.75,.275,.51],
-  [3.8,5.34,.243,.508],[4.05,5.66,.217,.515],[4.31,5.95,.187,.52]
+// Frame numbers and marks in the 854 × 480 broadcast. A mark controls the
+// orientation of the lens only. It never changes a player's 3D joint length.
+const approach=[
+  // frame, ball centre in pixels, vertical field of view
+  [17,291,410,3.42],[21,291,410,3.42],[25,296,414,3.43],[31,329,414,3.46],
+  [35,351,413,3.57],[41,371,411,3.69],[47,386,413,3.81],[52,398,417,3.86],
+  [57,409,417,3.92],[60,432,417,3.94],[65,475,415,3.99],[70,511,412,4.02],
+  [75,536,411,4.03],[80,549,410,4.08],[85,550,407,4.19],[90,534,405,4.32],
+  [95,505,400,4.44],[100,471,393,4.56],[105,431,389,4.71],[110,395,388,4.82],
+  [115,365,383,5.05],[120,339,379,5.19],[125,315,374,5.45],
+  [129,291,368,5.65],[130,289,364,5.71],[131,300,351,5.79],[133,325,321,5.97],
+  [136,361,277,6.4],[139,388,242,7.03],[142,406,211,7.94],[145,421,186,8.94],
+  [148,426,168,10.14],[151,431,155,11.44],[155,434,138,13.25],[160,438,130,16.12],
+  [165,441,132,18.72],[170,449,136,20.57],[175,462,144,21.6],[180,481,149,22.08],
+  [185,494,149,22.29],[190,488,138,22.38],[195,490,129,22.42],[200,500,124,22.45],
+  [205,521,123,22.51],[210,557,127,22.54],[218,609,145,22.57],[240,614,200,22.6]
 ]
-const flightKeys=[
-  [3.82,5.37,.402,.873],[4.05,5.66,.37,.842],[4.25,5.88,.333,.802],
-  [4.31,5.95,.341,.779],[4.405,6.24,.388,.693],[4.47,6.42,.416,.626],
-  [4.62,7.19,.461,.521],[4.84,8.98,.505,.4],[5.06,11.88,.516,.33],
-  [5.25,15.14,.52,.312],[5.48,18.87,.528,.303],[5.64,20.49,.538,.322],[5.74,21.57,.546,.319],
-  [6.04,22.2,.581,.314],[6.31,22.39,.592,.322],[6.75,22.77,.625,.269],[7.16,22.62,.742,.305],
-  [7.5,22.26,.831,.365],[REF,21.92,.837,.42]
+const postTrack=[
+  [178,833,214],[180,802,214],[185,733,221],[191,675,222],[197,615,226],
+  [203,557,228],[209,507,228],[215,470,226],[222,445,224],[228,434,222],[235,427,227],[240,422,231]
 ]
-function low(camera,p,h,b){
-  const eye=[-3.96,1.143,-13.46]
-  const a=sample(lowKeys,p), q=sample(flightKeys,p)
-  const handoff=ease(3.82,4.31,p), park=ease(6.07,7.405,p)
-  const [x,y,z]=b
-  const subject=[mix(h.x,x,handoff),mix(.861,y,handoff),mix(h.z,z,handoff)]
-  const u=mix(a[1],q[1],handoff),v=mix(a[2],q[2],handoff)
-  const angle=mix(a[0],q[0],handoff)
-  const focus=frame(camera,eye,subject,angle,u,v)
-  if(park>0){
+function low(camera,p,b){
+  const eye=[-3.96,1.143,-13.46],n=p*30
+  const [u,v,angle]=sample(approach,n)
+  const focus=frame(camera,eye,b,angle,u/854,v/480)
+  // Let the ball run into the net while the operator settles on the upright.
+  const park=ease(184,201,n)
+  if(park){
     const follow=camera.quaternion.clone()
-    const post=sample([[6,.851],[6.42,.793],[6.73,.719],[6.964,.6],[7.182,.552],[7.49,.517],[REF,.509]],p)[0]
-    frame(camera,eye,[0,1.22,-3.66],angle,post,.496+.03*Math.exp(-((p-6.71)**2)/.103))
+    const [x,y]=sample(postTrack,n)
+    frame(camera,eye,[0,1.22,-3.66],angle,x/854,y/480)
     camera.quaternion.slerp(follow,1-park)
   }
   return focus
 }
 
+// The wide lens pans sharply as No. 14 stretches across the pass. These
+// marks include the actual roll of the camera on the official's head.
 const refereeKeys=[
-  // Time, vertical angle, anchor x/y, clockwise roll and anchor height.
-  [REF,48,.546,.587,5.1,.54],[8.19,45,.511,.58,7.1,.46],
-  [8.484,44,.556,.65,-3.66,.36],[8.75,41,.536,.605,-8.1,.45],
-  [8.88,42,.559,.578,-6.6,.424],[9.28,40,.675,.6,-3.41,.43],
-  [9.56,39.1,.756,.523,-.64,.404],[9.94,38.1,.868,.548,2.1,.368],
-  [10.56,37.6,.877,.557,5.45,.288],[11.16,38.3,.709,.671,6.82,.264],
-  [11.56,37.9,.651,.758,7.22,.194],[11.89,37.2,.646,.817,7.73,.159],
-  [12.1,37,.658,.826,6.84,.18],[12.28,36.8,.624,.711,6.81,.696],
-  [12.5,36.6,.626,.69,6.81,1.64],[12.73,35.1,.662,.793,6.59,1.68],
-  [13.34,34.4,.551,.882,5.8,1.45],[13.93,33.6,.425,.844,7.04,1.39],[CLOSE,33.6,.358,.755,7.58,1.26]
+  [233,496,284,55,5],[237,485,280,54,5.4],[240,472,276,53.5,5.8],
+  [244,432,269,52,6.1],[248,420,268,50.2,6],[252,424,270,48.1,4.8],
+  [254,433,262,44.8,3.2],[256,445,257,44.5,1.4],[258,457,265,44.3,-1.9],
+  [260,479,278,44.1,-5],[261,532,290,44,-6.9],[262,580,297,43.9,-6.7],
+  [263,534,301,43.8,-7.3],[264,498,298,43.6,-7.8],[266,439,289,43.2,-8.9],
+  [268,395,292,42.9,-8],[269,402,289,42.7,-7.7],[270,435,282,42.5,-7.6],
+  [272,489,284,42.1,-7.4],[275,541,290,41.5,-6.9],[280,584,302,40.4,-5.5],
+  [284,594,306,39.5,-4.5],[288,604,285,38.9,-3.4],[290,625,279,38.5,-2.5],
+  [295,684,268,38.1,-1.1],[300,716,270,38,.8],[305,717,255,37.9,2.2],
+  [310,738,260,37.8,3.4],[315,743,265,37.8,4.7],[320,727,276,37.9,5.6],
+  [325,703,296,38,6.7],[330,656,310,38.1,7.5],[335,597,327,38,7.9],
+  [340,562,342,37.8,8.3],[345,537,356,37.6,8.5],[350,525,364,37.3,8.3],
+  [355,521,378,37.1,8.1],[360,521,385,37,7.6],[363,529,396,36.9,7.3],
+  [365,532,378,36.8,7.2],[370,542,341,36.7,7],[375,556,338,36.6,6.7],
+  [380,595,349,36.3,6.5],[385,623,377,36.1,6.4],[390,615,403,35.9,6.3]
+]
+// After the strike the operator looks up. Use the centre of the crossbar
+// as the fixed reference, including during the rebound and the dissolve.
+const barTrack=[
+  [364,437,245,36.9,7],[369,463,267,36.8,6.9],[372,478,286,36.6,6.8],
+  [375,493,303,36.2,6.7],[378,510,322,35.8,6.5],[381,523,336,35.5,6.4],
+  [384,529,348,35.1,6.3],[390,522,370,34.5,6.2],[396,514,378,34.2,6.4],
+  [402,491,371,34.1,6.6],[408,449,370,34,6.8],[414,401,355,33.9,7],
+  [420,366,350,33.8,7.2],[426,343,339,33.7,7.4],[432,319,327,33.6,7.6],
+  [440,300,316,33.5,7.7]
 ]
 export function refEye(t,official){
   if(official)return official.rig.head.localToWorld(new V(0,.179,.13)).toArray()
@@ -74,30 +92,44 @@ export function refEye(t,official){
   return [r.x+.19*Math.sin(r.yaw),1.725-.029*Math.cos(2*phase),r.z+.19*Math.cos(r.yaw)]
 }
 function referee(camera,p,t,b,official){
-  const eye=refEye(t,official)
-  const [fov,u,v,roll,h]=sample(refereeKeys,p)
-  const s=ease(12.083,12.96,p), x=mix(b[0],0,s),z=mix(b[2],0,s)
-  const step=refereePhase(t), bob=.66*Math.sin(step)+.24*Math.sin(2*step-.26)
-  return frame(camera,eye,[x,h,z],fov,u+.008*Math.sin(step-.36),v+-.012*Math.cos(2*step),roll+bob)
+  const eye=refEye(t,official),n=p*30
+  const [x,y,fov,roll]=sample(refereeKeys,n)
+  const focus=frame(camera,eye,b,fov,x/854,y/480,roll)
+  const lock=ease(364,379,n)
+  if(lock){
+    const follow=camera.quaternion.clone()
+    const [u,v,angle,bank]=sample(barTrack,n)
+    frame(camera,eye,[0,2.44,0],angle,u/854,v/480,bank)
+    camera.quaternion.slerp(follow,1-lock)
+    camera.fov=mix(fov,angle,lock)
+    camera.fov=Math.min(125,2*Math.atan(Math.tan(.5*d*camera.fov)*Math.max(1,norm/camera.aspect))/d)
+    camera.updateProjectionMatrix()
+  }
+  return focus
 }
+const profile=[
+  // Centre of the visible ear. The face rotates independently of this mark.
+  [436,583,165],[441,611,190],[445,625,204],[450,648,222],[455,664,221],
+  [460,680,199],[465,689,174],[470,698,173],[475,701,186],[480,683,193],
+  [485,665,179],[490,627,171],[495,585,184],[500,540,208],[505,490,197],[510,446,157]
+]
 function close(camera,p,t,h,actor){
-  const head=new V(0,.159,.035)
-  if(actor)actor.rig.head.localToWorld(head)
-  else head.set(h.x,1.595,h.z-.31)
-  const [u,v,angle]=sample([[CLOSE,.695,.378,4.66],[15.21,.793,.414,4.58],[15.82,.839,.412,4.72],
-    [16.42,.709,.388,4.65],[17,.485,.297,4.68]],p)
-  const eye=[22.48,1.475,-14.23]
-  const dist=head.distanceTo(new V(...eye))
-  const focus=frame(camera,eye,head.toArray(),angle*10/dist,u,v+.021*Math.sin(t*13))
+  const ear=new V(-.094,.111,.001)
+  if(actor)actor.rig.head.localToWorld(ear)
+  else ear.set(h.x,1.595,h.z-.31)
+  const [u,v]=sample(profile,p*30)
+  const eye=[22.48,.931,-14.23]
+  const dist=ear.distanceTo(new V(...eye))
+  const focus=frame(camera,eye,ear.toArray(),4.09*10/dist,u/854,v/480)
   focus.depth=dist
   return focus
 }
-export function directGap(camera,p,t,mode,orbit,shot,actor,official){
+export function directGap(camera,p,t,mode,orbit,shot,actor,official,view=shotIndex(p)){
   const h=runner(t), b=ballAt(t,shot)
   if(mode===0){
-    if(p<LOW)return frame(camera,[51,15.9,1.95],[0,.50,0],15.24-.79*p,.514-.093*p,.489+.056*p,.88)
-    if(p<REF)return low(camera,p,h,b)
-    if(p<CLOSE)return referee(camera,p,t,b,official)
+    if(view===0)return frame(camera,[51,15.53,-13.9],[0,1.22,0],14.49-1.13*p,.502-.093*p,.425+.066*p,-3.23)
+    if(view===1)return low(camera,p,b)
+    if(view===2)return referee(camera,p,t,b,official)
     return close(camera,p,t,h,actor)
   }
   const follow=ease(6,6.37,t)*(1-ease(7.52,8.03,t))

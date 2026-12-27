@@ -208,13 +208,15 @@ button svg{width:23px;height:23px;stroke:currentColor;stroke-width:2;fill:none;s
   .comparing .buttons{gap:1px}
   .comparing #mode span,.comparing .arr{display:none}
 }
+@media(max-width:830px){
+  #cuebar button span{display:none}
+}
 @media(max-width:560px){
   .second:not(.comparing) #scenes{left:auto;right:var(--x)}
   #sim.comparing{grid-template-columns:1fr auto}
   .comparing header{display:none}
   .comparing #compare{grid-area:1/2}
   .comparing #scenes{grid-area:1/1;justify-self:start}
-  #cuebar button span{display:none}
   .comparing .step{display:flex}
   .comparing #control .step button{min-width:26px;padding:3px}
   .comparing .buttons>button,.comparing .buttons>.picker>button,.comparing .volume button{min-width:30px}
@@ -227,7 +229,8 @@ button svg{width:23px;height:23px;stroke:currentColor;stroke-width:2;fill:none;s
   #pick{padding:4px 8px;min-height:34px}
 }
 @media(max-width:355px){
-  .comparing #cuebar button{padding:2px 3px}
+  .comparing #cuebar{font-size:11px}
+  .comparing #cuebar button{padding:2px}
   .comparing .volume{display:none}
 }
 @media(max-height:550px) and (orientation:landscape){

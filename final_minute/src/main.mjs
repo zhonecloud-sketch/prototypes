@@ -8,7 +8,7 @@ import {stadium} from './stadium.mjs'
 import {makeSquads} from './player.mjs'
 import {matchProps} from './match.mjs'
 import {direct, angles} from './director.mjs'
-import {makeReference,length as clipLength} from './reference.mjs'
+import {makeReference,length as clipLength,frameRate,sourceFrame,stepTime} from './reference.mjs'
 
 const {clamp,GOAL}=solo
 const $=id=>document.getElementById(id)
@@ -78,31 +78,33 @@ function setup(){
     renderer.setSize(w,h,false)
     if(!playing)render()
   }
-  function draw(p,t){
+  function draw(p,t,view){
     const {scene,stadiumUpdate,squad,props}=stage.world??=world()
     squad.update(t,shot)
-    const official=which===1&&(mode===5||mode===0&&p>=gap.REF&&p<gap.CLOSE)
+    const official=which===1&&(mode===5||mode===0&&view===2)
     if(which===1)squad.roles.ref.root.visible=!official
-    const focus=stage.view(camera,p,t,mode,orbit,shot,squad.main,squad.roles?.ref)
+    const focus=stage.view(camera,p,t,mode,orbit,shot,squad.main,squad.roles?.ref,view)
     stadiumUpdate(t,focus.x,focus.z)
     props(t,shot,camera,$('trail').checked)
     if(which===0)depthPass(scene,null,3.7)
-    else if(focus.depth)depthPass(scene,focus.depth,10.5)
-    else if(mode===0&&p>=gap.LOW&&p<4.85){
+    else if(focus.depth)depthPass(scene,focus.depth,18)
+    else if(mode===0&&view===1&&p<5.63){
       const depth=camera.position.distanceTo(squad.main.root.position)
-      depthPass(scene,depth,3.7*(1-solo.ease(4.26,4.85,p)))
+      depthPass(scene,depth,6.2*(1-solo.ease(4.8,5.63,p)))
     }else renderer.render(scene,camera)
   }
   render=()=>{
-    const t=stage.play.timeAt(cursor)
-    const fade=which===1&&mode===0?[gap.REF,gap.CLOSE].find(cut=>Math.abs(cursor-cut)<.09):null
-    if(fade){
-      const dt=cursor-fade
-      const outgoing=stage.play.timeAt(fade-.0001)+dt*(fade===gap.REF?.1:1)
-      const incoming=stage.play.timeAt(fade)+dt*(fade===gap.REF?1:.366)
-      transition(1-solo.ease(-.09,.09,dt),
-        ()=>draw(Math.min(cursor,fade-.0001),outgoing),()=>draw(Math.max(cursor,fade),incoming))
-    }else draw(cursor,t)
+    const pairedFrame=paired()&&mode===0&&reference.local()
+    const p=pairedFrame?sourceFrame(cursor)/frameRate:cursor
+    const t=stage.play.timeAt(p)
+    const frame=p*frameRate
+    const fade=which===1&&mode===0?gap.fades.findIndex(([a,,b])=>frame>a&&frame<b):-1
+    if(fade>=0){
+      const [a,m,b]=gap.fades[fade]
+      const blend=frame<m?.5*(frame-a)/(m-a):.5+.5*(frame-m)/(b-m)
+      transition(1-blend,()=>draw(p,gap.shotTime(p,fade),fade),
+        ()=>draw(p,gap.shotTime(p,fade+1),fade+1))
+    }else draw(p,t,which===1?gap.shotIndex(p):undefined)
     ui(t)
     if(playing){
       const now=performance.now()
@@ -198,7 +200,10 @@ function seek(p){
   reference.seek(cursor)
   render();showState()
 }
-function step(n){pause();seek((Math.round(cursor*60)+n)/60)}
+function step(n){
+  pause()
+  seek(paired()&&reference.local()?stepTime(cursor,n):(Math.round(cursor*60)+n)/60)
+}
 function volume(){
   track.volume=+$('level').value
   const off=track.muted||track.volume===0

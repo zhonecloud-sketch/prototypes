@@ -1,5 +1,6 @@
 import * as T from '../../lib/three/build/three.module.js'
 import model from './player.json' with { type:'json' }
+import {portrait} from './portrait.mjs'
 import {clamp, mix, sample, TAU, ease, pulse, runner, other, GOAL} from './play.mjs'
 
 const V=T.Vector3, Q=T.Quaternion
@@ -15,18 +16,23 @@ const faces=[0xf88e50,0x854329,0xffb178,0xb76736,0xf29b5d,0x65342a]
 const hair=[0x231d20,0x2c1c1a,0xffc54c,0x381d16,0xbb4521,0x20191b]
 const byteColor=h=>new T.Color(h).toArray()
 const meshMat=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,roughness:.96})
-// Build a single draw call per uniform. All weights, pivots and garment seams
-// on the number ten are copied directly from the Blender rest mesh.
+// Both versions of No. 10 use the original head from the rig export.
+// Only the supporting players listed below use a separate portrait.
 function geometry(role,face,number){
-  const cup=role==='cupkeeper', home=role==='home', keep=role==='keeper'||cup, hero=role==='hero'
+  const cup=role==='cupkeeper', home=role==='home'||role==='striped', keep=role==='keeper'||cup, hero=role==='hero'||role==='captain'
   const pos=[], rgb=[], skin=[], weights=[], idx=[]
   const green=role==='green', referee=role==='ref', dark=0x111723
+  const argentina=role==='striped'||role==='captain'
+  const sculpted=green&&(number===2||number===21)||role==='striped'&&(number===11||number===24)
+  const complexion=hero?0xe29669:argentina?0xd3885b:number===2?0xba7448:0xbf7d51
   const base=keep?gold:home?paper:green?0x087258:referee?dark:red, trim=keep?ink:home?blue:paper
   const tint=faces[face], top=hair[face]
   function vertex(x,y,z,c,b,b2=b,w=1){
     pos.push(x,y,z); rgb.push(...c);skin.push(b,b2,0,0); weights.push(w,1-w,0,0)
   }
   for (const [name,vs,fs] of parts){
+    const head=name==='Portrait'||name==='Beard'||name.startsWith('Hair')
+    if(sculpted&&head)continue
     if(referee && (name.startsWith('Hair') || name==='Beard') || cup && name==='Beard')continue
     if(!hero && (name==='Beard' && face!==1 && !keep || name==='Hair | Fringe' && face!==2 && face!==4))continue
     const start=pos.length/3
@@ -34,8 +40,20 @@ function geometry(role,face,number){
       let x=vs[i]/16000,y=vs[i+1]/16000,z=vs[i+2]/16000
       const [m,source]=paint[vs[i+3]]
       let c
-      if(!hero) {
-        if(m==='Tangerine'||m==='Sunburn'||m==='Graphite'||m==='Cacao') c=tint
+      if(hero){
+        if(!head&&m==='Tangerine')c=complexion
+        if(argentina&&(name.startsWith('Shirt')||name==='Collar and neck')){
+          if(m==='Cobalt')c=0x76c9f0
+          if(m==='Ultramarine')c=0x4995cd
+          if(m==='Ivory'||m==='Bone')c=0xf5fbff
+          if(name.startsWith('Shirt | Sleeve')&&m==='Cobalt')c=ink
+        }
+        if(argentina){
+          if(name==='Forearm.R'&&m!=='Tangerine')c=m==='Graphite'?0x685451:0x92715f
+          if(name.startsWith('Leg')&&m==='Vermilion')c=complexion
+        }
+      }else{
+        if(m==='Tangerine'||m==='Sunburn'||m==='Graphite'||m==='Cacao') c=sculpted?complexion:tint
         if(name.startsWith('Hair')||name==='Beard') c=m==='Carbon'?ink:top
         if(name==='Portrait'&&m==='Jet') c=top
         if(name==='Portrait'&&m==='Vermilion' && (face===1||face===5)) c=0x903821
@@ -45,7 +63,7 @@ function geometry(role,face,number){
         if(name.startsWith('Shorts')) c=m==='Ivory'||m==='Bone'?(keep?gold:home?paper:red):keep||home?ink:paper
         if(name.startsWith('Stocking') && m!=='Tangerine') c=m==='Cobalt'?trim:base
         if(name.startsWith('Leg')&&m==='Vermilion') c=tint
-        if(name.startsWith('Arm')||name.startsWith('Forearm'))c=keep?gold:m==='Ivory'?trim:tint
+        if(name.startsWith('Arm')||name.startsWith('Forearm'))c=keep?gold:m==='Ivory'?trim:c??tint
         if(name.startsWith('Hand') && keep) {
           c=paper
           const s=name.endsWith('L')?1:-1
@@ -66,9 +84,15 @@ function geometry(role,face,number){
           if(name.startsWith('Stocking')&&m!=='Tangerine') c=m==='Cobalt'?paper:shorts
           if(name==='Shirt | Sleeve.L'&&m==='Ink')c=number===2?0xffa620:base
           if(name.startsWith('Boot'))c=referee?(m==='Ivory'?paper:dark):
-            number===2?(m==='Ivory'?paper:0xeaf259):0xfd545e
+            number===2?(m==='Ivory'?0xd8dc60:0xf6f8e1):0xfd545e
           if(name==='Collar and neck'&&m!=='Tangerine') c=green?0xf24c36:dark
         }
+      }
+      if(argentina){
+        if(name==='Shirt'&&!hero)c=m==='Cobalt'||m==='Ultramarine'?0x76c9f0:0xf5fbff
+        if(name.startsWith('Shorts'))c=m==='Ivory'||m==='Bone'?ink:0xf2f5fa
+        if(name.startsWith('Stocking')&&m!=='Tangerine')c=m==='Cobalt'?0x76c9f0:0xf5fbff
+        if(!hero&&name.startsWith('Boot'))c=m==='Cobalt'?paper:0xff595c
       }
       vertex(x,y,z,c?byteColor(c):source,vs[i+4],vs[i+5],vs[i+6]/10000)
     }
@@ -97,7 +121,7 @@ function geometry(role,face,number){
       oval('fore.L',0x252e38,[.419,.974,.003],[.017,.026,.023],8)
       oval('fore.L',paper,[.434,.974,.004],[.004,.015,.016],8)
     }
-    if(face===0&&!referee&&!green){
+    if(face===0&&!referee&&!green&&!argentina){
       oval('head',top,[0,1.777,-.063],[.072,.071,.071])
       oval('head',paper,[0,1.67,0],[.128,.029,.14])
     }
@@ -105,7 +129,7 @@ function geometry(role,face,number){
       const a=i*TAU/13
       oval('head',top,[.09*sin(a),1.72+.016*sin(4*a),.084*cos(a)],[.069,.073,.069],8)
     }
-    if(face===2||face===4)oval('head',top,[.015,1.733,.036],[.113,.07,.123])
+    if(!sculpted&&(face===2||face===4))oval('head',top,[.015,1.733,.036],[.113,.07,.123])
     const mask=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg']
     const segs={a:[0,2,3,1],b:[1,1,1,2],c:[1,-1,1,2],d:[0,-2,3,1],e:[-1,-1,1,2],f:[-1,1,1,2],g:[0,0,3,1]}
     if(!referee)for(const s of [1,-1]){
@@ -122,6 +146,13 @@ function geometry(role,face,number){
     }
   }
   const g=new T.BufferGeometry()
+  if(sculpted){
+    portrait((x,y,z,color)=>{
+      const i=pos.length/3
+      vertex(x,y,z,color,boneIndex.head)
+      return i
+    },idx,complexion)
+  }
   g.setIndex(idx)
   for(const [n,a,dim] of [['position',pos,3],['color',rgb,3],['skinIndex',skin,4],['skinWeight',weights,4]])
     g.setAttribute(n,n==='skinIndex'?new T.Uint16BufferAttribute(a,dim):new T.Float32BufferAttribute(a,dim))

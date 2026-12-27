@@ -1,9 +1,16 @@
 // The clip runs on broadcast time. The animation maps that time to field
 // time separately, including the slow motion and the referee replay.
 export const start=163, end=180, length=end-start
+export const frameRate=30
 const videoId='evs534bh0c0'
 const localPath='./through-the-gap.mp4'
 const clamp=t=>Math.max(0,Math.min(length,t))
+export const sourceFrame=time=>Math.min(length*frameRate-1,Math.floor(clamp(time)*frameRate+1e-6))
+export function stepTime(time,delta){
+  // Land slightly inside the requested frame to avoid rounding to its predecessor.
+  const n=sourceFrame(time)+delta
+  return n<=0?0:clamp(n/frameRate+.001)
+}
 
 export function clipStart(duration){
   if(!Number.isFinite(duration)||duration<length-.05)return null
@@ -218,7 +225,7 @@ export function makeReference({changed,play,pause,notice}){
     source.classList.remove('dragging')
     if(e.dataTransfer.files[0])loadLocal(e.dataTransfer.files[0])
   }
-  return {read,seek,run,stop,speed,
+  return {read,seek,run,stop,speed,local:()=>active&&kind==='local',
     show(on){
       active=on
       if(!on)stop()

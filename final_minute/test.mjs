@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {PerspectiveCamera, Scene, Vector3} from '../lib/three/build/three.module.js'
 import {animateKeeper, animateRunner, makeSquads} from './src/player.mjs'
+import model from './src/player.json' with {type:'json'}
 import {angles, direct} from './src/director.mjs'
 import {ballAt, GOAL, KICK, radius, standardShot, timeAt, touchTimes} from './src/play.mjs'
 
@@ -85,17 +86,23 @@ console.log('Passed 12 boot contacts, pitch clearance, replay timing, 9 shots an
 import * as gap from './src/gap.mjs'
 import {makeGapSquads, onField, stopShot} from './src/gap-poses.mjs'
 import {directGap} from './src/gap-director.mjs'
-import {clipStart,clipTime,videoTime,length as clipLength} from './src/reference.mjs'
+import {clipStart,clipTime,videoTime,length as clipLength,sourceFrame,stepTime} from './src/reference.mjs'
 
 // Both passes through the kick occur at field time 6. Use broadcast time
 // to keep each one on its own source frame.
 assert.equal(clipLength,17)
+for(let n=0;n<510;n++){
+  assert.equal(sourceFrame(n/30),n)
+  assert.equal(sourceFrame(stepTime(n/30,1)),Math.min(509,n+1))
+  assert.equal(sourceFrame(stepTime(n/30,-1)),Math.max(0,n-1))
+}
+assert.equal(sourceFrame(stepTime(17,-1)),508)
 assert.equal(clipStart(600),163)
 assert.equal(clipStart(17),0)
 assert.equal(clipStart(12),null)
 assert.equal(clipStart(NaN),null)
 for(const [p,source] of [[0,163],[gap.strike,167.31],[4.465,167.465],[6.14,169.14],
-                        [gap.REF,170.86],[gap.otherStrike,175.10],[gap.CLOSE,177.59],[17,180]]){
+                        [gap.REF,170.9],[gap.otherStrike,175.10],[gap.CLOSE,177.6],[17,180]]){
   assert.equal(videoTime(p,clipStart(600)),source)
   assert.equal(videoTime(p,clipStart(17)),p)
   assert.ok(Math.abs(clipTime(source,163)-p)<1e-9)
@@ -159,10 +166,11 @@ for (let i = 0; i <= 144; ++i) {
 }
 console.log('Passed the pass, 7 touches, deflection, dive, 9 shot paths, 5 cameras and final close-up.')
 
-// Compare the low camera to sampled positions in the 873 by 491 replay.
+// Use zero-based frame numbers in the 30 fps, 854 × 480 local video.
+// These measurements stay independent of the interpolated lens keys.
 const ref=second.roles.ref, keeper=second.goalie
 const joint=(a,name)=>a.rig[name].getWorldPosition(new Vector3())
-function lowFrame(p){
+function broadcastFrame(p){
   const t=gap.timeAt(p)
   second.update(t)
   directGap(camera,p,t,0,null,gap.standardShot,second.main,ref)
@@ -170,28 +178,38 @@ function lowFrame(p){
 }
 function screenMark(v,x,y,tolerance){
   v.project(camera)
-  const u=(v.x+1)*436.5, w=(1-v.y)*245.5
+  const u=(v.x+1)*427, w=(1-v.y)*240
   assert.ok(Math.hypot(u-x,w-y)<tolerance, `Expected (${x}, ${y}), saw (${u}, ${w})`)
 }
-for(const [p,x] of [[.62,710],[.94,698],[1.43,648],[1.85,598],[2.55,477],[3.025,331],[3.34,199]]){
-  lowFrame(p)
-  const u=(joint(ref,'pelvis').project(camera).x+1)*436.5
-  assert.ok(Math.abs(u-x)<17,`Referee at ${p}s is outside the tracking shot`)
+for(const [n,x,y] of [
+  [20,291,405],[35,350,407],[75,536,404],[90,534,401],[105,431,385],[115,365,379],
+  [129,291,366],[133,324,319],[139,388,241],[145,421,185],[155,434,136],[170,449,134],
+  [185,494,147],[190,488,137],[240,472,276],[252,423,268],[260,479,276],[262,580,297],
+  [266,439,289],[270,435,282],[280,584,302],[330,656,310],[345,537,356],[360,521,385],
+  [363,523,393]
+]){
+  broadcastFrame(n/30)
+  screenMark(new Vector3(...gap.ballAt(gap.timeAt(n/30))),x,y,9)
 }
-for(const [p,x,y] of [[5.64,820,304],[6.14,543,273],[6.74,314,264],[7.24,178,277],[7.74,109,321]]){
-  lowFrame(p)
+for(const [n,x] of [[19,672],[28,656],[43,609],[55,573],[76,456],[100,193]]){
+  broadcastFrame(n/30)
+  const u=(joint(ref,'pelvis').project(camera).x+1)*427
+  assert.ok(Math.abs(u-x)<17,`Referee outside the tracking shot at frame ${n}`)
+}
+for(const [n,x,y] of [[180,591,264],[184,535,258],[202,314,240],[217,184,255],[232,113,291]]){
+  broadcastFrame(n/30)
   screenMark(joint(keeper,'pelvis'),x,y,14)
 }
-lowFrame(5.64)
+broadcastFrame(5.64)
 const facing=()=>keeper.rig.chest.getWorldDirection(new Vector3()).dot(new Vector3(-.56,0,-.83))
 assert.ok(facing()<-.35 && joint(keeper,'foot.L').y<.095)
-lowFrame(6.14)
+broadcastFrame(6.14)
 assert.ok(joint(keeper,'hand.R').y>1.89 && joint(keeper,'hand.L').y>1.85)
 assert.ok(joint(keeper,'hand.L').distanceTo(joint(keeper,'hand.R'))<.23)
-screenMark(new Vector3(...gap.ballAt(gap.timeAt(6.14))),512,155,8)
-lowFrame(6.74)
+screenMark(new Vector3(...gap.ballAt(gap.timeAt(6.14))),493,149,6)
+broadcastFrame(6.74)
 assert.ok(facing()>.6 && joint(keeper,'hand.R').y<joint(keeper,'head').y)
-lowFrame(7.74)
+broadcastFrame(7.74)
 assert.ok(joint(keeper,'foot.L').y>joint(keeper,'pelvis').y)
 assert.ok(joint(keeper,'foot.L').distanceTo(joint(keeper,'foot.R'))>1.24)
 assert.ok(joint(keeper,'hand.L').y<.3 && joint(keeper,'hand.R').y<.56)
@@ -241,8 +259,8 @@ for(const [i,t] of [4.778,5.115,5.478,5.857].entries()){
     assert.ok(joint(ref,name).distanceTo(plant)<.002,`Referee slides at ${t+dt}s`)
   }
 }
-for(let i=0;i<403;i++){
-  const p=gap.REF+i/60, t=gap.timeAt(p)
+for(let i=Math.round(gap.REF*60);i<Math.round(gap.CLOSE*60);i++){
+  const p=i/60, t=gap.timeAt(p)
   onField(ref,t,'ref')
   directGap(camera,p,t,0,null,gap.standardShot,second.main,ref)
   camera.updateMatrixWorld()
@@ -267,31 +285,68 @@ for(let i=0;i<=64;i++){
   }
 }
 
-// Both angles use the same field trajectories. Compare landmarks in the
-// 873 by 491 reference at the approach, the challenge and the recovery.
+// Check the approach, both challenges, the return pass and the recovery.
 const {block,chase,centre}=second.roles
-for(const [p,actor,bone,x,y,tolerance] of [
-  [2.62,chase,'pelvis',68,247,20],[3.34,chase,'pelvis',54,250,20],
-  [4.05,block,'pelvis',750,269,32],[4.31,block,'pelvis',620,275,22],
-  [4.31,chase,'foot.L',227,298,32],[4.465,chase,'foot.L',222,285,33],
-  [4.62,block,'foot.L',274,367,21],[4.84,block,'pelvis',272,299,24],
-  [5.06,centre,'pelvis',687,253,30],[5.48,centre,'pelvis',425,256,25],
-  [5.48,block,'pelvis',62,308,22],[5.74,block,'pelvis',40,300,31],
-  [5.74,centre,'pelvis',330,258,20],[6.14,centre,'pelvis',226,265,22],
-  [8.28,second.roles.press,'pelvis',270,349,26],[9.94,block,'pelvis',135,167,32],
-  [11.16,block,'pelvis',305,219,20],[11.89,block,'pelvis',450,315,24],
-  [12.1,block,'pelvis',502,346,24],[12.1,chase,'pelvis',690,350,24],
-  [12.28,block,'pelvis',541,393,18],[12.5,block,'pelvis',570,478,19]
+for(const [n,actor,bone,x,y,tolerance] of [
+  [78,chase,'pelvis',62,218,16],[100,chase,'pelvis',45,225,20],
+  [120,chase,'foot.L',97,342,15],[120,block,'foot.L',692,377,13],
+  [123,second.main,'foot.L',171,308,16],[123,chase,'foot.L',150,328,18],
+  [121,block,'pelvis',758,248,15],[129,block,'pelvis',624,251,14],
+  [129,chase,'foot.L',235,274,23],[133,block,'foot.L',377,326,16],
+  [139,block,'foot.L',277,347,17],[145,block,'pelvis',287,271,14],
+  [151,centre,'pelvis',703,234,20],[164,centre,'pelvis',428,237,25],
+  [151,block,'pelvis',196,272,16],[165,block,'pelvis',64,292,21],
+  [172,centre,'pelvis',334,241,17],[184,centre,'pelvis',227,241,24],
+  [248,second.roles.press,'pelvis',278,342,18],[266,second.main,'pelvis',202,236,16],
+  [268,second.main,'pelvis',299,226,18],[274,second.main,'pelvis',494,226,17],
+  [306,block,'pelvis',204,146,20],[313,block,'pelvis',293,146,18],
+  [335,block,'pelvis',291,214,20],[356,block,'pelvis',423,295,19],
+  [363,block,'pelvis',474,325,35],[363,chase,'pelvis',656,334,16],
+  [368,block,'foot.L',550,405,30],[375,block,'pelvis',551,448,20]
 ]){
-  lowFrame(p)
+  broadcastFrame(n/30)
   screenMark(joint(actor,bone),x,y,tolerance)
 }
+// Check the same camera framing against a fixed point on the head rig.
+for(const [n,x,y] of [[445,707,215],[455,749,243],[470,795,193],[490,722,191],[500,636,225],[505,584,214]]){
+  broadcastFrame(n/30)
+  screenMark(second.main.rig.head.localToWorld(new Vector3(0,.089,.148)),x,y,16)
+}
+// No. 10 keeps the exported face, beard and hair in both kits.
+let offset=0
+const palette=Object.values(model.palette)
+for(const [name,encoded] of model.parts){
+  const vertices=new Int16Array(Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)).buffer)
+  if(/^(Portrait|Beard|Hair)/.test(name)){
+    for(const actor of [main,second.main]){
+      const {position,color}=actor.mesh.geometry.attributes
+      for(let i=0;i<vertices.length;i+=7){
+        const index=offset+i/7
+        const rgb=palette[vertices[i+3]]
+        for(let j=0;j<3;j++){
+          assert.equal(position.array[3*index+j],Math.fround(vertices[i+j]/16000),name)
+          assert.equal(color.array[3*index+j],Math.fround(rgb[j]),name)
+        }
+      }
+    }
+  }
+  offset+=vertices.length/7
+}
+console.log('Passed the local ball, player and close-up landmarks.')
 checkPitch(chase,'High block',5,7,t=>onField(chase,t,'chase',1))
 checkPitch(centre,'Cover',5,7,t=>onField(centre,t,'centre',6))
+// A negative angle shows the left profile. At zero he faces the low camera.
+// Check the lead-in as well as the direction after the ball clears his boot.
+for(const [n,expected] of [[122,-90],[129,-69],[133,-55],[139,-34],[145,-11],[148,1],[155,24]]){
+  broadcastFrame(n/30)
+  const sight=block.rig.head.getWorldDirection(point)
+  const toward=camera.position.clone().sub(joint(block,'head'))
+  const yaw=Math.atan2(sight.x*toward.z-sight.z*toward.x,
+    sight.x*toward.x+sight.z*toward.z)*180/Math.PI
+  assert.ok(Math.abs(yaw-expected)<7,`No. 2 faces ${yaw}° at frame ${n}`)
+}
 second.update(gap.DEFLECT)
 assert.ok(joint(chase,'foot.L').y>gap.ballAt(gap.DEFLECT)[1]+.21)
-assert.ok(block.rig.head.getWorldDirection(point).x>.65)
-// No. 2 turns past the low camera to follow the shot over his shoulder.
 let facingX=block.rig.head.getWorldDirection(point).x
 for(let i=1;i<=30;i++){
   second.update(gap.DEFLECT+i/120)
@@ -306,7 +361,12 @@ for(const t of [6.296,6.35]){
   second.update(t)
   assert.ok(joint(chase,'foot.L').distanceTo(plant)<.002)
 }
-second.update(6.4)
+// The hand is still above the grass on frame 153. It takes his weight on
+// frame 156. Check the airborne phase separately from the planted palm.
+const braceTime=gap.timeAt(156/30)
+second.update(gap.timeAt(153/30))
+assert.ok(joint(block,'hand.L').y>.14)
+second.update(braceTime)
 const palm=joint(block,'hand.L')
 assert.ok(palm.y<.1)
 for(const shot of [gap.standardShot,...shots.slice(1)]){
@@ -319,7 +379,7 @@ for(const shot of [gap.standardShot,...shots.slice(1)]){
       const sight=ball.clone().sub(eyes).normalize()
       assert.ok(a.rig.head.getWorldDirection(point).dot(sight)>.99,`Lost the shot at ${t}s`)
     }
-    if(t<6.85)assert.ok(joint(block,'hand.L').distanceTo(palm)<.002)
+    if(t>=braceTime&&t<6.85)assert.ok(joint(block,'hand.L').distanceTo(palm)<.002)
   }
 }
 console.log('Passed both challenges, the supporting hand and foot, and three defenders tracking nine shots.')
