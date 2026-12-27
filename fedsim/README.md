@@ -128,6 +128,10 @@ python3 fedsim/serve.py --open
 
 The default port is 8735. If another service uses it, the launcher tries 8736. Use `--archive /path/to/monetary.zip` to supply the original download. Press Control-C in the launcher window to stop the server. Opening `index.html` alone still supports the manual guide.
 
+## Earlier studies
+
+The [100 browser games](games/monetary/100-games.md) and [strategy tests](games/monetary/rules-and-strategy.md) show when holding the rate fails. The [earlier dynamic strategy](games/monetary/dynamic-strategy.md) uses annual averages. Its scripts and replay data are in `fedsim/games/monetary/`. The current guide uses the final readings after meeting 12.
+
 ## Check the results
 
 The [replay file](replays.csv.gz) contains 200,000 rows. Each row gives the replay number, priority, event timing, final inflation, final unemployment, final trust, both forecast values, verdict and decisions. The first 100,000 rows use the inflation plan. The next 100,000 use the unemployment plan.
