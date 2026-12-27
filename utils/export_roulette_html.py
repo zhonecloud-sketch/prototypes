@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Build a minimal, self-contained HTML archive of roulette spins.
 
-GUI: python3 generate_real.py
-CLI: python3 generate_real.py 2m-rng.txt -o real.html
-     python3 generate_real.py 2m-rng.txt --start 100
-     python3 generate_real.py 2m-rng.txt --random-start --seed 12345
-     python3 generate_real.py 2m-rng.txt --start 100 --no-cycle
-     python3 generate_real.py 2m-rng.txt --count 0
+GUI: python3 utils/export_roulette_html.py
+CLI: python3 utils/export_roulette_html.py 2m-rng.txt -o real.html
+     python3 utils/export_roulette_html.py 2m-rng.txt --start 100
+     python3 utils/export_roulette_html.py 2m-rng.txt --random-start --seed 12345
+     python3 utils/export_roulette_html.py 2m-rng.txt --start 100 --no-cycle
+     python3 utils/export_roulette_html.py 2m-rng.txt --count 0
 
 Input: one result (0 through 36) per line; record locations are 1-based.
 Cyclic mode is on by default. Output defaults to at most 21,600 records,
@@ -209,7 +209,7 @@ def launch_gui(args) -> int:
         print("Use the command-line options on a system without a display.", file=sys.stderr)
         return 1
 
-    root.title("Roulette HTML Generator")
+    root.title("Roulette HTML Exporter")
     root.minsize(700, 570)
     root.columnconfigure(0, weight=1)
     root.rowconfigure(0, weight=1)
@@ -233,7 +233,7 @@ def launch_gui(args) -> int:
     closing = False
     controls = []
 
-    ttk.Label(frame, text="Roulette HTML Generator", font=("", 17, "bold")).grid(
+    ttk.Label(frame, text="Roulette HTML Exporter", font=("", 17, "bold")).grid(
         row=0, column=0, columnspan=3, sticky="w", pady=(0, 8)
     )
     ttk.Label(frame, text="Create a static archive with spins spaced 30 seconds apart.").grid(

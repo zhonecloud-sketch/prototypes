@@ -1,0 +1,19 @@
+{
+  "base": "workspace root",
+  "utilities": {
+    "land-mask": {
+      "name": "Land Mask Builder",
+      "command": ["python3", "utils/build_land_mask.py", "{input}", "-o", "{output}"],
+      "input": "Natural Earth land polygons in GeoJSON. Omit the input argument to download.",
+      "output": "JavaScript module exporting LANDMASK",
+      "requires": ["Python 3", "Pillow"]
+    },
+    "roulette-html": {
+      "name": "Roulette HTML Exporter",
+      "command": ["python3", "utils/export_roulette_html.py", "{input}", "-o", "{output}"],
+      "input": "One integer from 0 to 36 per line, for example rou/assets/2m-rng.txt",
+      "output": "Standalone HTML with seed and spin records",
+      "requires": ["Python 3.8+"]
+    }
+  }
+}
