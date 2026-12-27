@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="author" content="zhone">
+  <meta name="theme-color" content="#123f36">
+  <title>FedSim · Meeting guide</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="policy.js"></script>
+  <script defer src="plans.js"></script>
+  <script defer src="results.js"></script>
+  <script defer src="outcomes.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="wrap mastinner">
+      <div class="brand"><span class="emblem" aria-hidden="true"><b></b><b></b><b></b></span>FedSim</div>
+      <span class="descriptor">Meeting guide</span>
+      <nav>
+        <button type="button" class="link" id="reportBtn">Test results</button>
+        <a class="out" href="https://agx.cool/#/gamehub/play/monetary" rel="noopener noreferrer" target="_blank">Open game <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="lead">
+      <h1>Choose your priority</h1>
+      <span>Mean results after meeting 12 · 100,000 replays per plan</span>
+    </div>
+    <section id="priorities" aria-label="Strategy for all 12 meetings" class="priorities"></section>
+    <div class="toolbar">
+      <div class="seg" aria-label="Guide mode" role="group">
+        <button id="live" aria-pressed="true">My game</button>
+        <button id="example" aria-pressed="false">Worked example</button>
+      </div>
+      <select aria-label="Example replay" id="replay" hidden></select>
+      <button class="link" id="reset" type="button"><span aria-hidden="true">↺</span> Start over</button>
+    </div>
+    <section class="board">
+      <section id="current" class="current" aria-label="Current meeting">
+        <div class="current-head">
+          <div class="titleline"><h2 id="round"></h2><span id="phase"></span></div>
+          <div class="progress" id="bar" aria-label="Meeting progress"></div>
+          <p id="message"></p>
+        </div>
+        <section id="inputs" aria-label="Gauges before the rate decision" hidden></section>
+        <div class="selection" id="selection" hidden></div>
+        <section id="guidance" aria-live="polite" aria-atomic="true"></section>
+        <div id="explanation"></div>
+        <section id="final" aria-label="Results after the final answer" hidden></section>
+        <div class="actions">
+          <button class="prev" id="back"><span aria-hidden="true">←</span> Back</button>
+          <button class="next" id="next">Next meeting →</button>
+        </div>
+      </section>
+      <aside class="ledger" aria-label="Meeting history and upcoming decisions">
+        <div class="ledger-top"><h2>Meeting log</h2><span id="logmode"></span></div>
+        <div class="lrow lhead"><span>No.</span><span>Move</span><span>Rate</span><span>Press</span></div>
+        <div id="log"></div>
+      </aside>
+    </section>
+    <details id="help">
+      <summary>How to use this guide</summary>
+      <div class="helptext">
+        <p>Pick a priority before meeting 1. Follow that plan for the whole game. Each plan keeps its own meeting log in this browser.</p>
+        <p>Read the Prices, Jobless and Trust gauges <strong>before</strong> each rate decision. Use the gauges at the top of the game. The chart can round differently.</p>
+        <p>Watch for the news banner when the meeting starts. It stays for about four seconds. If you missed it, leave News banner blank unless you know which event occurred. Choose “No banner” only for a quiet meeting.</p>
+        <p>Follow the rate decision first. Then select the exact press answer. Advance the guide after the game updates. A press answer can affect the current result, even at meeting 12.</p>
+        <p>The guide fills in a reading if only one value fits. Check these readings against the game. If every matching case calls for the same action, you can proceed. If a value is missing, check the previous moves and answers. Changing a reading clears the later entries.</p>
+        <p>Meeting 12 shows results for replays with the same moves, press answers and current readings. The forecast is part of the win check. The two priority cards use the final results after the press answer.</p>
+        <p>In the meeting log, “Rises” means “More rises may come.” “Steady” means “Rates are about right.” “Cuts” means “We see room to cut.” “Silence” means “No comment”.</p>
+      </div>
+    </details>
+  </main>
+  <footer class="wrap"><span>Twelve Months at the Bank · Standard game · v0.1.1</span><span>FedSim by zhone</span></footer>
+  <dialog id="report" aria-labelledby="reportTitle">
+    <div class="dhead"><h2 id="reportTitle">Final-round results</h2><button aria-label="Close results" class="close" id="closeReport">×</button></div>
+    <div id="evidence"></div>
+  </dialog>
+  <dialog id="clear" aria-labelledby="clearTitle">
+    <div class="dhead"><h2 id="clearTitle">Start a new game?</h2></div>
+    <p id="clearMsg"></p>
+    <form class="actions" method="dialog"><button class="prev" value="keep">Keep playing</button><button class="next" value="clear">Start over</button></form>
+  </dialog>
+  <noscript>Enable JavaScript to use the meeting guide.</noscript>
+</body>
+</html>
