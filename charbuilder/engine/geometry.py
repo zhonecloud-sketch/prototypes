@@ -170,5 +170,3 @@ def normals(v, f):
     for col in range(3):
         np.add.at(result, f[:,col], area)
     return result / np.maximum(np.linalg.norm(result,axis=1,keepdims=True),1e-9)
-
-

@@ -45,6 +45,11 @@ jobs:
           key: charbuilder-onnx-${{ hashFiles('charbuilder/engine/models.py') }}
       - name: Install both geometry engines and verify weights
         run: |
+          # The MediaPipe CPU runtime links the EGL and GLES libraries.
+          if ! dpkg-query -W libegl1 libgles2 >/dev/null 2>&1; then
+            sudo apt-get -qq update
+            sudo apt-get -qq install --no-install-recommends -y libegl1 libgles2
+          fi
           npm ci --ignore-scripts --no-fund --no-audit
           python -m pip install -q --only-binary=:all: -r requirements.txt
           python models.py
