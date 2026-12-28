@@ -34,7 +34,7 @@ def call(action, data=b"", **headers):
             with request.urlopen(req, timeout=65) as response:
                 if response.url != url or response.status!=200:
                     raise RuntimeError("Unexpected build endpoint.")
-                return response.read(12*1024*1024+1),response.headers
+                return response.read(20*1024*1024+100001),response.headers
         except error.HTTPError as exc:
             print("Build endpoint returned",exc.code,"during",action,flush=True)
             if exc.code < 500 and exc.code not in (429,408):
@@ -46,15 +46,18 @@ def call(action, data=b"", **headers):
 
 
 def run():
-    from build import build
-    image, headers = call("input")
+    from build import build, unpack
+    message, headers = call("input")
+    images,guided,marks = unpack(message)
+    del message
     def progress(step):
         print(step.capitalize(),flush=True)
         call(step)
-    glb, info = build(image,headers["X-Engine"],int(headers["X-Depth"]),progress)
+    glb, info = build(images[0][1],headers["X-Engine"],int(headers["X-Depth"]),progress,
+                      views=images[1:],guided=guided,marks=marks)
     result,_ = call("complete",glb)
     ack = json.loads(result)
-    if not ack.get("ok") or ack.get("checksum",hashlib.sha256(glb).hexdigest())!=hashlib.sha256(glb).hexdigest():
+    if not ack.get("ok") or ack.get("checksum")!=hashlib.sha256(glb).hexdigest():
         raise RuntimeError("Missing acknowledgement.")
     print("The Site acknowledged the complete GLB.",flush=True)
 

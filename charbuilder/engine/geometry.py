@@ -1,5 +1,8 @@
 """Build real solids, then register the front and back to the image overlay."""
+import atexit
 import json
+import select
+import threading
 from pathlib import Path
 import subprocess
 import cv2
@@ -7,6 +10,7 @@ import manifold3d as md
 import numpy as np
 from scipy.sparse import coo_matrix
 from reference import SIZE
+import portrait
 
 
 def profiles(parts, colours):
@@ -20,13 +24,38 @@ def profiles(parts, colours):
     return result
 
 
+_node = None
+_lock = threading.Lock()
+
+
+@atexit.register
+def close():
+    global _node
+    if _node is not None:
+        _node.kill()
+        _node.wait()
+        _node.stdin.close()
+        _node.stdout.close()
+        _node = None
+
+
 def sculta(parts):
-    output = subprocess.run(["node",str(Path(__file__).with_name("sculta.mjs"))],
-                            input=json.dumps({"parts":parts}).encode(),
-                            stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=80)
-    if output.returncode:
-        raise RuntimeError("Sculta could not close the outline.")
-    data = output.stdout
+    global _node
+    with _lock:
+        if _node is None or _node.poll() is not None:
+            close()
+            _node = subprocess.Popen(["node",str(Path(__file__).with_name("sculta.mjs"))],
+                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        _node.stdin.write(json.dumps({"parts":parts}).encode()+b"\n")
+        _node.stdin.flush()
+        if not select.select([_node.stdout],[],[],45)[0]:
+            close()
+            raise RuntimeError("Sculta timed out.")
+        size = int(_node.stdout.readline(16) or b"0")
+        if not 84 < size < 20_000_000:
+            close()
+            raise RuntimeError("Sculta could not close the outline.")
+        data = _node.stdout.read(size)
     count = int.from_bytes(data[80:84],"little")
     if count <= 0 or count*50+84 != len(data):
         raise RuntimeError("Invalid Sculta mesh.")
@@ -50,7 +79,7 @@ def build123d(parts):
     return np.concatenate(triangles)
 
 
-def build(parts, rgb, engine):
+def prism(parts, rgb, engine):
     if engine not in {"sculta","build123d"}:
         raise ValueError("Select Sculta or build123d.")
     kernel = sculta if engine=="sculta" else build123d
@@ -65,17 +94,28 @@ def build(parts, rgb, engine):
             solid = md.Manifold(md.Mesh(v, f))
             if solid.status()!=md.Error.NoError or solid.is_empty() or solid.volume()<=0:
                 raise RuntimeError("Invalid topology.")
-            # Refine the kernel's actual triangles. Keep the contour vertices,
-            # inner loops and separate parts in their original coordinates.
-            refined = solid.refine_to_length(3.7 if engine=="sculta" else 4.35).to_mesh()
-            verts = np.array(refined.vert_properties[:,:3],np.float32)
-            faces = np.array(refined.tri_verts,np.uint32)
-            if len(faces) > 800_000:
-                raise ValueError("Too much detail. Try a simpler background.")
-            return verts,faces
+            return solid
         except RuntimeError:
             if epsilon == 2.1:
                 raise ValueError("Could not trace a closed outline. Try a cleaner edge or transparent background.") from None
+
+
+def refine(solid,length):
+    if solid.is_empty() or solid.status()!=md.Error.NoError or solid.volume() <= 0:
+        raise ValueError("Views have no common volume. Check their directions.")
+    # Limit tessellation of long thin wedges along detailed boundaries.
+    length = max(length,np.sqrt(solid.surface_area()/105000))
+    for _ in range(4):
+        result = solid.refine_to_length(length)
+        if result.num_tri() < 320_000:
+            mesh = result.to_mesh()
+            return np.array(mesh.vert_properties[:,:3],np.float32),np.array(mesh.tri_verts,np.uint32)
+        length *= 1.5
+    raise ValueError("Too much detail. Try a simpler background.")
+
+
+def build(parts, rgb, engine):
+    return refine(prism(parts,rgb,engine),3.7 if engine=="sculta" else 4.35)
 
 
 def sample(field, xy):
@@ -84,7 +124,7 @@ def sample(field, xy):
         [sample(field,xy[i:i+30000]) for i in range(0,len(xy),30000)])
 
 
-def shape(v, faces, fields, engine, amount):
+def shape(v, faces, fields, engine, amount, portrait_points=None):
     depth, dist, radius = fields
     xy = np.column_stack([v[:,0],SIZE-1-v[:,1]])
     z = v[:,2].copy()
@@ -106,6 +146,8 @@ def shape(v, faces, fields, engine, amount):
     front = np.maximum(width*.52,width+relief)
     back = width*.86
     v[:,2] = (mid + z*np.where(z>0,front,back))*amount
+    if portrait_points is not None:
+        v[:,2] = portrait.surface(xy,z,portrait_points,dist,amount,engine)
     # Smooth the displacement over the mesh. Lock XY to keep the exact trace.
     a,b = faces.ravel(), np.roll(faces,1,axis=1).ravel()
     n = len(v)
@@ -113,7 +155,7 @@ def shape(v, faces, fields, engine, amount):
     counts = np.maximum(1,np.asarray(adjacency.sum(axis=1)).ravel())
     boundary = ((adjacency @ (z<0).astype("f"))>0) & ((adjacency @ (z>0).astype("f"))>0)
     weights = np.where(boundary,.12,.53)
-    for _ in range(4 if engine=="sculta" else 2):
+    for _ in range(1 if portrait_points is not None else (4 if engine=="sculta" else 2)):
         v[:,2] += weights*((adjacency@v[:,2])/counts-v[:,2])
     # Convert to glTF metres with Y up, Z toward the front camera.
     v[:,:2] -= (SIZE-1)*.5
@@ -130,11 +172,3 @@ def normals(v, f):
     return result / np.maximum(np.linalg.norm(result,axis=1,keepdims=True),1e-9)
 
 
-def overlay_fit(mask, xy, faces):
-    # Rasterise the *built* front silhouette back onto the source mask.
-    actual = np.zeros_like(mask)
-    hull = np.rint(xy).astype("int32")
-    for triangle in hull[faces]:
-        cv2.fillConvexPoly(actual,triangle,1)
-    overlap = np.count_nonzero(actual & mask)
-    return round(overlap / max(1,np.count_nonzero(actual | mask)),5)

@@ -8,8 +8,9 @@ from PIL import Image, ImageOps
 from scipy.ndimage import distance_transform_edt
 from shapely import Polygon, orient_polygons
 from models import ROOT
+from projection import SIZE
+import portrait
 
-SIZE = 640
 MARGIN = 16
 Image.MAX_IMAGE_PIXELS = 20_000_000
 cv2.setNumThreads(2)
@@ -85,38 +86,54 @@ def silhouette(rgba):
     return mask, "foreground"
 
 
-def trace(mask):
-    contours, tree = cv2.findContours(mask, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
+def trace(mask, precision=.78):
+    # A contour through pixel centres loses the outer half of each edge.
+    # Trace the grid cells instead, especially on narrow fingers or whiskers.
+    factor = 3 if precision<=1 else 1
+    x0,y0,w,h = cv2.boundingRect(mask)
+    cropped = mask[y0:y0+h,x0:x0+w]
+    if not w or not h:
+        raise ValueError("The reference is empty.")
+    if factor>1:
+        cropped = cv2.resize(cropped,None,fx=factor,fy=factor,interpolation=cv2.INTER_NEAREST)
+    contours, tree = cv2.findContours(cropped, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
     if tree is None:
         raise ValueError("The reference is empty.")
     parts = []
     def points(c):
-        return [(int(x), SIZE-1-int(y)) for x,y in c[:,0,:]]
+        return [(x0+(int(x)+.5)/factor-.5, SIZE-1-y0-(int(y)+.5)/factor+.5) for x,y in c[:,0,:]]
     for i,c in enumerate(contours):
         if tree[0,i,3] >= 0 or cv2.contourArea(c) < 16:
             continue
         holes = [points(h) for j,h in enumerate(contours)
-                 if tree[0,j,3]==i and cv2.contourArea(h)>30][:24]
+                 if tree[0,j,3]==i and cv2.contourArea(h)>8*factor*factor][:24]
         # Repair one-pixel contacts. Each CAD kernel needs non-intersecting rings.
         poly = Polygon(points(c),holes).buffer(0)
         for p in getattr(poly,"geoms",[poly]):
-            if p.area < 16:
+            if p.area < 3:
                 continue
-            tolerance = .78
+            tolerance = precision
             while True:
                 simple = orient_polygons(p.simplify(tolerance, preserve_topology=True))
                 if max(len(r.coords) for r in [simple.exterior,*simple.interiors]) <= 495:
                     break
                 tolerance *= 1.45
-            parts.append(simple)
+            if simple.area>2:
+                parts.append(simple)
     if not parts:
         raise ValueError("The outline is too small. Use a closer view.")
     return sorted(parts, key=lambda p:-p.area)[:20]
 
 
-def register(data):
+def register(data, *, detailed=False):
     rgba, original = read_photo(data)
-    mask, method = silhouette(rgba)
+    points = portrait.detect(rgba) if np.mean(rgba[:,:,3]<110)<.005 else None
+    if points is not None:
+        rough, mask = portrait.trace_skin(rgba[:,:,:3],points)
+        method = "face"
+    else:
+        mask, method = silhouette(rgba)
+        rough = mask
     if mask.sum() < 24:
         raise ValueError("The image is empty. Choose a visible subject.")
     x,y,w,h = cv2.boundingRect(mask)
@@ -136,7 +153,12 @@ def register(data):
     overlay = dict(width=rgba.shape[1]*scale,height=rgba.shape[0]*scale,
                    x=dx+.5-.5*scale,y=dy+.5-.5*scale,size=SIZE,
                    sourceWidth=original[0],sourceHeight=original[1],trace=method)
-    return mask,colours,trace(mask),overlay
+    if not detailed:
+        return mask,colours,trace(mask),overlay
+    if points is not None:
+        points = points*scale + [dx,dy,0]
+    seed = clean_mask(cv2.warpAffine(rough.astype("f"),matrix,target)>.5)
+    return mask,colours,seed,overlay,points
 
 
 def depth_field(mask, rgb):
