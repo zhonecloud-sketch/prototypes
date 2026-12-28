@@ -53,6 +53,10 @@ solver. The unseen side is estimated. [4][6]
 On a tall, plain sheet the engine can separate thin horizontal rules and
 detached captions from a dominant figure. It aligns the subject heights and
 corrects small rear scale differences using the area of the front outline.
+The rear camera can also shift by up to eight grid pixels and rotate by up
+to two degrees. The GLB records that camera when it improves alignment.
+Arm and garment textures use separate samples to avoid repeating a hand
+on the fabric behind it.
 Check **Overlay** for each view. If a caption touches the character, export
 clean images of the same pose and rebuild. [4][6]
 

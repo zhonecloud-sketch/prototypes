@@ -34,7 +34,7 @@ def fixture(transparent=True, colour="#ef7736"):
     return data.getvalue()
 
 
-def sheet(profile):
+def sheet(profile,tilt=0):
     # A standing figure with a printed caption and a rule across the shoes.
     width = 160 if profile else 200
     mid = width//2
@@ -49,6 +49,9 @@ def sheet(profile):
         draw.rounded_rectangle((x-10,209,x+10,367),radius=10,fill=skin)
     for x in ([mid] if profile else [mid-22,mid+22]):
         draw.rounded_rectangle((x-11,570,x+11,623),radius=8,fill=skin)
+    if tilt:
+        paper = paper.rotate(tilt,fillcolor="white")
+        draw = ImageDraw.Draw(paper)
     for y in [7,622]:
         draw.line((0,y,width-1,y),fill="black",width=2)
     draw.text((mid-13,626),"SIDE" if profile else "FRONT",fill="black")
@@ -211,13 +214,23 @@ class TestEngines(unittest.TestCase):
             if rgba.shape[1]==160:
                 p[:,0] = p[:,2]+34
             return p+[rgba.shape[1]/2,69,0]
-        front,side = sheet(False),sheet(True)
+        front,back,side = sheet(False),sheet(False,1),sheet(True)
         belt = {"name":"Belt","points":[[.3,.43],[.7,.43],[.7,.45],[.3,.45]]}
         with patch.object(portrait,"landmarks",landmarks),patch.object(segments,"classify",labels):
+            # The side arm is in front of blue fabric. Only the arm texture
+            # should pick up the skin colour at the same pixel.
+            cameras,_,_ = segments.detect([(0,front),(-90,side)],[])
+            photo = figure.Photo(cameras[-90],side)
+            xy = np.array([[CENTRE]]),np.array([[280.]])
+            self.assertGreater(photo.colour(*xy)[0,0,0],150)
+            self.assertGreater(photo.colour(*xy,torso=True)[0,0,2],150)
             for engine in ("sculta","build123d"):
-                data,_ = build(front,engine,views=[(180,front),(-90,side)],marks=[belt])
+                data,_ = build(front,engine,views=[(180,back),(-90,side)],marks=[belt])
                 info = check_glb(data)
                 self.assertEqual(info["parts"][-1]["name"],"Belt")
+                camera = np.array(info["views"][1]["matrix"])[:,:3]/SIZE
+                np.testing.assert_allclose(camera@camera.T,np.eye(3),atol=1e-6)
+                self.assertAlmostEqual(abs(camera[0,1]),np.sin(np.radians(1)),delta=.004)
                 faces = [p for p in info["parts"] if p["category"]=="Face"]
                 self.assertEqual(len(faces),9)
                 self.assertTrue(all(p["views"][0]["grid"]["scale"]>1 for p in faces))

@@ -21,6 +21,7 @@ class Photo:
         self.sx,self.sy = o["width"]/rgba.shape[1],o["height"]/rgba.shape[0]
         self.flip = view.angle in (180,90)
         self.mask = view.mask[:,::-1] if self.flip else view.mask
+        self.pose = None
         self.rgb = rgba[:,:,:3]
         self.profile = None
         if abs(view.angle)==90:
@@ -48,14 +49,54 @@ class Photo:
                 self.feet.append(np.uint8(ids==i))
         mask,_ = silhouette(rgba)
         colour = np.median(self.rgb[mask>0],axis=0).astype("f")
+        if self.arms:
+            # The fabric behind an arm needs adjacent fabric colour. Projecting
+            # a profile straight through the arm would print a second hand.
+            arms = cv2.dilate(np.maximum.reduce(self.arms),np.ones((5,5),np.uint8))
+            if self.flip:
+                arms = arms[:,::-1]
+            hidden = cv2.warpAffine(arms,matrix,mask.shape[::-1],
+                                    flags=cv2.WARP_INVERSE_MAP|cv2.INTER_NEAREST)
+            self.torso = nearest_colour(self.rgb,mask & (1-hidden),colour)
+            if o["trace"]=="sheet":
+                # Mask cleanup can close thin paper gaps between fingers.
+                paper = np.median(np.vstack([self.rgb[:,0],self.rgb[:,-1]]),axis=0)
+                mask[(hidden>0)&(np.linalg.norm(self.rgb-paper,axis=2)<55)] = 0
         self.rgb = nearest_colour(self.rgb,mask,colour)
 
-    def colour(self,x,y):
+    def align_rear(self,front):
+        # Allow a small camera roll and shift, never a local warp. Keep the
+        # measured mask in its original frame and record the camera in GLB.
+        try:
+            _,pose = cv2.findTransformECC(front.mask.astype("f"),self.mask.astype("f"),
+                np.eye(2,3,dtype="f"),cv2.MOTION_EUCLIDEAN,
+                (cv2.TERM_CRITERIA_COUNT|cv2.TERM_CRITERIA_EPS,40,1e-6))
+        except cv2.error:
+            return
+        if pose[0,0]<np.cos(np.radians(2)) or np.linalg.norm(pose@[CENTRE,CENTRE,1]-CENTRE)>8:
+            return
+        def aligned(mask):
+            return cv2.warpAffine(mask,pose,(SIZE,SIZE),flags=cv2.WARP_INVERSE_MAP|cv2.INTER_LINEAR)
+        mask = aligned(self.mask)
+        if iou(front.mask,mask)<iou(front.mask,self.mask)+.001:
+            return
+        self.pose,self.mask = pose,mask
+        self.arms = [aligned(m) for m in self.arms]
+        self.feet = [aligned(m) for m in self.feet]
+        camera = pose @ np.float32([[SIZE,0,0,CENTRE],[0,-SIZE,0,CENTRE],[0,0,0,1]])
+        camera[0] *= -1
+        camera[0,3] += SIZE-1
+        self.overlay["matrix"] = np.vstack([camera,[0,0,-SIZE,0]]).tolist()
+
+    def colour(self,x,y,torso=False):
+        if self.pose is not None:
+            x,y = (a*x+b*y+c for a,b,c in self.pose)
         if self.flip:
             x = SIZE-1-x
         u = (x+.5-self.overlay["x"])/self.sx-.5
         v = (y+.5-self.overlay["y"])/self.sy-.5
-        return cv2.remap(self.rgb,u.astype("f"),np.broadcast_to(v,u.shape).astype("f"),cv2.INTER_CUBIC)
+        rgb = self.torso if torso else self.rgb
+        return cv2.remap(rgb,u.astype("f"),np.broadcast_to(v,u.shape).astype("f"),cv2.INTER_CUBIC)
 
 
 def profile(mask,rows,sigma):
@@ -116,6 +157,9 @@ def sections(front,back,side,chin):
     floor = max(limits(m)[1] for m in front.feet)
     rows = np.arange(limits(front.mask)[0],hem+1)
     torso = Section(rows,trunk(front,rows),trunk(back,rows),profile(side.mask,rows,2.3))
+    # A smoothed width at the very first row flattens the crown.
+    for field,photo in [(torso.rx,front),(torso.rz,side)]:
+        field[0] = np.clip(photo.mask[rows[0]].sum()*.5,1,field[0])
     weight = np.clip(np.minimum(rows-chin-22,hem-rows)/12,0,1)
     for field in (torso.x,torso.rx,torso.z,torso.rz):
         field += weight*(gaussian_filter1d(field,3.8)-field)
@@ -128,16 +172,27 @@ def sections(front,back,side,chin):
         arm = Section(rows,profile(a,rows,3.3),profile(b,rows,3.3),profile(side.arms[0],rows,3.3))
         weight = np.clip((rows-start-6)/12,0,1)
         tip = np.sqrt(np.clip((stop-rows)/9,0,1))
-        arm.rx = (arm.rx*weight+11*(1-weight))*tip
+        # A sleeve or drape can obscure the outer edge in both axial views.
+        arm.rx = (np.maximum(arm.rx,arm.rz*.78)*weight+11*(1-weight))*tip
         arm.rz = (arm.rz*weight+11*(1-weight))*tip
-        arm.z = gaussian_filter1d(arm.z,3)
-        arm.x += (1 if i==0 else -1)*np.maximum(0,start+9-rows)*.65
+        arm.z = gaussian_filter1d(arm.z,4)
+        arm.x += (1 if i==0 else -1)*np.maximum(0,start+7-rows)*.48
+        arm.x = gaussian_filter1d(arm.x,3.6)
         yield arm
     rows = np.arange(hem-10,floor)
+    def footwear(photo,foot):
+        # The skin classifier can leave out straps and soles. Follow the
+        # nearby outline and carry a full ankle width through the hem.
+        start,end = limits(foot)
+        region = photo.mask & cv2.dilate(foot,np.ones((5,11),np.uint8))
+        shape = profile(region,rows,1.6)
+        ankle = np.clip(start+(end-start)//6-rows[0],0,len(rows)-1)
+        shape[:ankle] = shape[ankle]
+        return shape
     shoe = profile(side.feet[0],rows,1.5)
     shoe[rows>hem+10] = profile(side.mask,rows,1.2)[rows>hem+10]
     for a,b in zip(front.feet,back.feet):
-        yield Section(rows,profile(a,rows,1.6),profile(b,rows,1.6),shoe)
+        yield Section(rows,footwear(front,a),footwear(back,b),shoe)
 
 
 def ease(x):
@@ -175,7 +230,7 @@ class Head:
             (self.chin+self.width*.86-y)/(.85*self.width))
 
     def narrow(self,x,y,c):
-        return x-self.weight(y)*.45*np.maximum(c,0)*(x-self.mid)
+        return x-self.weight(y)*.52*np.maximum(c,0)*(x-self.mid)
 
     def deform(self,v,c,radius):
         x,y,z = v.T
@@ -183,7 +238,7 @@ class Head:
         height = self.weight(y)
         t = (1+c)*.5
         z += height*(t**2.35-t)*2*radius
-        weight = height*ease((self.chin+.18*self.width-y)/(.18*self.width))
+        weight = height*ease((self.chin+.07*self.width-y)/(.14*self.width))
         weight *= ease((c-.34)/.44)*ease((.61-np.abs(x-self.mid)/self.width)/.24)
         z += weight*(sample(self.depth,v[:,:2]-self.origin)-z)
 
@@ -192,7 +247,7 @@ def texture(section,photos,head,width):
     front,back,side = photos
     rows = np.linspace(section.rows[0],section.rows[-1],2*len(section.rows)-1)
     y = rows[:,None]
-    angle = np.linspace(-np.pi,np.pi,width)[None,:]
+    angle = np.linspace(-np.pi,np.pi,width,endpoint=False)[None,:]
     s,c = np.sin(angle),np.cos(angle)
     def at(field):
         return np.interp(rows,section.rows,field)[:,None]
@@ -205,14 +260,14 @@ def texture(section,photos,head,width):
         # small differences between the drawn outline and the fitted one.
         fitted = at(bounds[:,0])+(x-mid)*np.maximum(.5,at(bounds[:,1])-.55)/radius
         w = ease((np.abs(s)-.52)/.25) if head else 1
-        return photo.colour(x+(fitted-x)*w,y).astype("f")
+        return photo.colour(x+(fitted-x)*w,y,head is not None).astype("f")
     w = ease((c+.21)/.42)[:,:,None]
     rgb = paint(front,section.front)*w+paint(back,section.back)*(1-w)
     blend = ease((np.abs(s)-.67)/.17)
     sy = y
     if head:
         gy = head.y
-        sy = y+np.interp(y,gy,head.dy)
+        sy = y+np.interp(y,gy,head.dy)*ease((c+.24)/.75)
         h = ease((y-gy[0])/(gy[1]-gy[0]))*ease((gy[-1]-y)/(gy[-1]-gy[-2]))
         # A single profile does not show the opposite side of the costume.
         missing = ease((y-head.chin)/head.width)
@@ -220,12 +275,14 @@ def texture(section,photos,head,width):
         blend = blend*(1-missing*(far>0))
         cheek = ease((.858+.05*ease((y-gy[2])/(head.chin-gy[2]))-c)/.145)
         blend += (cheek-blend)*h*ease(c/.45)
+        # Below the ear keep the front hairline clear of the profile's neck.
+        jaw = ease((y-head.chin+.4*head.width)/(.3*head.width))
+        jaw *= ease((head.chin+head.width-y)/(.7*head.width))
+        blend *= 1-jaw*ease((c-.09)/.42)
     centre = np.interp(sy,section.rows,section.side[:,0])
     radius = np.interp(sy,section.rows,section.side[:,1])
-    u = centre+np.maximum(.5,radius-2)*c
-    if head:
-        u -= radius*h*.58*(1+c)*(1-c*c)
-    panel = side.colour(u,sy).astype("f")
+    u = centre+np.maximum(.5,radius-2)*(c-h*.58*(1+c)*(1-c*c) if head else c)
+    panel = side.colour(u,sy,head is not None).astype("f")
     if head:
         tone = cv2.GaussianBlur(rgb,(0,0),21,sigmaY=7)
         detail = panel-cv2.GaussianBlur(panel,(0,0),8)
@@ -260,10 +317,12 @@ def body(part,views,photos,engine,amount):
             head.deform(v,c,at(section.rz))
         width = 188 if i else 768
         img = texture(section,photos,None if i else head,width)
-        # Duplicate texture coordinates only where the strip wraps around.
+        # Triangles crossing the seam can extend one segment past the last
+        # texel. Wrap the neighbouring colours instead of smearing the edge.
         u = ((.5+angle/(2*np.pi))%1)[f]
         u += (np.ptp(u,axis=1,keepdims=True)>.5)&(u<.5)
-        coords.append(np.stack([np.minimum(1,u)*(width-1),2*(y[f]-rows[0])+offset],axis=2))
+        img = cv2.copyMakeBorder(img,0,0,8,16,cv2.BORDER_WRAP)
+        coords.append(np.stack([np.minimum(width+8,u*width)+8,2*(y[f]-rows[0])+offset],axis=2))
         maps.append(cv2.copyMakeBorder(img,0,8,0,768-width,cv2.BORDER_REPLICATE))
         offset += len(img)+8
         vertices.append((v-CENTRE)*scale)
@@ -393,9 +452,11 @@ def fit(images,views,parts,engine,amount,progress):
         not p[10,1]<p[168,1]<p[1,1]<p[152,1]<.35*SIZE or
         q[1,0]<max(q[234,0],q[454,0]) or abs(p[152,1]-q[152,1])>.1*SIZE):
         return []
+    photos[1].align_rear(photos[0])
     try:
         base = body(parts[0],views,photos,engine,amount)
     except (ValueError,RuntimeError,np.linalg.LinAlgError):
+        views[180].overlay.pop("matrix",None)
         return []
     progress()
     depth = cad.support(base,views[0])
