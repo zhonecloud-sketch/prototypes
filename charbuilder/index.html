@@ -7,6 +7,7 @@
   <meta name="author" content="zhone">
   <meta name="description" content="Turn a reference image into a coloured 3D model. Check each part against its outline and download a GLB.">
   <title>Charbuilder · Image to 3D</title>
+  <link rel="icon" href="assets/pico.png">
   <link rel="preload" href="assets/dmsans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script type="importmap">
@@ -37,7 +38,7 @@
         <div class="loading" id="loading"><span class="spinner"></span><span>Opening preview</span></div>
         <div class="photo-layer" id="photo-layer" hidden>
           <img id="overlay-image" alt="">
-          <svg id="outline" viewBox="0 0 640 640" aria-hidden="true"></svg>
+          <svg id="outline" viewBox="-.5 -.5 640 640" aria-hidden="true"></svg>
         </div>
       </div>
       <div class="stage-top">
@@ -66,10 +67,17 @@
         </div>
       </div>
       <div class="overlay-controls glass" id="overlay-controls" hidden>
+        <button id="review-face" class="text-button" hidden><i data-icon="fit"></i>Review facial features</button>
+        <div id="face-nav" role="group" aria-label="Facial features" hidden>
+          <button id="face-prev" aria-label="Previous feature">Prev</button>
+          <strong id="feature-name" aria-live="polite"></strong>
+          <button id="face-next" aria-label="Next feature">Next</button>
+          <button id="face-done" class="text-button">Full view</button>
+        </div>
         <div class="angle-tabs" id="overlay-angles" hidden></div>
         <div class="blend"><label for="blend">Reference</label><input type="range" id="blend" min="0" max="100" value="48"><output for="blend" id="blend-value">48%</output></div>
         <div class="trace-row" id="trace-row" hidden>
-          <button id="initial" aria-pressed="false"><span class="keyline"></span>Before</button>
+          <button id="initial" aria-pressed="false"><span class="keyline"></span>Before <b id="before-fit"></b></button>
           <button id="corrected" aria-pressed="true"><span class="keyline"></span>Corrected</button>
           <strong id="overlap"></strong>
         </div>
@@ -137,7 +145,7 @@
             <div class="label-row"><label for="depth">Model depth</label><button id="reset-depth" type="button" title="Reset to 100%"><output id="depth-value" for="depth">100%</output></button></div>
             <input id="depth" type="range" min="40" max="160" step="5" value="100">
           </section>
-          <button class="accuracy-note" type="button" id="accuracy"><i data-icon="focus"></i><span>Auto-correct outlines</span><strong>90% per part</strong><i data-icon="info"></i></button>
+          <button class="accuracy-note" type="button" id="accuracy"><i data-icon="focus"></i><span>Auto-correct outlines</span><strong>95% per part</strong><i data-icon="info"></i></button>
         </div>
         <div class="action-bar">
           <div id="message" role="alert" hidden></div>

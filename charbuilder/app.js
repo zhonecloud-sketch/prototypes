@@ -322,10 +322,9 @@ async function run(job,submit){
           job.glb=glb;
           delete job.key;
           const saved=await library.save(job);
-          lock(null);
           await openSaved(job);
-          const passed=meta.parts.filter(p=>p.passed).length;
-          viewer.notify(saved?passed+' of '+meta.parts.length+' parts reached 90% overlap.':'Model ready. Download it before leaving this page.');
+          const passed=meta.parts.filter(p=>viewer.passes(p.fit)).length;
+          viewer.notify(saved?passed+' of '+meta.parts.length+' parts reached 95% overlap.':'Model ready. Download it before leaving this page.');
           return;
         }
         failures=0;
@@ -405,9 +404,9 @@ $('dialog').onclick=e=>{if(e.target===$('dialog'))$('dialog').close()};
 $('history').onclick=historyList;
 function help(topic){
   const views='<section><h3>One subject, up to six views</h3><p>Start with the front. Add the right, back, left or either three-quarter view. Use the same pose and camera height. Each direction describes where the camera stands relative to the front view.</p></section>';
-  const fit='<section><h3>What 90% means</h3><p>Each scored part must reach 90% overlap in every measured direction. We divide the area shared by the outline and the projected mesh by the area they cover together. An extra portrait view guides depth through matching facial landmarks.</p></section><section><h3>Check the trace</h3><p>The white line marks the target. Green shows the corrected mesh. Switch on Before for the orange starting outline. Use Parts to check individual pieces. A high score measures the supplied or detected outline. It cannot certify unobserved depth or find a missing part.</p></section>';
+  const fit='<section><h3>What 95% means</h3><p>Each part must reach 95% overlap in every measured direction. We divide the area shared by the outline and the projected mesh by the area they cover together. Extra portrait views can guide depth through matching facial landmarks.</p></section><section><h3>Check the trace</h3><p>Open Overlay after building. White marks the target, green the corrected mesh. Turn on Before for the orange starting outline. Choose Review facial features to zoom in and step through each detected feature. Full view returns to the whole model.</p><p>Parts below 95% need review. Check the directions or trace a clearer outline and rebuild. Scores measure the supplied or detected outline. They cannot certify unseen depth or find missing parts.</p></section>';
   const usage='<section><h3>Try an example</h3><p>Each sample opens its original 3D model. Build it with either engine to see the reconstruction. The labelled option supplies separate 2D outlines. Switch it off to test automatic detection. Use Trace parts to add your own outlines.</p></section><section><h3>Inspect and export</h3><p>Drag to rotate. Pinch or scroll to zoom. Select a part to change its tint, surface or size. Isolate affects the preview. An eye button controls which parts appear in the download.</p></section>';
-  const privacy='<section><h3>Where images go</h3><p>'+(local?'This local session uses the builders on this Mac.':'The ChatGPT Site sends your images to a GitHub Actions runner. Upload only images you have permission to share. Inputs are removed after the build. Model access expires after 24 hours. Public workflow logs identify jobs by random ID.')+' History keeps up to eight recent builds in this browser, including the references. Clear an entry to remove the local copy.</p></section>';
+  const privacy='<section><h3>Where images go</h3><p>'+(local?'This local session builds models on this computer.':'The ChatGPT Site sends your images to a GitHub Actions runner. Upload only images you have permission to share. Inputs are removed after the build. Model access expires after 24 hours. Public workflow logs identify jobs by random ID.')+' History keeps up to eight recent builds in this browser, including the references. Clear an entry to remove the local copy.</p></section>';
   dialog(topic==='fit'?'Outline accuracy':topic==='views'?'Choose your views':'Using Charbuilder',topic==='fit'?fit:topic==='views'?views+usage:views+usage+fit+privacy+'<section><h3>Credits</h3><p>Example models and images by zhone. Rendered with Three.js. Text set in DM Sans.</p></section>');
 }
 $('help').onclick=()=>help();

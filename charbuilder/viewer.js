@@ -6,7 +6,8 @@ const $ = id => document.getElementById(id);
 const v3 = (...args) => new THREE.Vector3(...args);
 const setPressed = (el,on) => el.setAttribute('aria-pressed',String(on));
 export const directions = new Map([[0,'Front'],[90,'Right'],[180,'Back'],[-90,'Left'],[45,'Right ¾'],[-45,'Left ¾']]);
-export const pct = value => (value*100).toFixed(1)+'%';
+export const passes = value => value>=.95;
+export const pct = value => !passes(value)&&value>=.9495?'<95%':(value*100).toFixed(1)+'%';
 export const humanSize = n => n<1000000 ? Math.round(n/1000)+' KB' : (n/1000000).toFixed(1)+' MB';
 const stage = $('stage'), box = $('viewport'), floor = $('floor');
 const photo = $('photo-layer'), outline = $('outline'), controlsEl = $('overlay-controls');
@@ -147,6 +148,24 @@ function viewPose(o){
   const a=o.angle*Math.PI/180;
   return {origin:v3(),span:1,up:v3(0,1,0),direction:v3(Math.sin(a),0,Math.cos(a))};
 }
+function focusPart(pose,ratio,width,height){
+  const angle=info().views[viewIndex].angle;
+  const match=info().parts[selected]?.views?.find(v=>v.angle===angle);
+  if(!match||modified)return;
+  const bounds=new THREE.Box2();
+  for(const lines of [match.target,match.before,match.after]){
+    for(const line of lines)for(let i=0;i<line.length;i+=2){
+      bounds.expandByPoint({x:line[i],y:line[i+1]});
+    }
+  }
+  if(bounds.isEmpty())return;
+  const mid=bounds.getCenter(new THREE.Vector2()),size=bounds.getSize(new THREE.Vector2());
+  const unit=pose.span/640;
+  const right=v3().crossVectors(pose.up,pose.direction).normalize();
+  controls.target.addScaledVector(right,(mid.x-319.5)*unit);
+  controls.target.addScaledVector(pose.up,(319.5-mid.y)*unit);
+  camera.zoom=THREE.MathUtils.clamp(.67*Math.min(width/(size.x+1),height/(size.y+1))/(unit*ratio),1,48);
+}
 function reset(preserve=false){
   if(!asset)return;
   const w=Math.max(1,box.clientWidth),h=Math.max(1,box.clientHeight);
@@ -156,7 +175,7 @@ function reset(preserve=false){
   calibration=pose;
   const top=compact?51:85;
   const bottom=overlay?controlsEl.offsetHeight+(compact?23:50):compact?61:108;
-  const safeHeight=Math.max(h*.43,h-top-bottom);
+  const safeHeight=Math.max(overlay?48:h*.43,h-top-bottom);
   const safeWidth=Math.max(w*.6,w-(compact?80:128));
   const ratio=overlay?Math.min(safeHeight,safeWidth)/pose.span:
     Math.min(h*(compact?.70:.692)/extent.y,safeHeight*.97/extent.y,safeWidth/(Math.max(extent.x,extent.z)*1.08));
@@ -177,11 +196,13 @@ function reset(preserve=false){
   const direction=overlay?pose.direction:v3(Math.sin(angle),source?.065:.09,Math.cos(angle)).normalize();
   camera.up.copy(overlay?pose.up:v3(0,1,0));
   controls.target.copy(overlay?pose.origin:centre);
+  controls.maxZoom=overlay?64:12;
+  if(overlay||!preserve)camera.zoom=1;
+  if(overlay)focusPart(pose,ratio,safeWidth,safeHeight);
   const shift=overlay?(top-bottom)/2:compact?-2:-17;
-  controls.target.addScaledVector(camera.up,shift/ratio);
+  controls.target.addScaledVector(camera.up,shift/(overlay?ratio*camera.zoom:ratio));
   if(preserve&&!overlay)camera.position.copy(controls.target).add(saved);
   else{
-    camera.zoom=1;
     camera.position.copy(controls.target).addScaledVector(direction,5);
   }
   camera.updateProjectionMatrix();
@@ -222,6 +243,11 @@ export function changeMode(value){
 }
 function drawOverlay(){
   if(!asset)return;
+  const part=info().parts[selected];
+  const angles=part?.views?.map(v=>v.angle);
+  if(angles&&!angles.includes(info().views[viewIndex].angle)){
+    viewIndex=info().views.findIndex(v=>v.angle===angles[0]);
+  }
   const o=info().views[viewIndex],source=refs.find(x=>x.angle===o.angle);
   const img=$('overlay-image');
   if(source&&img.getAttribute('src')!==source.url)img.src=source.url;
@@ -232,15 +258,27 @@ function drawOverlay(){
   img.style.opacity=$('blend').value/100;
   const tabs=$('overlay-angles');
   tabs.replaceChildren();
-  tabs.hidden=info().views.length<2;
+  tabs.hidden=(angles||info().views).length<2;
   for(const [i,angle] of info().views.entries()){
+    if(angles&&!angles.includes(angle.angle))continue;
     const button=document.createElement('button');
     button.textContent=directions.get(angle.angle);
+    const score=part?.views?.find(v=>v.angle===angle.angle);
+    if(score&&!modified){
+      button.title=button.ariaLabel=button.textContent+' · '+pct(score.fit);
+      button.classList.toggle('miss',!passes(score.fit));
+    }
     setPressed(button,i===viewIndex);
     button.onclick=()=>{viewIndex=i;drawOverlay();reset()};
     tabs.append(button);
   }
-  const part=info().parts[selected];
+  const features=faceParts(),index=features.indexOf(selected);
+  $('review-face').hidden=modified||!features.length||index>=0;
+  $('face-nav').hidden=modified||index<0;
+  if(index>=0){
+    $('feature-name').textContent=part.name+' · '+(index+1)+' / '+features.length;
+    $('face-prev').disabled=$('face-next').disabled=features.length===1;
+  }
   const match=part?.views?.find(s=>s.angle===o.angle);
   const record=match||info().silhouettes?.find(s=>s.angle===o.angle);
   outline.replaceChildren();
@@ -248,10 +286,11 @@ function drawOverlay(){
   if(!record)return;
   const imageFit=record.fit;
   const calibrated=o.role==='depth';
-  $('initial').hidden=!record.before;
-  $('corrected').hidden=calibrated;
+  $('initial').hidden=modified||!record.before;
+  $('before-fit').textContent=match?pct(match.initialFit):'';
+  $('corrected').hidden=modified||calibrated;
   $('overlap').textContent=modified?'Edited':calibrated?o.landmarkError.toFixed(1)+' px median':pct(imageFit)+(match?'':' overall');
-  $('overlap').classList.toggle('fail',modified||(!calibrated&&imageFit<.90));
+  $('overlap').classList.toggle('fail',modified||(!calibrated&&!passes(imageFit)));
   $('overlap').title=modified?'The fit report describes the original build':calibrated?'Median landmark reprojection error':match?part.name:'Whole visible silhouette';
   if(modified||calibrated)return;
   function paths(curves,color,width,dash){
@@ -278,6 +317,7 @@ function dispose(obj){
   for(const t of textures){t.source?.data?.close?.();t.dispose()}
 }
 export const info=()=>doc?.asset.extras;
+export const faceParts=()=>info().parts.flatMap((p,i)=>p.category==='Face'&&p.views?.length?[i]:[]);
 export const state=()=>({parts,selected,solo,modified,mode});
 const defaults=()=>({visible:true,tint:'#ffffff',size:100,roughness:null,metallic:null});
 function appearance(){
@@ -296,16 +336,22 @@ function appearance(){
   }
   modified=parts.some(({options:o})=>!o.visible||o.tint!=='#ffffff'||o.size!==100||o.roughness!==null||o.metallic!==null);
   const tag=$('tag'),data=info();
-  tag.textContent=modified?'Edited':data.method==='source'?'Sample':data.passed?'Passed':'Review';
-  tag.className='tag'+(data.method==='source'||modified?'':data.passed?' pass':' warn');
+  tag.textContent=modified?'Edited':data.method==='source'?'Sample':passes(data.fit)?'Passed':'Review';
+  tag.className='tag'+(data.method==='source'||modified?'':passes(data.fit)?' pass':' warn');
   $('download').disabled=parts.every(p=>!p.options.visible);
   if(mode==='overlay')drawOverlay();
   requestRender();
 }
 export function selectPart(i){
   selected=i;
+  const views=info().parts[i]?.views;
+  if(views?.length&&!passes(info().parts[i].fit)){
+    const worst=views.reduce((a,b)=>a.fit<=b.fit?a:b);
+    viewIndex=info().views.findIndex(v=>v.angle===worst.angle);
+  }
   if(solo!==-1)solo=i;
   appearance();
+  if(mode==='overlay')reset();
 }
 export function modify(index,changes){
   const p=parts[index];
@@ -320,8 +366,7 @@ export function isolate(){
 }
 export function resetAll(){
   for(const p of parts)p.options=defaults();
-  solo=-1;selected=-1;
-  appearance();
+  solo=-1;selectPart(-1);
 }
 export async function show(data,sources,name){
   const token=++loadId;

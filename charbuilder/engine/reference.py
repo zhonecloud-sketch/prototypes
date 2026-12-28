@@ -96,6 +96,11 @@ def trace(mask, precision=.78):
         raise ValueError("The reference is empty.")
     if factor>1:
         cropped = cv2.resize(cropped,None,fx=factor,fy=factor,interpolation=cv2.INTER_NEAREST)
+    if precision<.36:
+        # On the final pass bridge diagonal contacts on the enlarged grid.
+        # Otherwise repairing a zero-width neck can discard a thin eyebrow.
+        cross = cv2.getStructuringElement(cv2.MORPH_CROSS,(3,3))
+        cropped = cv2.morphologyEx(np.pad(cropped,1),cv2.MORPH_CLOSE,cross)[1:-1,1:-1]
     contours, tree = cv2.findContours(cropped, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
     if tree is None:
         raise ValueError("The reference is empty.")

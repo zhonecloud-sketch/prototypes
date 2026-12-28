@@ -3,6 +3,21 @@ const $ = id=>document.getElementById(id);
 const press=(b,on)=>b.setAttribute('aria-pressed',String(on));
 let open=false;
 
+function reviewFace(step){
+  const features=viewer.faceParts();
+  const current=features.indexOf(viewer.state().selected);
+  const index=step?(current+step+features.length)%features.length:0;
+  viewer.selectPart(features[index]);
+  if(viewer.state().mode!=='overlay')viewer.changeMode('overlay');
+  switchTab(true);
+  document.querySelector('.part-row.active')?.scrollIntoView({block:'nearest'});
+  $('stage').scrollIntoView({block:'start'});
+}
+$('review-face').onclick=()=>reviewFace(0);
+$('face-prev').onclick=()=>reviewFace(-1);
+$('face-next').onclick=()=>reviewFace(1);
+$('face-done').onclick=()=>{viewer.selectPart(-1);refresh()};
+
 export function switchTab(show){
   open=show;
   $('inspector').hidden=!show;
@@ -26,8 +41,8 @@ export function refresh(){
   }
   const sample=data.method==='source';
   const title=document.createElement('strong');
-  const passed=data.parts.filter(p=>p.passed).length;
-  title.textContent=sample?parts.length+' sample parts':passed+' of '+parts.length+' parts at 90% or above';
+  const passed=data.parts.filter(p=>viewer.passes(p.fit)).length;
+  title.textContent=sample?parts.length+' sample parts':passed+' of '+parts.length+' parts at 95% or above';
   report.append(title);
   const kind={automatic:'Detected outlines',marked:'Custom outlines',guided:'Example outlines',portrait:'Front facial and accessory outlines'}[data.method];
   report.append(sample?'Select a part to adjust its material or size. Build from the example to test the tracing.':
@@ -38,10 +53,16 @@ export function refresh(){
     compare.className='text-button';compare.textContent=selected<0?'View full overlay':'View part overlay';
     compare.onclick=()=>{viewer.changeMode('overlay');$('stage').scrollIntoView({block:'start'})};
     report.append(document.createElement('br'),compare);
+    if(!modified&&viewer.faceParts().length){
+      const face=document.createElement('button');
+      face.className='text-button';face.textContent='Review face';
+      face.onclick=()=>reviewFace(0);
+      report.append(face);
+    }
   }
   if(modified||selected>=0){
     const reset=document.createElement('button');
-    reset.className='text-button';reset.style.marginLeft=sample?'0':'14px';reset.textContent=modified?'Reset all':'All parts';
+    reset.className='text-button';reset.textContent=modified?'Reset all':'All parts';
     reset.onclick=()=>{viewer.resetAll();refresh()};
     report.append(reset);
   }
@@ -58,7 +79,7 @@ export function refresh(){
     if(!sample){
       const score=document.createElement('b');
       score.textContent=pctValue(item.fit);
-      score.className='mark '+(item.passed?'pass':'warn');
+      score.className='mark '+(viewer.passes(item.fit)?'pass':'warn');
       label.append(score);
       label.title=item.category+' · '+pctValue(item.initialFit)+' before, '+pctValue(item.fit)+' corrected';
     }

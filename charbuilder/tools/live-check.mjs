@@ -38,7 +38,7 @@ while(Date.now()-start<20*60*1000){
       if(glb.byteLength!==job.bytes||createHash('sha256').update(glb).digest('hex')!==job.checksum)throw Error('Digest mismatch');
       const doc=JSON.parse(glb.subarray(20,20+glb.readUInt32LE(12)));
       const m=doc.asset.extras;
-      if(m.engine!==engine||m.views.length!==Number(count)||!m.passed||m.parts.length!==doc.nodes.length||m.parts.some(p=>p.fit<.9))throw Error('The model needs review');
+      if(m.engine!==engine||m.views.length!==Number(count)||m.threshold!==.95||!m.passed||m.parts.length!==doc.nodes.length||m.parts.some(p=>p.fit<.95))throw Error('The model needs review');
       await mkdir(directory,{recursive:true});
       const file=join(directory,engine+'-'+name+'-'+count+'.glb');
       await writeFile(file,glb);await writeFile(file+'.credit.txt','Creator: zhone\n');

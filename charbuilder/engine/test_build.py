@@ -2,13 +2,17 @@
 import hashlib
 import io
 import json
+from pathlib import Path
 import struct
 import unittest
+import cv2
 import numpy as np
 from PIL import Image, ImageDraw
+from assembly import View, solve
 from build import build, unpack
 from reference import register
-from projection import raster,project,iou
+from projection import SIZE, raster, project, iou
+from segments import layer
 
 
 def fixture(transparent=True, colour="#ef7736"):
@@ -44,12 +48,13 @@ def check_glb(data):
     assert len(info["parts"])==len(doc["nodes"])==len(doc["meshes"])==len(doc["materials"])
     assert len(info["parts"])>0
     assert info["fit"]==min(p["fit"] for p in info["parts"])
-    assert info["passed"]==all(p["fit"]>=.9 for p in info["parts"])
+    assert info["threshold"]==.95
+    assert info["passed"]==all(p["fit"]>=.95 for p in info["parts"])
     triangles = 0
     for i,node in enumerate(doc["nodes"]):
         part = info["parts"][i]
         assert part["fit"]==min(m["fit"] for m in part["views"])
-        assert part["passed"]==(part["fit"]>=.9)
+        assert part["passed"]==(part["fit"]>=.95)
         assert node["mesh"]==i and node["name"]==part["name"]
         prim = doc["meshes"][i]["primitives"][0]
         assert prim["material"]==i
@@ -83,7 +88,7 @@ class TestEngines(unittest.TestCase):
             result, meta = build(fixture(),engine,100,steps.append)
             self.assertEqual(steps,["tracing","building","correcting","colouring"])
             self.assertEqual(check_glb(result)["engine"],engine)
-            self.assertGreater(meta["fit"],.90)
+            self.assertGreaterEqual(meta["fit"],.95)
             self.assertGreaterEqual(len(meta["parts"]),4)
             self.assertGreaterEqual(meta["fit"],meta["initialFit"])
             self.assertLess(len(result),22*1024*1024)
@@ -116,7 +121,38 @@ class TestEngines(unittest.TestCase):
         self.assertEqual([p["name"] for p in check_glb(packed)["parts"]],["Body","Badge"])
         self.assertEqual(len(meta["views"]),2)
         self.assertEqual(len(meta["parts"][0]["views"]),2)
-        self.assertGreater(meta["fit"],.90)
+        self.assertGreaterEqual(meta["fit"],.95)
+
+        # An intentional depth change can miss the side view while the front
+        # still fits. The minimum across all views must decide the verdict.
+        packed,_ = build(data,"sculta",95,views=[(90,data)],marks=[mark])
+        body = check_glb(packed)["parts"][0]
+        self.assertGreaterEqual(body["views"][0]["fit"],.95)
+        self.assertGreater(body["fit"],.90)
+        self.assertLess(body["fit"],.95)
+        self.assertFalse(body["passed"])
+
+    def test_thin_feature(self):
+        mask = np.zeros((SIZE,SIZE),np.uint8)
+        cv2.ellipse(mask,(320,320),(16,2),-12,0,180,1,1)
+        view = View(0,np.zeros((SIZE,SIZE,3),np.uint8),mask,{})
+        part = layer("Brow L","Face",mask.copy(),"Face",2)
+        for engine in ("sculta","build123d"):
+            result = solve(part,{0:view},engine,1,{"Face":np.zeros_like(mask,"f")},lambda:None)
+            actual = np.isfinite(raster(project(result.v,view.overlay)[result.f]))
+            self.assertGreaterEqual(iou(actual,mask),.95)
+            self.assertEqual(result.report["fit"],iou(actual,mask))
+
+    def test_face_features(self):
+        from matplotlib import get_data_path
+        photo = (Path(get_data_path())/"sample_data"/"grace_hopper.jpg").read_bytes()
+        for engine in ("sculta","build123d"):
+            data,_ = build(photo,engine)
+            info = check_glb(data)
+            features = {p["name"] for p in info["parts"] if p["category"]=="Face"}
+            self.assertTrue({"Eye L","Eye R","Iris L","Iris R","Brow L","Brow R",
+                             "Nose","Upper lip","Lower lip"}<=features)
+            self.assertGreaterEqual(info["fit"],.95)
 
     def test_bad_input(self):
         for data,engine,depth in [(b"invalid","sculta",100),(b"","shell",100),(b"","build123d",999)]:

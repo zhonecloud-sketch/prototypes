@@ -13,7 +13,7 @@ from reference import trace, read_photo
 import geometry
 import portrait
 
-THRESHOLD = .90
+THRESHOLD = .95
 ANGLES = (0,90,180,-90,45,-45)
 
 

@@ -161,17 +161,24 @@ input[type=range]::-moz-range-thumb{background:white;width:11px;height:11px;bord
 #outline path{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;filter:drop-shadow(0 1px 1.3px #24153b55)}
 .stage.overlay .studio-floor,.stage.overlay .tip,.stage.engaged .tip{opacity:0}
 .stage.overlay #viewport{cursor:default}
-.stage.overlay .model-data{max-width:22%}
+.stage.overlay .model-data{max-width:22%;padding:8px 12px;background:#ffffffef;border-radius:12px}
 .overlay-controls{position:absolute;bottom:var(--inset);left:50%;transform:translateX(-50%);width:min(350px,43%);padding:12px 16px;border-radius:15px;z-index:4;display:grid;gap:9px}
-.angle-tabs{display:flex;gap:3px;justify-content:center}
+#face-nav{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);padding-bottom:5px}
+#face-nav button,#review-face{min-height:38px;font-size:14px}
+#face-prev,#face-next{width:48px;color:var(--accent-ink);background:var(--lavender);border-radius:9px}
+#feature-name{flex:1;font-size:14px;text-align:center;font-variant-numeric:tabular-nums}
+#face-done{margin-left:6px}
+.angle-tabs{display:flex;gap:3px;justify-content:center;flex-wrap:wrap}
 .angle-tabs button{font-size:12px;min-height:29px;flex:1;color:#62657b;border-radius:7px;padding:0 5px}
+.angle-tabs button.miss{color:#995716;box-shadow:inset 0 -2px #d78132}
 .blend{gap:12px;color:#585a73;font-size:12px;font-weight:600}
 .blend output{font-variant-numeric:tabular-nums;min-width:33px;text-align:right}
-.trace-row{gap:6px}
+.trace-row{gap:6px;flex-wrap:wrap}
 .trace-row button,.trace-row strong{font-size:12px;gap:5px;color:#696c83}
 .trace-row strong{color:#137457;font-variant-numeric:tabular-nums}
 .trace-row strong.fail{color:#ad542b}
-.trace-row button[aria-pressed=false]{opacity:.52}
+.trace-row button[aria-pressed=false]{color:#74768a}
+.trace-row button[aria-pressed=false] .keyline{opacity:.42}
 .keyline{width:14px;border-bottom:2px dashed #e16226}
 #corrected .keyline{border-style:solid;border-color:#06ac89}
 .stage.overlay .stage-bottom .exports #parts{display:none}
@@ -187,11 +194,12 @@ body:has(.stage.expanded),body:has(dialog[open]){overflow:hidden}
 .job-step{gap:8px}
 .job .spinner{width:15px;height:15px}
 .job p{font-size:12px;color:#63667e;margin-top:4px}
-.notice{font-size:13px;font-weight:560;width:max-content;bottom:16%;text-align:center}
+.notice{font-size:13px;font-weight:560;width:max-content;bottom:16%;text-align:center;pointer-events:none}
 #inspector{display:flex;flex-direction:column;gap:17px;flex:1;min-height:0}
 #report{font-size:13px;line-height:1.53;color:#66687f}
 #report strong{display:block;font-size:16px;color:var(--ink);margin-bottom:4px;letter-spacing:-.25px}
 #report .text-button{margin-top:6px}
+#report .text-button+.text-button{margin-left:12px}
 #part-list{min-height:138px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#deddea transparent;overscroll-behavior:contain;padding-right:3px}
 .part-row{display:flex;align-items:center;gap:4px;border-radius:11px;padding:3px 6px}
 .part-row.active{background:#f2efff;color:var(--accent-ink)}
@@ -326,8 +334,14 @@ dialog::backdrop{background:#1d19414d;backdrop-filter:blur(4px);-webkit-backdrop
   .stage.overlay .overlay-controls{left:var(--inset);bottom:11px;padding:7px 11px;gap:4px;width:calc(100% - 2*var(--inset) - 48px);max-width:370px}
   .stage.overlay .tools{top:42%}
   .blend{font-size:11px;gap:9px}
-  .trace-row button,.trace-row strong{font-size:11px}
-  .angle-tabs button{font-size:11px;padding:0 4px;min-height:24px}
+  .trace-row button,.trace-row strong{font-size:12px;min-height:30px;display:flex;align-items:center}
+  #face-nav button,#feature-name{font-size:13px}
+  #face-done{margin-left:2px}
+  .angle-tabs button{font-size:13px;padding:0 4px;min-height:34px}
+  .stage.overlay:has(#face-nav:not([hidden])):not(.expanded){height:clamp(390px,58svh,550px)}
+  #report .text-button{min-height:36px;font-size:14px}
+  .part-row button:first-child{font-size:14px;min-height:42px}
+  .part-row .icon{width:40px;height:40px}
   .job{bottom:19%;font-size:13px;padding:12px 15px}
   .job-content img{height:43px;width:43px}
   .job-content{gap:10px}
@@ -403,7 +417,8 @@ dialog::backdrop{background:#1d19414d;backdrop-filter:blur(4px);-webkit-backdrop
   .accuracy-note{font-size:12px}
   .tabs button{font-size:13px}
   .engine-content small{font-size:11px}
-  .trace-row button,.trace-row strong{font-size:10px}
+  #face-nav button,#feature-name,.trace-row button,.trace-row strong{font-size:12px}
+  #face-prev,#face-next{width:42px}
   #stats{font-size:10.5px}
 }
 @media (max-height:480px) and (orientation:landscape){
