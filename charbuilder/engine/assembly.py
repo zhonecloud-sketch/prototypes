@@ -52,6 +52,9 @@ class Result:
     f: np.ndarray
     report: dict
     front: np.ndarray | None = None
+    texture: np.ndarray | None = None
+    uv: np.ndarray | None = None
+    normals: np.ndarray | None = None
 
 
 @lru_cache(maxsize=1)
@@ -270,10 +273,16 @@ def mono(part,views,engine,amount,precision,fields):
     return v/SIZE,f,z
 
 
-def measure(v,f,views,masks):
+def measure(v,f,views,masks,grid=None):
     scores = []
+    # Include the same rounding as an exported mesh loaded at its pivot.
+    local,centre = geometry.local_coordinates(v)
+    v = local+centre
     for angle,mask in masks.items():
-        actual = np.isfinite(raster(project(v,views[angle].overlay)[f]))
+        projected = project(v,views[angle].overlay)
+        if grid:
+            projected[:,:2] = (projected[:,:2]-[grid["x"],grid["y"]])*grid["scale"]
+        actual = np.isfinite(raster(projected[f]))
         scores.append(dict(angle=angle,fit=iou(actual,mask),after=outline(actual)))
     return scores
 
@@ -300,7 +309,12 @@ def solve(part,views,engine,amount,fields,progress):
         low = min(s["fit"] for s in scores)
         if best is None or (low,sum(s["fit"] for s in scores))>best[:2]:
             best = (low,sum(s["fit"] for s in scores),scores,v,f,z)
-    low,_,scores,v,f,z = best
+    _,_,scores,v,f,z = best
+    return measured(part,v,f,initial,scores,z)
+
+
+def measured(part,v,f,initial,scores,z=None):
+    low = min(s["fit"] for s in scores)
     if not np.isfinite(v).all() or np.ptp(v[:,2])<.0001:
         raise ValueError("Could not estimate depth. Try a clearer reference.")
     details = []

@@ -8,6 +8,7 @@ import assembly as cad
 from projection import SIZE, project, iou, outline, raster
 import glb
 import reference
+from geometry import local_coordinates
 
 ENGINES = ("sculta","build123d")
 MAX_TOTAL = 20*1024*1024
@@ -77,6 +78,15 @@ def build(data,engine,depth=100,progress=lambda stage:None,*,views=(),guided=Tru
         if not started:
             progress("correcting")
             started = True
+    if kind in ("automatic","marked") and main.points is not None and not mono:
+        import figure
+        detected = len(parts)-len(marks)
+        results = figure.fit(images,cameras,parts[:detected],engine,depth/100,correcting)
+        if results:
+            # The close-up can recover extra features. Keep every manual trace.
+            parts = parts[detected:]
+            if marks:
+                surfaces["Body"] = cad.support(results[0],main)
     for part in parts:
         args = surfaces if part.mode=="layer" else fields
         result = cad.solve(part,cameras,engine,depth/100,args,correcting)
@@ -90,7 +100,8 @@ def build(data,engine,depth=100,progress=lambda stage:None,*,views=(),guided=Tru
         target = camera.mask
         combined = np.zeros_like(target)
         for res in results:
-            combined |= np.isfinite(raster(project(res.v,camera.overlay)[res.f])).astype("uint8")
+            local,centre = local_coordinates(res.v)
+            combined |= np.isfinite(raster(project(local+centre,camera.overlay)[res.f])).astype("uint8")
         trace.append(dict(angle=angle,fit=iou(combined,target),after=outline(combined),target=outline(target)))
     scores = [r.report for r in results]
     low = min(s["fit"] for s in scores)

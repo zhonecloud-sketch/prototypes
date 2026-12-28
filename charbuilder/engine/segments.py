@@ -37,19 +37,27 @@ def classify(rgba,include_hands):
     return labels,hands
 
 
-def registration(rgba,original,mask,angle,method,height=None):
+def registration(rgba,original,mask,angle,method,height=None,area=None):
     x,y,w,h = cv2.boundingRect(mask)
     if w<3 or h<3:
         raise ValueError("The image has no clear outline.")
     scale = min(608/max(w,h),height/h) if height else 608/max(w,h)
-    dx,dy = CENTRE-(x+(w-1)*.5)*scale,CENTRE-(y+(h-1)*.5)*scale
-    mat = np.float32([[scale,0,dx],[0,scale,dy]])
+    sx = scale
+    if area:
+        matched = area/(mask.sum()*scale)
+        if .88 < matched/scale < 1.12:
+            sx = round(w*matched)/w
+    dx,dy = CENTRE-(x+(w-1)*.5)*sx,CENTRE-(y+(h-1)*.5)*scale
+    mat = np.float32([[sx,0,dx],[0,scale,dy]])
     def warp(m):
         return np.uint8(cv2.warpAffine(m.astype("f"),mat,(SIZE,SIZE))>.5)
     def transform(p):
-        return p*scale+np.array([dx,dy]+([0] if p.shape[1]==3 else []))
+        result = p*scale
+        result[:,0] = p[:,0]*sx+dx
+        result[:,1] += dy
+        return result
     rgb = cv2.warpAffine(rgba[:,:,:3],mat,(SIZE,SIZE))
-    overlay = dict(x=dx+.5-.5*scale,y=dy+.5-.5*scale,width=rgba.shape[1]*scale,
+    overlay = dict(x=dx+.5-.5*sx,y=dy+.5-.5*scale,width=rgba.shape[1]*sx,
                    height=rgba.shape[0]*scale,size=SIZE,sourceWidth=original[0],
                    sourceHeight=original[1],trace=method)
     return View(angle,rgb,warp(mask),overlay),warp,transform
@@ -86,7 +94,7 @@ def facial_parts(view,mask,parent):
             size = np.ptp(outline,axis=0)*.5
             iris = cv2.ellipse(np.zeros_like(mask),tuple(np.rint(centre).astype(int)),
                                tuple(np.rint(size).astype(int)),0,0,360,1,-1)&target
-            if iris.sum()>42:
+            if iris.sum()>=9:
                 parts[-1].visible[0] = target & (1-iris)
                 parts.append(layer("Iris "+name[-1],"Face",iris,parent,max(1.55,lift+1.1)))
     return parts
@@ -241,6 +249,10 @@ def detect(images,marks):
             parts.extend(manual_parts(marks,views[0],"Face"))
         return views,parts,kind
     mask,method = silhouette(rgba)
+    if points is None and rgba.shape[0]>1.6*rgba.shape[1]:
+        # A small head is easily missed when the detector resizes a whole
+        # figure. Keep the original origin and the full-body registration.
+        points = portrait.landmarks(rgba[:rgba.shape[1]])
     is_person = points is not None or bool(hands)
     view,warp,transform = registration(rgba,original,mask,0,method)
     cameras = {0:view}
@@ -248,7 +260,10 @@ def detect(images,marks):
     for angle,raw in images[1:]:
         photo,original = read_photo(raw)
         second,method = silhouette(photo)
-        other,_,_ = registration(photo,original,second,angle,method,height)
+        # Opposite drawings should cover the same area at the same height.
+        # Correct small scale differences in the photo, mask and overlay.
+        rear = angle==180 and method==view.overlay["trace"]=="sheet"
+        other,_,_ = registration(photo,original,second,angle,method,height,view.mask.sum() if rear else None)
         cameras[angle] = other
     mode = "hull" if any(abs(a) in (45,90) for a in cameras) else "base"
     body = Part("Body","Structure",{a:v.mask for a,v in cameras.items()},mode=mode)

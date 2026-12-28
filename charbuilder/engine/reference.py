@@ -63,6 +63,29 @@ def clean_mask(raw):
     return np.isin(labels, keep[areas[keep] >= max(8,areas[keep[0]]*.00055)]).astype("uint8")
 
 
+def sheet_subject(ink):
+    # A ruled character sheet can have a floor line touching both shoes.
+    # Separate thin rules before filling holes, so gaps between limbs survive.
+    h,w = ink.shape
+    if h<1.6*w:
+        return
+    margin = h//8
+    rows = np.flatnonzero(ink.mean(axis=1)>.85)
+    rows = rows[(rows<margin)|(rows>=h-margin)]
+    if not len(rows):
+        return
+    k = 2*max(2,h//450)+1
+    opened = cv2.morphologyEx(ink,cv2.MORPH_OPEN,np.ones((k,1),np.uint8))
+    if not np.any((ink[rows]-opened[rows]).mean(axis=1)>.18):
+        return
+    ink[rows] = opened[rows]
+    _,ids,stats,_ = cv2.connectedComponentsWithStats(ink)
+    if len(stats)>1:
+        main = 1+np.argmax(stats[1:,cv2.CC_STAT_AREA])
+        if stats[main,cv2.CC_STAT_HEIGHT]>.6*h and stats[main,cv2.CC_STAT_AREA]>.75*ink.sum():
+            return clean_mask(ids==main)
+
+
 def silhouette(rgba):
     rgb, alpha = rgba[:,:,:3], rgba[:,:,3]
     if np.mean(alpha < 110) > .005:
@@ -74,7 +97,11 @@ def silhouette(rgba):
         # Only remove background connected to the outer frame. A white face,
         # shirt or eye enclosed by the silhouette is part of the foreground.
         distance = np.linalg.norm(rgb.astype("f")-bg, axis=2)
-        possible = np.pad((distance < max(13,np.percentile(deviation,85)*2.1)).astype("uint8"),1,constant_values=1)
+        background = distance < max(13,np.percentile(deviation,85)*2.1)
+        subject = sheet_subject(np.uint8(~background))
+        if subject is not None:
+            return subject, "sheet"
+        possible = np.pad(background.astype("uint8"),1,constant_values=1)
         cv2.floodFill(possible,None,(0,0),2)
         flat = clean_mask(possible[1:-1,1:-1] != 2)
         if .012 < flat.mean() < .93:

@@ -36,6 +36,26 @@ If port 8765 is occupied, close the previous local server or run
 `charbuilder\.venv\Scripts\python.exe charbuilder\tools\local.py --open`
 after setup. A different port has separate browser history. [1][2]
 
+## Build from three drawings
+
+Select `name_front.png`, `name_back.png` and `name_side.png` together in any
+order. Start at **100% depth**. Check the labels before building. They denote
+camera positions. A profile facing right uses **Left**, the default for a
+file called `side` or `profile`. A profile facing left uses **Right**. Use the
+dropdown under a thumbnail to change its direction. [2]
+
+Use the same standing pose and include the feet. With matching front, rear
+and profile drawings, the engine can fit separate cross sections for the
+torso, arms and feet. It uses the profile to estimate facial depth. This path
+needs detectable faces, arms and feet. Other sets use the general outline
+solver. The unseen side is estimated. [4][6]
+
+On a tall, plain sheet the engine can separate thin horizontal rules and
+detached captions from a dominant figure. It aligns the subject heights and
+corrects small rear scale differences using the area of the front outline.
+Check **Overlay** for each view. If a caption touches the character, export
+clean images of the same pose and rebuild. [4][6]
+
 ## Inspect the fit
 
 Open **Overlay** and choose **Review facial features** after a build with
@@ -48,6 +68,11 @@ the shared pixel area divided by the combined area, also called intersection
 over union. Selecting a failing part opens its weakest direction in Overlay.
 Check the trace, view directions and depth before rebuilding. A high score
 cannot verify an undetected feature or unseen depth. [2][4]
+
+For a fitted standing figure the engine measures facial features on a finer
+grid sampled from the front image. The `grid` entry in the GLB fit record
+gives its origin and scale. This reduces rounding error on small features.
+The amount of visible detail still depends on the source image. [6]
 
 ## Local checks
 
@@ -71,8 +96,9 @@ npm ci --prefix engine --ignore-scripts --no-fund --no-audit
 ENGINE="$PWD/engine" .venv/bin/python tools/local.py --port 8765 --open
 ```
 
-Expect seven tests ending in `OK`. They check both builders, file structure,
-thin strokes, facial details and a deliberately mismatched view. The separate
+Expect ten tests ending in `OK`. They check both builders, file structure,
+thin strokes, facial details, printed sheets, texture alignment, a standing
+figure and a deliberately mismatched view. The separate
 Mac portrait review launcher needs the private study files and the original
 Sites environment. Neither is needed for the normal studio. [1][5]
 
@@ -87,3 +113,6 @@ Sites environment. Neither is needed for the normal studio. [1][5]
 [4] `engine/assembly.py`, `engine/projection.py` and `engine/segments.py`.
 
 [5] `engine/test_build.py`.
+
+[6] `engine/reference.py`, `engine/figure.py`, `engine/geometry.py` and
+`engine/build.py`.

@@ -84,6 +84,24 @@ def build123d(parts):
     return np.concatenate(triangles)
 
 
+def loft(rings,engine,segments):
+    # Sections are (centre X, image row, centre depth, X radius, Z radius).
+    # Both kernels loft up the CAD Z axis. Return pixel coordinates here.
+    if engine=="sculta":
+        raw = sculta([dict(rings=rings.tolist(),segments=segments)])
+    else:
+        import build123d as bd
+        wires = [bd.Wire.make_ellipse(float(rx),float(rz),plane=bd.Plane((float(x),float(z),float(y))))
+                 for x,y,z,rx,rz in rings]
+        body = bd.Solid.loft(wires,ruled=True)
+        if not body.is_valid or body.volume<=0:
+            raise RuntimeError("Could not join the figure sections.")
+        points,faces = body.tessellate(.18,4*np.pi/segments)
+        raw = np.float32([tuple(v) for v in points])[faces]
+    v,index = np.unique(np.round(raw.reshape(-1,3),4),axis=0,return_inverse=True)
+    return v[:,[0,2,1]],index.astype(np.uint32).reshape(-1,3)
+
+
 def prism(parts, rgb, engine):
     if engine not in {"sculta","build123d"}:
         raise ValueError("Select Sculta or build123d.")
@@ -166,6 +184,12 @@ def shape(v, faces, fields, engine, amount, portrait_points=None):
     v[:,:2] -= (SIZE-1)*.5
     v /= SIZE
     return v, z, xy
+
+
+def local_coordinates(v):
+    # The GLB stores single-precision vertices relative to an editable pivot.
+    centre = (v.min(0)+v.max(0))*.5
+    return np.float32(v-centre),centre
 
 
 def normals(v, f):

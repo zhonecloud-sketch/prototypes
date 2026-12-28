@@ -5,14 +5,18 @@ import json
 from pathlib import Path
 import struct
 import unittest
+from unittest.mock import patch
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw
-from assembly import View, solve
+from assembly import View, Result, solve
 from build import build, unpack
-from reference import register
-from projection import SIZE, raster, project, iou
+from reference import register, read_photo, silhouette
+from projection import CENTRE, SIZE, raster, project, iou
 from segments import layer
+import figure
+import portrait
+import segments
 
 
 def fixture(transparent=True, colour="#ef7736"):
@@ -28,6 +32,29 @@ def fixture(transparent=True, colour="#ef7736"):
     data = io.BytesIO()
     base.save(data,"PNG")
     return data.getvalue()
+
+
+def sheet(profile):
+    # A standing figure with a printed caption and a rule across the shoes.
+    width = 160 if profile else 200
+    mid = width//2
+    paper = Image.new("RGB",(width,640),"white")
+    draw = ImageDraw.Draw(paper)
+    hair,skin,fabric = (54,31,24),(181,128,92),(102,122,213)
+    draw.ellipse((mid-36,16,mid+36,118),fill=hair)
+    draw.rectangle((mid-18,100,mid+18,155),fill=hair)
+    draw.rounded_rectangle((mid-54,135,mid+54,578),radius=26,fill=fabric)
+    draw.rounded_rectangle((mid-70,145,mid+70,227),radius=19,fill=fabric)
+    for x in ([mid] if profile else [mid-62,mid+62]):
+        draw.rounded_rectangle((x-10,209,x+10,367),radius=10,fill=skin)
+    for x in ([mid] if profile else [mid-22,mid+22]):
+        draw.rounded_rectangle((x-11,570,x+11,623),radius=8,fill=skin)
+    for y in [7,622]:
+        draw.line((0,y,width-1,y),fill="black",width=2)
+    draw.text((mid-13,626),"SIDE" if profile else "FRONT",fill="black")
+    out = io.BytesIO()
+    paper.save(out,"PNG")
+    return out.getvalue()
 
 
 def check_glb(data):
@@ -153,6 +180,65 @@ class TestEngines(unittest.TestCase):
             self.assertTrue({"Eye L","Eye R","Iris L","Iris R","Brow L","Brow R",
                              "Nose","Upper lip","Lower lip"}<=features)
             self.assertGreaterEqual(info["fit"],.95)
+
+    def test_sheet(self):
+        for profile in (False,True):
+            rgba,_ = read_photo(sheet(profile))
+            mask,method = silhouette(rgba)
+            self.assertEqual(method,"sheet")
+            self.assertEqual(cv2.boundingRect(mask)[1:],(16,141 if profile else 145,608))
+            self.assertFalse(mask[622,0])
+            self.assertFalse(mask[624:].any())
+            if not profile:
+                self.assertFalse(mask[611,100])
+                self.assertTrue(mask[622,78])
+
+    def test_figure(self):
+        # Keep the regression reproducible without storing private photos.
+        # Simulate the detector responses on the test drawing. Both geometry
+        # kernels, the crop, projection tests and export run unmodified.
+        from matplotlib import get_data_path
+        photo = (Path(get_data_path())/"sample_data"/"grace_hopper.jpg").read_bytes()
+        points = portrait.landmarks(read_photo(photo)[0])
+        points = (points-points[168])*(34/np.ptp(points[portrait.OVAL,0]))
+        def labels(rgba,hands):
+            red = rgba[:,:,0]
+            return np.uint8((red==54).astype(int)+2*(red==181)+4*(red==102)),[]
+        def landmarks(rgba):
+            if rgba.shape[0]>rgba.shape[1]:
+                return None
+            p = points.copy()
+            if rgba.shape[1]==160:
+                p[:,0] = p[:,2]+34
+            return p+[rgba.shape[1]/2,69,0]
+        front,side = sheet(False),sheet(True)
+        belt = {"name":"Belt","points":[[.3,.43],[.7,.43],[.7,.45],[.3,.45]]}
+        with patch.object(portrait,"landmarks",landmarks),patch.object(segments,"classify",labels):
+            for engine in ("sculta","build123d"):
+                data,_ = build(front,engine,views=[(180,front),(-90,side)],marks=[belt])
+                info = check_glb(data)
+                self.assertEqual(info["parts"][-1]["name"],"Belt")
+                faces = [p for p in info["parts"] if p["category"]=="Face"]
+                self.assertEqual(len(faces),9)
+                self.assertTrue(all(p["views"][0]["grid"]["scale"]>1 for p in faces))
+                self.assertGreaterEqual(info["fit"],.95)
+                self.assertGreaterEqual(min(v["fit"] for v in info["silhouettes"]),.95)
+
+    def test_cut_texture(self):
+        # Use XY as texture coordinates. Both must interpolate along the same
+        # edge, including triangles cut on two sides of a shared diagonal.
+        mask = np.zeros((SIZE,SIZE),np.uint8)
+        mask[10:240,10:125] = 1
+        view = View(0,np.zeros((SIZE,SIZE,3),np.uint8),mask,{})
+        part = layer("Hair","Accessory",mask,"Body",1)
+        xy = np.float32([[80,100],[160,100],[160,200],[80,200]])
+        v = np.column_stack([xy[:,0]-CENTRE,CENTRE-xy[:,1],np.zeros(4,"f")])/SIZE
+        f = np.uint32([[0,2,1],[0,3,2]])
+        n = np.tile(np.float32([0,0,1]),(4,1))
+        base = Result(part,v,f,{},uv=xy[f],normals=n)
+        surface = figure.cover(base,part,{0:view},np.zeros_like(mask,"f"))
+        actual = project(surface.v,view.overlay)[surface.f,:2]
+        np.testing.assert_allclose(actual,surface.uv,atol=.0001)
 
     def test_bad_input(self):
         for data,engine,depth in [(b"invalid","sculta",100),(b"","shell",100),(b"","build123d",999)]:

@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import distance_transform_edt
 from scipy.sparse import coo_matrix
-from geometry import normals
+from geometry import normals, local_coordinates
 from projection import SIZE, camera, project
 
 PAD = 6
@@ -43,6 +43,11 @@ def patches(results,views):
     boxes = {}
     for i,res in enumerate(results):
         p = res.part
+        if res.uv is not None:
+            # Fitted garment and hair surfaces share the body's colour map.
+            if res.texture is not None:
+                boxes[i,0] = (0,0,res.texture)
+            continue
         default = swatch(res,views)
         for angle,mask in p.masks.items():
             x,y,w,h = cv2.boundingRect(mask)
@@ -109,7 +114,15 @@ def smooth_normals(v,f):
 
 def unwrap(i,result,views,boxes,layout,dims):
     v,f = result.v,result.f
-    nrm = smooth_normals(v,f)
+    nrm = result.normals if result.normals is not None else smooth_normals(v,f)
+    if result.uv is not None:
+        xy = result.uv.reshape(-1,2)
+        key = i if result.texture is not None else 0
+        _,first,index = np.unique(np.column_stack([f.ravel(),xy]),axis=0,
+                                  return_index=True,return_inverse=True)
+        src = f.ravel()[first]
+        uv = (xy[first]+np.array(layout[key,0])+PAD+.5)/dims
+        return src,nrm[src],uv,index.ravel()
     angles = [a for idx,a in boxes if idx==i]
     if set(angles)=={0,None} and result.front is not None:
         which = (result.front[f].mean(axis=1)<0).astype('i')
@@ -170,9 +183,8 @@ def export(results,views,details):
         return len(accessors)-1
     for i,res in enumerate(results):
         table,nrm,uv,index = unwrap(i,res,views,boxes,layout,dims)
-        centre = (res.v.min(0)+res.v.max(0))*.5
-        pos = res.v[table]-centre
-        attrs = {"POSITION":attribute(pos.astype("<f4"),"VEC3",position=True),
+        pos,centre = local_coordinates(res.v)
+        attrs = {"POSITION":attribute(pos[table].astype("<f4"),"VEC3",position=True),
                  "NORMAL":attribute(nrm.astype("<f4"),"VEC3"),
                  "TEXCOORD_0":attribute(uv.astype("<f4"),"VEC2")}
         small = len(table)<65535

@@ -380,6 +380,8 @@ export async function show(data,sources,name){
     node.traverse(m=>{
       if(!m.isMesh)return;
       const material=m.material;
+      // Preserve small features where a curved texture is viewed obliquely.
+      if(material.map)material.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
       surfaces.push({m:material,color:material.color.clone(),emission:material.emissive.clone(),roughness:material.roughness,metallic:material.metalness});
     });
     return {name:item.name,node,surfaces,options:defaults()};
