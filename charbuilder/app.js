@@ -189,6 +189,38 @@ async function normalise(file){
     return {name:file.name,url,blob:file,width:w,height:h};
   }catch(e){URL.revokeObjectURL(url);throw e}
 }
+function directionHint(name,profile=true){
+  const words=name.toLowerCase().split(/[-_. ]+/);
+  const label=words.find(word=>['right','back','left','front'].includes(word));
+  if(label)return {right:90,back:180,left:-90,front:0}[label];
+  if(profile&&(words.includes('side')||words.includes('profile')))return -90;
+}
+function assignViews(next,fresh){
+  // File pickers can sort Back before Front. Reserve named directions
+  // before allowing an unlabelled file to take one of those slots.
+  const front=fresh.find(img=>directionHint(img.name)===0);
+  if(!next.length){
+    const first=front||fresh.find(img=>directionHint(img.name)===undefined)||fresh[0];
+    first.angle=0;next.push(first);
+  }else if(front&&!marks.length){
+    const hint=directionHint(next[0].name);
+    if(hint&&!next.some(p=>p.angle===hint)){
+      next[0].angle=hint;front.angle=0;next.unshift(front);
+    }
+  }
+  const used=new Set(next.map(p=>p.angle));
+  for(const profile of [false,true])for(const item of fresh){
+    const hint=directionHint(item.name,profile);
+    if(item.angle===undefined&&hint!==undefined&&!used.has(hint)){
+      item.angle=hint;used.add(hint);
+    }
+  }
+  for(const item of fresh){
+    if(item.angle===0)continue;
+    item.angle??=angles.find(a=>!used.has(a));
+    used.add(item.angle);next.push(item);
+  }
+}
 async function filesAdded(input,append){
   if(pendingFiles||busy()||!input.length)return;
   const next=append?[...selection]:[];
@@ -196,20 +228,13 @@ async function filesAdded(input,append){
   const fresh=[];
   pendingFiles=true;
   try{
-    for(const f of input){
-      const item=await normalise(f);
-      item.angle=angles.find(a=>!next.some(img=>img.angle===a));
-      const hint=f.name.toLowerCase().match(/(?:^|[-_. ])(right|back|left|front)(?=[-_. ]|$)/)?.[1];
-      if(hint&&next.length){
-        const direction={right:90,back:180,left:-90,front:0}[hint];
-        if(!next.some(p=>p.angle===direction))item.angle=direction;
-      }
-      next.push(item);fresh.push(item);
-    }
-    if(next.reduce((total,p)=>total+(p.blob?.size||0),0)>20*mb)throw Error('Choose up to 20 MB across all views.');
+    for(const f of input)fresh.push(await normalise(f));
+    if([...next,...fresh].reduce((total,p)=>total+(p.blob?.size||0),0)>20*mb)throw Error('Choose up to 20 MB across all views.');
+    assignViews(next,fresh);
     if(!append){marks=[];guided=false}
     changeSelection(next);
-    if(next.length>1)viewer.notify('Check the direction below each image.');
+    if(next.length>1)viewer.notify(fresh.some(p=>/(?:^|[-_. ])(side|profile)(?=[-_. ]|$)/i.test(p.name))?
+      'Profile facing right? Use Left. Facing left? Use Right.':'Check the direction below each image.');
   }catch(err){fresh.forEach(p=>URL.revokeObjectURL(p.url));fail(err.message)}
   finally{pendingFiles=false}
 }
@@ -354,8 +379,9 @@ $('settings').onsubmit=async e=>{
     const key=[...crypto.getRandomValues(new Uint8Array(32))].map(v=>v.toString(16).padStart(2,'0')).join('');
     const images=await Promise.all(selection.map(async({url,blob,...rest})=>({...rest,blob:blob||await (await read(url)).blob()})));
     if(images.reduce((n,img)=>n+img.blob.size,0)>20*mb)return fail('Choose up to 20 MB across all views.');
+    const name=sample?samples.find(e=>e[0]===sample)[1]:rootName(images[0].name);
     const job={id,key,images,engine:$('settings').elements.engine.value,depth:Number($('depth').value),
-      name:sample?samples.find(e=>e[0]===sample)[1]:rootName(images[0].name),created:Date.now(),local,study,
+      name:images.length>1?name.replace(/[-_. ]+front$/i,'')||name:name,created:Date.now(),local,study,
       sample,guided:guided&&!!sample&&!marks.length,marks:structuredClone(marks)};
     await run(job,true);
   }catch(err){fail(err.message)}
@@ -403,7 +429,7 @@ $('close-dialog').onclick=()=>$('dialog').close();
 $('dialog').onclick=e=>{if(e.target===$('dialog'))$('dialog').close()};
 $('history').onclick=historyList;
 function help(topic){
-  const views='<section><h3>One subject, up to six views</h3><p>Start with the front. Add the right, back, left or either three-quarter view. Use the same pose and camera height. Each direction describes where the camera stands relative to the front view.</p></section>';
+  const views='<section><h3>One subject, up to six views</h3><p>Use the same pose and camera height. Name images front, right, back or left to sort them automatically. Otherwise, start with the front. Change a direction below its image.</p><p>Directions describe the camera position. A profile facing right uses Left. A profile facing left uses Right. A file named side or profile defaults to Left.</p></section>';
   const fit='<section><h3>What 95% means</h3><p>Each part must reach 95% overlap in every measured direction. We divide the area shared by the outline and the projected mesh by the area they cover together. Extra portrait views can guide depth through matching facial landmarks.</p></section><section><h3>Check the trace</h3><p>Open Overlay after building. White marks the target, green the corrected mesh. Turn on Before for the orange starting outline. Choose Review facial features to zoom in and step through each detected feature. Full view returns to the whole model.</p><p>Parts below 95% need review. Check the directions or trace a clearer outline and rebuild. Scores measure the supplied or detected outline. They cannot certify unseen depth or find missing parts.</p></section>';
   const usage='<section><h3>Try an example</h3><p>Each sample opens its original 3D model. Build it with either engine to see the reconstruction. The labelled option supplies separate 2D outlines. Switch it off to test automatic detection. Use Trace parts to add your own outlines.</p></section><section><h3>Inspect and export</h3><p>Drag to rotate. Pinch or scroll to zoom. Select a part to change its tint, surface or size. Isolate affects the preview. An eye button controls which parts appear in the download.</p></section>';
   const privacy='<section><h3>Where images go</h3><p>'+(local?'This local session builds models on this computer.':'The ChatGPT Site sends your images to a GitHub Actions runner. Upload only images you have permission to share. Inputs are removed after the build. Model access expires after 24 hours. Public workflow logs identify jobs by random ID.')+' History keeps up to eight recent builds in this browser, including the references. Clear an entry to remove the local copy.</p></section>';
