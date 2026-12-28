@@ -1,7 +1,6 @@
 """Build real solids, then register the front and back to the image overlay."""
 import atexit
 import json
-import select
 import threading
 from pathlib import Path
 import subprocess
@@ -46,16 +45,22 @@ def sculta(parts):
             close()
             _node = subprocess.Popen(["node",str(Path(__file__).with_name("sculta.mjs"))],
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-        _node.stdin.write(json.dumps({"parts":parts}).encode()+b"\n")
-        _node.stdin.flush()
-        if not select.select([_node.stdout],[],[],45)[0]:
+        # Windows select() only accepts sockets. Killing a stalled worker
+        # releases both the request pipe and any partial mesh read.
+        timer = threading.Timer(45,_node.kill)
+        timer.start()
+        try:
+            _node.stdin.write(json.dumps({"parts":parts}).encode()+b"\n")
+            _node.stdin.flush()
+            size = int(_node.stdout.readline(16) or b"0")
+            if not 84 < size < 20_000_000:
+                raise RuntimeError("Sculta could not close the outline.")
+            data = _node.stdout.read(size)
+        except (OSError,ValueError,RuntimeError) as exc:
             close()
-            raise RuntimeError("Sculta timed out.")
-        size = int(_node.stdout.readline(16) or b"0")
-        if not 84 < size < 20_000_000:
-            close()
-            raise RuntimeError("Sculta could not close the outline.")
-        data = _node.stdout.read(size)
+            raise RuntimeError("Sculta failed to return a mesh.") from exc
+        finally:
+            timer.cancel()
     count = int.from_bytes(data[80:84],"little")
     if count <= 0 or count*50+84 != len(data):
         raise RuntimeError("Invalid Sculta mesh.")

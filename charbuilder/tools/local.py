@@ -1,4 +1,4 @@
-"""Run a private, in-memory review on this Mac. Start at the prototypes root."""
+"""Run Charbuilder and its in-memory job queue on this computer."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from email.parser import BytesParser
@@ -54,6 +54,13 @@ class Local(SimpleHTTPRequestHandler):
 
     def send_head(self):
         path = Path(self.translate_path(self.path)).resolve()
+        url = urllib.parse.urlsplit(self.path)
+        if (self.permitted() and url.path in ("/","/charbuilder","/charbuilder/","/charbuilder/index.html")
+                and url.query not in ("local=1","study=portrait")):
+            self.send_response(302)
+            self.send_header("Location","/charbuilder/?local=1")
+            self.end_headers()
+            return
         permitted = (path.is_relative_to(ROOT/"charbuilder") or path.is_relative_to(ROOT/"lib"/"three"))
         if not self.permitted() or not permitted or any(s.startswith('.') for s in path.relative_to(ROOT).parts):
             self.send_error(403)
@@ -95,11 +102,16 @@ class Local(SimpleHTTPRequestHandler):
                 uid = fields["id"]
                 if not VALID_ID.fullmatch(uid) or not re.fullmatch(r"[0-9a-f]{64}",fields["key"]):
                     raise ValueError
-                if len(images)!=len(angles) or not 1<=len(images)<=6:
+                if len(images)!=len(angles) or not 1<=len(images)<=6 or angles[0]!=0:
+                    raise ValueError
+                marks = json.loads(fields["marks"])
+                if not isinstance(marks,list) or len(marks)>30:
                     raise ValueError
                 for key,row in list(JOBS.items()):
                     if row["created"]<time.time()-3600:
                         JOBS.pop(key,None)
+                if uid in JOBS and not compare_digest(fields["key"],JOBS[uid]["key"]):
+                    return self.reply({"error":"Build not found."},404)
                 if uid not in JOBS:
                     if len(JOBS)>=12:
                         oldest = next((k for k,v in list(JOBS.items()) if v["status"] in {"complete","failed"}),None)
@@ -109,7 +121,7 @@ class Local(SimpleHTTPRequestHandler):
                     job = dict(id=uid,status="queued",engine=fields["engine"],depth=int(fields["depth"]),
                                key=fields["key"],created=time.time())
                     JOBS[uid]=job
-                    POOL.submit(perform,job,list(zip(angles,images)),fields["guided"]=="true",json.loads(fields["marks"]))
+                    POOL.submit(perform,job,list(zip(angles,images)),fields.get("guided")=="true",marks)
                 return self.reply({"id":uid,"status":JOBS[uid]["status"]},202)
             url = self.path.split("/")
             if not 4<=len(url)<=5 or url[1:3]!=["api","jobs"] or length!=64:

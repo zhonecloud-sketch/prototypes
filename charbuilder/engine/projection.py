@@ -1,6 +1,7 @@
 """Render orthographic depth and compare projected mesh pixels with the input."""
 import ctypes
 from functools import lru_cache
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -13,14 +14,22 @@ CENTRE = (SIZE - 1)/2
 
 @lru_cache(maxsize=1)
 def compiler():
-    with tempfile.TemporaryDirectory(prefix="charbuilder-") as tmp:
-        path = str(Path(tmp)/"raster.so")
-        subprocess.run(["c++","-O3","-std=c++17","-shared","-fPIC",
-                        str(Path(__file__).with_name("raster.cpp")),"-o",path],check=True)
+    source = Path(__file__).resolve().with_name("raster.cpp")
+    if os.name=="nt":
+        # A loaded DLL stays locked on Windows. Keep it between builds.
+        path = source.parent/"__pycache__"/"raster.dll"
+        if not path.exists() or path.stat().st_mtime < source.stat().st_mtime:
+            path.parent.mkdir(exist_ok=True)
+            subprocess.run(["cmd.exe","/d","/c","raster.cmd"],cwd=source.parent,check=True)
         draw = ctypes.CDLL(path).raster
-        draw.restype = None
-        draw.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_int]
-        return draw
+    else:
+        with tempfile.TemporaryDirectory(prefix="charbuilder-") as tmp:
+            path = Path(tmp)/"raster.so"
+            subprocess.run(["c++","-O3","-std=c++17","-shared","-fPIC",source,"-o",path],check=True)
+            draw = ctypes.CDLL(path).raster
+    draw.restype = None
+    draw.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_int]
+    return draw
 
 
 def raster(triangles, size=SIZE):
