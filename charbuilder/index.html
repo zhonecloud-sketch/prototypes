@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="author" content="zhone">
+  <meta name="description" content="Turn a reference image into a coloured 3D model. Check each part against its outline and download a GLB.">
+  <title>Charbuilder · Image to 3D</title>
+  <link rel="preload" href="assets/dmsans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {"imports":{"three":"../lib/three/build/three.module.js","three/addons/":"../lib/three/addons/"}}
+  </script>
+</head>
+<body>
+  <header class="mast">
+    <div class="brand">
+      <svg width="38" height="40" viewBox="0 0 40 42" aria-hidden="true">
+        <path fill="#7356f8" d="M18 1.9a4 4 0 0 1 4 0l14 8.2a4 4 0 0 1 2 3.5v15.2a4 4 0 0 1-2 3.5l-14 8a4 4 0 0 1-4 0l-14-8a4 4 0 0 1-2-3.5V13.6a4 4 0 0 1 2-3.5Z"/>
+        <path fill="#5031d5" d="m20 21 18-10v17.8a4 4 0 0 1-2 3.5l-14 8a4 4 0 0 1-2 .54Z"/>
+        <path fill="#9c87ff" d="m3.1 10.8 14.9-9a4 4 0 0 1 4 0l14.9 9L20 21Z"/>
+        <path fill="#fff" d="m20 8.5 10.7 6.1-5.35 3.11L20 14.6l-5.36 3.08v6.45L20 27.2l5.35-3.07v-1.2l5.35-3.12v7.41L20 33.4 9.3 27.2V14.6Z"/>
+      </svg>
+      <h1>Charbuilder</h1>
+    </div>
+    <div class="mast-tools">
+      <button id="history" class="plain" aria-haspopup="dialog" title="Model history"><i data-icon="history"></i><span>History</span></button>
+      <span class="divider"></span>
+      <button id="help" class="icon" aria-label="Help" title="Help" aria-haspopup="dialog"><i data-icon="help"></i></button>
+    </div>
+  </header>
+  <main>
+    <section class="stage" id="stage" aria-label="Interactive 3D preview">
+      <div class="studio-floor" id="floor"></div>
+      <div id="viewport" tabindex="0" role="group" aria-label="3D model. Drag to rotate. Pinch or scroll to zoom. Use arrow keys to rotate and 0 to reset.">
+        <div class="loading" id="loading"><span class="spinner"></span><span>Opening preview</span></div>
+        <div class="photo-layer" id="photo-layer" hidden>
+          <img id="overlay-image" alt="">
+          <svg id="outline" viewBox="0 0 640 640" aria-hidden="true"></svg>
+        </div>
+      </div>
+      <div class="stage-top">
+        <div class="segments glass" aria-label="View mode" role="group">
+          <button data-view="solid" aria-pressed="true"><i data-icon="cube"></i>Model</button>
+          <button data-view="wire" aria-pressed="false"><i data-icon="wire"></i>Wireframe</button>
+          <button data-view="overlay" aria-pressed="false"><i data-icon="overlay"></i>Overlay</button>
+        </div>
+        <button id="expand" class="glass icon" title="Expand preview" aria-label="Expand preview" aria-pressed="false"><i data-icon="expand"></i></button>
+      </div>
+      <div class="tools glass" role="group" aria-label="Camera">
+        <button id="plus" class="icon" aria-label="Zoom in" title="Zoom in"><i data-icon="plus"></i></button>
+        <button id="minus" class="icon" aria-label="Zoom out" title="Zoom out"><i data-icon="minus"></i></button>
+        <span class="divider"></span>
+        <button id="fit" class="icon" aria-label="Reset view" title="Reset view"><i data-icon="fit"></i></button>
+        <button id="spin" class="icon" aria-label="Auto-rotate" title="Auto-rotate" aria-pressed="false"><i data-icon="spin"></i></button>
+      </div>
+      <div class="stage-bottom">
+        <div class="model-data">
+          <div class="model-title"><strong id="model-name">Pico</strong><span id="tag" class="tag">Sample</span></div>
+          <span id="stats"></span>
+        </div>
+        <div class="exports">
+          <button id="parts" class="glass pill" hidden><i data-icon="layers"></i><span>Parts</span><b id="part-count"></b></button>
+          <button id="download" class="glass pill" title="Download GLB" aria-label="Download GLB" disabled><i data-icon="download"></i><span>Download GLB</span></button>
+        </div>
+      </div>
+      <div class="overlay-controls glass" id="overlay-controls" hidden>
+        <div class="angle-tabs" id="overlay-angles" hidden></div>
+        <div class="blend"><label for="blend">Reference</label><input type="range" id="blend" min="0" max="100" value="48"><output for="blend" id="blend-value">48%</output></div>
+        <div class="trace-row" id="trace-row" hidden>
+          <button id="initial" aria-pressed="false"><span class="keyline"></span>Before</button>
+          <button id="corrected" aria-pressed="true"><span class="keyline"></span>Corrected</button>
+          <strong id="overlap"></strong>
+        </div>
+      </div>
+      <div id="tip" class="tip"><i data-icon="rotate"></i><span>Drag to rotate</span><b>·</b><span class="mouse">Scroll to zoom</span><span class="touch">Pinch to zoom</span></div>
+      <div id="job" class="job" role="status" hidden>
+        <div class="job-content">
+          <img id="job-image" alt="">
+          <div><div class="job-step"><span class="spinner"></span><strong id="job-step"></strong></div>
+          <p id="job-detail"></p></div>
+        </div>
+      </div>
+      <div class="notice" id="notice" role="status" hidden></div>
+    </section>
+
+    <aside id="panel" aria-label="Model settings">
+      <div class="tabs" role="group" aria-label="Workspace">
+        <button id="new-tab" aria-pressed="true"><i data-icon="addcube"></i>New model</button>
+        <button id="parts-tab" aria-pressed="false"><i data-icon="layers"></i>Parts<span id="parts-badge"></span></button>
+      </div>
+      <form id="settings">
+        <div class="section-body">
+          <section>
+            <div class="label-row"><h2>Reference images</h2>
+              <button id="clear" type="button" class="text-button" hidden><i data-icon="x"></i>Remove</button>
+            </div>
+            <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/avif" multiple hidden>
+            <button class="drop" id="drop" type="button" aria-label="Choose reference image">
+              <span id="empty">
+                <svg class="upload-art" width="58" height="51" viewBox="0 0 58 51" fill="none" aria-hidden="true">
+                  <rect x="2" y="12" width="37" height="31" rx="7" transform="rotate(-13 2 12)" fill="#e4dcff" stroke="#b5a4ff" stroke-width="1.5"/>
+                  <rect x="11" y="10" width="37" height="32" rx="7" fill="white" stroke="#7456ed" stroke-width="2.1"/>
+                  <path d="m12 34 9-9a3.3 3.3 0 0 1 4.6 0l6.3 6.1 4.4-4.2a3 3 0 0 1 4.2.1l7 6.7v2.5a6 6 0 0 1-6 5.2h-24a6 6 0 0 1-5.5-6Z" fill="#dcd4ff" stroke="#7456ed" stroke-width="1.9" stroke-linejoin="round"/>
+                  <circle cx="35" cy="19" r="3.4" fill="#9b83ff"/><circle cx="46" cy="38" r="10.5" fill="#6a4ce9" stroke="white" stroke-width="2"/>
+                  <path d="M46 33.5v9M41.5 38h9" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+                </svg>
+                <span class="upload-text"><span><strong>Upload images</strong><span class="desktop"> or drop here</span></span><small>JPG, PNG, WebP, AVIF · 12 MB each</small></span>
+              </span>
+              <span id="chosen" hidden><img id="thumb" alt=""><span class="file-info"><strong id="filename"></strong><small id="dimensions"></small><span>Change image</span></span></span>
+            </button>
+            <div id="references" hidden></div>
+            <div class="examples-head">Try an example</div>
+            <div id="examples" role="group" aria-label="Example reference images"></div>
+          </section>
+          <fieldset>
+            <legend>3D builder</legend>
+            <div class="engines">
+              <label class="engine">
+                <input type="radio" name="engine" value="sculta" checked>
+                <span class="engine-content">
+                  <svg class="engine-icon" viewBox="0 0 34 34" aria-hidden="true"><defs><radialGradient id="a" cx=".26" cy=".2" r=".91"><stop stop-color="#d5beff"/><stop offset=".51" stop-color="#9066ff"/><stop offset="1" stop-color="#4b29bb"/></radialGradient></defs><path d="M10.8 3.3C18.8-1 23 5.1 27.5 11c6 7.3 5.3 13.3-1.1 18.3-5.2 4.1-11 1.6-16.1-.9-7.6-3.7-10.8-10.3-6.8-16.9Z" fill="url(#a)"/><path d="M24.4 5.3c-5.1.9-6.8 3.8-6.5 9.5.4 6.4-5.8 10.8-11.6 8.7C4 22.6 2 20.9 2 18.1 2 24.3 7.5 29.9 14 30c7.3 0 9-6.1 8.6-10.4-.3-3.1.4-6 3.5-6.9 2.2-.6 3.7.1 5.1 1.4-1-5.1-3.6-9.2-6.8-8.8Z" fill="url(#a)"/></svg>
+                  <span class="radio-mark"></span><b>Sculta</b><small>Rounded forms</small>
+                </span>
+              </label>
+              <label class="engine">
+                <input type="radio" name="engine" value="build123d">
+                <span class="engine-content">
+                  <svg class="engine-icon" viewBox="0 0 34 34" aria-hidden="true"><path d="m17 1 14 8v16l-14 8L3 25V9Z" fill="#4591ed"/><path d="M17 17 3 9l14-8 14 8Z" fill="#91d2ff"/><path d="M17 17 31 9v16l-14 8Z" fill="#2851b8"/><path d="m16.8 8.2 7.1 4v8l-7.1 4.1-7-4.1v-8Z" fill="white"/><path d="m16.8 11.3 4.6 2.6v5.3l-4.6 2.7-4.6-2.7v-5.3Z" fill="#458ef0"/><path d="m16.8 11.3-4.6 2.6 4.6 2.6 4.6-2.6Z" fill="#b1e4ff"/></svg>
+                  <span class="radio-mark"></span><b>build123d</b><small>Defined edges</small>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+          <section class="depth">
+            <div class="label-row"><label for="depth">Model depth</label><button id="reset-depth" type="button" title="Reset to 100%"><output id="depth-value" for="depth">100%</output></button></div>
+            <input id="depth" type="range" min="40" max="160" step="5" value="100">
+          </section>
+          <button class="accuracy-note" type="button" id="accuracy"><i data-icon="focus"></i><span>Auto-correct outlines</span><strong>90% per part</strong><i data-icon="info"></i></button>
+        </div>
+        <div class="action-bar">
+          <div id="message" role="alert" hidden></div>
+          <button id="build" type="submit" class="primary"><i data-icon="sparkle"></i><span>Build 3D model</span></button>
+        </div>
+      </form>
+      <section id="inspector" hidden>
+        <div id="report"></div>
+        <div id="part-list"></div>
+        <div id="modifiers" hidden>
+          <div class="label-row"><h2 id="part-title">Part</h2><button class="text-button" id="reset-part">Reset</button></div>
+          <div class="mod-row"><label for="tint">Tint</label><input type="color" id="tint" value="#ffffff"><button class="small-button" id="isolate" aria-pressed="false">Isolate</button></div>
+          <label class="mod-label" for="roughness">Roughness <output id="roughness-value"></output></label>
+          <input type="range" id="roughness" min="0" max="100">
+          <label class="mod-label" for="metallic">Metallic <output id="metallic-value"></output></label>
+          <input type="range" id="metallic" min="0" max="100">
+          <label class="mod-label" for="size">Size <output id="size-value"></output></label>
+          <input type="range" id="size" min="60" max="150">
+        </div>
+      </section>
+    </aside>
+  </main>
+  <dialog id="dialog"><div class="dialog-head"><h2 id="dialog-title"></h2><button id="close-dialog" aria-label="Close" class="icon"><i data-icon="x"></i></button></div><div id="dialog-body"></div></dialog>
+  <script src="icons.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
