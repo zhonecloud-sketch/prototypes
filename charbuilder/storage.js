@@ -21,12 +21,30 @@ async function op(mode,callback){
   });
 }
 export const remove=id=>op('readwrite',s=>s.delete(id));
-export const get=id=>op('readonly',s=>s.get(id));
-export const all=async()=>(await op('readonly',s=>s.getAll())).sort((a,b)=>b.created-a.created);
+function restore(job){
+  for(const img of job?.images||[]){
+    if(img.blob instanceof ArrayBuffer){
+      img.blob=new Blob([img.blob],{type:img.type});
+      delete img.type;
+    }
+  }
+  return job;
+}
+export const get=async id=>restore(await op('readonly',s=>s.get(id)));
+const recent=async()=>(await op('readonly',s=>s.getAll())).sort((a,b)=>b.created-a.created);
+export const all=async()=>(await recent()).map(restore);
 export async function save(job) {
   try {
-    await op('readwrite',s=>s.put(job));
-    const jobs=await all();
+    try {
+      await op('readwrite',s=>s.put(job));
+    } catch {
+      // Some WebKit stores accept ArrayBuffers but reject File and Blob.
+      const images=await Promise.all(job.images.map(async img=>({
+        ...img,type:img.blob.type,blob:await img.blob.arrayBuffer()
+      })));
+      await op('readwrite',s=>s.put({...job,images}));
+    }
+    const jobs=await recent();
     for(const j of jobs.slice(8)) if(j.id!==job.id&&!j.key) await remove(j.id);
     return true;
   } catch {return false}
