@@ -331,6 +331,7 @@ h2 { font-size: var(--type-large); line-height: 1.02; }
 .section-icon { width: 33px; height: 33px; border-radius: 4px; margin-bottom: 13px; }
 .section-icon .icon { width: 22px; height: 22px; stroke-width: 1; }
 .intro { color: var(--muted); font-size: var(--type-small); margin-top: 7px; margin-bottom: 19px; }
+.intro a { color: var(--gold); text-underline-offset: 2px; }
 #settings, .court-form { display: grid; gap: 12px; }
 #settings label:not(.segment label), legend, .court-form label { display: grid; gap: 5px; color: #ddd6be; font-size: var(--type-small); font-weight: 600; }
 legend { padding: 0; margin-bottom: 5px; }

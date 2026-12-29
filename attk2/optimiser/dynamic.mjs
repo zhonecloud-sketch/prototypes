@@ -1,6 +1,6 @@
-// North Song · zhone. Planning reads the current position and prior standings.
+// ATTK2 · zhone. Planning reads the current position and prior standings.
 // No campaign seed, random draws or future turns enter the decision.
-import {settlementRoute} from '../assets/strategy.mjs';
+import {assessFront,canAddFront,dominanceFront,dominanceGoal,dominancePeace,settlementRoute} from '../assets/strategy.mjs';
 
 const limit = (x,min=0,max=1) => Math.min(max,Math.max(min,x));
 const percent = x => x>0 && x<.0001 ? 'less than 0.01%' : (100*x).toFixed(x<.01 ? 2 : 1)+'%';
@@ -8,7 +8,8 @@ const size = n => Math.round(n).toLocaleString('en-US');
 const power = (w,c,n) => w.combatPower(c,n);
 
 function position(w,p,history) {
-  const remaining = 12*w.options.years-w.elapsed;
+  const dominance = w.options.condition==='dominance';
+  const remaining = dominance ? Infinity : 12*w.options.years-w.elapsed;
   const ranking = w.ranking, rival = ranking.find(c=>c!==p);
   const total = w.map.landArea, gap = p.landArea-(rival?.landArea??0);
   const leading = ranking[0]===p;
@@ -32,26 +33,33 @@ function position(w,p,history) {
   const erosion = rolling && w.elapsed>rolling.month
     ? Math.max(0,rolling.share*total/100-p.landArea)/(w.elapsed-rolling.month) : 0;
   const recover = remaining>18 && erosion*Math.min(remaining,60)>projected-safety && erosion>0;
-  const safe = leading && projected>safety && !recover;
+  const safe = !dominance && leading && projected>safety && !recover;
   const urgency = limit((safety-projected)/Math.max(p.landArea,safety,1)) +
     (leading?0:limit(36/remaining));
   const {readiness,cover}=w.wartimeBudget(p);
   const depth = Math.min(remaining,Math.round(6+10*readiness/(1+urgency)));
-  return {remaining,ranking,rival,gap,projected,leading,total,safe,recover,urgency,wars,borders,
+  return {dominance,remaining,ranking,rival,gap,projected,leading,total,safe,recover,urgency,wars,borders,
     coalition,revolt,pressure,cover,readiness,depth,average:total/w.cells.length};
 }
 
 function research(w,p,s) {
   const fullness = p.population/Math.max(w.populationCapacity(p),1);
-  const rivalTech = s.rival?.tech.military??0;
-  const catchUp = limit((rivalTech-p.tech.military)/10,-.5,1);
-  // The economic return matters when normal revenue cannot sustain mobilisation.
-  const scores = {
-    military:1+.38*s.wars.length+catchUp+.35*s.urgency+(s.coalition ? .4 : 0),
-    economy:limit((1.25-s.cover)*3,0,4)+.35*(1-s.readiness),
-    farming:limit((fullness-.89)*17,0,2.2)*(s.wars.length ? .65 : 1),
-  };
-  const field=Object.keys(scores).sort((a,b)=>scores[b]-scores[a])[0];
+  let field;
+  if (s.dominance) {
+    // In a territorial race the court compares military technology with all
+    // neighbours, including the ones it must cross to reach the leader.
+    field=w.strategy.research(p);
+  } else {
+    const rivalTech = s.rival?.tech.military??0;
+    const catchUp = limit((rivalTech-p.tech.military)/10,-.5,1);
+    // The economic return matters when normal revenue cannot sustain mobilisation.
+    const scores = {
+      military:1+.38*s.wars.length+catchUp+.35*s.urgency+(s.coalition ? .4 : 0),
+      economy:limit((1.25-s.cover)*3,0,4)+.35*(1-s.readiness),
+      farming:limit((fullness-.89)*17,0,2.2)*(s.wars.length ? .65 : 1),
+    };
+    field=Object.keys(scores).sort((a,b)=>scores[b]-scores[a])[0];
+  }
   const reasons={
     military:'Military improves combat power across '+s.borders.size+(s.borders.size===1?' border.':' borders.'),
     economy:'Projected funds cover '+percent(s.cover)+' of 18 months at full wartime strength.',
@@ -62,11 +70,12 @@ function research(w,p,s) {
 
 function expansion(w,p,s) {
   if (s.wars.length || !w.unclaimed || w.elapsed<p.settlementAfter) return;
-  const best=settlementRoute(w,p,s);
+  const best=settlementRoute(w,p,s.dominance ? {depth:12,urgency:0,rival:s.rival,goal:dominanceGoal(w)} : s);
   if (best) {
     best.type='claim';
     const cell=w.cells[best.id];
-    best.why='Gain '+percent(cell.area/s.total)+' of world land now. '+(best.steps===1
+    best.why='Gain '+percent(cell.area/s.total)+' of world land now. '+(best.finishes
+      ? 'This claim reaches the land target immediately.' : best.steps===1
       ? 'This is the best immediate opening on the current border.'
       : 'The route to '+w.cells[best.destination].name+' takes '+best.steps+' claims if it stays open.');
   }
@@ -74,6 +83,13 @@ function expansion(w,p,s) {
 }
 
 function diplomacy(w,p,s) {
+  if (s.dominance) {
+    const war=dominancePeace(w,p,s.wars.filter(r=>w.canOfferPeace(p,r)));
+    if (!war) return;
+    const why=war.defender===p.id ? 'Protect '+w.cells[war.defenderPost].name+' and free its defenders.'
+      : s.revolt?.critical ? 'Bring troops back to the threatened supply line.' : 'Leave an unproductive attack.';
+    return {type:'peace',id:w.rival(war,p.id),why:why+' Estimated acceptance is '+percent(w.peaceChance(p,war))+'.'};
+  }
   let best;
   for (const war of s.wars) {
     if (!w.canOfferPeace(p,war)) continue;
@@ -123,22 +139,16 @@ function offensive(w,p,s) {
   candidates.sort((a,b)=>b.potential-a.potential);
   let best,checked=0;
   for (const {c,leverage,area} of candidates) {
-    const proposal=w.military.proposal(p,c);
-    if (!proposal) continue;
-    const {edge,target:attack}=proposal;
-    const war={attacker:p.id,defender:c.id,...edge};
-    const eta=w.military.contactMonths(p,c,proposal);
-    if (eta>s.remaining) continue;
-    const defense=w.military.plan(c,[...w.activeWars(c.id),war]).get(p.id);
-    const odds=w.attackChance(p,attack.size,c,defense?.size??0);
-    const next=w.cells[edge.defenderPost];
+    const front=assessFront(w,p,c,s.remaining);
+    if (!front) continue;
+    const {eta,odds,post:next,troops}=front;
     const gains=next.area+Math.min(3,c.cells.length-1,(s.remaining-eta)/6)*area*odds;
     const score=leverage*gains*odds/(eta+5)-s.average*(1-odds)*(.15+s.pressure);
     if (!best || score>best.score) {
       best={type:'war',id:c.id,score,odds,eta,
         expectedSwing:gains*odds*(c===s.rival?2:1),
         why:(c===s.rival?'Taking this rival’s land changes both sides of the margin. ':'')+
-          'At '+next.name+', '+size(attack.size)+' assigned troops give about '+percent(odds)+
+          'At '+next.name+', '+size(troops)+' assigned troops give about '+percent(odds)+
           ' battle odds. Estimated contact in '+eta+' months.'};
     }
     if (++checked>=5) break;
@@ -162,7 +172,7 @@ function tribute(w,p,s) {
 export function liveDecision(w,p,history=[],offered=false) {
   const s=position(w,p,history);
   const {focus,focusReason}=research(w,p,s);
-  const finish=(goal,order)=>({...order,focus,focusReason,goal,remaining:s.remaining,
+  const finish=(goal,order)=>({...order,focus,focusReason,goal,remaining:s.dominance?undefined:s.remaining,
     lead:100*s.gap/s.total,projected:100*s.projected/s.total,
     readiness:s.readiness,cover:s.cover,coalition:s.coalition});
   const wait=(goal,why)=>finish(goal,{type:'wait',reason:'hold',why});
@@ -183,20 +193,35 @@ export function liveDecision(w,p,history=[],offered=false) {
         }
       }
     }
-    return finish('Secure unclaimed land',claim);
+    return finish(claim.finishes?'Reach land dominance':'Secure unclaimed land',claim);
   }
-  if (!offered) {
+  if (!offered && !s.dominance) {
     const offer=tribute(w,p,s);
     if (offer) return finish('Fund the army',offer);
   }
   if (s.remaining<2) return wait('Defend the borders','No new attack can arrive before the deadline.');
-  if (s.revolt && (s.revolt.critical || s.leading)) return wait('Contain the revolt',
+  if (s.revolt && (s.revolt.critical || !s.dominance && s.leading)) return wait('Contain the revolt',
     'Keep troops near '+w.cells[s.revolt.origin].name+' to defend the supply line.');
   if (s.safe && (s.remaining<=18 || s.coalition || s.pressure>.7 || s.readiness<.72)) {
     return wait('Protect the lead',s.coalition ? 'A new attack could bring in '+s.coalition+' allies. The projected lead covers current threats.'
       : 'The projected lead covers exposed territory. Avoid extra losses with '+size(s.remaining)+' months left.');
   }
   if (w.elapsed<p.truceUntil) return wait('Regroup','The truce bars new attacks for '+(p.truceUntil-w.elapsed)+' more months.');
+  if (s.dominance) {
+    // Spend spare capacity on parallel advances, without leaving a defended
+    // province short. Re-evaluate after each peace reply, even in first place.
+    if (!canAddFront(p,s.wars,s) || s.wars.length>=1+Math.floor(3*s.readiness)) {
+      return wait('Reinforce existing fronts','Keep troops available for current wars while the army recovers.');
+    }
+    const front=dominanceFront(w,p,s.ranking);
+    if (!front) return wait('Regroup','No eligible front has enough troops to cross the border.');
+    const {enemy,post,troops,odds,eta,candidates,finishes}=front;
+    const gain=percent(post.area/s.total);
+    const why='Taking '+post.name+' would add '+gain+' of world land. '+size(troops)+
+      ' troops can reach battle in about '+eta+' months with estimated odds of '+percent(odds)+'.';
+    return finish(finishes?'Reach land dominance':'Open a route to more land',
+      {type:'war',id:enemy.id,odds,eta,candidates,why});
+  }
   const strength=power(w,p,p.army);
   const load=s.wars.reduce((n,war)=>{
     const enemy=w.countries.get(w.rival(war,p.id));

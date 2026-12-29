@@ -1,8 +1,10 @@
 import {makeMap} from '../assets/geography.mjs';
 import {Simulation, historicalScenario} from '../assets/simulation.mjs';
-import {Campaign, opening, songFounder, defaultSeed, realmName} from './session.mjs';
+import {Campaign, campaigns, founder, defaultSeed} from './session.mjs';
 
-export function createCampaign(earth,config,plan='dynamic',seed=defaultSeed,years=1000) {
+export function createCampaign(earth,config,plan='dynamic',seed=defaultSeed,years=1000,realm='song') {
+  if (!Object.hasOwn(campaigns,realm)) throw Error('Unknown campaign.');
+  const {opening,name} = campaigns[realm];
   const scenario = historicalScenario(config,opening.year);
   if (!Number.isInteger(years) || years < 1 || years > 10000 || !seed.trim() || seed.length > 50) {
     throw Error('Use 1–10000 years and a seed of 1–50 characters.');
@@ -11,9 +13,9 @@ export function createCampaign(earth,config,plan='dynamic',seed=defaultSeed,year
   const world = new Simulation(makeMap('earth',options.seed,earth,scenario.year),config,options);
   // The app consumes these notification IDs when presenting the new realms.
   world.spawns.splice(0);
-  if (!world.takeControl(songFounder(world).id,realmName)) throw Error('Cannot select North Song.');
+  if (!world.takeControl(founder(world,realm).id,name)) throw Error('Cannot select '+name+'.');
   world.start();
-  return new Campaign(world,plan);
+  return new Campaign(world,plan,realm);
 }
 
 export function play(campaign,progress) {

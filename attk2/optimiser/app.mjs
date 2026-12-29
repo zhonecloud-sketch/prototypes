@@ -1,9 +1,8 @@
 import {plans} from './policy.mjs';
-import {compare,Campaign,defaultSeed,describe,explain,realmName,share,songFounder} from './session.mjs';
+import {campaigns,compare,Campaign,defaultSeed,describe,explain,founder,share} from './session.mjs';
 
 const $ = id => document.getElementById(id);
 const number = n => Math.round(n).toLocaleString('en-US');
-const pct = n => n.toFixed(2)+'%';
 const countLabel = (n,label) => number(n)+' '+label+(n===1?'':'s');
 const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 const date = m => months[m%12]+' '+(1000+Math.floor(m/12));
@@ -16,14 +15,30 @@ const descriptions = {
 };
 
 let frame, api, campaign, timer, playing=false, nextDraw=0, generation=0, worker;
-let current = {seed:defaultSeed,years:1000,plan:'dynamic'};
+let current = {realm:'song',seed:defaultSeed,years:1000,plan:'dynamic'};
 const results = [];
 let gameVersion;
-const matching = (seed,years) => results.filter(r => r.seed===seed && r.years===years).sort(compare);
+const scenario = () => campaigns[current.realm];
+const target = () => scenario().opening.dominance;
+function pct(share) {
+  const rounded = share.toFixed(2);
+  // A rounded share just below the goal must not look like a victory.
+  return (Number(rounded)===target() && share+1e-10<target() ? '<' : '')+rounded+'%';
+}
+
+function settings() {
+  const {realm,seed,plan,years} = current;
+  const {condition,dominance} = scenario().opening;
+  return {realm,seed,plan,condition,...(dominance ? {dominance} : {years})};
+}
+
+// Older recordings are all timed Song campaigns.
+const matches = (a,b) => a.seed===b.seed && (a.realm??'song')===(b.realm??'song') &&
+  a.dominance===b.dominance && a.years===b.years;
 function saveResult(result) {
-  const i = results.findIndex(r => r.seed===result.seed && r.years===result.years && r.plan===result.plan);
-  if (i >= 0) results[i]=result;
-  else results.push(result);
+  const i = results.findIndex(r => matches(r,result) && r.plan===result.plan);
+  if (i < 0) results.push(result);
+  else if (result.status!=='ongoing' || results[i].status==='ongoing') results[i]=result;
 }
 
 function controls() {
@@ -49,7 +64,11 @@ function fail(error) {
   controls();
 }
 
-function updateScoreboard(rows=matching(current.seed,current.years)) {
+function updateScoreboard(rows) {
+  if (!rows) {
+    const selected = settings();
+    rows=results.filter(r=>matches(r,selected)).sort(compare);
+  }
   const body = $('scores');
   body.replaceChildren();
   $('table-wrap').hidden = !rows.length;
@@ -57,8 +76,9 @@ function updateScoreboard(rows=matching(current.seed,current.years)) {
     const tr = document.createElement('tr');
     if (result.plan === current.plan) tr.className='selected';
     const lead = result.share-result.rivalShare;
-    const outcome = {won:'Won',lost:'Lost',eliminated:'Fell'}[result.status];
-    for (const text of [plans[result.plan].name,outcome,pct(result.share),(lead>0?'+':'')+lead.toFixed(2)]) {
+    const outcome = {won:'Won',lost:'Lost',eliminated:'Fell',ongoing:'Ongoing'}[result.status];
+    const measure = target() ? date(result.month) : (lead>0?'+':'')+lead.toFixed(2);
+    for (const text of [plans[result.plan].name,outcome,pct(result.share),measure]) {
       tr.insertCell().textContent = text;
     }
     const button = document.createElement('button');
@@ -82,12 +102,14 @@ function updateScoreboard(rows=matching(current.seed,current.years)) {
       const s = replay.samples[Number(slider.value)];
       $('sample-date').textContent = date(s.month);
       $('sample-score').textContent = (s.rank?'Rank '+s.rank:'Eliminated')+' · '+number(s.provinces)+' provinces';
-      $('sample-land').textContent = 'North Song '+s.share.toFixed(3)+'% · '+(s.rival ?? 'No rival')+' '+s.rivalShare.toFixed(3)+'%';
+      $('sample-land').textContent = scenario().name+' '+s.share.toFixed(3)+'% · '+(s.rival ?? 'No rival')+' '+s.rivalShare.toFixed(3)+'%';
     };
     slider.oninput();
   }
   if (!worker) {
-    $('search-note').textContent = rows.length
+    $('search-note').textContent = target()
+      ? 'The fastest win ranks first. Search compares up to '+scenario().searchYears+' years per plan. Autoplay has no deadline.'
+      : rows.length
       ? 'Final standings for '+current.seed+' · '+number(current.years)+' years. Lead is in percentage points.'
       : 'Test all four plans on this seed. The search pauses autoplay and can take several minutes.';
   }
@@ -153,13 +175,20 @@ function showDecision(w,p,order) {
   const options=order.candidates
     ? ' · '+countLabel(order.candidates,order.type==='claim'?'frontier province':'feasible target') : '';
   $('objective').textContent=order.goal+options;
-  const ahead=order.projected>=0;
-  const horizon=Math.min(18,order.remaining);
-  $('outlook').textContent=order.lead-order.projected>.0001
-    ? 'If the margin keeps shrinking for '+countLabel(horizon,'month')+', North Song could be '+
-      Math.abs(order.projected).toFixed(2)+' percentage points '+(ahead?'ahead.':'behind.')
-    : (campaign.month===0?'No trend yet. ':'The land margin is steady or improving. ')+
-      countLabel(order.remaining,'month')+' left.';
+  if (target()) {
+    const deficit=target()-share(w,p);
+    $('outlook').textContent=deficit<.01
+      ? 'The court is within 0.01 percentage points of land dominance.'
+      : 'The court needs another '+deficit.toFixed(2)+' percentage points of world land to win.';
+  } else {
+    const ahead=order.projected>=0;
+    const horizon=Math.min(18,order.remaining);
+    $('outlook').textContent=order.lead-order.projected>.0001
+      ? 'If the margin keeps shrinking for '+countLabel(horizon,'month')+', '+scenario().name+' could be '+
+        Math.abs(order.projected).toFixed(2)+' percentage points '+(ahead?'ahead.':'behind.')
+      : (campaign.month===0?'No trend yet. ':'The land margin is steady or improving. ')+
+        countLabel(order.remaining,'month')+' left.';
+  }
   $('forces').textContent='Army at '+number(100*order.readiness)+'% of capacity · '+
     number(p.treasury)+' in the treasury'+(order.coalition?' · '+countLabel(order.coalition,'alliance member'):'');
   $('research').textContent=(project?'Next priority · '+fields[focus]+'. ':'')+order.focusReason;
@@ -169,14 +198,14 @@ function draw() {
   const {world:w,player:p,month,done} = campaign;
   const ranking = w.ranking;
   const rank = ranking.indexOf(p)+1, rival = ranking.find(c => c!==p);
-  const ours = share(w,p), theirs = share(w,rival), high = Math.max(ours,theirs,.001);
+  const ours = share(w,p), theirs = share(w,rival), high = Math.max(ours,theirs,target()??.001);
   const verdict = campaign.result();
   $('state').textContent = worker?'Searching':done ? (verdict.status==='won'?'Victory':p.alive?'Defeat':'Eliminated')
     : playing?'Autoplay':month?'Paused':'Ready';
   $('state').classList.toggle('live',playing || verdict?.status==='won');
   $('date').textContent = date(month);
-  $('elapsed').textContent = number(month)+' / '+number(current.years*12)+' months';
-  $('progress').value = month;
+  $('elapsed').textContent = target() ? pct(ours)+' of world land' : number(month)+' / '+number(current.years*12)+' months';
+  $('progress').value = target() ? ours : month;
   $('land').textContent = pct(ours);
   document.querySelector('.realm').style.setProperty('--map-color',p.color);
   $('rival').style.setProperty('--map-color',rival?.color ?? 'transparent');
@@ -185,7 +214,7 @@ function draw() {
   $('rival-land').textContent = pct(theirs);
   $('rival-bar').style.width = 100*theirs/high+'%';
   $('rank').textContent = rank ? 'Rank '+rank+' of '+ranking.length : 'Eliminated';
-  $('margin').textContent = !p.alive?'North Song lost its last province.' : ours===theirs
+  $('margin').textContent = !p.alive?p.name+' lost its last province.' : ours===theirs
     ? 'Population breaks the tie.' : (ours>theirs?'Ahead by ':'Behind by ')+Math.abs(ours-theirs).toFixed(2)+' percentage points';
   frame.contentDocument.getElementById('song-view').hidden=!p.alive;
   $('provinces').textContent = number(p.cells.length);
@@ -196,9 +225,9 @@ function draw() {
   $('assessment').hidden = true;
   $('focus').textContent = p.leader.name+(campaign.reviews.length?' · '+countLabel(campaign.reviews.length,'strategy update'):'');
   if (done) {
-    $('order').textContent = w.winner ? w.winner.name+' wins' : 'North Song has fallen';
+    $('order').textContent = w.winner ? w.winner.name+' wins' : p.name+' has fallen';
     $('why').textContent = w.winner ? 'The game awarded victory in '+date(month)+' with '+pct(w.winner.share)+' of the world’s land.'
-      : 'Autoplay stopped when the founding realm fell. The time limit has not expired.';
+      : 'Autoplay stopped when the founding realm lost its last province.';
     if (!worker) {
       saveResult({...verdict,samples:campaign.standings()});
       updateScoreboard();
@@ -259,19 +288,22 @@ function found(doc) {
   const el = id => doc.getElementById(id);
   el('settlement').value='historical';
   el('settlement').dispatchEvent(new Event('change',{bubbles:true}));
+  el('condition').value=scenario().opening.condition;
+  el('condition').dispatchEvent(new Event('change',{bubbles:true}));
+  if (target()) el('dominance').value=String(target());
   el('seed').value=current.seed;
   el('years').value=String(current.years);
   el('settings').requestSubmit();
   if (api.presentationBlocks()) throw Error('Disable founding pauses in presentation.yaml for autoplay.');
-  const song = songFounder(api.world);
-  el('take-realm').value=String(song.id);
+  const court = founder(api.world,current.realm);
+  el('take-realm').value=String(court.id);
   el('take-realm').dispatchEvent(new Event('change',{bubbles:true}));
-  el('rename').value=realmName;
+  el('rename').value=scenario().name;
   el('choose-role').requestSubmit();
   el('play').click();
   if (el('army-view').getAttribute('aria-pressed')==='true') el('army-view').click();
-  campaign = new Campaign(api.world,current.plan);
-  if (campaign.world.options.seed !== current.seed || campaign.world.options.years !== current.years) {
+  campaign = new Campaign(api.world,current.plan,current.realm);
+  if (campaign.world.options.seed !== current.seed || (!target() && campaign.world.options.years !== current.years)) {
     throw Error('The game did not accept these campaign settings.');
   }
   el('story-button').addEventListener('click',pause);
@@ -279,7 +311,7 @@ function found(doc) {
   view.id='song-view';
   view.className='quiet';
   const follow=el('follow-country');
-  const updateView = () => { view.textContent=follow.checked?'World view':'Follow Song'; };
+  const updateView = () => { view.textContent=follow.checked?'World view':target()?'Follow Byzantium':'Follow Song'; };
   follow.addEventListener('change',updateView);
   view.onclick=() => {
     api.showHome(!follow.checked);
@@ -304,13 +336,24 @@ function launch(options,autoplay) {
   $('loading').textContent='Opening the historical atlas…';
   $('state').textContent='Loading';
   $('state').classList.remove('live');
-  $('scenario').textContent='Historical Earth · 1000–'+(1000+current.years)+' CE';
+  const dominance = target();
+  const name = scenario().name;
+  document.title=name+' · ATTK2 optimiser';
+  document.querySelectorAll('[data-court]').forEach(el=>el.textContent=name);
+  const seal=document.querySelector('.seal');
+  seal.lang=dominance?'el':'zh';
+  seal.textContent=dominance?'Β':'宋';
+  $('scenario').textContent=dominance?'Historical Earth · 1000 CE · Land dominance':'Historical Earth · 1000–'+(1000+current.years)+' CE';
+  $('victory-rule').textContent=dominance?'First to hold '+dominance+'% of world land wins':'Historical Earth · Most land at the deadline wins';
+  $('lead-heading').hidden=!!dominance;
+  $('date-heading').hidden=!dominance;
   $('plan-name').textContent=plans[plan].name;
   $('seed-name').textContent='Seed · '+current.seed;
-  $('deadline').textContent=date(current.years*12);
+  $('deadline').textContent=dominance?'Goal '+dominance+'%':date(current.years*12);
   $('date').textContent=date(0);
-  $('elapsed').textContent='0 / '+number(current.years*12)+' months';
-  $('progress').max=current.years*12;
+  $('elapsed').textContent=dominance?'Land dominance':'0 / '+number(current.years*12)+' months';
+  $('progress').setAttribute('aria-label',dominance?'Land held toward victory':'Time elapsed');
+  $('progress').max=dominance??current.years*12;
   $('progress').value=0;
   $('review').open = false;
   $('assessment').open = false;
@@ -369,7 +412,7 @@ function search() {
   try {
     worker=new Worker('./worker.mjs',{type:'module'});
     const task=worker;
-    const {seed,years}=current;
+    const {seed,years,realm}=current;
     $('search-progress').hidden=false;
     $('search-progress').value=0;
     $('search-note').textContent='Starting four campaigns. The map will stay paused.';
@@ -385,19 +428,27 @@ function search() {
         data.results.forEach(saveResult);
         const best=data.results[0];
         return finishSearch(best.status==='won'
-          ? plans[best.plan].name+' won with the largest lead. Select Play to run it on the map.'
+          ? plans[best.plan].name+(target()?' won fastest in '+date(best.month):' won with the largest lead')+'. Select Play to run it on the map.'
+          : target()?'No plan reached the target in '+scenario().searchYears+' years. Autoplay has no deadline.'
           : 'No plan won this seed. Select New campaign to try another seed.');
       }
-      $('search-progress').value=data.results.length+data.month/(years*12);
+      $('search-progress').value=data.results.length+data.month/data.limit;
       $('search-note').textContent='Testing '+plans[data.plan].name+' · '+date(data.month)+' · '+data.results.length+' of '+Object.keys(plans).length+' complete';
       if ($('scores').children.length!==data.results.length) updateScoreboard(data.results);
     };
-    worker.postMessage({atlas:api.atlas,config:api.world.config,seed,years});
+    worker.postMessage({atlas:api.atlas,config:api.world.config,seed,years,realm});
   } catch (error) { finishSearch(error.message); }
 }
 
 function planHint() {
-  $('plan-hint').textContent=descriptions[$('plan').value];
+  const dominance=campaigns[$('realm').value].opening.dominance;
+  $('opening').textContent=dominance
+    ? 'Basil II starts in Constantinople in January 1000 CE. Be the first to hold '+dominance+'% of world land.'
+    : 'Emperor Zhenzong starts in Bianjing in January 1000 CE. North Song holds 38 provinces.';
+  $('years-label').hidden=$('years').hidden=!!dominance;
+  $('plan-hint').textContent=dominance && $('plan').value==='dynamic'
+    ? 'Claim open land, weigh the next crossing and seek peace on threatened fronts. Keep expanding until the land target is met.'
+    : descriptions[$('plan').value];
 }
 
 $('play').onclick = () => playing ? pause() : start();
@@ -411,6 +462,7 @@ $('guide').onclick = () => {
 $('new').onclick = () => {
   if (playing) pause();
   $('seed').value=current.seed;
+  $('realm').value=current.realm;
   $('years').value=String(current.years);
   $('plan').value='dynamic';
   planHint();
@@ -426,15 +478,15 @@ $('shuffle').onclick = () => {
 };
 $('setup').onsubmit = event => {
   event.preventDefault();
-  const options={seed:$('seed').value.trim(),years:Number($('years').value),plan:$('plan').value};
+  const options={realm:$('realm').value,seed:$('seed').value.trim(),years:Number($('years').value),plan:$('plan').value};
   $('settings').close();
   launch(options,event.submitter?.value==='play');
 };
 $('download').onclick = () => {
-  const data = {...current,version:gameVersion,month:campaign.month,result:campaign.result(),samples:campaign.samples,orders:campaign.orders,reviews:campaign.reviews};
+  const data = {...settings(),version:gameVersion,month:campaign.month,result:campaign.result(),samples:campaign.samples,orders:campaign.orders,reviews:campaign.reviews};
   const file = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const link=document.createElement('a');
-  link.download='north-song-'+current.plan+'-'+campaign.month+'.json';
+  link.download=(target()?'byzantium-':'north-song-')+current.plan+'-'+campaign.month+'.json';
   link.href=URL.createObjectURL(file);
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),1000);
@@ -459,9 +511,14 @@ async function init() {
   try {
     const res=await fetch('./results.json');
     const saved=res.ok && await res.json();
-    if (saved.version===gameVersion) saved.runs.forEach(saveResult);
+    if (saved.version===gameVersion) {
+      saved.runs.forEach(saveResult);
+      saved.dominanceRuns?.forEach(saveResult);
+    }
   } catch { /* Saved trials are optional. The live game still runs. */ }
   const args=new URLSearchParams(location.search);
+  const realm=args.get('realm');
+  if (Object.hasOwn(campaigns,realm)) current.realm=realm;
   const years=Number(args.get('years'));
   if ([25,100,1000].includes(years)) current.years=years;
   const seed=args.get('seed')?.trim();

@@ -4,16 +4,24 @@ import {decide,plans,turn} from './policy.mjs';
 export const opening = {map:'earth',settlement:'historical',year:1000,condition:'years'};
 export const defaultSeed = 'first-age';
 export const realmName = 'North Song';
+export const campaigns = {
+  song: {name:realmName,opening},
+  byzantium: {name:'Byzantine Empire',opening:{...opening,condition:'dominance',dominance:20},searchYears:100},
+};
 export const share = (world,country) => country ? 100 * country.landArea / world.map.landArea : 0;
 
-export function songFounder(world) {
-  if (Object.entries(opening).some(([key,value]) => world.options[key] !== value) || world.elapsed !== 0) {
-    throw Error('Use the historical Earth campaign in January 1000 CE with a time limit.');
+export function founder(world,realm) {
+  if (!Object.hasOwn(campaigns,realm)) throw Error('Unknown campaign.');
+  const campaign = campaigns[realm];
+  if (Object.entries(campaign.opening).some(([key,value]) => world.options[key] !== value) || world.elapsed !== 0) {
+    throw Error('Use the historical Earth campaign in January 1000 CE with the selected victory condition.');
   }
-  const song = world.ranking.find(c => c.key === 'song');
-  if (!song) throw Error('The historical Song founding realm is missing.');
-  return song;
+  const court = world.ranking.find(c => c.key === realm);
+  if (!court) throw Error('The historical founding realm is missing for '+campaign.name+'.');
+  return court;
 }
+
+export const songFounder = world => founder(world,'song');
 
 export function describe(world,order) {
   const name = world.countries.get(order.id)?.name;
@@ -38,7 +46,7 @@ export function explain(world,order) {
     case 'war': return 'Among legal targets, this neighbour has the most land per province.';
     default: return {
       supply:'No neighbour meets the deployment and diplomacy rules this month.',
-      lead:'North Song has a large lead. Avoid new wars while the court holds it.',
+      lead:'The court has a large lead and can avoid new wars while it holds it.',
       truce:'The court must wait before it can declare another war.',
       revolt:'Keep troops available to defend the supply lines.',
       fronts:'Wait for a front to close before starting another war.',
@@ -49,15 +57,22 @@ export function explain(world,order) {
 // A stable plan order breaks exact ties across fresh and previously saved runs.
 export function compare(a,b) {
   const order = Object.keys(plans);
-  return Number(b.status === 'won') - Number(a.status === 'won') ||
-    (b.share-b.rivalShare) - (a.share-a.rivalShare) || b.share-a.share ||
+  const win = Number(b.status === 'won') - Number(a.status === 'won');
+  if (win) return win;
+  if (a.dominance && b.dominance) {
+    if (a.status === 'won' && a.month !== b.month) return a.month-b.month;
+    const live = Number(b.status === 'ongoing') - Number(a.status === 'ongoing');
+    if (live) return live;
+  }
+  return (b.share-b.rivalShare) - (a.share-a.rivalShare) || b.share-a.share ||
     order.indexOf(a.plan)-order.indexOf(b.plan);
 }
 
 export class Campaign {
-  constructor(world,plan='dynamic') {
+  constructor(world,plan='dynamic',realm='song') {
     this.world = world;
-    this.player = songFounder(world);
+    this.realm = realm;
+    this.player = founder(world,realm);
     this.plan = plan;
     this.month = 0;
     this.orders = [];
@@ -65,9 +80,12 @@ export class Campaign {
     this.reviews = [];
     if (plans[plan]?.live) this.counts.tribute=0;
     this.samples = [];
-    if (!Object.hasOwn(plans,plan)) throw Error('Unknown North Song plan.');
+    if (!Object.hasOwn(plans,plan)) throw Error('Unknown campaign plan.');
     if (!world.started || world.allegiance?.id !== this.player.id || world.playerId !== this.player.id ||
-        this.player.name !== realmName) throw Error('Start as the Song Dynasty and name the realm North Song.');
+        this.player.name !== campaigns[realm].name) {
+      throw Error(realm==='song' ? 'Start as the Song Dynasty and name the realm North Song.' :
+        'Start as the Byzantine Empire with Land dominance selected.');
+    }
     this.sample();
   }
 
@@ -77,12 +95,17 @@ export class Campaign {
     if (!this.done) return decide(this.world,this.player,plans[this.plan],this.samples);
   }
 
-  sample() {
+  standing() {
     const {world:w,player:p} = this;
     const ranking = w.ranking;
     const rival = ranking.find(c => c !== p);
-    const row = {month:w.elapsed, rank:ranking.indexOf(p)+1, provinces:p.cells.length,
+    return {month:w.elapsed, rank:ranking.indexOf(p)+1, provinces:p.cells.length,
       share:share(w,p), rival:rival?.name, rivalShare:share(w,rival)};
+  }
+
+  sample() {
+    const row = this.standing();
+    if (this.samples.at(-1)?.month === row.month) this.samples.pop();
     this.samples.push(row);
     return row;
   }
@@ -117,7 +140,8 @@ export class Campaign {
       }
       this.orders.push(row);
     },this.samples);
-    if (!w.tick() || w.elapsed !== this.month+1) throw Error('The game did not advance one month.');
+    // A claim can win immediately, before another month or any rival's turn.
+    if (!w.winner && (!w.tick() || w.elapsed !== this.month+1)) throw Error('The game did not advance one month.');
     this.month = w.elapsed;
     consumeEvents();
     if (this.month % 12 === 0 || this.done) this.sample();
@@ -125,17 +149,18 @@ export class Campaign {
 
   standings() {
     // Retain at most 101 checkpoints for the review slider.
-    const period = Math.ceil(this.world.options.years/100)*12;
+    const period = Math.max(1,Math.ceil(this.month/1200))*12;
     return this.samples.filter(s => s.month%period===0 || s.month===this.month);
   }
 
-  result() {
-    if (!this.done) return null;
+  result(includeOngoing=false) {
+    if (!this.done && !includeOngoing) return null;
     const {world:w,player:p} = this;
     return {
-      seed:w.options.seed,years:w.options.years,plan:this.plan,
-      status:!p.alive ? 'eliminated' : w.winner.id === p.id ? 'won' : 'lost',
-      winner:w.winner ?? null, playerId:p.id, ...this.samples.at(-1), counts:this.counts,
+      seed:w.options.seed,plan:this.plan,realm:this.realm,
+      ...(w.options.condition==='dominance' ? {dominance:w.options.dominance} : {years:w.options.years}),
+      status:!this.done ? 'ongoing' : !p.alive ? 'eliminated' : w.winner.id === p.id ? 'won' : 'lost',
+      winner:w.winner ?? null, playerId:p.id, ...this.standing(), counts:this.counts,
     };
   }
 }

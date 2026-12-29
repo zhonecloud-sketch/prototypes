@@ -12,7 +12,7 @@
   <header class="mast">
     <div class="wrap mast-row">
       <div class="identity"><span class="seal" lang="zh" aria-hidden="true">宋</span>
-        <div><h1>North Song</h1><p class="label">ATTK2 campaign optimiser</p></div>
+        <div><h1 data-court>North Song</h1><p class="label">ATTK2 campaign optimiser</p></div>
       </div>
       <nav><button id="guide" class="link">How to play</button><button id="new">New campaign</button></nav>
     </div>
@@ -50,7 +50,7 @@
         <aside class="brief panel" aria-label="Live campaign">
           <div class="section">
             <div class="line"><h2 id="brief-title">Land race</h2><span class="rank" id="rank">—</span></div>
-            <div class="line land"><span class="realm">North Song</span><strong id="land">—</strong></div>
+            <div class="line land"><span class="realm" data-court>North Song</span><strong id="land">—</strong></div>
             <div class="track"><div id="land-bar"></div></div>
             <div class="line rival"><span id="rival">Strongest rival</span><b id="rival-land">—</b></div>
             <div class="track"><div id="rival-bar"></div></div>
@@ -90,7 +90,7 @@
           <progress id="search-progress" value="0" max="4" aria-label="Plan search" hidden></progress>
           <div id="table-wrap" hidden>
             <table>
-              <thead><tr><th>Plan</th><th>Result</th><th>Land</th><th>Lead <span class="unit">(pp)</span></th><th><span class="sr">Replay</span></th></tr></thead>
+              <thead><tr><th>Plan</th><th>Result</th><th>Land</th><th><span id="lead-heading">Lead <span class="unit">(pp)</span></span><span id="date-heading" hidden>Date</span></th><th><span class="sr">Replay</span></th></tr></thead>
               <tbody id="scores"></tbody>
             </table>
           </div>
@@ -102,7 +102,7 @@
           </details>
         </section>
       </div>
-      <footer><span>North Song · zhone</span><span>Historical Earth · Most land at the deadline wins</span>
+      <footer><span><span data-court>North Song</span> · zhone</span><span id="victory-rule">Historical Earth · Most land at the deadline wins</span>
         <a id="original-game" href="../" target="_blank" rel="noopener">Open original game ↗</a>
       </footer>
     </div>
@@ -110,10 +110,15 @@
   <dialog id="settings" aria-labelledby="settings-title">
     <form id="setup">
       <div class="line"><h2 id="settings-title">New campaign</h2><button type="button" class="link close" aria-label="Close">×</button></div>
-      <p>Emperor Zhenzong starts in Bianjing in January 1000 CE. North Song holds 38 provinces.</p>
+      <label for="realm">Campaign</label>
+      <select id="realm">
+        <option value="song">North Song · Time limit</option>
+        <option value="byzantium">Byzantine Empire · Land dominance</option>
+      </select>
+      <p id="opening"></p>
       <label for="seed">World seed</label>
       <div class="row"><input id="seed" maxlength="50" required value="first-age" pattern=".*\S.*"><button type="button" id="shuffle">Next seed</button></div>
-      <label for="years">Time limit</label>
+      <label for="years" id="years-label">Time limit</label>
       <select id="years">
         <option value="1000">1,000 years · standard</option>
         <option value="100">100 years</option><option value="25">25 years · short game</option>
@@ -131,16 +136,18 @@
   </dialog>
   <dialog id="guide-dialog" aria-labelledby="guide-title">
     <div class="line"><h2 id="guide-title">How to play</h2><button class="link close" aria-label="Close">×</button></div>
-    <p>North Song is the historical Song Dynasty. The optimiser uses the game's rename option. It keeps that founding realm through every succession.</p>
+    <p>Choose a court in <b>New campaign</b>. Both start on historical Earth in January 1000 CE. The optimiser follows the same founding realm through every succession.</p>
     <h3>Win the land race</h3>
-    <p>Hold the most land when time runs out. Population breaks ties. The map uses province area. The bars compare North Song with its largest rival.</p>
+    <p><b>Byzantine Empire</b> wins by reaching 20% of the world’s land before anyone else. There is no deadline. The game measures province area.</p>
+    <p><b>North Song</b> is the historical Song Dynasty renamed. Hold the most land when time runs out. Population breaks ties.</p>
     <h3>Run the court</h3>
     <p>Select <b>Autoplay</b> to start. Select <b>Pause</b> to inspect the next order. <b>Step month</b> gives the court its orders and advances one month. Max speed skips map redraws between updates. A full campaign can take several minutes.</p>
     <h3>Follow the strategy</h3>
-    <p><b>Dynamic</b> reassesses the campaign each month and after each diplomatic reply. It weighs land gains against the time left, troop strength and threats to the realm. It can open a front, seek peace, request tribute, claim land or wait. The game moves the armies.</p>
+    <p><b>Dynamic</b> reassesses the campaign each month and after each diplomatic reply. Byzantium keeps expanding in first place, weighing the next province, the route beyond it and the risk to existing fronts. The game moves the armies.</p>
     <p>Open <b>Decision details</b> to see the objective, the risk to the lead and the reason for the next research choice. A project in progress must finish first. The court reviews the choice again before it starts the next project.</p>
     <h3>Test your seed</h3>
-    <p><b>Run search</b> pauses the map and simulates four separate games. The results do not change the live strategy. A win ranks first. The lead over the largest rival breaks ties. Use the slider to review recorded standings. Select <b>Play</b> to start a plan from January 1000. A new campaign replaces the current game.</p>
+    <p><b>Run search</b> pauses the map and simulates four separate games. Wins rank first. Faster victories win ties for Byzantium and a larger lead wins ties for North Song. The Byzantine comparison stops after 100 years and marks unfinished games as ongoing. Autoplay continues until victory or elimination.</p>
+    <p>Use the slider to review recorded standings. Select <b>Play</b> to start a plan from January 1000. A new campaign replaces the current game.</p>
     <p><b>Save log</b> exports the orders, changes in strategy, annual standings and current result. The game also has a world chronicle in its menu.</p>
   </dialog>
   <script>
