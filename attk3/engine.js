@@ -2243,6 +2243,8 @@
     const a=ambushForecast(s,q);
     const success=random(s)*100<a.chance;
     const [us,them]=q.attacking?[u,v||b]:[v||b,u];
+    // Occupying the city can change its owner before the report is filed.
+    const ambusher=us.owner;
     const own=success?a.ownLoss:a.failedLoss, enemy=success?a.enemyLoss:0;
     const at=v?contactPoint(u,v):1;
     count(s,'casualties',us.owner,own); count(s,'casualties',them.owner,enemy);
@@ -2282,7 +2284,7 @@
       commandLoyalty(s.factions[u.owner],u,-6);
       withdraw(s,u);
     }
-    log(s,'battle',report,us.owner,b.id,q.other);
+    log(s,'battle',report,ambusher,b.id,q.other);
     s.events[0].ambush={success,own,enemy};
     if (decisive) upset(s,loser===u?'attacker':'defender',success?100-a.chance:a.chance);
     battleReport(s,u,success?(decisive?'Ambush successful':'Vanguard ambushed'):'Ambush failed');

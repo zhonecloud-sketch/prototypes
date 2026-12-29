@@ -21,7 +21,7 @@ APP_FILES = {"index.html", "style.css", "app.js", "policy.js", "campaign.js", "f
 # Check the UI hook and the version of the rules used for the benchmark.
 DIGESTS = {
     "game.js": "a6bf7f49143abb9b527b3655e2cbece9fde820f8e0728d38866da9f606b449c2",
-    "engine.js": "4d5e40c2bdfda36e1930c57993695d05031994191e0eb222792d8c8bd422c06f",
+    "engine.js": "0e1a9452361cfc5616603beeee60aeae6c978f5231e3d9f7b538d92d273e1ac7",
     "council.js": "6091736efc0f6780c7df425037303cbf734df1201b9eb33c6b3c781ef50a2c8c",
     "world.js": "d654ff28129cbd3a62b9c3d9e3b67443c9340622edf858a131955b65fc59aa34"
 }
