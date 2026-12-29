@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Simulation,validateConfig} from '../../attk2/assets/simulation.mjs';
 import {RealmStrategy,canAddFront,dominanceFront,dominancePeace,dominanceRoute} from '../../attk2/assets/strategy.mjs';
+import {makeMap} from '../../attk2/assets/geography.mjs';
 import {createCampaign} from '../../attk2/optimiser/engine.mjs';
 import {compare} from '../../attk2/optimiser/session.mjs';
 import yaml from '../../attk2/assets/js-yaml.js';
@@ -97,6 +98,36 @@ test('Saved land campaigns belong to this release, with distinct courts and accu
     assert.equal(demo.share.toFixed(2),realm==='byzantium'?'20.39':'20.09');
   }
   assert.deepEqual(seeds[0],seeds[1]);
+});
+
+test('Every 1000 CE founding court uses the shared land decisions when eligible',()=>{
+  const seed='all-founders';
+  const w=new Simulation(makeMap('earth',seed,atlas,1000),config,
+    {seed,year:1000,map:'earth',settlement:'historical',condition:'dominance',dominance:20,count:0,years:1000});
+  const ranked=w.ranking;
+  assert.equal(ranked.length,117);
+  assert.equal(w.playerId,null);
+  const considered=new Set();
+  const plan=w.strategy.dominanceIntent.bind(w.strategy);
+  w.strategy.dominanceIntent=(c,others)=>{
+    considered.add(c.id);
+    return plan(c,others);
+  };
+  for(const court of ranked) {
+    const rival=ranked.find(c=>c!==court);
+    assert.equal(w.strategy.claim(court,ranked)?.cell.id,dominanceRoute(w,court,rival)?.id,court.name);
+    const attack={defender:court.id,attacker:rival.id,contactAt:w.elapsed};
+    assert.equal(w.strategy.peace(court,ranked,[attack]),attack,court.name);
+    w.strategy.intent(court,ranked);
+    const eligible=w.neighbors(court).size>0 && !(court.truceUntil>w.elapsed);
+    assert.equal(considered.has(court.id),eligible,court.name);
+  }
+  assert(considered.size>0);
+  w.strategy.dominanceIntent=()=>assert.fail('The land policy ran for another victory condition');
+  for(const condition of ['years','conquest']) {
+    w.options.condition=condition;
+    for(const court of ranked) w.strategy.intent(court,ranked);
+  }
 });
 
 test('All courts look through a small claim but take an immediate victory first',()=>{

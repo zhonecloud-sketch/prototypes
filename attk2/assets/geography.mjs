@@ -28,10 +28,12 @@ export function earthUnitVector(x,y) {
     const t2 = t*t;
     t -= (t*(a + b*t2 + t2**3*(c + d*t2))-north)/equalEarthDerivative(t);
   }
-  const z = Math.max(-1,Math.min(1,2*Math.sin(t)/Math.sqrt(3)));
+  const [sinT,cosT] = earthSinCos(t);
+  const z = Math.max(-1,Math.min(1,2*sinT/Math.sqrt(3)));
   const radius = Math.sqrt(1-z*z);
-  const lon = (x-WIDTH/2)/scale * Math.sqrt(3)/2 * equalEarthDerivative(t)/Math.cos(t);
-  return [radius*Math.cos(lon),radius*Math.sin(lon),z];
+  const lon = (x-WIDTH/2)/scale * Math.sqrt(3)/2 * equalEarthDerivative(t)/cosT;
+  const [sinLon,cosLon] = earthSinCos(lon);
+  return [radius*cosLon,radius*sinLon,z];
 }
 
 export function seededRandom(key) {
@@ -639,4 +641,116 @@ export function territorialLabel(cells, allCells, charCount, display = false) {
   const path = length > 70 && Math.abs(bend) > 2.7 && fits(y+bend)
     ? `M${start}Q${pointKey([middle,baseline+bend])} ${end}` : `M${start}L${end}`;
   return {path,center:[middle,y],size,length};
+}
+
+// Earth travel needs reproducible route costs. One last-bit difference from
+// native trigonometry can break a tie and send an entire campaign down a
+// different path. These bounded forms of fdlibm use the same operation order
+// as V8 in Node 24 (deps/v8/src/base/ieee754.cc).
+// The following is adapted from fdlibm (http://www.netlib.org/fdlibm).
+//
+// ====================================================
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+//
+// Developed at SunSoft, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
+//
+// The original source code covered by the above license above has been
+// modified significantly by Google Inc.
+// Copyright 2016 the V8 project authors. All rights reserved.
+/*
+Copyright 2014, the V8 project authors. All rights reserved.
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above
+      copyright notice, this list of conditions and the following
+      disclaimer in the documentation and/or other materials provided
+      with the distribution.
+    * Neither the name of Google Inc. nor the names of its
+      contributors may be used to endorse or promote products derived
+      from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+*/
+const earthBits = new DataView(new ArrayBuffer(8));
+function earthHigh(value) {
+  earthBits.setFloat64(0,value);
+  return earthBits.getUint32(0);
+}
+function earthHead(value) {
+  earthBits.setFloat64(0,value);
+  earthBits.setUint32(4,0);
+  return earthBits.getFloat64(0);
+}
+
+// Reduce a map angle to within π/4 of the nearest axis. Keep
+// the subtraction error for the sine and cosine polynomials.
+function earthSinCos(angle) {
+  const a = Math.abs(angle);
+  if (a < 2**-27) return [angle,1];
+  const high = earthHigh(a);
+  const n = high <= 0x3fe921fb ? 0 : high < 0x4002d97c ? 1 : Math.floor(a*(2/Math.PI)+.5);
+  let r = a - n*1.5707963267341256, w = n*6.077100506506192e-11;
+  if (n && high === earthHigh(n*Math.PI/2)) {
+    const initial = r, part = n*6.077100506303966e-11;
+    r -= part;
+    w = n*2.0222662487959506e-21 - ((initial-r)-part);
+    if (n > 1 && Math.abs(r-w) < 2**-48) {
+      const previous = r, fine = n*2.0222662487111665e-21;
+      r -= fine;
+      w = n*8.4784276603689e-32 - ((previous-r)-fine);
+    }
+  }
+  const x = r-w, y = (r-x)-w;
+  const z = x*x, v = z*x;
+  const s1 = -1.6666666666666632e-1;
+  const s = 8.33333333332249e-3 + z*(-1.984126982985795e-4 + z*(2.7557313707070068e-6 +
+    z*(-2.5050760253406863e-8 + z*1.58969099521155e-10)));
+  const c = z*(4.16666666666666e-2 + z*(-1.388888888887411e-3 + z*(2.480158728947673e-5 +
+    z*(-2.7557314351390663e-7 + z*(2.087572321298175e-9 - z*1.1359647557788195e-11)))));
+  const h = earthHigh(Math.abs(x));
+  const q = h < 0x3fd33333 ? 0 : h > 0x3fe90000 ? .28125 : earthHead(Math.abs(x)/4);
+  const sin = h < 0x3e400000 ? x : n ? x - ((z*(.5*y-v*s)-y)-v*s1) : x + v*(s1+z*s);
+  const cos = (1-q) - ((.5*z-q)-(z*c-x*y));
+  const sign = angle < 0 ? -1 : 1;
+  switch (n & 3) {
+    case 0: return [sign*sin,cos];
+    case 1: return [sign*cos,-sin];
+    case 2: return [-sign*sin,-cos];
+    default: return [-sign*cos,sin];
+  }
+}
+
+// Angle in radians between Earth unit vectors. Evaluate asin on [0,.5]
+// directly and use the half-angle identity for longer journeys.
+export function earthArc(u,v) {
+  const x = Math.min(1,Math.hypot(u[0]-v[0],u[1]-v[1],u[2]-v[2])/2);
+  const t = x < .5 ? x*x : (1-x)/2;
+  const p = t*(.16666666666666666 + t*(-.3255658186224009 + t*(.20121253213486293 +
+    t*(-.04005553450067941 + t*(.0007915349942898145 + t*.00003479331075960212)))));
+  const q = 1 + t*(-2.403394911734414 + t*(2.0209457602335057 +
+    t*(-.6882839716054533 + t*.07703815055590194)));
+  const r = p/q;
+  if (x < .5) return 2*(x + x*r);
+  const s = Math.sqrt(t), tail = 6.123233995736766e-17;
+  if (earthHigh(x) >= 0x3fef3333) return 2*(Math.PI/2 - (2*(s+s*r)-tail));
+  const hi = earthHead(s), lo = (t-hi*hi)/(s+hi);
+  return 2*(Math.PI/4 - ((2*s*r-(tail-2*lo))-(Math.PI/4-2*hi)));
 }

@@ -1,4 +1,4 @@
-import {earthUnitVector, WIDTH} from './geography.mjs';
+import {earthArc, earthUnitVector, WIDTH} from './geography.mjs';
 
 const earthRadius = 6371;
 const marchSpeed = 450;
@@ -23,7 +23,7 @@ export class Military {
   distance(a,b) {
     if (!this.vectors) return Math.hypot(a.x-b.x,a.y-b.y) * (2*Math.PI*earthRadius/WIDTH);
     const u = this.vectors[a.id], v = this.vectors[b.id];
-    return 2*earthRadius*Math.asin(Math.min(1,Math.hypot(u[0]-v[0],u[1]-v[1],u[2]-v[2])/2));
+    return earthRadius*earthArc(u,v);
   }
 
   travelTime(cell,id) {
