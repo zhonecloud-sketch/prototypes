@@ -246,7 +246,7 @@
           return a===leader.id && b===g.id || b===leader.id && a===g.id;
         });
     }
-    const decision=Council.review({closing,finalRival,ruler:f.ruler,day:d,required:s.required,cities:f.cities,
+    const decision=Council.review({closing,finalRival,ruler:f.ruler,predecessor:f.succession?.old,day:d,required:s.required,cities:f.cities,
       troops:f.troops,farmers:f.farmers,lean:leanStores(f),levels:{...f.levels},
       parallel:multiFront(s,f),recovery:Math.max(0,(f.restUntil||0)-d),raider:!!f.raiding,
       canNegotiate:d>=4050,reviewSoon:d>=4500 && d%180===0,
@@ -270,7 +270,7 @@
       const x=s.cities[a].owner,y=s.cities[b].owner;
       return x===f.id && y===g.id || y===f.id && x===g.id;
     });
-    return Council.reply({day:s.day,kind:o.kind,effect:o.effect,ruler:f.ruler,other:g.id,
+    return Council.reply({day:s.day,kind:o.kind,effect:o.effect,ruler:f.ruler,predecessor:f.succession?.old,other:g.id,
       combined:jointOrder(s,f)?.enemy===g.id || decisive(s,f,g),incoming:f.id===o.b,local,fronts:f.wars.length,locked:!!peaceLock(s,f.id,g.id),
       troops:f.troops,enemyTroops:g.troops,weak:leanStores(f) || f.troops*2<g.troops,
       common:f.wars.some(i=>g.wars.includes(i)),
@@ -1179,6 +1179,14 @@
   function districtPlan(s,c,day=(Math.floor(s.day/30)+1)*30) {
     const f=s.factions[c.owner],budget=availableGold(f,c);
     const staff=f.officers.filter(o=>o.city===c.id && o.force===null && (o.rewardDay??-30)<=day-30);
+    if (dynamic(s,f)) {
+      // Invest in the field army and retain experienced officers. Quote
+      // through the usual local budget without writing player preferences.
+      const nominee=staff.filter(o=>o!==f.officers[0] && o.loyalty<98).sort((a,b)=>a.loyalty-b.loyalty)[0];
+      const project=c.training<98 && coverage(c)>.8?'training':
+        coverage(c)<.98 && marketOpen(c,day)?'weapons':'auto';
+      c={...c,nominee:nominee?.name||'',project};
+    }
     // The first awards under a new ruler wait until the next payroll. This
     // leaves time to nominate an officer before the allegiance review.
     const reward=f.succession?.day===day?null:award(f,c,staff,budget);
@@ -1439,6 +1447,16 @@
     return f.officers.filter(o=>o.city===c.id && o.force===null)
       .sort((a,b)=>b.command-a.command)[0];
   }
+  // A column needs a tactician for an ambush. A higher command rating
+  // still breaks close calls and governs the carrying capacity at launch.
+  function fieldCommander(f,a) {
+    const merit=o=>o.intelligence+.25*o.command;
+    let best=command(f,a);
+    if (!best) return;
+    for (const o of f.officers)
+      if (o.city===a.id && o.force===null && merit(o)>merit(best)) best=o;
+    return best;
+  }
   // The opening figures describe regional manpower. Put those same men under
   // a few commands before the clock starts; no detached units materialise.
   function initializeDeployment(s) {
@@ -1469,6 +1487,7 @@
   }
 
   function plan(s,f,land,opening) {
+    const adaptive=opening==null && dynamic(s,f);
     const siege=new Set(s.forces.filter(u=>u.kind==='attack' && u.enemy===f.id).map(u=>u.to));
     const seats=[], routes=[];
     const former=s.cities[f.camp], goal=s.cities[f.objective];
@@ -1481,7 +1500,7 @@
         if (b.owner===f.id || b.owner<0 || f.allies.includes(b.owner) || f.pacts.includes(b.owner)) continue;
         const war=f.wars.includes(b.owner);
         const ordered=f.stances[b.owner]==='war';
-        let tension=war ? 12 : -f.relations[b.owner]/6;
+        let tension=adaptive && (b.owner===f.target || b.owner===f.second)?15:war?12:-f.relations[b.owner]/6;
         if (early && f.id===0 && ["Chang'an",'Hefei','Wan'].includes(a.name)) tension=Math.max(tension,8);
         if (early && f.id===2 && a.name==='Dantu') tension=Math.max(tension,13);
         if (early && f.id===6 && a.name==='Xiakou') tension+=9;
@@ -1513,7 +1532,7 @@
       if (s.factions.some(g=>g.cities && g.objective===a.id && f.wars.includes(g.id) &&
         g.camp>=0 && s.cities[g.camp].owner===g.id && s.cities[g.camp].troops>3000)) danger+=18;
       if (siege.has(a.id)) danger+=60;
-      if (dynamic(s,f) && !opening && f.cities>=12 && danger>0) {
+      if (adaptive && f.cities>=12 && danger>0) {
         const threat=a.near.reduce((high,i)=>f.wars.includes(s.cities[i].owner)?Math.max(high,s.cities[i].troops):high,0);
         danger+=Math.min(20,5*threat/(a.troops+1000));
       }
@@ -1528,7 +1547,7 @@
       if (danger>=3 && a!==seat) seats.push({a,danger});
     }
     let pick;
-    if (dynamic(s,f) && !opening) {
+    if (adaptive) {
       const order=jointOrder(s,f);
       const occupied=new Set(s.forces.filter(u=>u.kind==='attack').map(u=>u.to));
       const options=[];
@@ -1543,19 +1562,28 @@
         const relief=s.forces.some(u=>u.kind==='reinforce' && u.owner===b.owner && (u.destination??u.to)===b.id);
         const stores=rationDays(a)>=campaignDays && a.gold>=55 && !a.strain;
         const wait=regroupDays(s,f,a,b);
-        const viable=wait<65 && a.loyalty>=31 && (leader || a.troops>3500) && (stores || ratio>1.5);
+        const viable=wait<100;
         const support=b.near.filter(i=>s.cities[i].owner===f.id).length;
         const close=f.cities>=s.required*.65;
         const stalled=a===former && b===goal && s.day<f.reviewDay &&
           (!leader || wait>35 || ratio<1 || !stores);
         const hostile=b.near.reduce((n,i)=>Math.max(n,s.cities[i].owner===b.owner?s.cities[i].troops:0),0);
         const reinforce=b.near.some(i=>i!==a.id && s.cities[i].owner===f.id && s.cities[i].troops>2200);
-        const ready=!!(leader && stores && !wait && attackOrder(s,f,a,b,null,true).ready);
+        const quote=leader && stores && !wait && attackOrder(s,f,a,b,null,true);
+        const ready=!!quote?.ready;
         const approach=Council.approach({day:s.day,post:f.council.posts?.[b.id],guard:b.troops,men:a.troops,
           travel:duration(f,a,b),hostile,support,reinforce,relief,ready,urgent:stopMandate});
-        const value=score+approach-(stalled?47:0)+(allied?85:0)+(stopMandate?55:0)+(b.owner===f.second?5:0)+
+        let value=score+approach-(stalled?47:0)+(allied?85:0)+(stopMandate?55:0)+(b.owner===f.second?5:0)+
           (leader?3:0)+(stores?3:0)+ratio*(close||stopMandate?5:2.4)+support*(close?2:1)-
           (relief?6:0)-Math.min(62,wait*.62)-(a.strain?19:0)-(b.fort/50);
+        // Use the expedition's actual officer when it can march. Until
+        // then, the resident commander is responsible for the garrison.
+        const officer=quote?.leader || leader;
+        const gap=officer?officer.intelligence-commander(s,b).intelligence:0;
+        value+=Council.musterScore({ready,leader:!!leader,gap,support,hostile,
+          rush:ready && quote.men*100>=(wallTarget(b)+8)*b.troops,
+          primary:a===former && b===goal,secondary:f.fronts?.some(r=>r.from===a.id && r.to===b.id),
+          farmers:b.farmers,opening:b.near.some(i=>s.cities[i].owner===b.owner && s.cities[i].troops<1800)});
         options.push({index,from:a.id,to:b.id,enemy:b.owner,score:value,viable});
       }
       const selected=Council.fronts(options,columns(s,f));
@@ -1576,7 +1604,7 @@
     f.camp=camp?.id??-1;
     f.opponent=objective?.owner??-1;
     f.objective=objective?.id??-1;
-    const hubs=new Map([[seat,1]]);
+    const hubs=new Map([[seat,adaptive ? .45 : 1]]);
     if (camp && camp!==seat) hubs.set(camp,bold ? 1.12 : .85);
     if (dynamic(s,f)) for (const r of f.fronts||[]) {
       const a=s.cities[r.from];
@@ -1584,7 +1612,7 @@
     }
     // After mobilization, a larger frontier needs more watch posts.
     // These divide the existing troop budget, with no extra levies.
-    const limit=dynamic(s,f) && !opening && f.cities>=15?Math.min(15,Math.floor(land.length/3)+2):land.length>=24 && s.day>4200?Math.min(9,Math.floor(land.length/5)+1):land.length>=16?4:land.length>=6?3:2;
+    const limit=adaptive && f.cities>=15?Math.min(15,Math.floor(land.length/3)+2):land.length>=24 && s.day>4200?Math.min(9,Math.floor(land.length/5)+1):land.length>=16?4:land.length>=6?3:2;
     for (const {a,danger} of seats.sort((x,y)=>y.danger-x.danger)) {
       if (hubs.has(a) || hubs.size>=limit) continue;
       // Keep the second line at threatened passes rather than every crossing.
@@ -1599,7 +1627,10 @@
     let guards=0;
     for (const c of land) {
       c.role=siege.has(c.id)?'Besieged':c===seat?'Seat':isBase(f,c)?'Muster':hubs.has(c)?'Watch':'Guard';
-      c.quota=Math.min(Math.floor(budget/land.length),Math.round(Math.min(1300,300+(c.registerWeight*c.reach/100||c.population)*.0017)));
+      // Keep productive districts recruiting for the front. All guards
+      // still come out of the same budget, even in a depleted province.
+      c.quota=adaptive?Math.floor(Math.min(200,budget*.2/land.length)+c.farmers*.09):
+        Math.min(Math.floor(budget/land.length),Math.round(Math.min(1300,300+(c.registerWeight*c.reach/100||c.population)*.0017)));
       guards+=c.quota;
     }
     const weight=Array.from(hubs.values()).reduce((a,b)=>a+b,0);
@@ -1699,16 +1730,26 @@
     // Respond to an imminent shortage before sending new mouths to feed.
     accounts(s,f,land);
     if (s.forces.filter(u=>u.owner===f.id && u.destination!=null && u.kind!=='supply').length>=(s.day>4200&&land.length>=24?5:land.length>16?3:2)) return;
-    const b=land.filter(c=>c.role!=='Guard' && c.troops<c.quota*.78 &&
+    const adaptive=dynamic(s,f);
+    const requests=land.filter(c=>c.role!=='Guard' && c.troops<c.quota*(adaptive && isBase(f,c) ? .96 : .78) &&
       c.quota-c.troops>1200 && !column(s,f,c.id))
-      .sort((x,y)=>need(y)-need(x))[0];
+      .sort((x,y)=>need(y)-need(x));
     function need(c) {
-      const post=dynamic(s,f) && f.council.posts?.[c.id];
-      const exposed=post?.kind==='capture' && s.day-post.day<105 &&
-        c.near.some(i=>f.wars.includes(s.cities[i].owner) && s.cities[i].troops>c.troops*1.5);
-      return (c.role==='Besieged'?4:exposed?3:isBase(f,c)?2:0)+1-c.troops/c.quota;
+      if (adaptive) {
+        const border=c.near.some(i=>f.wars.includes(s.cities[i].owner));
+        const priority=c.role==='Besieged'?9:isBase(f,c)?5:border?3:0;
+        return priority+(command(f,c)?1:0)+(c.troops<1800?2:0)-c.troops/4000;
+      }
+      return (c.role==='Besieged'?4:isBase(f,c)?2:0)+1-c.troops/c.quota;
     }
-    if (!b || b.food<dailyGrain(b)*36 || b.gold<30) return;
+    // An isolated request must not prevent help on a connected front.
+    // Dispatch at most one column, under the usual convoy limit.
+    for (const b of requests) {
+      if (b.food>=dailyGrain(b)*36 && b.gold>=30 && reinforce(s,f,land,b,adaptive)) return;
+      if (!adaptive) return;
+    }
+  }
+  function reinforce(s,f,land,b,adaptive) {
     const paths=roads(s,f,b);
     let best;
     for (const a of land) {
@@ -1716,8 +1757,15 @@
       if (!path?.next || a.lastSupply>s.day-32 || a.role==='Besieged' || a.cooldown>s.day) continue;
       // Do not send the army being assembled back to an oversized rear
       // quota, or empty a second active front to reinforce the capital.
-      if (isBase(f,a) || a.role==='Watch' && !dynamic(s,f) && watchFront(s,f) && targets(s,f,a).length && b.role!=='Besieged') continue;
-      const reserve=dynamic(s,f) && a.role==='Watch'?Math.max(a.troops*.72,Math.min(a.quota,4000)):a.role==='Guard'?a.quota:Math.max(a.quota*(s.day>4200?.58:.70),a.troops*.46);
+      if (isBase(f,a) && (!adaptive || a.troops<a.quota*1.2)) continue;
+      if (a.role==='Watch' && !adaptive && watchFront(s,f) && targets(s,f,a).length && b.role!=='Besieged') continue;
+      let reserve;
+      if (adaptive) {
+        const guard=Math.ceil(a.troops*(a.role==='Watch' ? .58 : .20));
+        reserve=Math.max(400,isBase(f,a)?a.quota:Math.min(a.quota,guard));
+      } else {
+        reserve=a.role==='Guard'?a.quota:Math.max(a.quota*(s.day>4200?.58:.70),a.troops*.46);
+      }
       const men=Math.floor(Math.min(a.troops-reserve,b.quota-b.troops,
         (a.food-1-dailyGrain(a)*60)/((path.cost+50)/185-60/200)));
       if (men<900 || (a.troops<a.quota*1.08 && !isBase(f,b) && b.role!=='Besieged')) continue;
@@ -1749,10 +1797,12 @@
       a.levyDay=s.day;
       f.nextLevy=s.day+(f.policy==='mobilize'?68:102);
     }
-    const o=!command(f,b) ? envoy(f,a) : null;
+    const rotate=adaptive && isBase(f,b) && f.officers.filter(o=>o.city===b.id).length<2;
+    const o=!command(f,b) || rotate?envoy(s,f,a):null;
     const wages=Math.min(Math.ceil(men*30/4200),Math.max(0,Math.floor(a.gold-30*dailyPay(f,a)-24)));
     dispatch(s,f,a,b,path,'reinforce',men,Math.ceil(men*(path.cost+50)/185),wages,o);
     if (best.levy) s.forces[s.forces.length-1].training=Math.min(58,a.training);
+    return true;
   }
   function refreshDeployment(s) {
     for (const f of s.factions) if (f.cities) plan(s,f,territory(s,f));
@@ -1778,7 +1828,11 @@
     // Allow for the strongest likely defences at contact. The council
     // cannot see the actual variation until its troops reach the walls.
     const ratio=clamp(Math.max((wallTarget(b)+8)/100,2.05*defence/(attack*(crossing?.76:1))),2,3);
-    return Math.max(1200,Math.ceil((b.troops+relief+180)*ratio));
+    // A tiny occupation force cannot press on to the next district.
+    // This is a request. The departure checks still limit the actual army.
+    // Initial deployment precedes the first troop census in every scenario.
+    const field=s.day>0 && dynamic(s,f) && !f.raiding?clamp(Math.floor(f.troops*.18),11000,17000):1200;
+    return Math.max(field,Math.ceil((b.troops+relief+180)*ratio));
   }
   const campaignDays=121; // Four complete 30-day months plus the day of departure.
   const regroupDays=(s,f,a,b)=>Math.ceil(Math.max(0,(a.cooldown||0)-s.day,
@@ -1813,7 +1867,8 @@
     const stop=(reason,extra)=>({ready:false,reason,...extra});
     const wait=n=>stop('Regroup for '+fmt(n)+' more days.');
     const bold=f.posture==='expand';
-    const leader=command(f,a);
+    const adaptive=dynamic(s,f) && !incoming;
+    const leader=adaptive?fieldCommander(f,a):command(f,a);
     if (!f.wars.includes(b.owner) || f.stances[b.owner]==='peace') return stop('No order for war.');
     if (a.cooldown>s.day) return wait(a.cooldown-s.day);
     if (!incoming) {
@@ -1844,8 +1899,13 @@
     if (a.troops<(f.raiding?480:1250)) return stop('The garrison needs more soldiers.');
     if (a.gold<28) return stop('Replenish the local treasury.');
     const days=duration(f,a,b);
-    const risk=dynamic(s,f) && !incoming && a.near.some(i=>i!==b.id && f.wars.includes(s.cities[i].owner) && s.cities[i].troops>a.troops);
-    const reserve=Math.ceil(Math.max(f.raiding?120:440,a.troops*(incoming?.21:risk?.28:bold?.19:.30)));
+    const threat=adaptive?local(s,a).reduce((n,c)=>
+      c!==b && f.wars.includes(c.owner)?Math.max(n,c.troops):n,0):0;
+    // On a single approach the army can travel together. At a junction
+    // leave enough men to contest a counterattack from the other road.
+    const share=incoming ? .21 : adaptive && !threat ? .09 : bold ? .19 : .30;
+    const cover=adaptive?Math.min(a.troops*.50,threat*.41):0;
+    const reserve=Math.ceil(Math.max(f.raiding?120:440,a.troops*share,cover));
     const inland=s.historical && f.id===0 && b.lat<32.45 && b.terrain!=='plains';
     if (!incoming && inland && (f.nextFleet||0)>s.day) return stop('The river fleet is refitting.');
     const shipping=inland && !incoming ? 9100+850*f.levels.roads+Math.min(62000,Math.max(0,s.day-4100)*8) : Infinity;
@@ -1861,9 +1921,11 @@
     let men=Math.floor(Math.min(available,byPay,byGrain));
     // A small column can carry out a decisive ambush. When the target is
     // too strong for an assault, avoid exposing an entire army to a trap.
-    if (!incoming && dynamic(s,f) && !f.raiding && f.outmatched==='ambush' && men<b.troops*2) {
+    if (adaptive && !f.raiding && f.outmatched==='ambush' && men<b.troops*2) {
       const gap=leader.intelligence-commander(s,b).intelligence;
-      if (gap>=34) men=Math.min(men,Math.max(2100,Math.ceil((b.troops+600)*1.65/ambushRatio(gap))));
+      if (gap>=10 && men<b.troops*1.3)
+        men=Math.min(men,Math.max(2400,Math.ceil((b.troops+350)*1.22/ambushRatio(gap))));
+      else if (gap>=34) men=Math.min(men,Math.max(2100,Math.ceil((b.troops+600)*1.65/ambushRatio(gap))));
     }
     const minimum=f.raiding?300:840;
     if (available<minimum) return stop('Too few soldiers can leave after keeping a guard at home.');
@@ -1922,13 +1984,10 @@
       }
     }
     if (!incoming) {
-      if (dynamic(s,f) && !raid) {
+      if (adaptive && !raid) {
         const gap=leader.intelligence-commander(s,b).intelligence;
-        if (!Council.canMarch({ruler:f.ruler,men,guard:b.troops,fort:b.fort,gap,
-            exposed:b.near.some(i=>s.cities[i].owner===b.owner && s.cities[i].troops>b.troops*2 && s.cities[i].troops>5000),
-            urgent:s.factions[b.owner].holdDays>0,
-            capacity:men*ambushRatio(gap),cityDays:rationDays(b),
-            relief:s.forces.some(u=>u.kind==='reinforce' && u.owner===b.owner && (u.destination??u.to)===b.id)}))
+        if (!Council.canMarch({men,guard:b.troops,fort:b.fort,gap,
+            urgent:s.factions[b.owner].holdDays>0,capacity:men*ambushRatio(gap)}))
           return stop('The council is waiting for a stronger approach to the walls.');
       }
       const active=s.forces.filter(u=>u.owner===f.id && u.kind==='attack');
@@ -2973,22 +3032,65 @@
     if (seats.length) propose(s,6,0,'truce','Liu Cong offers '+seats.map(c=>c.name).join(' and ')+
       ' to Cao Cao in exchange for peace.','jing');
   }
-  function envoy(f,a) {
+  function contested(s,f,c,includeSecond=false) {
+    return c.near.filter(i=>{
+      const id=s.cities[i].owner;
+      return id>=0 && (f.wars.includes(id) || id===f.target || includeSecond && id===f.second);
+    }).length;
+  }
+  function envoy(s,f,a) {
     const staff=f.officers.filter(o=>o.city===a.id && o.force===null);
-    if (staff.length<2 && a.role!=='Guard') return;
-    return staff.filter(o=>o!==f.officers[0]).sort((x,y)=>y.command-x.command)[0];
+    const adaptive=dynamic(s,f);
+    if (adaptive) {
+      const fronts=contested(s,f,a);
+      const keep=fronts>1 && isBase(f,a)?2:fronts?1:0;
+      if (staff.length<=keep) return;
+    } else if (staff.length<2 && a.role!=='Guard') return;
+    return staff.filter(o=>o!==f.officers[0]).sort((x,y)=>
+      y.command-x.command+(adaptive?(y.intelligence-x.intelligence)*3:0))[0];
   }
   function appointments(s,f) {
-    if (s.forces.some(u=>u.owner===f.id && u.kind==='commission' && u.destination===f.camp)) return;
+    const adaptive=dynamic(s,f);
+    if (!adaptive && s.forces.some(u=>u.owner===f.id && u.kind==='commission' && u.destination===f.camp)) return;
     const land=territory(s,f);
-    const b=land.filter(c=>c.role!=='Guard' && !command(f,c) && !column(s,f,c.id))
-      .sort((x,y)=>Number(isBase(f,y))-Number(isBase(f,x)) || y.troops-x.troops)[0];
-    if (!b) return;
-    const paths=roads(s,f,b);
-    const source=land.map(a=>({a,o:envoy(f,a),path:paths.get(a.id)}))
-      .filter(({a,o,path})=>o && path?.next && a.role!=='Besieged')
-      .sort((x,y)=>(y.o.command-x.o.command)*1.5+x.path.cost-y.path.cost)[0];
-    if (source) dispatch(s,f,source.a,b,source.path,'commission',0,0,0,source.o);
+    // Keep a second officer at an exposed base so it still has a commander
+    // after the expedition departs. Officers travel over friendly roads.
+    const jobs=[];
+    for (const c of land) {
+      if (column(s,f,c.id)) continue;
+      if (adaptive) {
+        const fronts=contested(s,f,c,true);
+        if (!fronts && c.role!=='Besieged') continue;
+        const officers=f.officers.filter(o=>o.city===c.id && o.force===null);
+        const staff=officers.length;
+        if (staff>=(fronts>1 && isBase(f,c)?2:1)) {
+          if (f.cities>=12 || c.id!==f.camp || staff>=3 || c.troops<1800) continue;
+          const enemy=s.cities[f.objective];
+          // A small court with a stronger neighbour may need an ambush
+          // to make progress. Look for an adviser who can spring it.
+          if (!enemy || !f.wars.includes(enemy.owner) || s.factions[enemy.owner].cities<=f.cities ||
+              c.troops*100>=wallTarget(enemy)*enemy.troops) continue;
+          const intel=commander(s,enemy).intelligence+Council.ambushGap;
+          if (!officers.some(o=>o.intelligence>=intel)) jobs.push({c,score:14,intel});
+          continue;
+        }
+        const score=(isBase(f,c)?9:0)+(staff?0:6)+fronts+Math.min(7,c.troops/1300);
+        jobs.push({c,score});
+      } else if (c.role!=='Guard' && !command(f,c)) jobs.push({c,score:Number(isBase(f,c))});
+    }
+    jobs.sort((x,y)=>y.score-x.score || (adaptive?0:y.c.troops-x.c.troops));
+    if (!jobs.length) return;
+    const sources=land.filter(a=>a.role!=='Besieged').map(a=>({a,o:envoy(s,f,a)})).filter(r=>r.o);
+    if (!sources.length) return;
+    for (const {c:b,intel} of jobs) {
+      const paths=roads(s,f,b);
+      const source=sources.map(({a,o})=>({a,o,path:paths.get(a.id)}))
+        .filter(({path,o})=>path?.next && (!intel || o.intelligence>=intel))
+        .sort((x,y)=>(y.o.command-x.o.command)*1.5+x.path.cost-y.path.cost+
+          (adaptive?(y.o.intelligence-x.o.intelligence)*2:0))[0];
+      if (source) return dispatch(s,f,source.a,b,source.path,'commission',0,0,0,source.o);
+      if (!adaptive) return;
+    }
   }
 
   // Pay and grain are cargo, never pooled across an entire faction. A siege
