@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: Opaque Site job ID, or test to verify both engines
+        description: Opaque Site job ID, or test to verify all three engines
         type: string
         required: true
         default: test
@@ -42,8 +42,8 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: charbuilder/engine/models
-          key: charbuilder-onnx-${{ hashFiles('charbuilder/engine/models.py') }}
-      - name: Install both geometry engines and verify weights
+          key: charbuilder-models-${{ hashFiles('charbuilder/engine/models.py', 'charbuilder/engine/bob.py') }}
+      - name: Install geometry engines and verify weights
         run: |
           # The MediaPipe CPU runtime links the EGL and GLES libraries.
           if ! dpkg-query -W libegl1 libgles2 >/dev/null 2>&1; then
@@ -53,6 +53,9 @@ jobs:
           npm ci --ignore-scripts --no-fund --no-audit
           python -m pip install -q --only-binary=:all: -r requirements.txt
           python models.py
+          # Bob verifies the CLI again on use. Keep the other builders
+          # available even if the release host is temporarily unreachable.
+          python bob.py || echo "::warning::Bob will retry installation on demand."
       - name: Check the installed engines
         if: inputs.job == 'test'
         run: python -m unittest -v test_build

@@ -1,8 +1,0 @@
-node_modules/
-.venv/
-engine/models/
-test-results/
-__pycache__/
-
-# Private reference checks stay off GitHub and Sites.
-/local-review/
