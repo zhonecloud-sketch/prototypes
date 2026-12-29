@@ -114,6 +114,7 @@
       <select id="realm">
         <option value="song">North Song · Time limit</option>
         <option value="byzantium">Byzantine Empire · Land dominance</option>
+        <option value="song-dominance">Song Dynasty · Land dominance</option>
       </select>
       <p id="opening"></p>
       <label for="seed">World seed</label>
@@ -136,17 +137,17 @@
   </dialog>
   <dialog id="guide-dialog" aria-labelledby="guide-title">
     <div class="line"><h2 id="guide-title">How to play</h2><button class="link close" aria-label="Close">×</button></div>
-    <p>Choose a court in <b>New campaign</b>. Both start on historical Earth in January 1000 CE. The optimiser follows the same founding realm through every succession.</p>
+    <p>Choose a court and victory rule in <b>New campaign</b>. All campaigns start on historical Earth in January 1000 CE. The optimiser follows the same founding realm through every succession.</p>
     <h3>Win the land race</h3>
-    <p><b>Byzantine Empire</b> wins by reaching 20% of the world’s land before anyone else. There is no deadline. The game measures province area.</p>
+    <p>In <b>Land dominance</b>, play the Byzantine Empire or Song Dynasty. Reach 20% of the world’s land before anyone else. There is no deadline. The game measures province area.</p>
     <p><b>North Song</b> is the historical Song Dynasty renamed. Hold the most land when time runs out. Population breaks ties.</p>
     <h3>Run the court</h3>
     <p>Select <b>Autoplay</b> to start. Select <b>Pause</b> to inspect the next order. <b>Step month</b> gives the court its orders and advances one month. Max speed skips map redraws between updates. A full campaign can take several minutes.</p>
     <h3>Follow the strategy</h3>
-    <p><b>Dynamic</b> reassesses the campaign each month and after each diplomatic reply. Byzantium keeps expanding in first place, weighing the next province, the route beyond it and the risk to existing fronts. The game moves the armies.</p>
+    <p><b>Dynamic</b> reassesses the campaign each month and after each diplomatic reply. In Land dominance every court keeps expanding in first place, weighing the next province, the route beyond it and the risk to existing fronts. The game moves the armies.</p>
     <p>Open <b>Decision details</b> to see the objective, the risk to the lead and the reason for the next research choice. A project in progress must finish first. The court reviews the choice again before it starts the next project.</p>
     <h3>Test your seed</h3>
-    <p><b>Run search</b> pauses the map and simulates four separate games. Wins rank first. Faster victories win ties for Byzantium and a larger lead wins ties for North Song. The Byzantine comparison stops after 100 years and marks unfinished games as ongoing. Autoplay continues until victory or elimination.</p>
+    <p><b>Run search</b> pauses the map and simulates four separate games. Wins rank first. In Land dominance the fastest win comes first. In timed games the largest lead wins a tie. The Land dominance comparison stops after 100 years and marks unfinished games as ongoing. Autoplay continues until victory or elimination.</p>
     <p>Use the slider to review recorded standings. Select <b>Play</b> to start a plan from January 1000. A new campaign replaces the current game.</p>
     <p><b>Save log</b> exports the orders, changes in strategy, annual standings and current result. The game also has a world chronicle in its menu.</p>
   </dialog>

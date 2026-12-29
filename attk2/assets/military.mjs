@@ -212,35 +212,54 @@ export class Military {
     return region.cutRisks.get(post) ?? 0;
   }
 
+  // Only the geography of a split is fixed. Supply regions are discarded
+  // on ownership changes. Population and troop positions can change every
+  // month, so the exposure calculation below always reads the current ones.
+  splitAt(region,post) {
+    const cache = region.splits ??= new Map();
+    if (cache.has(post)) return cache.get(post);
+    const province = this.cells[post];
+    const exits = province.links.filter(id => this.cells[id].owner === province.owner);
+    const fallback = exits.reduce((best,id) => this.travelTimes[post].get(id) < this.travelTimes[post].get(best) ? id : best);
+    const seen = new Set([post]), parts = [];
+    for (const exit of exits) {
+      if (seen.has(exit)) continue;
+      const part = [this.cells[exit]];
+      seen.add(exit);
+      for (const cell of part) {
+        for (const next of cell.links) {
+          if (seen.has(next) || this.cells[next].owner !== province.owner) continue;
+          seen.add(next);
+          part.push(this.cells[next]);
+        }
+      }
+      parts.push(part);
+    }
+    // Bound retained cells even for a long chain of vulnerable provinces.
+    if (cache.size >= 64) cache.delete(cache.keys().next().value);
+    const split = {fallback,parts};
+    cache.set(post,split);
+    return split;
+  }
+
   supplyExposure(region,post,army) {
     if (!army.size) return 0;
     const province = this.cells[post];
     const deficit = (troops,population) => Math.max(0,troops-supplyLimit(population));
     if (!this.cutRisk(region,post)) return deficit(army.size,region.population-province.population);
-    const exits = province.links.filter(id => this.cells[id].owner === province.owner);
-    const fallback = exits.reduce((best,id) => this.travelTimes[post].get(id) < this.travelTimes[post].get(best) ? id : best);
+    const {fallback,parts} = this.splitAt(region,post);
     const troops = new Map();
     for (const force of army.forces) {
       const position = force.to ?? force.at;
       const refuge = position === post ? fallback : position;
       troops.set(refuge,(troops.get(refuge) ?? 0)+force.size);
     }
-    const seen = new Set([post]);
     let exposure = 0;
-    for (const exit of exits) {
-      if (seen.has(exit)) continue;
-      const queue = [exit];
-      seen.add(exit);
+    for (const part of parts) {
       let population = 0, soldiers = 0;
-      for (const id of queue) {
-        const cell = this.cells[id];
+      for (const cell of part) {
         population += cell.population;
-        soldiers += troops.get(id) ?? 0;
-        for (const next of cell.links) {
-          if (seen.has(next) || this.cells[next].owner !== province.owner) continue;
-          seen.add(next);
-          queue.push(next);
-        }
+        soldiers += troops.get(cell.id) ?? 0;
       }
       exposure += deficit(soldiers,population);
     }

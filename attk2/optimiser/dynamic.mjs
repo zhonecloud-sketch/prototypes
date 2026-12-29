@@ -1,6 +1,6 @@
 // ATTK2 · zhone. Planning reads the current position and prior standings.
 // No campaign seed, random draws or future turns enter the decision.
-import {assessFront,canAddFront,dominanceFront,dominanceGoal,dominancePeace,settlementRoute} from '../assets/strategy.mjs';
+import {assessFront,canAddFront,dominanceFront,dominancePeace,dominanceRoute,settlementRoute} from '../assets/strategy.mjs';
 
 const limit = (x,min=0,max=1) => Math.min(max,Math.max(min,x));
 const percent = x => x>0 && x<.0001 ? 'less than 0.01%' : (100*x).toFixed(x<.01 ? 2 : 1)+'%';
@@ -70,7 +70,7 @@ function research(w,p,s) {
 
 function expansion(w,p,s) {
   if (s.wars.length || !w.unclaimed || w.elapsed<p.settlementAfter) return;
-  const best=settlementRoute(w,p,s.dominance ? {depth:12,urgency:0,rival:s.rival,goal:dominanceGoal(w)} : s);
+  const best=s.dominance ? dominanceRoute(w,p,s.rival) : settlementRoute(w,p,s);
   if (best) {
     best.type='claim';
     const cell=w.cells[best.id];

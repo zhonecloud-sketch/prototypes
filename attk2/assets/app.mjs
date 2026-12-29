@@ -108,6 +108,28 @@ function syncStartingLayouts() {
   $('realm-count').disabled = earth && historical;
 }
 
+function syncVictoryFields() {
+  const value = $('condition').value;
+  $('years-field').hidden = $('years').disabled = value !== 'years';
+  $('dominance-field').hidden = $('dominance').disabled = value !== 'dominance';
+}
+
+// Replay a study seed through the ordinary setup and spectator forms.
+// No allegiance or optimiser is involved, so every court uses the game AI.
+function watchLandRace(seed) {
+  form.reset();
+  $('seed').value = seed;
+  $('settlement').value = 'historical';
+  $('condition').value = 'dominance';
+  syncStartingLayouts();
+  syncVictoryFields();
+  form.requestSubmit();
+  if (stage === 'choose') {
+    $('speed').value = '120';
+    $('choose-role').requestSubmit();
+  }
+}
+
 function updatePreview() {
   if (stage !== 'setup') return;
   syncStartingLayouts();
@@ -148,7 +170,11 @@ export async function load(bundled) {
     validatePresentation(settings);
     validateStoryCatalog(settings.story);
     config = settings;
-    updatePreview();
+    const args = location.search && new URLSearchParams(location.search);
+    const replay = args && args.get('watch') === 'dominance';
+    const seed = replay && (args.get('seed')?.trim() || 'first-age');
+    if (seed && seed.length <= 50 && !/[\r\n]/.test(seed)) watchLandRace(seed);
+    else updatePreview();
   } catch (error) {
     $('setup-note').textContent = `Atlas could not load. ${error.message} Serve this folder over HTTP.`;
     $('setup-note').hidden = false;
@@ -831,11 +857,7 @@ function clearCampaignPresentation() {
 
 form.addEventListener('change',event => {
   syncStartingLayouts();
-  if (event.target.id === 'condition') {
-    const value = $('condition').value;
-    $('years-field').hidden = $('years').disabled = value !== 'years';
-    $('dominance-field').hidden = $('dominance').disabled = value !== 'dominance';
-  }
+  if (event.target.id === 'condition') syncVictoryFields();
   clearTimeout(previewTimer);
   previewTimer = setTimeout(updatePreview,80);
 });

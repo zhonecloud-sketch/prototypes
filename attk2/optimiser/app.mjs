@@ -311,7 +311,7 @@ function found(doc) {
   view.id='song-view';
   view.className='quiet';
   const follow=el('follow-country');
-  const updateView = () => { view.textContent=follow.checked?'World view':target()?'Follow Byzantium':'Follow Song'; };
+  const updateView = () => { view.textContent=follow.checked?'World view':scenario().court==='song'?'Follow Song':'Follow Byzantium'; };
   follow.addEventListener('change',updateView);
   view.onclick=() => {
     api.showHome(!follow.checked);
@@ -341,8 +341,8 @@ function launch(options,autoplay) {
   document.title=name+' · ATTK2 optimiser';
   document.querySelectorAll('[data-court]').forEach(el=>el.textContent=name);
   const seal=document.querySelector('.seal');
-  seal.lang=dominance?'el':'zh';
-  seal.textContent=dominance?'Β':'宋';
+  seal.lang=scenario().court==='song'?'zh':'el';
+  seal.textContent=scenario().court==='song'?'宋':'Β';
   $('scenario').textContent=dominance?'Historical Earth · 1000 CE · Land dominance':'Historical Earth · 1000–'+(1000+current.years)+' CE';
   $('victory-rule').textContent=dominance?'First to hold '+dominance+'% of world land wins':'Historical Earth · Most land at the deadline wins';
   $('lead-heading').hidden=!!dominance;
@@ -441,10 +441,11 @@ function search() {
 }
 
 function planHint() {
-  const dominance=campaigns[$('realm').value].opening.dominance;
-  $('opening').textContent=dominance
-    ? 'Basil II starts in Constantinople in January 1000 CE. Be the first to hold '+dominance+'% of world land.'
-    : 'Emperor Zhenzong starts in Bianjing in January 1000 CE. North Song holds 38 provinces.';
+  const {court,opening:{dominance}}=campaigns[$('realm').value];
+  const start=court==='song'?'Emperor Zhenzong starts in Bianjing':'Basil II starts in Constantinople';
+  $('opening').textContent=start+' in January 1000 CE. '+(dominance
+    ? 'Be the first to hold '+dominance+'% of world land.'
+    : 'North Song holds 38 provinces.');
   $('years-label').hidden=$('years').hidden=!!dominance;
   $('plan-hint').textContent=dominance && $('plan').value==='dynamic'
     ? 'Claim open land, weigh the next crossing and seek peace on threatened fronts. Keep expanding until the land target is met.'
@@ -486,7 +487,8 @@ $('download').onclick = () => {
   const data = {...settings(),version:gameVersion,month:campaign.month,result:campaign.result(),samples:campaign.samples,orders:campaign.orders,reviews:campaign.reviews};
   const file = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const link=document.createElement('a');
-  link.download=(target()?'byzantium-':'north-song-')+current.plan+'-'+campaign.month+'.json';
+  const label=current.realm==='song'?'north-song':current.realm;
+  link.download=label+'-'+current.plan+'-'+campaign.month+'.json';
   link.href=URL.createObjectURL(file);
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),1000);

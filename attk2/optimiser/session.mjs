@@ -4,9 +4,13 @@ import {decide,plans,turn} from './policy.mjs';
 export const opening = {map:'earth',settlement:'historical',year:1000,condition:'years'};
 export const defaultSeed = 'first-age';
 export const realmName = 'North Song';
+const landRace = {opening:{...opening,condition:'dominance',dominance:20},searchYears:100};
+// Campaign IDs separate saved runs. Both Song campaigns start from the
+// same historical court, under different victory conditions.
 export const campaigns = {
-  song: {name:realmName,opening},
-  byzantium: {name:'Byzantine Empire',opening:{...opening,condition:'dominance',dominance:20},searchYears:100},
+  song: {court:'song',name:realmName,opening},
+  byzantium: {court:'byzantium',name:'Byzantine Empire',...landRace},
+  'song-dominance': {court:'song',name:'Song Dynasty',...landRace},
 };
 export const share = (world,country) => country ? 100 * country.landArea / world.map.landArea : 0;
 
@@ -16,7 +20,7 @@ export function founder(world,realm) {
   if (Object.entries(campaign.opening).some(([key,value]) => world.options[key] !== value) || world.elapsed !== 0) {
     throw Error('Use the historical Earth campaign in January 1000 CE with the selected victory condition.');
   }
-  const court = world.ranking.find(c => c.key === realm);
+  const court = world.ranking.find(c => c.key === campaign.court);
   if (!court) throw Error('The historical founding realm is missing for '+campaign.name+'.');
   return court;
 }
@@ -84,7 +88,7 @@ export class Campaign {
     if (!world.started || world.allegiance?.id !== this.player.id || world.playerId !== this.player.id ||
         this.player.name !== campaigns[realm].name) {
       throw Error(realm==='song' ? 'Start as the Song Dynasty and name the realm North Song.' :
-        'Start as the Byzantine Empire with Land dominance selected.');
+        'Start as the '+campaigns[realm].name+' with Land dominance selected.');
     }
     this.sample();
   }

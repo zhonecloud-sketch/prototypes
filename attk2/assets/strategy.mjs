@@ -60,6 +60,12 @@ export function assessFront(world,country,enemy,remaining=Infinity) {
 
 export const dominanceGoal = world => world.map.landArea*world.options.dominance/100;
 
+// Both the live optimiser and independent courts can look through small
+// claims toward a larger opening. There is no time limit on this race.
+export function dominanceRoute(world,country,rival,front) {
+  return settlementRoute(world,country,{depth:12,urgency:0,rival,goal:dominanceGoal(world)},front);
+}
+
 export function canAddFront(country,wars,{readiness,cover}) {
   return !wars.length || (readiness >= .65 && cover >= .75 && !wars.some(war => war.defender === country.id));
 }
@@ -86,19 +92,20 @@ export function dominancePeace(world,country,eligible) {
 
 // In a race for land, a small entry province can be worth more than a large
 // dead end. Compare the actual post, the next advance and the border it opens.
-export function dominanceFront(world,country,ranked) {
+export function dominanceFront(world,country,ranked,{minOdds=0,finishOnly=false}={}) {
   const goal = dominanceGoal(world);
   const rival = ranked.find(c => c !== country);
   const might = Math.max(1,world.combatPower(country));
   const candidates = [];
   for (const [id,posts] of world.neighbors(country)) {
     const enemy = world.countries.get(id);
-    if (!world.permitsWar(country,enemy)) continue;
-    const area = enemy.landArea/enemy.cells.length;
+    if (finishOnly && country.landArea+enemy.landArea < goal) continue;
     let border = 0;
     for (const id of posts) border = Math.max(border,world.cells[id].area);
-    const potential = (area+border)/(1+world.combatPower(enemy)/might);
     const inReach = country.landArea+border >= goal;
+    if ((finishOnly && !inReach) || !world.permitsWar(country,enemy)) continue;
+    const area = enemy.landArea/enemy.cells.length;
+    const potential = (area+border)/(1+world.combatPower(enemy)/might);
     candidates.push({enemy,area,border,potential,inReach});
   }
   // Screen possible winning crossings first. The actual deployment below
@@ -106,9 +113,15 @@ export function dominanceFront(world,country,ranked) {
   candidates.sort((a,b) => Number(b.inReach)-Number(a.inReach) || b.potential-a.potential);
   let best, checked = 0;
   for (const {enemy,area,border} of candidates) {
+    // Bound the work on a very long border. A failed deployment cannot
+    // compete for these six places.
+    if (checked >= 6) break;
     const front = assessFront(world,country,enemy);
     if (!front) continue;
+    checked++;
     const {post,odds,eta} = front;
+    const finishes = country.landArea+post.area >= goal;
+    if (!finishes && (finishOnly || odds < minOdds)) continue;
     let follow = 0, opening = 0;
     for (const id of post.links) {
       const cell = world.cells[id];
@@ -118,13 +131,10 @@ export function dominanceFront(world,country,ranked) {
     const advance = post.area + odds*(follow+Math.min(2,enemy.cells.length-1)*area+.5*border);
     const gains = Math.min(enemy.landArea,advance) + .4*opening;
     const leverage = enemy === rival && enemy.landArea > .7*goal ? 1.75 : 1;
-    const finishes = country.landArea+post.area >= goal;
     const score = finishes ? odds/eta : leverage*gains*odds/(eta+5);
     if (!best || (finishes !== best.finishes ? finishes : score > best.score)) {
       best = {...front,score,finishes};
     }
-    // Only a few full deployments per review, even on a very long border.
-    if (++checked >= 6) break;
   }
   if (best) return {...best,candidates:checked};
 }
@@ -133,16 +143,13 @@ export class RealmStrategy {
   constructor(world) {
     this.world = world;
     this.history = new WeakMap();
+    this.reviewAfter = new WeakMap();
   }
 
   // Store at most six annual observations per surviving realm. Use the
   // strongest *other* realm, even after a change of leader on the map.
   observe(ranked) {
     const month = this.world.elapsed;
-    // Follow the founding court through succession and historical name changes.
-    if (!month && this.world.options.condition === 'dominance') {
-      this.dominanceCourt = ranked.find(country => country.key === 'byzantium');
-    }
     for (const country of ranked) {
       const rival = ranked[0] === country ? ranked[1] : ranked[0];
       const land = country.landArea;
@@ -218,8 +225,9 @@ export class RealmStrategy {
     const interval = expand || country.posture === 'expand' ? 1 : 3;
     const horizon = Math.round(2 + 4*readiness + country.leader.intelligence/40);
     const depth = Math.min(1+Math.floor(remaining/interval),horizon);
-    const goal = country === this.dominanceCourt ? dominanceGoal(this.world) : Infinity;
-    const route = settlementRoute(this.world,country,{depth,urgency,rival,goal},front);
+    const route = this.world.options.condition === 'dominance'
+      ? dominanceRoute(this.world,country,rival,front)
+      : settlementRoute(this.world,country,{depth,urgency,rival},front);
     if (route) return {cell:this.world.cells[route.id],expand};
   }
 
@@ -240,7 +248,7 @@ export class RealmStrategy {
 
   peace(country,ranked,eligible) {
     const world = this.world;
-    if (country === this.dominanceCourt) return dominancePeace(world,country,eligible);
+    if (world.options.condition === 'dominance') return dominancePeace(world,country,eligible);
     const state = this.position(country,ranked);
     const {cover,readiness} = world.wartimeBudget(country);
     const restraint = 1-country.leader.warmongering/100;
@@ -272,29 +280,38 @@ export class RealmStrategy {
     if (best && (state.revolt || world.random() < (.18+.42*restraint)*value)) return best;
   }
 
-  // Leave the ruler's appetite for war in the decision to act. Spend time
-  // on deployment plans only when there is a real prospect of an attack.
+  dominanceIntent(country,ranked) {
+    const world = this.world;
+    if (world.unclaimed && world.settlementFrontier(country).length) return;
+    const wars = world.activeWars(country.id);
+    const budget = world.wartimeBudget(country);
+    if (!canAddFront(country,wars,budget)) return;
+
+    // Even in first place the court still needs the target share. A cautious
+    // ruler needs better odds, and everyone takes more risks in a close race.
+    const urgent = ranked[0].landArea >= .9*dominanceGoal(world);
+    const aggression = country.leader.warmongering/100;
+    const minOdds = .63 - .28*aggression - (urgent ? .14 : 0);
+    const unrest = country.happiness < 50 && country.happiness+country.leader.people < 100 &&
+      country.stability < 150;
+    const recovering = unrest || budget.readiness < .55 || budget.cover < .65;
+    // A rejected campaign need not trigger six full deployment plans every
+    // month. Keep checking winning crossings, even during recovery.
+    const waiting = !urgent && world.elapsed < (this.reviewAfter.get(country) ?? 0);
+    const front = dominanceFront(world,country,ranked,{minOdds,finishOnly:recovering || waiting});
+    if (front) return front.enemy;
+    if (!waiting && !recovering) this.reviewAfter.set(country,world.elapsed+Math.round(12-9*aggression));
+  }
+
   intent(country,ranked) {
     const world = this.world;
     if (this.remaining < 2 || country.truceUntil > world.elapsed || !world.neighbors(country).size) return;
-    if (country === this.dominanceCourt) {
-      // Keep claiming while at peace. Once boxed in, reassess at every
-      // opportunity, even in first place. Rank alone never wins dominance.
-      if (world.unclaimed && world.settlementFrontier(country).length) return;
-      const wars = world.activeWars(country.id);
-      if (!canAddFront(country,wars,world.wartimeBudget(country))) return;
-      // The stability trend is negative when people + happiness is below 100.
-      // Avoid increasing casualties while an unhappy court is near revolt.
-      const front = dominanceFront(world,country,ranked);
-      if (country.happiness < 50 && country.happiness+country.leader.people < 100 &&
-          country.stability < 150 && !front?.finishes) return;
-      return front?.enemy;
-    }
+    if (world.options.condition === 'dominance') return this.dominanceIntent(country,ranked);
     const aggression = country.leader.warmongering/100;
     const chance = (.0015+.049*aggression**2)*(country.posture === 'expand' ? 1.9 : 1);
     const roll = world.random();
     const late = this.remaining <= 24;
-    if (!late && world.options.condition !== 'dominance' && roll >= chance) return;
+    if (!late && roll >= chance) return;
     const state = this.position(country,ranked);
     // A distant last-place realm should not launch a desperate attack just
     // because a close contest elsewhere is about to end.
