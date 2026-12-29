@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head><base href="../../">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#111e20">
+<meta name="author" content="zhone">
+<title>ATTK III Â· Council of the Han</title>
+<meta name="description" content="Choose from six campaigns of the late Han and Three Kingdoms. Lead a court and unite China.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%2399291a' width='32' height='32' rx='4'/%3E%3Ctext x='3' y='25' font-size='25' fill='%23f5dda1'%3Eä»¤%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="han.css?v=2093">
+<script defer src="world.js?v=2093"></script><script defer src="council.js?v=2096"></script>
+<script defer src="engine.js?v=2096"></script>
+<script defer src="voyages.js?v=2093"></script>
+<script defer src="map.js?v=2093"></script>
+<script defer src="optimiser/game/game.js?v=2096"></script>
+<link rel="stylesheet" href="optimiser/frame.css"></head>
+<body>
+<main id="game">
+  <div id="stage">
+    <canvas id="land" aria-hidden="true"></canvas>
+    <canvas id="map" aria-label="Campaign map. Drag to travel, pinch or scroll to zoom. Explore all cities from Realm." tabindex="0"></canvas>
+  </div>
+  <header>
+    <button id="ruler" data-do="switch" title="Switch ruler or observe this campaign"></button>
+    <button id="totals" data-do="realm" title="Realm and resources"></button>
+    <div id="clock">
+      <div id="date"></div>
+      <button id="run" data-do="run"></button>
+      <button id="speed" data-do="speed" title="Change speed">1Ã—</button>
+    </div>
+    <button id="audio" data-do="audio" title="Music, effects and voices" aria-label="Audio settings"></button>
+    <button type="button" aria-haspopup="dialog" aria-controls="panel" data-do="menu" id="menu" title="Campaign menu" aria-label="Campaign menu"></button>
+  </header>
+  <div id="corner">
+    <button id="atlas" data-do="world" title="Full map and expeditions" aria-label="Full map and expeditions">
+      <canvas id="mini" aria-hidden="true"></canvas>
+      <span>Expeditions</span>
+    </button>
+    <div id="tools">
+      <button data-do="layer" id="layer" title="Map layers" aria-label="Map layers"></button>
+      <button data-do="home" id="home" title="Centre on capital" aria-label="Centre on capital"></button>
+      <button data-do="plus" id="plus" title="Zoom in" aria-label="Zoom in"></button>
+      <button data-do="minus" id="minus" title="Zoom out" aria-label="Zoom out"></button>
+    </div>
+  </div>
+  <button id="report" data-do="log"><span class="pip"></span><span id="news"></span></button>
+  <nav id="bar" aria-label="Council">
+    <button data-do="realm"><i class="art a0"></i>Realm</button>
+    <button data-do="relations"><i class="art a1"></i>Diplomacy</button>
+    <button data-do="strategy" id="strategy"><b><i class="art a7"></i></b><span>Strategy</span></button>
+    <button id="armies" data-do="armies"><i class="art a2"></i>Armies</button>
+    <button data-do="log"><i class="art a3"></i>Chronicle</button>
+  </nav>
+</main>
+<dialog id="panel" aria-labelledby="heading">
+  <div class="cap"><button id="back" data-do="back" aria-label="Back"></button><h1 id="heading" tabindex="-1"></h1><button id="close" data-do="close" aria-label="Close panel"></button></div>
+  <section id="content"></section><div id="foot"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>Enable JavaScript to play Council of the Han.</noscript>
+</body></html>
