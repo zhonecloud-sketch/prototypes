@@ -354,7 +354,8 @@
       return x.relief && x.sortie<35?'siege':'rush';
     }
     if (x.raid || x.mine>=x.needed) return 'rush';
-    if (trap>=28) return 'ambush';
+    const threshold=x.urgent || x.mine<=4000?28:Math.min(56,36+x.mine/800);
+    if (trap>=threshold) return 'ambush';
     if (x.mine>=x.needed*.96 && odds>74) return 'reserve';
     if (x.mine>4200 && x.theirs>3200 && !x.urgent && (x.relief || x.cityDays>x.days+45)) return 'withdraw';
     if (!x.relief && x.sortie<70 && (x.cityDays<=x.days+75 || x.support)) return 'siege';
@@ -366,7 +367,8 @@
   const ambushGap=14;
   function canMarch(x) {
     if (!x.guard) return true;
-    const ambush=x.gap>=ambushGap && x.capacity>=x.guard*1.05;
+    const confidence=x.men<=4000?ambushGap:Math.min(30,ambushGap+x.men/800);
+    const ambush=x.gap>=confidence && x.capacity>=x.guard*1.05;
     const close=x.men>=x.guard*(1.94+x.fort/100);
     return ambush || close || !!x.urgent && x.capacity>=x.guard;
   }
