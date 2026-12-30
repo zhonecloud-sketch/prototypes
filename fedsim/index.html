@@ -1,146 +1,212 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="author" content="zhone">
-  <meta name="theme-color" content="#123f36">
-  <title>FedSim · Meeting guide</title>
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="player.css">
-  <script defer src="policy.js"></script>
-  <script defer src="plans.js"></script>
-  <script defer src="results.js"></script>
-  <script defer src="outcomes.js"></script>
-  <script defer src="session.js"></script>
-  <script defer src="player.js"></script>
-  <script defer src="app.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#103e34">
+<title>FedSim · Policy lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2312634f' d='M2 26h28v3H2zM6 15h5v8H6zm8-6h5v14h-5zm8-6h5v20h-5z'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#112f29;--deep:#103e34;--green:#12634f;--mint:#e2f1e9;--line:#d4ded7;--muted:#4e675f;--paper:#f6f8f4;--serif:Georgia,'Times New Roman',serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p,fieldset,legend{margin:0;padding:0;border:0}
+h1,h2{font:normal 2rem/1.09 var(--serif);letter-spacing:-.04em}
+h1{font-size:clamp(2.25rem,4.7vw,3.85rem)}
+a{color:var(--green);text-underline-offset:4px}
+button,input,select{font:inherit;color:inherit}
+button{border:0;padding:0;background:transparent;cursor:pointer;font-weight:600}
+button:disabled{opacity:.46;cursor:default}
+:focus-visible,input:focus-visible+span{outline:3px solid #ab6715;outline-offset:4px}
+.wrap{width:min(1100px,91%);margin:auto}
+header{background:#fff;border-bottom:1px solid var(--line)}
+header .wrap,.brand,nav,.row,.seg,.field,.seed,.options,footer{display:flex;align-items:center}
+header .wrap,footer,.row{justify-content:space-between;gap:1rem}
+header .wrap{min-height:72px}
+.brand{font:bold 1.95rem/1 var(--serif);letter-spacing:-.065em;gap:9px;color:var(--deep)}
+header a{text-decoration:none}
+nav{gap:1.5rem;font-size:.94rem;font-weight:600}
+nav a:hover,footer a:hover{text-decoration:underline}
+.hero{display:grid;grid-template-columns:1.4fr 1fr;align-items:center;gap:1.2rem;padding:2.25rem 0}
+.kicker{font-size:.79rem;letter-spacing:.145em;text-transform:uppercase;font-weight:700;color:var(--green)}
+.hero h1{margin:.55rem 0 .9rem}
+.hero p:last-child{color:var(--muted);max-width:50ch;font-size:1.08rem}
+.engraving{width:100%;color:#225845}
+.panel{background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 4px 12px #14342a05;padding:1.55rem}
+.options{gap:1.25rem;justify-content:space-between;flex-wrap:wrap}
+.field{gap:1rem;font-weight:600}
+.seg{background:#edf2ed;border-radius:12px;padding:4px;gap:4px}
+.seg label{cursor:pointer;position:relative}
+.seg input{position:absolute;width:1px;height:1px;opacity:0}
+.seg span{display:block;padding:.6rem 1.15rem;border-radius:9px;font-size:.95rem;color:#476159;text-align:center}
+.seg input:checked+span{color:var(--deep);background:white;box-shadow:0 1px 5px #133d3028}
+.seg input:checked+span:before{content:"✓";margin-right:.55rem;color:var(--green)}
+.seed{border:1px solid #b6c7bf;border-radius:10px;background:white}
+.seed input{border:0;padding:.65rem .8rem;border-radius:10px;min-width:0;width:8.25rem}
+.seed button{border-left:1px solid var(--line);display:grid;place-items:center;width:46px;height:42px;color:var(--green)}
+.seed button:hover{color:#0b2119}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1.4rem}
+.mode{background:var(--deep);color:white;border:1px solid var(--deep);display:flex;align-items:center;padding:1.25rem 1.35rem;gap:1rem;border-radius:13px;text-align:left}
+.mode+button{background:#e4f1e8;border-color:#c4dbcd;color:var(--deep)}
+.mode:hover{background:#1a5547}
+.mode+button:hover{background:#d4e8da}
+.mode b{font-size:1.23rem;font-weight:650;letter-spacing:-.02em}
+.mode small{display:block;font-weight:400;font-size:.92rem;margin-top:.12rem;color:#cfebdd}
+.mode+button small{color:#3c6255}
+.mode i{margin-left:auto;border-radius:100%;width:39px;height:39px;display:grid;place-content:center;background:#ffffff20;flex-shrink:0}
+.mode+button i{background:#c7e0d1}
+.mode i:before{content:'';border:7px solid transparent;border-right:none;border-left:10px solid;margin-left:3px}
+.mode svg{width:42px;height:42px;flex-shrink:0}
+#bench{margin-top:2rem}
+#bench h2{font-size:1.8rem}
+.note,footer{font-size:.9rem;color:var(--muted)}
+.short{display:none}table{width:100%;border-collapse:collapse;text-align:right}
+th,td{border-bottom:1px solid var(--line);padding:.68rem .9rem}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+th:last-child,td:last-child{padding-right:0}
+thead{color:var(--muted);font-size:.9rem}
+th{font-weight:600}
+#bench table{margin:.65rem 0}
+#bench thead th{width:24%}
+#bench thead th:first-child{width:28%}
+.focus{color:var(--green);font-weight:700;background:#e7f1e9}
+#bench td:last-child,#bench th:last-child{padding-right:1rem}
+footer.wrap{padding:1.5rem 0 2rem}
+@media(max-width:960px){
+  .options,.field{gap:.7rem}.seg span{padding:.6rem .75rem}.mode{padding:1.1rem;gap:.75rem}
+  .mode svg{width:32px;height:32px}.mode small{font-size:.875rem}
+  .hero{grid-template-columns:1.5fr 1fr}
+}
+@media(max-width:830px){
+  .field{flex-flow:column;align-items:flex-start;gap:.45rem}.hero{padding:1.5rem 0}
+  .mode svg{display:none}.seg span{font-size:.89rem}
+  .mode b{font-size:1.04rem}
+}
+@media(max-width:710px){
+  header .wrap{min-height:61px}.brand{font-size:1.6rem}.brand svg{width:25px}
+  nav{gap:.8rem;font-size:.875rem}.hero{display:block;padding:1.6rem 0 1.25rem}
+  .engraving{display:none}.hero p:last-child{font-size:1rem}
+  .panel{padding:1rem}.options{display:grid;gap:1rem;grid-template-columns:100%}
+  .field:last-child{flex-flow:row;align-items:center;justify-content:space-between}
+  .seg{width:100%}.seg label{flex:1 1 0}.seg span{padding:.6rem .15rem}
+  .seg input:checked+span:before{display:none}
+  .modes{grid-template-columns:1fr;gap:.65rem;margin-top:1rem}
+  .mode svg{display:block}.mode{padding:1rem .85rem}.mode i{width:30px;height:30px}
+  #bench .row,footer.wrap{align-items:flex-start;flex-direction:column;gap:.4rem}
+  #bench h2{font-size:1.6rem}#bench .row .note{font-size:.875rem}
+  th,td,#bench th:last-child,#bench td:last-child{padding:.65rem .25rem;font-size:.875rem}
+  #bench table{table-layout:fixed}#bench thead th{overflow-wrap:normal}
+  #bench th:first-child{width:23%}.long{display:none}.short{display:inline}
+}
+@media(max-width:430px){
+  .mode svg{display:none}.mode{gap:.25rem}.mode small{font-size:.875rem}
+  .seg input:checked+span{background:var(--deep);color:white}.brand{gap:5px}
+  #bench th,#bench td{font-size:.86rem}#bench thead th:last-child{width:29%}
+}
+</style>
 </head>
 <body>
-  <header class="mast">
-    <div class="wrap mastinner">
-      <div class="brand"><span class="emblem" aria-hidden="true"><b></b><b></b><b></b></span>FedSim</div>
-      <span class="descriptor">Meeting guide</span>
-      <nav>
-        <button type="button" class="link" id="reportBtn">Test results</button>
-        <button type="button" class="out" id="openGame" aria-haspopup="dialog" title="Play all 12 meetings automatically with the selected priority"><span aria-hidden="true">▶</span> Open game</button>
-      </nav>
-    </div>
-  </header>
-  <main class="wrap">
-    <div class="lead">
-      <h1>Choose your priority</h1>
-      <span>Mean results after meeting 12 · 100,000 replays per plan</span>
-    </div>
-    <section id="priorities" aria-label="Strategy for all 12 meetings" class="priorities"></section>
-    <div class="toolbar">
-      <div class="seg" aria-label="Guide mode" role="group">
-        <button id="live" aria-pressed="true">My game</button>
-        <button id="example" aria-pressed="false">Worked example</button>
-      </div>
-      <select aria-label="Example replay" id="replay" hidden></select>
-      <a class="manual" href="https://agx.cool/#/gamehub/play/monetary" rel="noopener noreferrer" target="_blank">Play manually on AGX <span aria-hidden="true">↗</span></a>
-      <button class="link" id="reset" type="button"><span aria-hidden="true">↺</span> Start over</button>
-    </div>
-    <section class="board">
-      <section id="current" class="current" aria-label="Current meeting">
-        <div class="current-head">
-          <div class="titleline"><h2 id="round"></h2><span id="phase"></span></div>
-          <div class="progress" id="bar" aria-label="Meeting progress"></div>
-          <p id="message"></p>
-        </div>
-        <section id="inputs" aria-label="Gauges before the rate decision" hidden></section>
-        <div class="selection" id="selection" hidden></div>
-        <section id="guidance" aria-live="polite" aria-atomic="true"></section>
-        <div id="explanation"></div>
-        <section id="final" aria-label="Results after the final answer" hidden></section>
-        <div class="actions">
-          <button class="prev" id="back"><span aria-hidden="true">←</span> Back</button>
-          <button class="next" id="next">Next meeting →</button>
-        </div>
-      </section>
-      <aside class="ledger" aria-label="Meeting history and upcoming decisions">
-        <div class="ledger-top"><h2>Meeting log</h2><span id="logmode"></span></div>
-        <div class="lrow lhead"><span>No.</span><span>Move</span><span>Rate</span><span>Press</span></div>
-        <div id="log"></div>
-      </aside>
-    </section>
-    <details id="help">
-      <summary>How to use this guide</summary>
-      <div class="helptext">
-        <p>Select <strong>Open game</strong> to autoplay a new game with your selected priority. In <strong>Worked example</strong>, the same button plays that example from meeting 1. Use <strong>Pause</strong> to inspect the game. <strong>Step</strong> takes one action while paused. Close the game to return to your log.</p>
-        <p>Pick a priority before meeting 1. Follow that plan for the whole game. Each plan keeps its own meeting log in this browser.</p>
-        <p>Read the Prices, Jobless and Trust gauges <strong>before</strong> each rate decision. Use the gauges at the top of the game. The chart can round differently.</p>
-        <p>Watch for the news banner when the meeting starts. It stays for about four seconds. If you missed it, leave News banner blank unless you know which event occurred. Choose “No banner” only for a quiet meeting.</p>
-        <p>Follow the rate decision first. Then select the exact press answer. Advance the guide after the game updates. A press answer can affect the current result, even at meeting 12.</p>
-        <p>The guide fills in a reading if only one value fits. Check these readings against the game. If every matching case calls for the same action, you can proceed. If a value is missing, check the previous moves and answers. Changing a reading clears the later entries.</p>
-        <p>Meeting 12 shows results for replays with the same moves, press answers and current readings. The forecast is part of the win check. The two priority cards use the final results after the press answer.</p>
-        <p>In the meeting log, “Rises” means “More rises may come.” “Steady” means “Rates are about right.” “Cuts” means “We see room to cut.” “Silence” means “No comment”.</p>
-      </div>
-    </details>
-  </main>
-  <footer class="wrap"><span>Twelve Months at the Bank · Standard game · v0.1.1</span><span>FedSim by zhone</span></footer>
-  <dialog id="player" aria-labelledby="playTitle">
-    <div class="playbar">
-      <div class="playbrand"><h2 id="playTitle">FedSim</h2><span id="playState" role="status">Loading</span></div>
-      <div class="transport" id="transport" hidden>
-        <select id="speed" aria-label="Autoplay speed">
-          <option value="0.5">½× speed</option>
-          <option value="1" selected>1× speed</option>
-          <option value="2">2× speed</option>
-          <option value="4">4× speed</option>
-        </select>
-        <button id="pause" class="primary" type="button">Pause</button>
-        <button id="step" type="button" disabled>Step</button>
-      </div>
-      <button id="showResults" type="button" hidden>Results ↓</button>
-      <button id="closePlayer" type="button" aria-label="Close game" title="Back to guide" autofocus>×</button>
-    </div>
-    <section class="playnotice" id="playNotice">
-      <h3 id="noticeTitle">Opening the game…</h3>
-      <p id="noticeText">Connecting to the local edition of Twelve Months at the Bank.</p>
-      <div id="launchHelp" hidden>
-        <p>Double-click <strong>Start FedSim.command</strong> in the FedSim folder. Keep that window open while you play.</p>
-        <p>From the prototypes folder, you can also run <code>python3 fedsim/serve.py</code>.</p>
-      </div>
-      <div id="recover" hidden>
-        <button type="button" id="retry" class="primary">Try again</button>
-        <a href="https://agx.cool/#/gamehub/play/monetary" target="_blank" rel="noopener noreferrer">Play manually on AGX ↗</a>
-      </div>
-    </section>
-    <div id="playbody" hidden>
-      <div id="gameView"></div>
-      <aside id="playrail" aria-label="Autoplay controls and results">
-        <div class="plan-title">
-          <div class="overline" id="playNumber"></div>
-          <h3 id="playPlan"></h3>
-          <div id="playProgress" class="progress"></div>
-        </div>
-        <div id="playData"></div>
-        <div id="playActions">
-          <button id="compare" type="button" hidden></button>
-          <button id="nextGame" class="primary" type="button" hidden>Next game →</button>
-        </div>
-        <form id="pickGame" hidden>
-          <label for="replayId">Replay from 1 to 100,000</label>
-          <div><input id="replayId" type="number" inputmode="numeric" min="1" max="100000" step="1" required>
-          <button type="submit">Run replay</button></div>
-        </form>
-        <div class="playCredit">Game-Anything · v0.1.1 · Local play<br>
-          <a href="official/LICENSE" target="_blank" rel="noopener">License</a> · <a href="official/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Credits</a>
-        </div>
-      </aside>
-    </div>
-  </dialog>
-  <dialog id="report" aria-labelledby="reportTitle">
-    <div class="dhead"><h2 id="reportTitle">Final-round results</h2><button aria-label="Close results" class="close" id="closeReport">×</button></div>
-    <div id="evidence"></div>
-  </dialog>
-  <dialog id="clear" aria-labelledby="clearTitle">
-    <div class="dhead"><h2 id="clearTitle">Start a new game?</h2></div>
-    <p id="clearMsg"></p>
-    <form class="actions" method="dialog"><button class="prev" value="keep">Keep playing</button><button class="next" value="clear">Start over</button></form>
-  </dialog>
-  <noscript>Enable JavaScript to use the meeting guide.</noscript>
+<header><div class="wrap"><a href="./" class="brand">
+<svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M2 26h28v3H2zM6 15h5v8H6zm8-6h5v14h-5zm8-6h5v20h-5z" transform="skewX(-7) translate(2 0)"/></svg>FedSim</a>
+<nav><a href="https://github.com/zhonecloud-sketch/prototypes/blob/main/fedsim/README.md">Benchmark</a><a href="https://agx.cool/#/gamehub/play/monetary" target="_blank" rel="noopener">Play on AGX</a></nav>
+</div></header>
+<main class="wrap" id="home">
+<section class="hero">
+<div><p class="kicker">Monetary policy lab</p>
+<h1>Twelve months<br>at the bank</h1>
+<p>Pick a priority and a strategy. Watch it set rates and answer the press across 12 meetings.</p></div>
+<svg class="engraving" viewBox="0 0 500 210" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+  <defs>
+    <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+      <path d="M1 0v4" stroke-width="1" opacity=".52"/>
+    </pattern>
+    <g id="pillar" fill="#edf2ea">
+      <path d="M-11 0h22v4h-22zM-9 4h18v4H-9zM-7 8H7l1 81H-8zM-9 89H9v3H-9zM-11 92h22v4h-22z"/>
+      <path d="M-4 11l-1 75m4-75v75m3-75v75m3-75 1 75" stroke-width=".85"/>
+      <path d="M4 8h3l1 81H3z" fill="url(#hatch)" stroke="none"/>
+    </g>
+    <g id="window" fill="url(#hatch)">
+      <path d="M0 0h12v24H0zM6 0v24M0 8h12M0 16h12M0 38h12v24H0zM6 38v24M0 46h12M0 54h12"/>
+    </g>
+    <path id="wave" d="M1 136Q58 164 108 98T223 64T350 53T508 52"/>
+  </defs>
+  <circle cx="333" cy="97" r="91" stroke="none" fill="#ecd699"/>
+  <g stroke="#5a8b71" stroke-width=".8" opacity=".44">
+    <use href="#wave" y="0"/><use href="#wave" y="4"/><use href="#wave" y="8"/><use href="#wave" y="12"/><use href="#wave" y="16"/><use href="#wave" y="20"/><use href="#wave" y="24"/><use href="#wave" y="28"/><use href="#wave" y="32"/><use href="#wave" y="36"/><use href="#wave" y="40"/><use href="#wave" y="44"/><use href="#wave" y="48"/><use href="#wave" y="52"/><use href="#wave" y="56"/>
+  </g>
+  <g fill="#edf2ea">
+    <path d="M57 107h398v80H57zM50 99h412v7H50zM55 95h402v4H55z"/>
+    <use href="#window" x="67" y="115"/><use href="#window" x="90" y="115"/>
+    <use href="#window" x="411" y="115"/><use href="#window" x="434" y="115"/>
+    <path fill="url(#hatch)" d="M111 83h290v104H111z"/>
+    <path d="M105 69h302v10H105zM109 79h294v9H109zM98 64l158-52 158 52v5H98z"/>
+    <path d="M98 64h316M105 74h302M114 83h284" />
+    <path d="M124 60l132-43 132 43z" fill="url(#hatch)"/>
+    <circle cx="256" cy="44" r="15"/><circle cx="256" cy="44" r="12"/>
+    <path d="M250 51h12m-11-3v-5m5 5v-5m5 5v-5m-13-2 8-5 8 5z"/>
+    <path d="M234 181v-46a22 22 0 0 1 44 0v46zM256 117v64m-20-43h40"/>
+    <use href="#pillar" x="124" y="88"/><use href="#pillar" x="161" y="88"/><use href="#pillar" x="199" y="88"/><use href="#pillar" x="234" y="88"/><use href="#pillar" x="278" y="88"/><use href="#pillar" x="313" y="88"/><use href="#pillar" x="351" y="88"/><use href="#pillar" x="388" y="88"/>
+    <path d="M99 184h314v4H99zM92 188h328v5H92zM85 193h342v5H85zM78 198h356v5H78z"/>
+    <path d="M36 187h440M42 191h37m356 0h43M28 198h32m391 0h39M64 203h384M102 207h307"/>
+  </g>
+</svg>
+</section>
+<form class="panel" id="launch" action="https://fedsim-policy-lab.zhonecloud.chatgpt.site/" method="get">
+<div class="options">
+<div class="field"><span id="priorityLabel">Priority</span>
+<div class="seg" role="radiogroup" aria-labelledby="priorityLabel">
+<label><input type="radio" name="priority" value="prices" checked><span>Inflation first</span></label>
+<label><input type="radio" name="priority" value="jobs"><span>Unemployment first</span></label>
+</div></div>
+<div class="field"><label for="replay">Replay</label>
+<div class="seed"><input type="number" inputmode="numeric" min="1" max="100000" name="replay" id="replay" value="1" required aria-label="Replay number from 1 to 100000">
+<button type="button" id="random" title="Random replay" aria-label="Random replay">
+<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path fill="currentColor" d="M7 7h2.6v2.6H7zm7.4 0H17v2.6h-2.6zM7 14.4h2.6V17H7zm7.4 0H17V17h-2.6zM10.7 10.7h2.6v2.6h-2.6z"/></svg>
+</button></div></div></div>
+<div class="modes">
+<button class="mode" type="submit" name="method" value="ml" aria-label="ML solution">
+<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+<path d="m8 13 14-7 14 16-14 16-14-7 14-9zm0 18L22 6m0 32L8 13m14 9h14" opacity=".74"/>
+<g fill="#103e34"><circle cx="8" cy="13" r="3.4"/><circle cx="8" cy="31" r="3.4"/><circle cx="22" cy="6" r="3.4"/><circle cx="22" cy="22" r="3.4"/><circle cx="22" cy="38" r="3.4"/><circle cx="36" cy="22" r="3.4"/></g></svg>
+<span><b>ML solution</b><small>Play with the trained neural network</small></span><i aria-hidden="true"></i></button>
+<button class="mode" type="submit" name="method" value="search" aria-label="Search and optimization">
+<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 10v6m-11 7v-7h22v7M11 29v5m22-5v5"/><circle cx="22" cy="7" r="4"/><circle cx="11" cy="26" r="3"/><circle cx="33" cy="26" r="3"/><path d="M7 34h8v6H7zM29 34h8v6h-8z"/></svg>
+<span><b>Search &amp; optimization</b><small>Play with the original decision table</small></span><i aria-hidden="true"></i></button>
+</div>
+</form>
+<section id="bench" aria-labelledby="benchTitle">
+<div class="row"><h2 id="benchTitle">Benchmark results</h2><span class="note" id="scope"></span></div>
+<table aria-live="polite">
+<thead><tr><th scope="col">Solution</th><th scope="col">Wins</th><th scope="col">Inflation</th><th scope="col"><span class="long">Unemployment</span><span class="short">Jobless</span></th></tr></thead>
+<tbody id="scores"></tbody>
+</table>
+<p class="note">Each row shows the mean final readings after meeting 12. Only search used these replays to select its strategy.</p>
+</section>
+</main>
+<footer class="wrap"><span>FedSim · Game-Anything v0.1.1</span><span>Autoplay runs on ChatGPT Sites, separately from AGX.</span></footer>
+<script>
+const launch=document.getElementById('launch');
+const scores={"ml-prices":[100000,1.6258133,4.8963748],"ml-jobs":[100000,2.4521969,4.2284313],"search-prices":[100000,1.08805,4.758497],"search-jobs":[100000,2.1623517,3.7374011]};
+const args=new URLSearchParams(location.search);
+const seed=document.getElementById('replay');
+if(args.get('priority')==='jobs') launch.elements.priority.value='jobs';
+const id=Number(args.get('replay'));
+if(Number.isInteger(id) && id>=1 && id<=100000) seed.value=id;
+document.getElementById('random').onclick=()=>{seed.value=1+Math.floor(Math.random()*100000);};
+function compare(){
+  if(!launch.isConnected) return;
+  const priority=launch.elements.priority.value;
+  document.getElementById('scope').textContent=(priority==='prices'?'Inflation':'Unemployment')+' first · 100,000 games per solution';
+  document.getElementById('scores').innerHTML=['ml','search'].map(method=>{
+    const [won,p,u]=scores[method+'-'+priority];
+    const cell=(value,kind)=>'<td class="'+(kind===priority?'focus':'')+'">'+value.toLocaleString('en-US',{minimumFractionDigits:4,maximumFractionDigits:4})+'%</td>';
+    return '<tr><th scope="row">'+(method==='ml'?'ML':'Search')+'</th><td>'+won.toLocaleString('en-US')+'</td>'+cell(p,'prices')+cell(u,'jobs')+'</tr>';
+  }).join('');
+}
+launch.onchange=compare;
+window.addEventListener('pageshow',compare);
+compare();
+</script>
 </body>
 </html>
