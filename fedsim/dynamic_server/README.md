@@ -1,65 +1,99 @@
-# Install the optional FedSim live AGX host
+# Install the FedSim live AGX host
 
-For a Sites simulation, open the [launcher][launch] and choose either
-strategy. The simulation starts and stops automatically. Only operators
-connecting a browser to the original AGX game need this guide.[^api]
+Visitors can open the [launcher][launch] and choose either strategy.
+Run these steps only on the Windows computer that will operate the live
+browser. Install Python 3.11 with the Windows Python launcher and Google
+Chrome. Sign in as the regular Windows user who will run the task.[^host]
 
-Run these commands on a host with Python 3.11 and Chrome. Use a dedicated,
-unprivileged account.[^runner]
+## Install and start
 
-```sh
-python -m venv .venv
-. .venv/bin/activate
-python -m pip install playwright==1.60.0
-curl -fSLo FedSim.py https://fedsim-policy-lab.zhonecloud.chatgpt.site/FedSim.py
+In PowerShell, download the runner from the FedSim Sites project. Review
+the two files before running them. For an update, wait for the current
+game to finish and stop the existing task first.[^host]
+
+```powershell
+$root = Join-Path $env:LOCALAPPDATA 'FedSim'
+$site = 'https://fedsim-policy-lab.zhonecloud.chatgpt.site'
+New-Item -ItemType Directory -Path $root -Force | Out-Null
+Set-Location -LiteralPath $root
+py.exe -3.11 -m pip install playwright==1.60.0
+curl.exe -fSLo FedSim.py "$site/FedSim.py"
+curl.exe -fSLo Start-FedSim.ps1 "$site/Start-FedSim.ps1"
 ```
 
-On Windows, create the environment with `py -3.11 -m venv .venv` and
-activate it with `.\.venv\Scripts\Activate.ps1` in PowerShell. Use
-`curl.exe` to download the script.[^venv]
+For a new host, set a private random `RUNNER_KEY` in the Sites production
+secrets and redeploy the Worker. Enter the matching value at the prompt.
+Skip this step when updating an existing host with the same key. Keep
+the secret out of Git, browser code and command history.[^host][^key]
 
-Set `RUNNER_KEY` to the same private random value in the server process
-environment and the Sites project's production secrets. Redeploy the
-Sites Worker after adding the secret. Keep the key out of Git, browser
-code and command history. Start the runner in the environment above.[^api]
-
-```sh
-python FedSim.py
+```powershell
+$secret = Read-Host 'FedSim runner key' -AsSecureString
+$secret | ConvertFrom-SecureString |
+    Set-Content Runner.key -Encoding Ascii -NoNewline
 ```
 
-## Check the installation
+Register the task once with the following settings. The listener starts
+at sign-in. Start it immediately for the current session.[^task]
 
-Expect `Waiting for FedSim orders`. Choose **Unemployment**, replay **42**
-and **Search & optimization** in the [launcher][launch]. Check for **AGX
-English** above the original game. After meeting 12, expect **Won** with
-**2.33% inflation** and **3.89% unemployment**. Timing varies with the
-connection to AGX.[^runner][^data]
+```powershell
+$name = 'FedSim AGX Listener'
+$user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+$script = Join-Path $root 'Start-FedSim.ps1'
+$argsForTask = '-NoProfile -NonInteractive -WindowStyle Hidden -File ' +
+    '"' + $script + '"'
+$action = New-ScheduledTaskAction -Execute 'powershell.exe' `
+    -Argument $argsForTask -WorkingDirectory $root
+$trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
+$principal = New-ScheduledTaskPrincipal -UserId $user `
+    -LogonType Interactive -RunLevel Limited
+$options = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) `
+    -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
+    -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 1) `
+    -MultipleInstances IgnoreNew
+Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger `
+    -Settings $options -Principal $principal
+Start-ScheduledTask -TaskName $name
+Get-ScheduledTask -TaskName $name
+```
 
-## How it works
+## Check the result
 
-The launcher submits the method, priority and replay to Sites. The Python
-service checks for orders over HTTPS. It starts a new Python process with
-a fresh Chrome session for each accepted order. Playwright is the library
-that clicks the original English AGX buttons. Sites relays the current
-game view to the visitor. The server needs no inbound port.[^api][^runner]
+Expect **Running**. Open the [launcher][launch], select **Unemployment**,
+replay **42** and **Search & optimization**. Look for **AGX English** and
+a live game view. After 24 actions, expect **Won** with **2.33% inflation**
+and **3.89% unemployment**. Timing depends on the connection.[^data]
 
-## Keep it online
+## How the host works
 
-The per-game Python process exits and Chrome closes at the end of each
-run. The listener stays available for the next order. Stop the listener
-with Ctrl+C after the game ends. Only one live game runs at a time.
-**Sites simulation** appears if the listener is offline or busy. If the
-console reports `Sites unavailable`, check connectivity and confirm that
-the secrets match.[^api][^runner]
+The listener checks Sites over HTTPS. No inbound port is required. Each
+order starts a separate Python process with a fresh Chrome session.
+Playwright clicks the original English game controls. Sites relays the
+game view at each action. Chrome and the per-game process exit before
+the listener reports the result. The next order starts automatically.
+One order can wait behind the active game.[^host][^api]
 
-[^runner]: [Python service][src] and [browser automation][pw].
-[^venv]: [Python environments][env].
-[^api]: Sites source, `server/orders.mjs`, `drizzle/0000_orders.sql` and
-    `drizzle/0001_browser_ready.sql`.
-[^data]: [Replay 42 in the benchmark][data], under `search-jobs`.
+## Keep the host available
+
+Keep the PC awake, signed in and online. If the browser host is offline,
+check the task and confirm that the secret matches Sites. The Windows
+key file is encrypted for the account and computer that created it.
+To stop or restart the listener after the active game ends, use the
+following commands separately.[^task][^key]
+
+```powershell
+Stop-ScheduledTask -TaskName 'FedSim AGX Listener'
+Start-ScheduledTask -TaskName 'FedSim AGX Listener'
+```
+
+[^host]: [Python runner][src] and [Windows startup script][start].
+[^api]: Sites source, `server/orders.mjs` and `server/watch.html`.
+[^data]: [Benchmark][data], under `search-jobs`, replay 42.
+[^task]: PowerShell help for `New-ScheduledTaskSettingsSet` and
+    `New-ScheduledTaskTrigger` in [ScheduledTasks][tasks].
+[^key]: PowerShell help for `ConvertFrom-SecureString` on Windows.
 
 [launch]: https://zhonecloud-sketch.github.io/prototypes/fedsim/
 [src]: https://fedsim-policy-lab.zhonecloud.chatgpt.site/FedSim.py
-[env]: https://docs.python.org/3/library/venv.html
-[pw]: https://playwright.dev/python/docs/browsers
+[start]: https://fedsim-policy-lab.zhonecloud.chatgpt.site/Start-FedSim.ps1
 [data]: https://fedsim-policy-lab.zhonecloud.chatgpt.site/benchmark.json
+[tasks]: https://learn.microsoft.com/powershell/module/scheduledtasks/

@@ -7,14 +7,11 @@ run from 1 to 100,000.[^live]
 
 ## Expected results
 
-Each button starts one game. Watch 12 rate decisions and 12 press answers.
-The run ends automatically at the result. **Change setup** returns to the
-launcher with the same priority and replay number.[^live][^run]
-
-**Sites simulation** means Sites calculated the game and your browser
-is playing back the decisions. **AGX English** means a connected Python
-host is clicking the original [AGX game][agx]. No installation is needed
-to use the launcher.[^live][^run]
+Each button requests one live game. Look for **AGX English** and watch
+the agent select rates and answer the press in the original [game][agx].
+The viewer updates at each action. The final screen remains visible after
+the browser and per-game Python process close. **Play again** returns to
+the same priority and replay number. Visitors install nothing.[^live]
 
 All four policies won **100,000 of 100,000** standard games each. Values
 below are mean final percentages, with the priority in bold.[^data]
@@ -28,11 +25,11 @@ below are mean final percentages, with the priority in bold.[^data]
 
 ## How the comparison works
 
-**Automatic play.** Each order goes to Sites. If a live browser is ready,
-Python controls the original game through Playwright, a browser automation
-tool. It closes the game browser when the run ends. If the host is offline
-or busy, Sites runs the simulator in a single request. The optional live
-host has its own [installation guide][setup].[^live][^run]
+**Automatic play.** Sites passes each order to a Python host. Playwright
+controls a fresh Chrome session. The host accepts one live game and one
+waiting order. If the host is offline or the queue is full, the viewer
+shows a message. See the [operator guide][setup] for installation. The
+[separate Sites simulator][site] remains available for replays.[^live][^run]
 
 **Benchmark.** The table uses the Game-Anything v0.1.1 engine in the Sites
 project. The benchmark runs separately from live AGX sessions.[^run]
