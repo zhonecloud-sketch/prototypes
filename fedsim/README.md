@@ -1,31 +1,20 @@
 # FedSim benchmark
 
-To watch the original [AGX game][agx] in English, download the [Python
-runner][runner] from Sites. With Chrome and Python 3.11 or newer installed,
-run these commands in the folder containing `FedSim.py`.[^live]
-
-```sh
-python -m pip install playwright
-python FedSim.py
-```
-
-On Windows, use `py -3.11` in place of `python` if needed. Install Playwright
-once. Start the runner each time you want to play live.[^live]
-
-In the [GitHub launcher][launch] window opened by Python, choose **Inflation
-first** or **Unemployment first** and a replay from 1 to 100,000. Click
-**ML solution** or **Search & optimization**. Keep the launcher open.
-An ordinary browser tab offers setup and a separate [Sites replay][site].
+Open the [launcher][launch], choose **Inflation** or **Unemployment**, and
+select **ML solution** or **Search & optimization**. Keep the replay number
+the same to try both strategies on the same scenario. The numbered replays
+run from 1 to 100,000.[^live]
 
 ## Expected results
 
-Look for **Python connected** on GitHub. The original AGX game opens in a
-new tab. Watch the selected button light up before each click. After 12
-meetings, check the verdict in the AGX tab. Return to the launcher to play
-the same replay with the other solution. Close the launcher to quit.[^live]
+Each button starts one game. Watch 12 rate decisions and 12 press answers.
+The run ends automatically at the result. **Change setup** returns to the
+launcher with the same priority and replay number.[^live][^run]
 
-The separate Sites simulator includes pause, step and finish controls.
-It shows final readings and the two-month forecast.[^run]
+**Sites simulation** means Sites calculated the game and your browser
+is playing back the decisions. **AGX English** means a connected Python
+host is clicking the original [AGX game][agx]. No installation is needed
+to use the launcher.[^live][^run]
 
 All four policies won **100,000 of 100,000** standard games each. Values
 below are mean final percentages, with the priority in bold.[^data]
@@ -39,10 +28,11 @@ below are mean final percentages, with the priority in bold.[^data]
 
 ## How the comparison works
 
-**Live play.** Python runs on your computer. The GitHub page passes the
-chosen method, priority and replay to the runner. A separate Sites tab
-evaluates the policy on live readings. Python clicks the actual AGX rate
-and press buttons through Playwright, a browser automation tool.[^live]
+**Automatic play.** Each order goes to Sites. If a live browser is ready,
+Python controls the original game through Playwright, a browser automation
+tool. It closes the game browser when the run ends. If the host is offline
+or busy, Sites runs the simulator in a single request. The optional live
+host has its own [installation guide][setup].[^live][^run]
 
 **Benchmark.** The table uses the Game-Anything v0.1.1 engine in the Sites
 project. The benchmark runs separately from live AGX sessions.[^run]
@@ -86,6 +76,7 @@ establish which method would perform better on new scenarios.
 
 [^live]: [Python source][src], [launcher](index.html) and [Playwright][frames].
 [^run]: [FedSim][site], [game engine][engine] and [license][license].
+    Sites source, `server/orders.mjs` and `dist/player.js`.
 [^data]: [Benchmark totals, model hashes and examples][results]. The Sites
     source includes the verifier in `tests/benchmark.cjs`.
 [^train]: Sites source, `training/train.cjs`, `training/prices-training.json`
@@ -94,7 +85,7 @@ establish which method would perform better on new scenarios.
 [^search]: [Original study, “How the search worked”][study].
 
 [launch]: https://zhonecloud-sketch.github.io/prototypes/fedsim/
-[runner]: https://fedsim-policy-lab.zhonecloud.chatgpt.site/download.html
+[setup]: dynamic_server/README.md
 [src]: https://fedsim-policy-lab.zhonecloud.chatgpt.site/FedSim.py
 [frames]: https://playwright.dev/python/docs/frames
 [site]: https://fedsim-policy-lab.zhonecloud.chatgpt.site/

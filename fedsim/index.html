@@ -7,126 +7,112 @@
 <title>FedSim · Policy lab</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2312634f' d='M2 26h28v3H2zM6 15h5v8H6zm8-6h5v14h-5zm8-6h5v20h-5z'/%3E%3C/svg%3E">
 <style>
-:root{--ink:#112f29;--deep:#103e34;--green:#12634f;--mint:#e2f1e9;--line:#d4ded7;--muted:#4e675f;--paper:#f6f8f4;--serif:Georgia,'Times New Roman',serif}
+:root{--ink:#112f29;--deep:#103e34;--green:#12634f;--line:#d1dfd6;--muted:#48655a;--serif:Georgia,'Times New Roman',serif}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums}
-h1,h2,h3,p,fieldset,legend{margin:0;padding:0;border:0}
-h1,h2{font:normal 2rem/1.09 var(--serif);letter-spacing:-.04em}
-h1{font-size:clamp(2.25rem,4.7vw,3.85rem)}
-a{color:var(--green);text-underline-offset:4px}
-button,input,select{font:inherit;color:inherit}
-button{border:0;padding:0;background:transparent;cursor:pointer;font-weight:600}
-button:disabled{opacity:.46;cursor:default}
-:focus-visible,input:focus-visible+span{outline:3px solid #ab6715;outline-offset:4px}
-.wrap{width:min(1100px,91%);margin:auto}
-header{background:#fff;border-bottom:1px solid var(--line)}
-header .wrap,.brand,nav,.row,.seg,.field,.seed,.options,footer{display:flex;align-items:center}
-header .wrap,footer,.row{justify-content:space-between;gap:1rem}
-header .wrap{min-height:72px}
-.brand{font:bold 1.95rem/1 var(--serif);letter-spacing:-.065em;gap:9px;color:var(--deep)}
-header a{text-decoration:none}
-nav{gap:1.5rem;font-size:.94rem;font-weight:600}
-nav a:hover,footer a:hover{text-decoration:underline}
-.hero{display:grid;grid-template-columns:1.4fr 1fr;align-items:center;gap:1.2rem;padding:2.25rem 0}
-.kicker{font-size:.79rem;letter-spacing:.145em;text-transform:uppercase;font-weight:700;color:var(--green)}
-.hero h1{margin:.55rem 0 .9rem}
-.hero p:last-child{color:var(--muted);max-width:50ch;font-size:1.08rem}
-.engraving{width:100%;color:#225845}
-.panel{background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 4px 12px #14342a05;padding:1.55rem}
-.options{gap:1.25rem;justify-content:space-between;flex-wrap:wrap}
-.field{gap:1rem;font-weight:600}
-.seg{background:#edf2ed;border-radius:12px;padding:4px;gap:4px}
-.seg label{cursor:pointer;position:relative}
-.seg input{position:absolute;width:1px;height:1px;opacity:0}
-.seg span{display:block;padding:.6rem 1.15rem;border-radius:9px;font-size:.95rem;color:#476159;text-align:center}
-.seg input:checked+span{color:var(--deep);background:white;box-shadow:0 1px 5px #133d3028}
-.seg input:checked+span:before{content:"✓";margin-right:.55rem;color:var(--green)}
-.seed{border:1px solid #b6c7bf;border-radius:10px;background:white}
-.seed input{border:0;padding:.65rem .8rem;border-radius:10px;min-width:0;width:8.25rem}
-.seed button{border-left:1px solid var(--line);display:grid;place-items:center;width:46px;height:42px;color:var(--green)}
-.seed button:hover{color:#0b2119}
-.modes{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1.4rem}
-.mode{background:var(--deep);color:white;border:1px solid var(--deep);display:flex;align-items:center;padding:1.25rem 1.35rem;gap:1rem;border-radius:13px;text-align:left}
-.mode+button{background:#e4f1e8;border-color:#c4dbcd;color:var(--deep)}
-.mode:hover{background:#1a5547}
-.mode+button:hover{background:#d4e8da}
-.mode b{font-size:1.23rem;font-weight:650;letter-spacing:-.02em}
-.mode small{display:block;font-weight:400;font-size:.92rem;margin-top:.12rem;color:#cfebdd}
+body{margin:0;background:#f5f8f3;color:var(--ink);font:1rem/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums}
+main,footer{width:min(100% - 24px,34rem);margin:auto}
+h1,h2,p,fieldset,legend{margin:0;padding:0;border:0}
+h1,h2{font:normal 1.75rem/1.12 var(--serif);letter-spacing:-.04em}
+h1{font-size:clamp(1.85rem,8.7vw,2.65rem)}
+header{position:relative;padding:16px 2px 14px}
+.brand,.field,.seed,.mode,.metric,footer{display:flex;align-items:center}
+.brand{font:bold 1.55rem/1 var(--serif);color:var(--green);letter-spacing:-.055em;gap:6px;margin-bottom:21px}
+.brand svg{width:25px;height:25px}
+.engraving{position:absolute;right:-3px;top:6px;width:40%;max-width:112px;color:#225845}
+header p{margin-top:6px;color:var(--muted);line-height:1.4}
+form{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 4px 15px #15342b08}
+button,input{font:inherit;color:inherit}
+button,label{cursor:pointer;touch-action:manipulation}
+button{background:none;border:0;padding:0}
+button:disabled{cursor:wait;opacity:.55}
+:focus-visible,.seg input:focus-visible+span{outline:3px solid #b87116;outline-offset:3px}
+fieldset{min-width:0}
+legend,.field>label,.hint{font-weight:600;letter-spacing:-.015em}
+.seg{display:grid;grid-template-columns:42fr 58fr;background:#edf2ed;border-radius:12px;padding:4px;gap:2px;margin-top:7px}
+.seg label{position:relative;min-width:0}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:9px;color:var(--muted);font-weight:600;font-size:.875rem}
+.seg input:checked+span{background:white;color:var(--green);box-shadow:0 1px 5px #15342b22,inset 0 0 0 1.5px var(--green)}
+.seg input:checked+span:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:7px}
+.field{justify-content:space-between;margin:12px 0 14px}
+.seed{border:1px solid #b6c7bf;border-radius:10px}
+.seed input{width:5.5rem;min-width:0;height:44px;padding:0 6px;border:0;border-radius:10px;text-align:center;appearance:textfield}
+.seed input::-webkit-inner-spin-button{appearance:none}
+.seed button{display:grid;place-items:center;width:46px;height:44px;color:var(--green);border-left:1px solid var(--line)}
+.modes{border-top:1px solid var(--line);padding-top:13px;display:grid;gap:9px}
+.mode{background:var(--deep);color:white;min-height:64px;border-radius:12px;text-align:left;gap:10px;padding:10px 12px;line-height:1.25}
+.mode+button{background:#e2f1e7;color:var(--deep);box-shadow:inset 0 0 0 1px #c2dacb}
+.mode b{font-weight:650;letter-spacing:-.02em}
+.mode small{display:block;color:#d3ebdf;font-size:.875rem;margin-top:3px}
 .mode+button small{color:#3c6255}
-.mode i{margin-left:auto;border-radius:100%;width:39px;height:39px;display:grid;place-content:center;background:#ffffff20;flex-shrink:0}
-.mode+button i{background:#c7e0d1}
-.mode i:before{content:'';border:7px solid transparent;border-right:none;border-left:10px solid;margin-left:3px}
-.mode svg{width:42px;height:42px;flex-shrink:0}
-#bench{margin-top:2rem}
-#bench h2{font-size:1.8rem}
-.note,footer{font-size:.9rem;color:var(--muted)}
-.short{display:none}table{width:100%;border-collapse:collapse;text-align:right}
-th,td{border-bottom:1px solid var(--line);padding:.68rem .9rem}
-th:first-child,td:first-child{text-align:left;padding-left:0}
-th:last-child,td:last-child{padding-right:0}
-thead{color:var(--muted);font-size:.9rem}
-th{font-weight:600}
-#bench table{margin:.65rem 0}
-#bench thead th{width:24%}
-#bench thead th:first-child{width:28%}
-.focus{color:var(--green);font-weight:700;background:#e7f1e9}
-#bench td:last-child,#bench th:last-child{padding-right:1rem}
-footer.wrap{padding:1.5rem 0 2rem}
-@media(max-width:960px){
-  .options,.field{gap:.7rem}.seg span{padding:.6rem .75rem}.mode{padding:1.1rem;gap:.75rem}
-  .mode svg{width:32px;height:32px}.mode small{font-size:.875rem}
-  .hero{grid-template-columns:1.5fr 1fr}
+.mode i{margin-left:auto;display:grid;place-content:center;border-radius:50%;background:#ffffff26;width:30px;height:30px;flex-shrink:0}
+.mode+button i{background:#c4e1cf}
+.mode i:before{content:'';border:6px solid transparent;border-right:none;border-left:9px solid;margin-left:3px}
+.mode svg{display:none}
+@media(hover:hover){
+  .mode:enabled:hover{background:#1a5547}
+  .mode+button:enabled:hover{background:#d1e8d9}
+  #random:hover{background:#eef5ee;border-radius:0 10px 10px 0}
 }
-@media(max-width:830px){
-  .field{flex-flow:column;align-items:flex-start;gap:.45rem}.hero{padding:1.5rem 0}
-  .mode svg{display:none}.seg span{font-size:.89rem}
-  .mode b{font-size:1.04rem}
-}
-@media(max-width:710px){
-  header .wrap{min-height:61px}.brand{font-size:1.6rem}.brand svg{width:25px}
-  nav{gap:.8rem;font-size:.875rem}.hero{display:block;padding:1.6rem 0 1.25rem}
-  .engraving{display:none}.hero p:last-child{font-size:1rem}
-  .panel{padding:1rem}.options{display:grid;gap:1rem;grid-template-columns:100%}
-  .field:last-child{flex-flow:row;align-items:center;justify-content:space-between}
-  .seg{width:100%}.seg label{flex:1 1 0}.seg span{padding:.6rem .15rem}
+#bench{margin:22px 2px 0}
+#bench h2{font-size:1.5rem}
+.note,footer{font-size:.875rem;color:var(--muted)}
+.note{margin-top:5px}
+.metric{justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.metric b{color:var(--green)}
+footer{padding:5px 2px 18px;justify-content:space-between;gap:8px;flex-wrap:wrap}
+a{color:var(--green);text-underline-offset:4px;display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:340px){
   .seg input:checked+span:before{display:none}
-  .modes{grid-template-columns:1fr;gap:.65rem;margin-top:1rem}
-  .mode svg{display:block}.mode{padding:1rem .85rem}.mode i{width:30px;height:30px}
-  #bench .row,footer.wrap{align-items:flex-start;flex-direction:column;gap:.4rem}
-  #bench h2{font-size:1.6rem}#bench .row .note{font-size:.875rem}
-  th,td,#bench th:last-child,#bench td:last-child{padding:.65rem .25rem;font-size:.875rem}
-  #bench table{table-layout:fixed}#bench thead th{overflow-wrap:normal}
-  #bench th:first-child{width:23%}.long{display:none}.short{display:inline}
+  .mode{gap:4px;padding:8px 10px}
+  .mode b{font-size:.96rem}
+  .mode i{width:26px;height:26px}
+  form{padding:12px}
 }
-@media(max-width:430px){
-  .mode svg{display:none}.mode{gap:.25rem}.mode small{font-size:.875rem}
-  .seg input:checked+span{background:var(--deep);color:white}.brand{gap:5px}
-  #bench th,#bench td{font-size:.86rem}#bench thead th:last-child{width:29%}
+@media(min-width:360px){
+  main,footer{width:min(100% - 36px,34rem)}
+  header{padding-block:22px 20px}
+  .brand{margin-bottom:28px}
+  .engraving{top:10px;max-width:132px}
+  form{padding:18px}
+  .field{margin:16px 0}
+  .modes{padding-top:16px;gap:10px}
+  .mode{min-height:72px;padding:12px 15px}
+  .mode b{font-size:1.1rem}
 }
-#connection{margin-top:1rem;border-top:1px solid var(--line);padding-top:.9rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:.35rem 1rem}
-#connection button{text-decoration:underline;text-underline-offset:4px;color:var(--green)}
-#setup{width:min(92vw,34rem);padding:1.6rem;border:1px solid var(--line);color:var(--ink);border-radius:16px}
-#setup::backdrop{background:#0b2d24a6}
-#setup h2{font-size:1.75rem}
-#setup p,#setup li{margin:.65rem 0}
-#setup ol{padding-left:1.3rem}
-#setup code{display:block;font-size:.91rem;background:var(--paper);padding:.6rem;margin-top:.4rem;overflow-wrap:anywhere}
-#setup .row{margin-top:1rem;flex-wrap:wrap}
-#setup button{padding:.6rem 1.1rem;border-radius:9px;color:white;background:var(--green)}
-#launch[aria-busy=true] .mode{opacity:.55;cursor:wait}
+@media(min-width:410px){
+  .mode svg{display:block;width:32px;height:32px;flex-shrink:0}
+  .seg{grid-template-columns:1fr 1fr}
+}
+@media(min-width:800px){
+  main,footer{width:min(92%,62rem)}
+  main{display:grid;grid-template-columns:1fr 1.1fr;column-gap:6%;align-items:center;margin-top:clamp(40px,8vh,95px)}
+  header{padding:0}
+  .brand{font-size:1.85rem;margin-bottom:28px}
+  .brand svg{width:30px;height:30px}
+  h1{font-size:clamp(2.65rem,5vw,3.9rem)}
+  header p{font-size:1.125rem;max-width:34ch;margin-top:12px}
+  .engraving{display:block;position:static;width:100%;max-width:440px;margin:26px 0 0}
+  form{padding:clamp(20px,2.7vw,32px)}
+  .seg span{font-size:.95rem}
+  .field{margin:22px 0}
+  .modes{padding-top:22px;gap:13px}
+  .mode{min-height:80px;gap:14px;padding:14px 18px}
+  .mode b{font-size:1.2rem}
+  #bench{grid-column:1/-1;margin:38px 0 0;border-top:1px solid var(--line);padding:22px 0;display:grid;grid-template-columns:1.6fr 1fr 1fr;align-items:center;gap:16px}
+  .metric{display:grid;border:0;border-left:1px solid var(--line);padding:0 0 0 24px;gap:5px}
+  .metric b{font:normal 1.8rem/1.15 var(--serif)}
+  footer{border-top:1px solid var(--line)}
+}
 </style>
 </head>
 <body>
-<header><div class="wrap"><a href="./" class="brand">
-<svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M2 26h28v3H2zM6 15h5v8H6zm8-6h5v14h-5zm8-6h5v20h-5z" transform="skewX(-7) translate(2 0)"/></svg>FedSim</a>
-<nav><a href="https://github.com/zhonecloud-sketch/prototypes/blob/main/fedsim/README.md">Benchmark</a><a href="https://agx.cool/#/gamehub/play/monetary" target="_blank" rel="noopener">Play on AGX</a></nav>
-</div></header>
-<main class="wrap" id="home">
-<section class="hero">
-<div><p class="kicker">Monetary policy lab</p>
-<h1>Twelve months<br>at the bank</h1>
-<p>Watch an agent set rates and answer the press in the original English game on AGX.</p></div>
+<main>
+<header>
+<div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M2 26h28v3H2zM6 15h5v8H6zm8-6h5v14h-5zm8-6h5v20h-5z" transform="skewX(-7) translate(2 0)"/></svg>FedSim</div>
+<h1>A year at the Fed</h1>
+<p>Watch an agent set rates and answer the press across 12 meetings.</p>
 <svg class="engraving" viewBox="0 0 500 210" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
   <defs>
     <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
@@ -162,103 +148,55 @@ footer.wrap{padding:1.5rem 0 2rem}
     <path d="M36 187h440M42 191h37m356 0h43M28 198h32m391 0h39M64 203h384M102 207h307"/>
   </g>
 </svg>
-</section>
-<form class="panel" id="launch" action="https://fedsim-policy-lab.zhonecloud.chatgpt.site/" method="get">
-<div class="options">
-<div class="field"><span id="priorityLabel">Priority</span>
-<div class="seg" role="radiogroup" aria-labelledby="priorityLabel">
-<label><input type="radio" name="priority" value="prices" checked><span>Inflation first</span></label>
-<label><input type="radio" name="priority" value="jobs"><span>Unemployment first</span></label>
-</div></div>
-<div class="field"><label for="replay">Replay</label>
+</header>
+<form id="launch" action="https://fedsim-policy-lab.zhonecloud.chatgpt.site/orders" method="post">
+<fieldset>
+<legend>What should the agent lower?</legend>
+<div class="seg">
+<label><input type="radio" name="priority" value="prices" checked><span>Inflation</span></label>
+<label><input type="radio" name="priority" value="jobs"><span>Unemployment</span></label>
+</div>
+</fieldset>
+<div class="field"><label for="replay">Replay #</label>
 <div class="seed"><input type="number" inputmode="numeric" min="1" max="100000" name="replay" id="replay" value="1" required aria-label="Replay number from 1 to 100000">
 <button type="button" id="random" title="Random replay" aria-label="Random replay">
 <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path fill="currentColor" d="M7 7h2.6v2.6H7zm7.4 0H17v2.6h-2.6zM7 14.4h2.6V17H7zm7.4 0H17V17h-2.6zM10.7 10.7h2.6v2.6h-2.6z"/></svg>
-</button></div></div></div>
+</button></div></div>
 <div class="modes">
+<p class="hint">Choose a strategy to start</p>
 <button class="mode" type="submit" name="method" value="ml" aria-label="ML solution">
 <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
 <path d="m8 13 14-7 14 16-14 16-14-7 14-9zm0 18L22 6m0 32L8 13m14 9h14" opacity=".74"/>
 <g fill="#103e34"><circle cx="8" cy="13" r="3.4"/><circle cx="8" cy="31" r="3.4"/><circle cx="22" cy="6" r="3.4"/><circle cx="22" cy="22" r="3.4"/><circle cx="22" cy="38" r="3.4"/><circle cx="36" cy="22" r="3.4"/></g></svg>
-<span><b>ML solution</b><small>Play with the trained neural network</small></span><i aria-hidden="true"></i></button>
+<span><b>ML solution</b><small>Trained neural network</small></span><i aria-hidden="true"></i></button>
 <button class="mode" type="submit" name="method" value="search" aria-label="Search and optimization">
 <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 10v6m-11 7v-7h22v7M11 29v5m22-5v5"/><circle cx="22" cy="7" r="4"/><circle cx="11" cy="26" r="3"/><circle cx="33" cy="26" r="3"/><path d="M7 34h8v6H7zM29 34h8v6h-8z"/></svg>
-<span><b>Search &amp; optimization</b><small>Play with the original decision table</small></span><i aria-hidden="true"></i></button>
+<span><b>Search &amp; optimization</b><small>Original decision table</small></span><i aria-hidden="true"></i></button>
 </div>
-<div id="connection" class="note"><span id="liveStatus" role="status">Live AGX requires the Python runner.</span>
-<button type="button" id="help">Set up live play</button></div>
 </form>
-<dialog id="setup" aria-labelledby="setupTitle">
-<h2 id="setupTitle">Watch the agent on AGX</h2>
-<p>Python opens a dedicated Chrome window so the agent can click the original game’s buttons.</p>
-<ol>
-<li>Install Google Chrome and Python 3.11 or newer. Install Playwright once in your terminal.
-<code>python -m pip install playwright</code></li>
-<li><a href="https://fedsim-policy-lab.zhonecloud.chatgpt.site/download.html" target="_blank" rel="noopener">Download FedSim.py from Sites</a>. Run it from your downloads folder.
-<code>python FedSim.py</code></li>
-<li>In the GitHub launcher that opens, choose a priority and click either solution. Leave the terminal open while you watch.</li>
-</ol>
-<p class="note">On Windows you can use <strong>py -3.11</strong> in place of <strong>python</strong>.</p>
-<div class="row"><a id="alternative" href="https://fedsim-policy-lab.zhonecloud.chatgpt.site/">Use the Sites simulator instead</a><button type="button" id="closeSetup">Close</button></div>
-</dialog>
 <section id="bench" aria-labelledby="benchTitle">
-<div class="row"><h2 id="benchTitle">Benchmark results</h2><span class="note" id="scope"></span></div>
-<table aria-live="polite">
-<thead><tr><th scope="col">Solution</th><th scope="col">Wins</th><th scope="col">Inflation</th><th scope="col"><span class="long">Unemployment</span><span class="short">Jobless</span></th></tr></thead>
-<tbody id="scores"></tbody>
-</table>
-<p class="note">Each row shows the mean final readings after meeting 12. Only search used these replays to select its strategy.</p>
+<div><h2 id="benchTitle">Benchmark</h2><p class="note" id="scope"></p></div>
+<div class="metric">ML solution <b id="ml"></b></div>
+<div class="metric">Search &amp; optimization <b id="search"></b></div>
 </section>
 </main>
-<footer class="wrap"><span>FedSim · Game-Anything v0.1.1</span><a href="https://fedsim-policy-lab.zhonecloud.chatgpt.site/">Open the Sites simulator</a></footer>
+<footer><span>100,000 wins each</span><a href="https://github.com/zhonecloud-sketch/prototypes/blob/main/fedsim/README.md">Full comparison</a></footer>
 <script>
 const launch=document.getElementById('launch');
-const scores={"ml-prices":[100000,1.6258133,4.8963748],"ml-jobs":[100000,2.4521969,4.2284313],"search-prices":[100000,1.08805,4.758497],"search-jobs":[100000,2.1623517,3.7374011]};
+const scores={prices:{ml:1.6258133,search:1.08805},jobs:{ml:4.2284313,search:3.7374011}};
 const args=new URLSearchParams(location.search);
 const seed=document.getElementById('replay');
-const setup=document.getElementById('setup');
-const liveStatus=document.getElementById('liveStatus');
-const help=document.getElementById('help');
-help.onclick=()=>setup.showModal();
-document.getElementById('closeSetup').onclick=()=>setup.close();
-if(window.fedSimLive){
-  help.hidden=true;
-  liveStatus.textContent='Python connected · Ready to play live on AGX';
-  window.agxFinished=text=>{
-    window.agxOrder=null;
-    launch.removeAttribute('aria-busy');
-    for(const control of launch.elements) control.disabled=false;
-    liveStatus.textContent=text;
-  };
-}
-launch.onsubmit=event=>{
-  event.preventDefault();
-  if(window.agxOrder) return;
-  const method=event.submitter?.value||'ml';
-  const priority=launch.elements.priority.value;
-  if(!window.fedSimLive){
-    document.getElementById('alternative').href=launch.action+'?'+new URLSearchParams({priority,replay:seed.value,method});
-    setup.showModal();
-    return;
-  }
-  window.agxOrder=[method,priority,seed.valueAsNumber];
-  launch.setAttribute('aria-busy','true');
-  for(const control of launch.elements) control.disabled=true;
-  liveStatus.textContent='Playing in the AGX tab · Leave this launcher open';
-};
 if(args.get('priority')==='jobs') launch.elements.priority.value='jobs';
 const id=Number(args.get('replay'));
 if(Number.isInteger(id) && id>=1 && id<=100000) seed.value=id;
 document.getElementById('random').onclick=()=>{seed.value=1+Math.floor(Math.random()*100000);};
 function compare(){
-  if(!launch.isConnected) return;
-  const priority=launch.elements.priority.value;
-  document.getElementById('scope').textContent=(priority==='prices'?'Inflation':'Unemployment')+' first · 100,000 games per solution';
-  document.getElementById('scores').innerHTML=['ml','search'].map(method=>{
-    const [won,p,u]=scores[method+'-'+priority];
-    const cell=(value,kind)=>'<td class="'+(kind===priority?'focus':'')+'">'+value.toLocaleString('en-US',{minimumFractionDigits:4,maximumFractionDigits:4})+'%</td>';
-    return '<tr><th scope="row">'+(method==='ml'?'ML':'Search')+'</th><td>'+won.toLocaleString('en-US')+'</td>'+cell(p,'prices')+cell(u,'jobs')+'</tr>';
-  }).join('');
+  const goal=launch.elements.priority.value;
+  const prices=goal==='prices';
+  document.getElementById('scope').textContent='Mean final '+(prices?'inflation':'unemployment')+' over 100,000 games per strategy';
+  for(const method of ['ml','search']){
+    document.getElementById(method).textContent=scores[goal][method].toFixed(4)+'%';
+  }
 }
 launch.onchange=compare;
 window.addEventListener('pageshow',compare);
