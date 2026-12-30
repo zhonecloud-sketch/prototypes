@@ -102,7 +102,7 @@ function updateScoreboard(rows) {
       const s = replay.samples[Number(slider.value)];
       $('sample-date').textContent = date(s.month);
       $('sample-score').textContent = (s.rank?'Rank '+s.rank:'Eliminated')+' · '+number(s.provinces)+' provinces';
-      $('sample-land').textContent = scenario().name+' '+s.share.toFixed(3)+'% · '+(s.rival ?? 'No rival')+' '+s.rivalShare.toFixed(3)+'%';
+      $('sample-land').textContent = (s.courtName ?? scenario().name)+' '+s.share.toFixed(3)+'% · '+(s.rival ?? 'No rival')+' '+s.rivalShare.toFixed(3)+'%';
     };
     slider.oninput();
   }
@@ -194,8 +194,16 @@ function showDecision(w,p,order) {
   $('research').textContent=(project?'Next priority · '+fields[focus]+'. ':'')+order.focusReason;
 }
 
+function displayCourt(name) {
+  const title=name+' · ATTK2 optimiser';
+  if (document.title===title) return;
+  document.title=title;
+  document.querySelectorAll('[data-court]').forEach(el=>el.textContent=name);
+}
+
 function draw() {
   const {world:w,player:p,month,done} = campaign;
+  displayCourt(p.name);
   const ranking = w.ranking;
   const rank = ranking.indexOf(p)+1, rival = ranking.find(c => c!==p);
   const ours = share(w,p), theirs = share(w,rival), high = Math.max(ours,theirs,target()??.001);
@@ -337,9 +345,7 @@ function launch(options,autoplay) {
   $('state').textContent='Loading';
   $('state').classList.remove('live');
   const dominance = target();
-  const name = scenario().name;
-  document.title=name+' · ATTK2 optimiser';
-  document.querySelectorAll('[data-court]').forEach(el=>el.textContent=name);
+  displayCourt(scenario().name);
   const seal=document.querySelector('.seal');
   seal.lang=scenario().court==='song'?'zh':'el';
   seal.textContent=scenario().court==='song'?'宋':'Β';

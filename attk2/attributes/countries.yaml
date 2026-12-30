@@ -1,5 +1,7 @@
 # Earth founding catalog. First eligible row wins. Periods are inclusive.
 # foundingProvinces contains playable Earth province IDs. See docs/HISTORICAL-SOURCES.md.
+# A courtShift is a retrospective label. In a live campaign it requires loss
+# of the original seat and a court based in the indicated successor region.
 countries:
   - {id: "french-santo-domingo", name: "French Santo Domingo", capital: "Santo Domingo", period: "1802-1808", lon: -69.94, lat: 18.49, foundingProvinces: ["E-DO-6129"]}
   - {id: "spanish-haiti", name: "Independent State of Spanish Haiti", capital: "Santo Domingo", period: "1821-1821", lon: -69.94, lat: 18.49, foundingProvinces: ["E-DO-6129"]}
@@ -50,7 +52,18 @@ countries:
   - {id: "byzantium", name: "Byzantine Empire", capital: "Constantinople", period: "0395-1203", lon: 28.98, lat: 41.01, foundingProvinces: ["E-TR-5854"], featured: true}
   - {id: "byzantium", name: "Byzantine Empire", capital: "Constantinople", period: "1261-1452", lon: 28.98, lat: 41.01, foundingProvinces: ["E-TR-5854"], featured: true}
   - {id: "morea", name: "Despotate of the Morea", capital: "Mistra", period: "1453-1459", lon: 22.37, lat: 37.07, foundingProvinces: ["E-GR-3409"]}
-  - {id: "song", name: "Song Dynasty", capital: "Bianjing", period: "0960-1126", lon: 114.31, lat: 34.8, foundingProvinces: ["E-CN-8052"], featured: true}
+  - id: song
+    name: Song Dynasty
+    capital: Bianjing
+    period: "0960-1126"
+    lon: 114.31
+    lat: 34.8
+    foundingProvinces: [E-CN-8052]
+    featured: true
+    courtShift:
+      name: Southern Song
+      # Lower Yangtze, southern coast and the southern interior.
+      seats: [E-CN-2749, E-CN-2721, E-CN-2737, E-CN-6646, E-CN-8051, E-CN-1254, E-CN-1250, E-CN-1237, E-CN-7440, E-CN-8045, E-CN-8047, E-CN-8043, E-CN-8044, E-CN-8046]
   - {id: "song", name: "Southern Song", capital: "Yingtian", period: "1127-1127", lon: 115.66, lat: 34.43, foundingProvinces: ["E-CN-8052"], featured: true}
   - {id: "song", name: "Southern Song", capital: "Yangzhou", period: "1128-1128", lon: 119.42, lat: 32.39, foundingProvinces: ["E-CN-2749"], featured: true}
   - {id: "song", name: "Southern Song", capital: "Lin'an (temporary court)", period: "1129-1137", lon: 120.15, lat: 30.27, foundingProvinces: ["E-CN-2721"], featured: true}
@@ -377,7 +390,7 @@ countries:
   - {id: "q10914393", name: "Neo-Assyrian Empire", period: "-0911--0609", lon: 43.15, lat: 36.36, foundingProvinces: ["E-IQ-5318"], source: "whenatlas", wikidata: "Q10914393"}
   - {id: "q200464", name: "Portuguese Empire", period: "1415-1945", lon: -9.14, lat: 38.72, foundingProvinces: ["E-PT-3424"], source: "whenatlas", wikidata: "Q200464"}
   - {id: "q80702", name: "Spanish Empire", period: "1492-1898", lon: -3.7, lat: 40.42, foundingProvinces: ["E-ES-1197"], source: "whenatlas", wikidata: "Q80702"}
-  - {id: "q35216", name: "Western Zhou", capital: "Haojing", period: "-1046--0771", lon: 108.75, lat: 34.20, foundingProvinces: ["E-CN-8049"], source: "whenatlas", wikidata: "Q35216"}
+  - {id: "q35216", name: "Western Zhou", capital: "Haojing", period: "-1046--0771", lon: 108.75, lat: 34.20, foundingProvinces: ["E-CN-8049"], source: "whenatlas", wikidata: "Q35216", courtShift: {name: "Eastern Zhou", seats: [E-CN-8052, E-B1000-Luoyi]}}
   - {id: "q35216", name: "Eastern Zhou", capital: "Luoyi", period: "-0770--0256", lon: 112.45, lat: 34.62, foundingProvinces: ["E-CN-8052"], source: "whenatlas", wikidata: "Q35216"}
   - {id: "q191369", name: "Ugarit", period: "-6000--1190", lon: 35.785556, lat: 35.601944, foundingProvinces: ["E-SY-5081"], source: "whenatlas", wikidata: "Q191369"}
   - {id: "q128904", name: "Elam", period: "-2700--1101", lon: 52.4, lat: 29.9, foundingProvinces: ["E-IR-8113"], source: "whenatlas", wikidata: "Q128904"}

@@ -113,6 +113,13 @@ export function validateConfig(data, earthProvinceIds, historicalGeometry) {
          row.foundingProvinces.some(id => typeof id !== 'string' || !id.startsWith('E-'))))) {
       throw new Error('Invalid country record or founding provinces.');
     }
+    const shift = row.courtShift;
+    if (shift && (!row.capital || !row.foundingProvinces?.length || !Array.isArray(shift.seats) ||
+        !shift.seats.length || shift.seats.some(id => typeof id !== 'string' || !id.startsWith('E-') ||
+          id === row.foundingProvinces[0]) || shift.name === row.name ||
+        !data.countries.some(next => next.id === row.id && next.name === shift.name))) {
+      throw new Error('A court shift needs a documented name of the same realm and a different seat.');
+    }
   }
   const territories = data.historicalTerritories ?? [];
   if (!Array.isArray(territories) || territories.some(row => !row || typeof row.id !== 'string' || !row.id ||
@@ -568,15 +575,38 @@ export class Simulation {
   }
 
   assignHistoricalName(country,record,seat) {
+    if (country.key !== record.id) country.courtOrigin = undefined;
+    // A dated atlas may divide a founding province into smaller districts.
+    // Remember the actual seat from this map before any court relocation.
+    if (record.courtShift) country.courtOrigin = {...record,seatId:seat?.id};
     country.key = record.id;
     country.period = record.period;
-    if (!country.renamed) country.name = record.name;
+    // Starting in a later historical scenario uses its documented title.
+    // For a continuing court the geography of the campaign decides the label.
+    const regional = country.courtOrigin?.courtShift.name === record.name;
+    if (!country.renamed && !regional) country.name = record.name;
     if (seat) {
       country.capitalCell = seat.id;
       country.capital = seat === this.foundingSeats(record)[0] ? record.capital ?? seat.name : seat.name;
     }
     this.usedCountryIds.set(record.id,country.id);
-    this.usedCountryNames.set(record.name.toLowerCase(),country.id);
+    if (!regional) this.usedCountryNames.set(record.name.toLowerCase(),country.id);
+  }
+
+  recordCourtShift(country) {
+    const origin = country.courtOrigin;
+    if (!origin || country.name !== origin.name) return;
+    const former = this.cells[origin.seatId];
+    const seat = this.cells[country.capitalCell];
+    const {name,seats} = origin.courtShift;
+    if (!former?.owner || former.owner === country.id || seat.owner !== country.id ||
+        !seats.includes(seat.key) || this.identityIsHeld(this.usedCountryNames.get(name.toLowerCase()),country.id)) return;
+    country.name = name;
+    this.usedCountryNames.set(name.toLowerCase(),country.id);
+    this.log('rename',`The court now governs from ${country.capital} after losing ${origin.capital}. Historians call this period the ${name}.`,
+      {eventId:'court-shift',countryId:country.id,previousName:origin.name,newName:name,
+        formerSeat:origin.capital,provinceId:seat.id});
+    this.revision++;
   }
 
   createProvince(cell) {
@@ -604,12 +634,18 @@ export class Simulation {
     if (!cell.resources?.length) cell.resources = cell.randomResources;
   }
 
-  uniqueName() {
-    const base = name(this.random);
+  uniqueName(origin) {
+    const generated = name(this.random);
+    // A successful revolt creates a new state. When no dated founder fits,
+    // identify it by its founding province throughout its subsequent history.
+    const local = this.options.settlement === 'historical' && origin?.geographicName;
+    const base = local ? 'State of '+origin.name : generated;
     if (!this.catalogNames.has(base.toLowerCase()) && !this.identityIsHeld(this.usedCountryNames.get(base.toLowerCase()))) return base;
-    let candidate = base, suffix = 2;
+    const year = this.year > 0 ? this.year : (1-this.year)+' BCE';
+    const label = local ? `${base} (${year})` : base;
+    let candidate = label, suffix = 2;
     while (this.usedCountryNames.has(candidate.toLowerCase()) || this.catalogNames.has(candidate.toLowerCase())) {
-      candidate = `${base} ${suffix++}`;
+      candidate = `${label} ${suffix++}`;
     }
     return candidate;
   }
@@ -619,7 +655,7 @@ export class Simulation {
     const era = eraAt(this.config.eras, this.year);
     const country = {
       id, alive: true, reign: 1, born: this.year, key: record?.id, period: record?.period,
-      name: record?.name ?? this.uniqueName(), renamed: false,
+      name: record?.name ?? this.uniqueName(capital), renamed: false,
       capital: record?.capital ?? capital.name, capitalCell: capital.id,
       color: palette[id - 1] ?? `hsl(${Math.round(id * 137.508) % 360} ${57 + id % 19}% ${46 + id % 16}%)`,
       era, cells: [], landArea:0, settlementAfter:0, population: 0, forces: [], treasury: 0, stability: 72, happiness: 65,
@@ -659,7 +695,7 @@ export class Simulation {
   }
 
   newLeader(country) {
-    const historical = this.map.kind === 'earth' && country.key && this.config.leaders.find(row =>
+    const historical = this.map.kind === 'earth' && country.key && !country.recordEnded && this.config.leaders.find(row =>
       row.country === country.key && this.leaderAvailable(row) &&
       periodContains(row.reign ?? (this.options.settlement !== 'historical' ? row.period : null),this.year));
     if (historical) return this.registerLeader(historical);
@@ -709,6 +745,7 @@ export class Simulation {
         this.log('realm', `${country.name} moves its court to ${country.capital}.`,
           {eventId:'capital-moved',countryId:country.id,provinceId:capital.id});
       }
+      if (country.courtOrigin) this.recordCourtShift(country);
       this.military.retreat(country);
       this.refreshPopulation(country);
     }
@@ -793,7 +830,8 @@ export class Simulation {
       reign:country.reign, other:rival?.name, otherRuler:rival?.leader.name, place:place?.name,
       rulerGenerated:!!country.leader.generated, otherRulerGenerated:!!rival?.leader.generated, otherReign:rival?.reign,
       historical:this.options.settlement === 'historical',
-      realmGenerated:!country.key && !country.renamed, otherGenerated:!!rival && !rival.key && !rival.renamed,
+      realmGenerated:!country.key && !country.renamed && isProceduralRealm(country.name),
+      otherGenerated:!!rival && !rival.key && !rival.renamed && isProceduralRealm(rival.name),
       latitude, terrain, capitalFell,
       longitude:coordinates ? Math.atan2(coordinates[1],coordinates[0]) * 180 / Math.PI : undefined,
       theaterLatitude:coordinates ? Math.asin(coordinates[2]) * 180 / Math.PI : undefined,
@@ -1433,7 +1471,7 @@ export class Simulation {
     let eligible = this.ranking;
     if (event.effect === 'maimed' || event.effect === 'tide') eligible = eligible.filter(c => this.activeWar(c.id));
     if (event.effect === 'revolt') eligible = eligible.filter(c => this.canRevolt(c) && c.stability < 67);
-    if (historical && event.country) return eligible.filter(c => c.key === event.country);
+    if (historical && event.country) return eligible.filter(c => c.key === event.country && !c.recordEnded);
     if (historical) {
       const [x,y] = equalEarth(event.lon,event.lat);
       return eligible.filter(c => c.cells.some(cell => Math.hypot(cell.x - x,cell.y - y) <= (event.radius ?? 20)));
@@ -1508,16 +1546,22 @@ export class Simulation {
       const seat = this.foundingSeats(replacement).find(cell => cell.owner === country.id);
       this.assignHistoricalName(country,replacement,seat);
     } else {
-      country.key = country.period = undefined;
+      // A catalogue boundary is not the fall of a state. Keep its title and
+      // identity, but do not import rulers or events from a later restoration.
+      country.period = undefined;
+      country.recordEnded = true;
       if (!country.renamed) {
-        country.name = this.uniqueName();
-        this.usedCountryNames.set(country.name.toLowerCase(),country.id);
+        // Older campaigns spent two draws on a replacement name here.
+        // Keep subsequent battles and successions on the same seeded stream.
+        this.random();
+        this.random();
       }
     }
-    if (country.name !== previousName) this.log('rename',`${previousName} takes the name ${country.name}.`,
+    if (country.name !== previousName) this.log('rename',`Chronicles now refer to ${previousName} as ${country.name}.`,
       {countryId:country.id,previousName,newName:country.name});
     if (country.capital !== previousCapital) this.log('realm',`${country.name} moves its court to ${country.capital}.`,
       {eventId:'capital-moved',countryId:country.id,provinceId:country.capitalCell});
+    this.recordCourtShift(country);
     this.revision++;
   }
 

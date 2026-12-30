@@ -109,6 +109,8 @@ export class Campaign {
 
   sample() {
     const row = this.standing();
+    // Keep earlier checkpoints under their own title after a court shift.
+    if (this.player.name !== campaigns[this.realm].name) row.courtName = this.player.name;
     if (this.samples.at(-1)?.month === row.month) this.samples.pop();
     this.samples.push(row);
     return row;

@@ -2244,7 +2244,8 @@ export class RealmNovel {
       beats.push(renderStoryText(this.story,'book.bonds.evacuationClaims',{...facts,oldCapital:this.evacuationLedger.oldCapital}));
       this.evacuationLedger = null;
     }
-    if (type === 'rename') {
+    // A historian’s period label does not mean that the court issued a new seal.
+    if (type === 'rename' && eventId !== 'court-shift') {
       if (this.polityLabels.has(facts.entry.details.newName)) beats.push(renderStoryText(this.story,'narration.rename',facts));
       beat('newName');
     }
