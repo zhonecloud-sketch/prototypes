@@ -1,0 +1,81 @@
+seed,court,version,preset,plan,limit_years,status,elapsed_months,final_pct,winning_id,winning_name,winning_pct,claims,wars,peace_offers
+first-age,byzantium,before,released,dynamic,100,won,454,20.07704675897264,10,Byzantine Empire,20.07704675897264,10,38,73
+first-age-02,byzantium,before,released,dynamic,100,won,383,20.153925670202664,10,Byzantine Empire,20.153925670202664,11,35,41
+first-age-03,byzantium,before,released,dynamic,100,won,565,20.767714735884212,10,Byzantine Empire,20.76771473588421,12,42,72
+first-age-04,byzantium,before,released,dynamic,100,won,600,20.09517252879176,10,Byzantine Empire,20.09517252879176,8,48,126
+first-age-05,byzantium,before,released,dynamic,100,won,585,20.08682718504575,10,Byzantine Empire,20.08682718504575,10,47,56
+first-age-06,byzantium,before,released,dynamic,100,won,428,20.611138833976455,10,Byzantine Empire,20.611138833976455,10,36,46
+first-age-07,byzantium,before,released,dynamic,100,won,562,20.41533804985041,10,Byzantine Empire,20.41533804985041,10,46,94
+first-age-08,byzantium,before,released,dynamic,100,won,374,20.015271921492246,10,Byzantine Empire,20.015271921492246,10,31,42
+first-age-09,byzantium,before,released,dynamic,100,won,905,20.45120434954016,10,Byzantine Empire,20.451204349540163,10,68,144
+first-age-10,byzantium,before,released,dynamic,100,won,683,20.544890862076656,10,Byzantine Empire,20.544890862076652,8,46,166
+ember,byzantium,before,released,dynamic,100,won,478,20.488739797376688,10,Byzantine Empire,20.48873979737669,11,39,62
+saffron,byzantium,before,released,dynamic,100,won,600,20.14869003540454,10,Byzantine Empire,20.14869003540454,10,45,60
+ross,byzantium,before,released,dynamic,100,won,543,20.296365084229294,10,Byzantine Empire,20.296365084229294,10,38,65
+orchard,byzantium,before,released,dynamic,100,won,804,20.02297072589484,10,Byzantine Empire,20.022970725894844,10,58,125
+river,byzantium,before,released,dynamic,100,won,403,20.127717920386342,10,Byzantine Empire,20.127717920386342,10,33,46
+byzantium,byzantium,before,released,dynamic,100,won,802,20.047656412684162,10,Byzantine Empire,20.047656412684162,11,62,108
+Constantinople,byzantium,before,released,dynamic,100,won,613,20.814180493526145,10,Byzantine Empire,20.814180493526145,10,47,76
+Basil-II,byzantium,before,released,dynamic,100,won,428,20.216112266622538,10,Byzantine Empire,20.216112266622538,18,28,100
+land-dominance,byzantium,before,released,dynamic,100,won,725,20.118202723920415,10,Byzantine Empire,20.118202723920415,10,54,133
+first-age-11,byzantium,before,released,dynamic,100,won,701,20.112302050000913,10,Byzantine Empire,20.112302050000913,11,53,125
+first-age,byzantium,after,released,dynamic,100,ongoing,1200,12.182722324573781,,,,8,79,406
+first-age-02,byzantium,after,released,dynamic,100,ongoing,1200,17.278063008776115,,,,10,75,452
+first-age-03,byzantium,after,released,dynamic,100,won,966,20.393405613899066,10,Byzantine Empire,20.393405613899066,2,68,229
+first-age-04,byzantium,after,released,dynamic,100,ongoing,1200,11.71252799577227,,,,9,81,304
+first-age-05,byzantium,after,released,dynamic,100,won,752,20.560141703352926,10,Byzantine Empire,20.560141703352926,8,50,192
+first-age-06,byzantium,after,released,dynamic,100,won,1164,20.455861330435294,10,Byzantine Empire,20.455861330435297,8,85,379
+first-age-07,byzantium,after,released,dynamic,100,ongoing,1200,12.315842615927465,,,,8,71,471
+first-age-08,byzantium,after,released,dynamic,100,won,847,20.62378390652685,10,Byzantine Empire,20.62378390652685,6,52,220
+first-age-09,byzantium,after,released,dynamic,100,lost,494,2.900404558119701,46,Liao Dynasty,20.47073471278498,4,42,135
+first-age-10,byzantium,after,released,dynamic,100,won,704,20.00379932180173,10,Byzantine Empire,20.003799321801733,8,47,207
+ember,byzantium,after,released,dynamic,100,ongoing,1200,4.342166334719729,,,,4,83,390
+saffron,byzantium,after,released,dynamic,100,ongoing,1200,8.409674768537986,,,,2,85,262
+ross,byzantium,after,released,dynamic,100,lost,1043,3.8363693478710847,95,Icelandic Commonwealth,20.173442694554574,6,60,381
+orchard,byzantium,after,released,dynamic,100,won,741,20.48096874063466,10,Byzantine Empire,20.480968740634655,8,51,166
+river,byzantium,after,released,dynamic,100,won,911,20.04672451629669,10,Byzantine Empire,20.04672451629669,4,67,214
+byzantium,byzantium,after,released,dynamic,100,ongoing,1200,2.687234986381868,,,,7,69,545
+Constantinople,byzantium,after,released,dynamic,100,won,927,20.010371148499225,10,Byzantine Empire,20.010371148499225,5,54,352
+Basil-II,byzantium,after,released,dynamic,100,ongoing,1200,13.860190686271402,,,,2,76,388
+land-dominance,byzantium,after,released,dynamic,100,ongoing,1200,18.015932089533038,,,,7,73,400
+first-age-11,byzantium,after,released,dynamic,100,ongoing,1200,12.507563524798282,,,,2,85,282
+first-age,song,before,reconstructed,dynamic,100,won,471,20.193073099500843,47,Song Dynasty,20.19307309950084,209,19,36
+first-age-02,song,before,reconstructed,dynamic,100,won,425,20.586112012925028,47,Song Dynasty,20.586112012925028,122,24,30
+first-age-03,song,before,reconstructed,dynamic,100,ongoing,1200,16.601325322683817,,,,362,59,185
+first-age-04,song,before,reconstructed,dynamic,100,won,500,20.661617970901766,47,Song Dynasty,20.661617970901766,159,27,26
+first-age-05,song,before,reconstructed,dynamic,100,won,616,20.94434836371917,47,Song Dynasty,20.944348363719172,262,21,99
+first-age-06,song,before,reconstructed,dynamic,100,won,350,20.027428655563316,47,Song Dynasty,20.027428655563316,89,19,49
+first-age-07,song,before,reconstructed,dynamic,100,won,503,20.159024263750737,47,Song Dynasty,20.159024263750737,128,27,27
+first-age-08,song,before,reconstructed,dynamic,100,won,732,20.20248090993289,47,Song Dynasty,20.202480909932895,132,43,66
+first-age-09,song,before,reconstructed,dynamic,100,won,586,20.27712821634045,47,Song Dynasty,20.277128216340447,161,25,82
+first-age-10,song,before,reconstructed,dynamic,100,won,486,20.059034330050565,47,Song Dynasty,20.059034330050565,152,23,59
+ember,song,before,reconstructed,dynamic,100,won,551,20.244425933949945,47,Song Dynasty,20.244425933949948,165,27,54
+saffron,song,before,reconstructed,dynamic,100,won,474,20.236221839558006,47,Song Dynasty,20.236221839558006,89,30,53
+ross,song,before,reconstructed,dynamic,100,won,408,20.27462602253367,47,Song Dynasty,20.27462602253367,170,19,23
+orchard,song,before,reconstructed,dynamic,100,won,371,20.04982977894538,47,Song Dynasty,20.04982977894538,156,19,14
+river,song,before,reconstructed,dynamic,100,won,589,20.03547820140659,47,Song Dynasty,20.03547820140659,157,29,59
+byzantium,song,before,reconstructed,dynamic,100,won,561,20.319899338674944,47,Song Dynasty,20.319899338674944,129,34,33
+Constantinople,song,before,reconstructed,dynamic,100,won,533,20.114165485484378,47,Song Dynasty,20.114165485484378,158,28,18
+Basil-II,song,before,reconstructed,dynamic,100,won,488,20.048331098681093,47,Song Dynasty,20.048331098681093,124,28,65
+land-dominance,song,before,reconstructed,dynamic,100,won,450,20.193406968828626,47,Song Dynasty,20.19340696882863,154,22,31
+first-age-11,song,before,reconstructed,dynamic,100,won,594,20.419564573536118,47,Song Dynasty,20.419564573536118,138,35,62
+first-age,song,after,released,dynamic,100,won,449,20.091836773238626,47,Song Dynasty,20.091836773238626,112,21,99
+first-age-02,song,after,released,dynamic,100,won,641,20.17918473091795,47,Song Dynasty,20.17918473091795,116,34,129
+first-age-03,song,after,released,dynamic,100,won,545,20.08693060116873,47,Song Dynasty,20.08693060116873,101,29,100
+first-age-04,song,after,released,dynamic,100,won,732,20.33394332768204,47,Song Dynasty,20.333943327682043,133,34,153
+first-age-05,song,after,released,dynamic,100,won,486,21.146297424973643,47,Song Dynasty,21.146297424973643,115,23,74
+first-age-06,song,after,released,dynamic,100,won,535,20.88566096399719,47,Song Dynasty,20.88566096399719,113,26,133
+first-age-07,song,after,released,dynamic,100,won,912,20.080624520164683,47,Song Dynasty,20.080624520164687,117,55,143
+first-age-08,song,after,released,dynamic,100,won,718,20.307842884499276,47,Song Dynasty,20.307842884499276,113,39,174
+first-age-09,song,after,released,dynamic,100,won,804,20.686630222387606,47,Song Dynasty,20.686630222387606,113,44,176
+first-age-10,song,after,released,dynamic,100,won,644,20.226859841870986,47,Song Dynasty,20.226859841870986,121,36,141
+ember,song,after,released,dynamic,100,won,600,20.37433794352216,47,Song Dynasty,20.374337943522157,127,28,116
+saffron,song,after,released,dynamic,100,lost,427,10.336829510915308,95,Icelandic Commonwealth,20.09516069846381,113,23,70
+ross,song,after,released,dynamic,100,won,560,20.26769511758697,47,Song Dynasty,20.267695117586968,99,31,100
+orchard,song,after,released,dynamic,100,ongoing,1200,19.680881582081064,,,,103,67,334
+river,song,after,released,dynamic,100,won,589,20.535852650149263,47,Song Dynasty,20.535852650149263,115,35,123
+byzantium,song,after,released,dynamic,100,won,1198,20.025205387547683,47,Song Dynasty,20.025205387547683,93,76,317
+Constantinople,song,after,released,dynamic,100,won,544,20.08716371421216,47,Song Dynasty,20.08716371421216,113,30,135
+Basil-II,song,after,released,dynamic,100,won,614,20.18963313384183,47,Song Dynasty,20.189633133841827,100,32,185
+land-dominance,song,after,released,dynamic,100,won,851,20.45078615934853,47,Song Dynasty,20.45078615934853,119,49,167
+first-age-11,song,after,released,dynamic,100,won,927,20.05879399177174,47,Song Dynasty,20.058793991771743,114,44,359

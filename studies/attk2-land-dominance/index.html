@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#143b35">
+  <title>Land dominance · Crown &amp; Cartography</title>
+  <meta name="description" content="Compare the Byzantine Empire and Song Dynasty in matched ATTK2 land dominance games, and replay the worlds.">
+  <link rel="stylesheet" href="./report.css">
+  <script type="module" src="./report.mjs"></script>
+</head>
+<body>
+  <header><div class="wrap">
+    <a class="brand" href="../../attk2/">
+      <svg aria-hidden="true" viewBox="0 0 42 42"><g fill="none" stroke="currentColor"><circle cx="21" cy="21" r="16"/><circle cx="21" cy="21" r="12" stroke-dasharray="2 2"/></g><path fill="currentColor" d="M21 0 25 17 42 21 25 25 21 42 17 25 0 21 17 17Z"/><circle cx="21" cy="21" r="2.5" fill="#143b35"/></svg>
+      Crown &amp; Cartography
+    </a>
+    <a class="watch arrow" href="../../attk2/?watch=dominance">Watch a race</a>
+  </div></header>
+  <main class="wrap">
+    <p class="label">ATTK2 · Historical Earth · January 1000 CE</p>
+    <h1>Who wins the land race?</h1>
+    <p class="lede">In each world, 117 AI courts race to hold 20% of playable land. We replayed the same starts before and after sharing Byzantium’s strategy with every court. Preliminary results cover 235 of 256 planned worlds.</p>
+    <p id="loading" role="status">Reading the paired campaign results…</p>
+    <section id="results" aria-label="Win rates" hidden>
+      <div class="controls"><h2 id="comparison">Wins by date</h2>
+        <label>Time played <select id="horizon" aria-controls="cards ledger"></select></label>
+      </div>
+      <div id="cards" class="cards" aria-live="polite"></div>
+      <p class="note">Each rate uses all starting worlds. The thin lines show 95% Wilson intervals for the chance of winning by the selected date. “Open” counts races where this court is still in contention. Results on other seeds may differ.</p>
+      <details>
+        <summary>How the comparison works</summary>
+        <div>
+          <p>Before the change, Byzantium alone had the specialised land strategy. Now every AI ruler weighs the value of a crossing, the route beyond it, likely opposition, supplies and whether to make peace. That includes new courts founded by revolts.</p>
+          <p>The game awards victory by land area. We tracked the founding Byzantine and Song courts even if they changed names or rulers. Rebels count as separate realms. All games used spectator mode, with no player orders and no optimiser driving a single side.</p>
+          <p>These runs use the court’s founding identity throughout. In the updated game a surviving dynasty keeps its name when the dated records end. A Song court displaced south after losing Bianjing is recorded as Southern Song and counts as the same dynasty.</p>
+          <p>We used 235 paired worlds. We used the same seed for each pair and checked the starting map, rulers, populations, armies and treasuries. Later events can differ because different choices consume different random draws.</p>
+          <p id="limit-note"></p>
+          <p><a class="arrow" href="https://github.com/zhonecloud-sketch/prototypes/tree/main/studies/attk2-land-dominance">Read the method and run the tests on GitHub</a></p>
+        </div>
+      </details>
+      <details>
+        <summary>Which decisions changed?</summary>
+        <div>
+          <p><b>Claim land.</b> A court looks up to 12 provinces ahead. A small crossing can open a much larger route. A claim that reaches the target takes priority.</p>
+          <p><b>Choose a front.</b> The court checks which soldiers can arrive, how long the march takes and who can defend the crossing. It considers the next province too. Even a front-runner keeps looking for land.</p>
+          <p><b>Manage risk.</b> Cautious rulers wait for better odds. Courts take more risks when a rival or their own realm is near victory. A second front requires spare troops and funds.</p>
+          <p><b>Make peace.</b> Courts try to protect their capital, ease pressure during revolts and leave stalled attacks. They can keep a costly crossing open if taking it would close at least half the gap to victory.</p>
+          <p><b>Research.</b> The existing research policy remains shared. It weighs military threats, wartime costs and the food supply. Battle rules, starting resources and the land target are unchanged.</p>
+        </div>
+      </details>
+      <details id="field" hidden>
+        <summary>Who won while Byzantium or Song was still in the race?</summary>
+        <div>
+          <p id="field-note"></p>
+          <p>Each row follows a founding court through any name changes. We list courts that won at least once, then group all breakaways together. If both fell before a winner emerged, that world is counted separately. A later winner cannot change either dynasty’s result.</p>
+          <table aria-describedby="field-note">
+            <thead><tr><th scope="col">Court</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Change</th></tr></thead>
+            <tbody id="standings"></tbody>
+          </table>
+        </div>
+      </details>
+      <details id="autoplay">
+        <summary>What changes when Dynamic plays one court?</summary>
+        <div>
+          <p>Here the optimiser issues player orders for one court. We tested each court separately on the first 107 seeds. The search stops after <b>100 years</b>, in January 1100. A court still in contention then may win later.</p>
+          <p>Before the update, the Song menu only offered timed play. For this comparison we gave the old Song controller the existing Byzantine land objective. Both updated land campaigns are available in the game.</p>
+          <div class="cards" id="autoplay-cards" aria-live="polite">Loading the autoplay results…</div>
+          <p><a href="./autoplay.csv" download>Download the autoplay results</a> · <a href="./autoplay.json" download>Paired autoplay runs</a></p>
+          <p>Watch these two wins on the same seed, <code>first-age-03</code>. We selected them as examples. They are separate games and this seed is outside both estimates.</p>
+          <p><a class="arrow" href="../../attk2/optimiser/?realm=byzantium&amp;seed=first-age-03&amp;autoplay=1">Play the Byzantine victory</a> · July 1080 · 20.39%</p>
+          <p><a class="arrow" href="../../attk2/optimiser/?realm=song-dominance&amp;seed=first-age-03&amp;autoplay=1">Play the Song victory</a> · June 1045 · 20.09%</p>
+        </div>
+      </details>
+      <section id="ledger" aria-labelledby="ledger-title">
+        <div class="controls"><h2 id="ledger-title">Campaigns</h2>
+          <label>World <input id="world" type="search" maxlength="16" placeholder="Number or seed" aria-controls="runs"></label>
+          <label>Version <select id="filter-version" aria-controls="runs">
+            <option value="after">After</option>
+            <option value="before">Before</option>
+          </select></label>
+          <label>Result <select id="filter" aria-controls="runs">
+            <option value="all">All worlds</option>
+            <option value="byzantium">Byzantium won</option>
+            <option value="song">Song won</option>
+            <option value="other">Another court won</option>
+            <option value="both-eliminated">Both courts fell</option>
+            <option value="ongoing">Still open</option>
+          </select></label>
+        </div>
+        <p class="note">Watch opens the updated game at its starting date. Both dynasties play independently. Use the game menu to adjust speed.</p>
+        <table>
+          <thead><tr><th>World seed</th><th>Before</th><th>After</th><th><span class="sr">Replay</span></th></tr></thead>
+          <tbody id="runs"></tbody>
+        </table>
+        <div class="controls pager">
+          <span id="count" role="status"></span>
+          <div><button id="prev" type="button">Previous</button> <button id="next" type="button">Next</button></div>
+        </div>
+      </section>
+    </section>
+    <footer>
+      <a href="./campaigns.csv" download>Download results (CSV)</a>
+      <a href="./pairs.json" download>Paired runs (JSON)</a>
+      <a class="arrow" href="https://github.com/zhonecloud-sketch/prototypes/blob/main/attk2/assets/strategy.mjs">Strategy source</a>
+    </footer>
+  </main>
+  <template id="court">
+    <article>
+      <div class="headline"><div class="seal" aria-hidden="true"></div>
+        <div><h3></h3><p class="start"></p></div>
+      </div>
+      <div class="metrics"></div>
+      <div class="change"></div>
+      <p class="movement"></p>
+    </article>
+  </template>
+</body>
+</html>
