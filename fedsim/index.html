@@ -104,6 +104,17 @@ footer.wrap{padding:1.5rem 0 2rem}
   .seg input:checked+span{background:var(--deep);color:white}.brand{gap:5px}
   #bench th,#bench td{font-size:.86rem}#bench thead th:last-child{width:29%}
 }
+#connection{margin-top:1rem;border-top:1px solid var(--line);padding-top:.9rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:.35rem 1rem}
+#connection button{text-decoration:underline;text-underline-offset:4px;color:var(--green)}
+#setup{width:min(92vw,34rem);padding:1.6rem;border:1px solid var(--line);color:var(--ink);border-radius:16px}
+#setup::backdrop{background:#0b2d24a6}
+#setup h2{font-size:1.75rem}
+#setup p,#setup li{margin:.65rem 0}
+#setup ol{padding-left:1.3rem}
+#setup code{display:block;font-size:.91rem;background:var(--paper);padding:.6rem;margin-top:.4rem;overflow-wrap:anywhere}
+#setup .row{margin-top:1rem;flex-wrap:wrap}
+#setup button{padding:.6rem 1.1rem;border-radius:9px;color:white;background:var(--green)}
+#launch[aria-busy=true] .mode{opacity:.55;cursor:wait}
 </style>
 </head>
 <body>
@@ -115,7 +126,7 @@ footer.wrap{padding:1.5rem 0 2rem}
 <section class="hero">
 <div><p class="kicker">Monetary policy lab</p>
 <h1>Twelve months<br>at the bank</h1>
-<p>Pick a priority and a strategy. Watch it set rates and answer the press across 12 meetings.</p></div>
+<p>Watch an agent set rates and answer the press in the original English game on AGX.</p></div>
 <svg class="engraving" viewBox="0 0 500 210" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
   <defs>
     <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
@@ -174,7 +185,22 @@ footer.wrap{padding:1.5rem 0 2rem}
 <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 10v6m-11 7v-7h22v7M11 29v5m22-5v5"/><circle cx="22" cy="7" r="4"/><circle cx="11" cy="26" r="3"/><circle cx="33" cy="26" r="3"/><path d="M7 34h8v6H7zM29 34h8v6h-8z"/></svg>
 <span><b>Search &amp; optimization</b><small>Play with the original decision table</small></span><i aria-hidden="true"></i></button>
 </div>
+<div id="connection" class="note"><span id="liveStatus" role="status">Live AGX requires the Python runner.</span>
+<button type="button" id="help">Set up live play</button></div>
 </form>
+<dialog id="setup" aria-labelledby="setupTitle">
+<h2 id="setupTitle">Watch the agent on AGX</h2>
+<p>Python opens a dedicated Chrome window so the agent can click the original game’s buttons.</p>
+<ol>
+<li>Install Google Chrome and Python 3.11 or newer. Install Playwright once in your terminal.
+<code>python -m pip install playwright</code></li>
+<li><a href="https://fedsim-policy-lab.zhonecloud.chatgpt.site/download.html" target="_blank" rel="noopener">Download FedSim.py from Sites</a>. Run it from your downloads folder.
+<code>python FedSim.py</code></li>
+<li>In the GitHub launcher that opens, choose a priority and click either solution. Leave the terminal open while you watch.</li>
+</ol>
+<p class="note">On Windows you can use <strong>py -3.11</strong> in place of <strong>python</strong>.</p>
+<div class="row"><a id="alternative" href="https://fedsim-policy-lab.zhonecloud.chatgpt.site/">Use the Sites simulator instead</a><button type="button" id="closeSetup">Close</button></div>
+</dialog>
 <section id="bench" aria-labelledby="benchTitle">
 <div class="row"><h2 id="benchTitle">Benchmark results</h2><span class="note" id="scope"></span></div>
 <table aria-live="polite">
@@ -184,12 +210,42 @@ footer.wrap{padding:1.5rem 0 2rem}
 <p class="note">Each row shows the mean final readings after meeting 12. Only search used these replays to select its strategy.</p>
 </section>
 </main>
-<footer class="wrap"><span>FedSim · Game-Anything v0.1.1</span><span>Autoplay runs on ChatGPT Sites, separately from AGX.</span></footer>
+<footer class="wrap"><span>FedSim · Game-Anything v0.1.1</span><a href="https://fedsim-policy-lab.zhonecloud.chatgpt.site/">Open the Sites simulator</a></footer>
 <script>
 const launch=document.getElementById('launch');
 const scores={"ml-prices":[100000,1.6258133,4.8963748],"ml-jobs":[100000,2.4521969,4.2284313],"search-prices":[100000,1.08805,4.758497],"search-jobs":[100000,2.1623517,3.7374011]};
 const args=new URLSearchParams(location.search);
 const seed=document.getElementById('replay');
+const setup=document.getElementById('setup');
+const liveStatus=document.getElementById('liveStatus');
+const help=document.getElementById('help');
+help.onclick=()=>setup.showModal();
+document.getElementById('closeSetup').onclick=()=>setup.close();
+if(window.fedSimLive){
+  help.hidden=true;
+  liveStatus.textContent='Python connected · Ready to play live on AGX';
+  window.agxFinished=text=>{
+    window.agxOrder=null;
+    launch.removeAttribute('aria-busy');
+    for(const control of launch.elements) control.disabled=false;
+    liveStatus.textContent=text;
+  };
+}
+launch.onsubmit=event=>{
+  event.preventDefault();
+  if(window.agxOrder) return;
+  const method=event.submitter?.value||'ml';
+  const priority=launch.elements.priority.value;
+  if(!window.fedSimLive){
+    document.getElementById('alternative').href=launch.action+'?'+new URLSearchParams({priority,replay:seed.value,method});
+    setup.showModal();
+    return;
+  }
+  window.agxOrder=[method,priority,seed.valueAsNumber];
+  launch.setAttribute('aria-busy','true');
+  for(const control of launch.elements) control.disabled=true;
+  liveStatus.textContent='Playing in the AGX tab · Leave this launcher open';
+};
 if(args.get('priority')==='jobs') launch.elements.priority.value='jobs';
 const id=Number(args.get('replay'));
 if(Number.isInteger(id) && id>=1 && id<=100000) seed.value=id;
