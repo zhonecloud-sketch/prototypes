@@ -1,0 +1,10 @@
+{
+  "games/dynamic-p.csv.gz": "45fe2798ae0ece35637d7f8e7de0907ba4b06f17c1b7bec01d00d374368245d9",
+  "games/dynamic-u.csv.gz": "31a79e267e91c94b3241192e41e3f8518853ce4e2c04f6925ff187d7c0555085",
+  "games/v1-p.csv.gz": "6ddb6efc882325dd9ea0f7ecdb8a9e9f84e1a7d841f6cfc02f6256ac0823ed52",
+  "games/v1-u.csv.gz": "018be89e75c6350d6421e10268f6d0741a7177082a1dc6f8564fa8bff3d9e9c5",
+  "games/exact-p.csv.gz": "a816e97bd9fd3205df69e6d07315371c63099c96dff190956ff6ec9e48010170",
+  "games/exact-u.csv.gz": "8d6dcdcf3979fce1486685690f10b671bff6e4b863acaeec93a31a4403c6c515",
+  "games/nearest-u.csv.gz": "156e18e5c1605122dac2f8040f27fddee1b8b2ecd264aefce6f152fb7e68f509",
+  "games/nearest-p.csv.gz": "11406eef51c2d314e9b0b27e9c8917bc31d36a7bdc6d7b5c3bf67b62b88e0611"
+}

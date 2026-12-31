@@ -1,0 +1,216 @@
+{
+  "ml-prices": {
+    "games": 100000,
+    "won": 100000,
+    "losses": {},
+    "sumP": 16258133,
+    "sumU": 48963748,
+    "trust": 8220114,
+    "broken": 36,
+    "lowP": 1.09,
+    "highP": 2.47,
+    "lowU": 4.43,
+    "highU": 5.25,
+    "examples": {
+      "1": [
+        1.51,
+        4.81,
+        80,
+        1.49,
+        4.81,
+        "won",
+        "hrhhhrhrhrhrhrhhcrhhhhcc"
+      ],
+      "42": [
+        1.73,
+        5.06,
+        82,
+        1.36,
+        4.97,
+        "won",
+        "hrhhhrhrhrhrhrhhchhrhhch"
+      ],
+      "23688": [
+        1.6,
+        4.81,
+        80,
+        1.53,
+        4.77,
+        "won",
+        "hrhhhrhrhrhrhrhhcrhhhhch"
+      ],
+      "100000": [
+        1.73,
+        5.03,
+        78,
+        1.37,
+        5.06,
+        "won",
+        "hrhhhrhrhrhrhrhrhhhrhhch"
+      ]
+    },
+    "p": 1.6258133,
+    "u": 4.8963748,
+    "sha256": "24befd3dc516b19117e4b4fca9e581baf0b31042dd59004e4b85a76b24c577ea"
+  },
+  "ml-jobs": {
+    "games": 100000,
+    "won": 100000,
+    "losses": {},
+    "sumP": 24521969,
+    "sumU": 42284313,
+    "trust": 9715551,
+    "broken": 1008,
+    "lowP": 1.7,
+    "highP": 2.99,
+    "lowU": 3.93,
+    "highU": 4.64,
+    "examples": {
+      "1": [
+        2.44,
+        4.13,
+        100,
+        2.73,
+        3.8,
+        "won",
+        "hhhhhhhrhhchhhchchhccccc"
+      ],
+      "42": [
+        2.6,
+        4.37,
+        96,
+        2.52,
+        4.1,
+        "won",
+        "hhhhhhhrhhchchhhchhhhcch"
+      ],
+      "23688": [
+        2.21,
+        4.17,
+        96,
+        2.58,
+        3.99,
+        "won",
+        "hhhhhhhrhhcrhhchchhhhccc"
+      ],
+      "100000": [
+        2.64,
+        4.26,
+        89,
+        2.74,
+        4,
+        "won",
+        "hhhhhhhhhhcrhhchchhhhccc"
+      ]
+    },
+    "p": 2.4521969,
+    "u": 4.2284313,
+    "sha256": "e2b6f797f9ce30aad008764cea68ac04fda04d40c678a65cc0f1fb56c7d09698"
+  },
+  "search-prices": {
+    "games": 100000,
+    "won": 100000,
+    "losses": {},
+    "sumP": 10880500,
+    "sumU": 47584970,
+    "trust": 9135823,
+    "broken": 0,
+    "lowP": 1,
+    "highP": 1.38,
+    "lowU": 4.2,
+    "highU": 5.26,
+    "examples": {
+      "1": [
+        1,
+        4.64,
+        74,
+        1.56,
+        3.78,
+        "won",
+        "rrrrrrrrhhCcCcChChCchhhh"
+      ],
+      "42": [
+        1.07,
+        4.92,
+        96,
+        1.41,
+        4.21,
+        "won",
+        "rrrrrrrrhhCcccCnCnChhrrc"
+      ],
+      "23688": [
+        1.01,
+        4.87,
+        92,
+        1.36,
+        4.09,
+        "won",
+        "rrrrrrrrhhCcChChhcCcchhr"
+      ],
+      "100000": [
+        1.08,
+        4.89,
+        88,
+        1.31,
+        4.36,
+        "won",
+        "rrrrrrrrhhCcCcCrhhChhrrn"
+      ]
+    },
+    "p": 1.08805,
+    "u": 4.758497
+  },
+  "search-jobs": {
+    "games": 100000,
+    "won": 100000,
+    "losses": {},
+    "sumP": 21623517,
+    "sumU": 37374011,
+    "trust": 9875719,
+    "broken": 0,
+    "lowP": 1.46,
+    "highP": 2.91,
+    "lowU": 3.48,
+    "highU": 4.02,
+    "examples": {
+      "1": [
+        2,
+        3.63,
+        100,
+        2.87,
+        3.8,
+        "won",
+        "rrrrrhhnCnCcCcCchrRrrrrc"
+      ],
+      "42": [
+        2.33,
+        3.89,
+        100,
+        2.71,
+        4.31,
+        "won",
+        "rrrrrhhnCnCcCcCnRrRrrhhc"
+      ],
+      "23688": [
+        1.99,
+        3.7,
+        99,
+        2.77,
+        4.01,
+        "won",
+        "rrrrrhhnCnCcCcCnrrRrrrrc"
+      ],
+      "100000": [
+        2.29,
+        3.83,
+        100,
+        2.76,
+        4.24,
+        "won",
+        "rrrrrhhnCnCcCcCrRrRrrhhc"
+      ]
+    },
+    "p": 2.1623517,
+    "u": 3.7374011
+  }
+}

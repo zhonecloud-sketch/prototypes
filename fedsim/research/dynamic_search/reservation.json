@@ -1,0 +1,27 @@
+{
+  "ranges": {
+    "previous": [
+      1,
+      100100000
+    ],
+    "development": [
+      120000001,
+      120100000
+    ],
+    "validation": [
+      130000001,
+      130100000
+    ],
+    "test": [
+      150000001,
+      150100000
+    ]
+  },
+  "unique": 300000,
+  "digests": {
+    "development": "891da0bbf63567580b3507557e541c300b1d3effcc1f2e92d7c0e0b79e32f789",
+    "validation": "e89e2d6eb660a1c2e06e0338c1c21e68a89ecb124670103a649f7d087cf860ca",
+    "test": "df6ad1dd8479856e53fccb86a80d836b203adb073f0842f81aec5399ff2c8b42"
+  },
+  "testIds": "e326562e80069a1ecf213d6aad6af272451cb23dba7993e8deee912a774d430e"
+}

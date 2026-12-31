@@ -1,0 +1,48 @@
+{
+  "selected": {
+    "p": {
+      "key": "p",
+      "cfg": [
+        0.245,
+        0.24,
+        0.04
+      ],
+      "n": 100000,
+      "lost": 0,
+      "p": 1.3578065000000001,
+      "u": 4.9240639,
+      "low": 1.02,
+      "high": 1.92,
+      "loF": 1.05285056,
+      "hiF": 2.0791664000000005
+    },
+    "u": {
+      "key": "u",
+      "cfg": [
+        0.215,
+        0.24,
+        0.025,
+        1.45
+      ],
+      "n": 100000,
+      "lost": 0,
+      "p": 2.3497798,
+      "u": 3.9544034000000003,
+      "low": 1.69,
+      "high": 2.9,
+      "loF": 2.28713472,
+      "hiF": 2.9364920000000008
+    }
+  },
+  "hashes": {
+    "planner.cjs": "1e396bcbda480afeebff0686bcd1174f002d07e3f1b38196d3358f341809b59a",
+    "play.cjs": "08c373cde527290661891356579fcb997663228f5d99800bcb3a25f68f0d61e1",
+    "reserve.cjs": "4fc9f1455aedaa39a62e87645fc95e7b849baae0a211158c887fe4fb202d1bbe",
+    "select.cjs": "49c8163f41e1d7ae067d5054b16028f559416a2cb316c8b9c5ef9a5ee07dd517",
+    "test-ids.txt": "e326562e80069a1ecf213d6aad6af272451cb23dba7993e8deee912a774d430e",
+    "reservation.json": "22636bdb1ae03cabdcce523e050ab7710f6134aece6950b79fe1502e4876a198",
+    "lab/tests/engine.cjs": "63e7f4be8f70a43f1f5f5997adee28aaae2bf6552a6af24afffd402b5eb3fa79",
+    "lab/dist/engine/rules.js": "1313c234c7ecae85912241a5ef3af7b3c6c612883984d243035018d38859053d",
+    "lab/dist/engine/ga-kernel.js": "5a5fbd7ddd8ea551e76cac09febad6cab7be17b4986b8186a37783b2c83068e9"
+  }
+}
