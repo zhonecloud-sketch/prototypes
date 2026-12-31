@@ -1,0 +1,25 @@
+first_id,priority,method,priority_limit_pct,companion_limit_pct,qualified,met_both,share_of_qualified_pct,companion_low_pct,companion_median_pct,companion_p95_pct
+150000001,Inflation,Original Search,1.1,4.5,28451,1291,4.5376,4.23,4.76,4.99
+150000001,Inflation,Nearest Search,1.1,4.5,39508,1875,4.7459,4.23,4.76,5
+150000001,Inflation,Dynamic Search V1,1.1,4.5,188,4,2.1277,4.41,4.92,5.09
+150000001,Inflation,Dynamic Search V2,1.1,4.5,2208,821,37.1830,4.06,4.58,4.87
+150000001,Inflation,Dynamic Search V3,1.1,4.5,42265,4221,9.9870,3.99,4.83,5.06
+150000001,Inflation,ML V1,1.1,4.5,9,0,0.0000,4.78,4.94,5.06
+150000001,Unemployment,Original Search,3.7,2,30165,10893,36.1114,1.47,2.07,2.38
+150000001,Unemployment,Nearest Search,3.7,2,32405,11827,36.4975,1.47,2.07,2.38
+150000001,Unemployment,Dynamic Search V1,3.7,2,154,37,24.0260,1.73,2.1,2.29
+150000001,Unemployment,Dynamic Search V2,3.7,2,6473,3116,48.1384,1.47,2.01,2.29
+150000001,Unemployment,Dynamic Search V3,3.7,2,43264,7766,17.9503,1.57,2.22,2.46
+150000001,Unemployment,ML V1,3.7,2,0,0,,,,
+210000001,Inflation,Original Search,1.1,4.5,28421,1360,4.7852,4.26,4.76,4.99
+210000001,Inflation,Nearest Search,1.1,4.5,39344,1950,4.9563,4.22,4.76,5
+210000001,Inflation,Dynamic Search V1,1.1,4.5,200,5,2.5000,4.33,4.93,5.08
+210000001,Inflation,Dynamic Search V2,1.1,4.5,2279,871,38.2185,4.06,4.57,4.88
+210000001,Inflation,Dynamic Search V3,1.1,4.5,41784,4014,9.6065,3.97,4.84,5.06
+210000001,Inflation,ML V1,1.1,4.5,2,0,0.0000,4.79,4.79,4.81
+210000001,Unemployment,Original Search,3.7,2,29437,10511,35.7068,1.52,2.07,2.38
+210000001,Unemployment,Nearest Search,3.7,2,31575,11373,36.0190,1.44,2.07,2.38
+210000001,Unemployment,Dynamic Search V1,3.7,2,156,16,10.2564,1.89,2.14,2.33
+210000001,Unemployment,Dynamic Search V2,3.7,2,6347,3090,48.6844,1.48,2.01,2.28
+210000001,Unemployment,Dynamic Search V3,3.7,2,42628,7667,17.9858,1.57,2.22,2.46
+210000001,Unemployment,ML V1,3.7,2,0,0,,,,
