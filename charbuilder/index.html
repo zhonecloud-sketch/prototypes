@@ -85,7 +85,6 @@ dialog img{display:block;max-width:100%;max-height:66dvh;border-radius:10px;marg
 .sample .paperbit{width:42px;height:43px;transform:rotate(-5deg)}
 .sample p{font-size:14px}
 .tools{border-top:1px solid var(--edge);margin:20px 0 0;padding-top:17px;gap:20px}
-#fallback{position:absolute;inset:9% 7% 15% 45%;background:center/contain no-repeat}
 @media(min-width:1700px){.signature{font-size:34px}.transport button#play{width:60px;height:60px}.time,nav button,.stock{font-size:17px}}
 @media(max-height:670px) and (min-aspect-ratio:11/10){
  #caption{top:47%}h1{font-size:clamp(65px,13vh,82px)}.folio{margin-top:28px}.folio .paperbit{width:40px}
@@ -105,7 +104,6 @@ dialog img{display:block;max-width:100%;max-height:66dvh;border-radius:10px;marg
  .stock{display:none}
  .detail{margin-top:13px}.folio{position:absolute;right:8px;bottom:10px;margin:0}.folio .paperbit{width:5.2vw;margin-right:-1.75vw}
  .player{gap:2vw}.transport,.modes{gap:10px}
- #fallback{inset:10% 6% 32%}
 }
 @media(max-width:700px){
  :root{--gutter:5.4vw}
@@ -148,7 +146,7 @@ dialog img{display:block;max-width:100%;max-height:66dvh;border-radius:10px;marg
 <main id="studio">
  <canvas id="light" aria-hidden="true"></canvas>
  <canvas id="paper" aria-label="Animated paper figure. Drag to turn the model."></canvas>
- <div id="fallback" hidden></div>
+ <canvas id="fallback" aria-hidden="true" hidden></canvas>
  <svg id="marks" aria-hidden="true"></svg>
  <header>
   <div class="signature">
@@ -361,7 +359,8 @@ function backdrop(){
 // A mesh is a grid on a sheet. The same sheet coordinates drive its pigment,
 // paper grain, edge highlights and fold guides throughout the animation.
 const canvas=$('paper');
-const gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:false,antialias:true});
+const options=new URLSearchParams(location.search);
+let gl=null,draw;
 let innerW,innerH,pixel,portrait,cx,cy,unit,baseUnit,field;
 let yaw=0,pitch=.13,turn=0,tilt=0;
 const stride=16,verts=new Float32Array(65535*stride),faces=new Uint16Array(340000);
@@ -524,6 +523,7 @@ function initGL(){
  gl.bindFramebuffer(gl.FRAMEBUFFER,target);
  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0);
  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+ if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Shadow buffer unavailable');
  gl.enable(gl.DEPTH_TEST);
  return (groundCount,working,high)=>{
   gl.bufferData(gl.ARRAY_BUFFER,verts.subarray(0,nv*stride),gl.DYNAMIC_DRAW);
@@ -547,7 +547,115 @@ function initGL(){
   gl.drawElements(gl.TRIANGLES,ni-first,gl.UNSIGNED_SHORT,2*first);
  }
 }
-const draw=gl?initGL():null;
+// Keep the same animation clock, geometry and controls when the GPU is
+// unavailable or a tab loses its WebGL context during playback.
+function useCanvas(){
+ if(!$('fallback').hidden)return;
+ gl=null;
+ canvas.style.opacity='0';
+ $('fallback').hidden=false;
+ draw=initCanvas();
+ needed=true
+}
+function startRenderer(){
+ try{
+  if(options.get('renderer')!=='canvas')
+   gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:false,antialias:true});
+  if(gl){
+   draw=initGL();
+   canvas.addEventListener('webglcontextlost',useCanvas,{once:true});
+   return
+  }
+ }catch(error){console.warn('Switching to Canvas rendering.',error)}
+ useCanvas()
+}
+
+// Project the existing paper mesh into a bounded 2D image. A depth buffer
+// keeps the overlaps correct as the paper curls, turns and changes layers.
+function initCanvas(){
+ const surface=$('fallback'),ctx=surface.getContext('2d');
+ const points=new Float32Array(65535*4);
+ // Filter the small ornamental details before sampling the creases.
+ const source=tile(768),ink=tile(384);
+ source.drawImage(brocade,0,0,768,768);
+ ink.drawImage(source.canvas,0,0,384,384);
+ const pattern=ink.getImageData(0,0,384,384).data;
+ const fiber=new Float32Array(256*256),random=rnd(502);
+ for(let j=0;j<fiber.length;j++)fiber[j]=1+.044*sin(TAU*((j&255)*38+(j>>8)*3)/256)+.104*(random()-.5);
+ let image,depth;
+ return (groundCount,working)=>{
+  // Limit the per-frame pixel cost on high-DPI screens.
+  const w=innerW*(portrait?1:.63),h=innerH*(portrait?.61:.91);
+  const scale=min(pixel,920/max(w,h)),W=Math.ceil(w*scale),H=Math.ceil(h*scale);
+  if(!image||image.width!==W||image.height!==H){
+   surface.width=W;surface.height=H;
+   image=ctx.createImageData(W,H);depth=new Float32Array(W*H)
+  }
+  const sx=W/scale,sy=H/scale;
+  surface.style.cssText='left:'+(cx-sx/2)+'px;top:'+(cy-sy/2)+'px;width:'+sx+'px;height:'+sy+'px';
+  const rgba=image.data,P=points,V=verts,k=unit*scale;
+  const a=cos(yaw),b=sin(yaw),c=cos(pitch),d=sin(pitch);
+  rgba.fill(0);depth.fill(-Infinity);
+  for(let i=groundCount?4:0;i<nv;i++){
+   const src=i*stride,dest=i*4;
+   const x=V[src],y=V[src+1]-3.23,z=V[src+2],back=a*z-b*x;
+   P[dest]=W/2+k*(a*x+b*z);
+   P[dest+1]=H/2-k*(c*y-d*back);
+   P[dest+2]=d*y+c*back;
+   const nx=V[src+3],ny=V[src+4],nz=V[src+5];
+   const side=c*(a*nz-b*nx)+d*ny<0?-1:1;
+   const light=max(0,(-.72*nx+1.13*ny+nz)*side*.598);
+   P[dest+3]=V[src+15]*(.575+.05*side*ny+.05*max(0,nz*side)+.47*light)
+  }
+  for(let f=groundCount;f<ni;f+=3){
+   if(f===working)depth.fill(-Infinity);
+   const A=faces[f]*4,B=faces[f+1]*4,C=faces[f+2]*4;
+   const ax=P[A],ay=P[A+1],bx=P[B],by=P[B+1],cx=P[C],cy=P[C+1];
+   const area=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
+   if(abs(area)<.0001)continue;
+   const x0=max(0,Math.ceil(min(ax,bx,cx))),x1=min(W-1,Math.floor(max(ax,bx,cx)));
+   const y0=max(0,Math.ceil(min(ay,by,cy))),y1=min(H-1,Math.floor(max(ay,by,cy)));
+   if(x1<x0||y1<y0)continue;
+   const dx1=(cy-ay)/area,dy1=(ax-cx)/area,dx2=(ay-by)/area,dy2=(bx-ax)/area;
+   const i=faces[f]*stride,j=faces[f+1]*stride,l=faces[f+2]*stride,patterned=V[i+11]===1;
+   const red=V[i+8]*255,green=V[i+9]*255,blue=V[i+10]*255,alpha=V[i+14]*255;
+   for(let y=y0;y<=y1;y++){
+    let q=(x0-ax)*dx1+(y-ay)*dy1,r=(x0-ax)*dx2+(y-ay)*dy2;
+    for(let x=x0;x<=x1;x++,q+=dx1,r+=dx2){
+     const p=1-q-r;
+     if(p<-.00001||q<-.00001||r<-.00001)continue;
+     const ix=y*W+x,z=P[A+2]*p+P[B+2]*q+P[C+2]*r;
+     if(z<depth[ix])continue;
+     depth[ix]=z;
+     const u=V[i+6]*p+V[j+6]*q+V[l+6]*r,v=V[i+7]*p+V[j+7]*q+V[l+7]*r;
+     const shade=(P[A+3]*p+P[B+3]*q+P[C+3]*r)*fiber[((v*256&255)<<8)+(u*256&255)];
+     const m=ix*4;
+     if(patterned){
+      const tx=limit((u-Math.floor(u))*383,0,382.999),ty=limit(v*383,0,382.999);
+      const fx=tx-(tx|0),fy=ty-(ty|0),uv=4*((tx|0)+384*(ty|0));
+      for(let channel=0;channel<3;channel++){
+       const at=uv+channel,below=at+384*4;
+       rgba[m+channel]=shade*mix(mix(pattern[at],pattern[at+4],fx),mix(pattern[below],pattern[below+4],fx),fy)
+      }
+     }else{
+      rgba[m]=red*shade;rgba[m+1]=green*shade;rgba[m+2]=blue*shade
+     }
+     rgba[m+3]=alpha
+    }
+   }
+  }
+  ctx.putImageData(image,0,0);
+  if(groundCount){
+   ctx.save();ctx.globalCompositeOperation='destination-over';ctx.globalAlpha=V[14];
+   ctx.translate(W/2+.15*k,H/2+3.23*c*k);
+   ctx.scale(3.15*k,(.2+1.55*d)*k);
+   const shadow=ctx.createRadialGradient(0,0,0,0,0,1);
+   shadow.addColorStop(0,'#4b2518c0');shadow.addColorStop(.49,'#50291576');shadow.addColorStop(1,'#50291500');
+   ctx.fillStyle=shadow;ctx.fillRect(-1,-1,2,2);ctx.restore()
+  }
+ }
+}
+
 
 
 // Each stage starts with cut paper at working scale, folds it, then seats it
@@ -578,9 +686,11 @@ function guides(){
  for(const [pts,a,alt,arrow] of notes){
   const xy=pts.map(project);
   const path='M'+xy.map(p=>p.map(k=>k.toFixed(1)).join(',')).join('L');
-  const color=alt?'#fff9e8':'#6d2538';
-  let pen='fill="none" stroke-linecap="round" stroke="'+color+'" stroke-width="'+(arrow?2:1.65)+'"';
-  str+='<g opacity="'+a.toFixed(2)+'"><path d="'+path+'" stroke="'+(alt?'#55202055':'#fffdf078')+'" stroke-width="3.2" fill="none" '+(arrow?'':'stroke-dasharray="5 5"')+'/><path d="'+path+'" '+pen+(arrow?'':' stroke-dasharray="5 5"')+'/>';
+  const color=alt?'#fffdf1':'#5e1830',halo=alt?'#431623c9':'#fffcebd4';
+  const width=arrow?2.5:step===1?2.15:1.65;
+  const pen='fill="none" stroke-linecap="round" stroke="'+color+'" stroke-width="'+width+'"';
+  const dash=arrow?'':' stroke-dasharray="'+(step===1&&!alt?'2 5':'6 5')+'"';
+  str+='<g opacity="'+a.toFixed(2)+'"><path d="'+path+'" stroke="'+halo+'" stroke-width="'+(width+2)+'" fill="none" stroke-linecap="round"'+dash+'/><path d="'+path+'" '+pen+dash+'/>';
   if(arrow){
    let q=xy.at(-1),p=xy.at(-2),r=atan2(q[1]-p[1],q[0]-p[0])*180/PI;
    str+='<path transform="translate('+q.join(' ')+') rotate('+r+')" d="M-9 -5L0 0 -9 5" '+pen+'/>'
@@ -614,10 +724,10 @@ function skirt(){
  const center=[0,mix(peak-3.05,1.94,roll),0];
  place(center,mix(min(.67,field/10.6),1.19,roll),0,0,0,-.09*(1-roll));
  grid(n,9,print,pt);
- const show=fold(.085,.15)*(1-fold(.3,.42));
+ const show=fold(.07,.135)*(1-fold(.35,.48));
  for(let i=2;i<n;i+=6)line(v=>pt(i/n,v,i),show,(i-2)%12===0);
  for(let s of [-1,1]){
-  line(q=>[s*(3.63-1.55*q),peak-3.27+sin(q*PI)*.5,.36],fold(.26,.36)*(1-fold(.39,.5)),false,true);
+  line(q=>[s*(3.63-1.55*q),peak-3.27+sin(q*PI)*.5,.36],fold(.31,.39)*(1-fold(.46,.55)),false,true);
  }
 }
 function bodice(){
@@ -855,7 +965,6 @@ function render(){
  step=starts.findLastIndex(x=>time>=x);
  const progress=(time-starts[step])/chapters[step][2];
  describe();progressUI(progress);
- if(!gl)return;
  nv=ni=0;notes=[];frame=null;
  const done=step===0?1:ease(.64,.92,progress);
  const previous=step===0?1:max(1-ease(0,.13,progress),ease(.732,.899,progress));
@@ -877,7 +986,15 @@ function render(){
   frame=null;parts[step-1]();
  }
  fitWork(groundCount);
- guides();draw(groundCount,working,!playing||scrubbing||!step);
+ guides();
+ if(gl){
+  try{
+   draw(groundCount,working,!playing||scrubbing||!step);
+   if(gl.getError()===gl.NO_ERROR)return;
+  }catch(error){console.warn('WebGL frame failed.',error)}
+  useCanvas()
+ }
+ draw(groundCount,working);
 }
 // Constrain the projected paper to its side of the composition, including
 // the widest point midway through rolling the skirt.
@@ -895,7 +1012,7 @@ function resize(){
  const area=$('studio');
  innerW=area.clientWidth;innerH=area.clientHeight;
  pixel=min(devicePixelRatio||1,2,2200/max(innerW,innerH));
- canvas.width=Math.round(innerW*pixel);canvas.height=Math.round(innerH*pixel);
+ if(gl){canvas.width=Math.round(innerW*pixel);canvas.height=Math.round(innerH*pixel)}
  portrait=matchMedia('(max-aspect-ratio: 11/10)').matches;
  if(portrait){
   cx=innerW*.5;cy=innerH*.363;
@@ -1022,10 +1139,9 @@ function tick(now){
 }
 window.addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{last=0});
-if(!gl){
- $('fallback').hidden=false;$('fallback').style.backgroundImage='url('+photoSrc+')';
- $('fallback').title='WebGL 2 unavailable. Showing the reference photo.';
-}
+startRenderer();
+const firstStep=Number(options.get('step'));
+if(Number.isInteger(firstStep)&&firstStep>0&&firstStep<chapters.length)jump(firstStep);
 speed(1);play(true);resize();requestAnimationFrame(tick);
 
 // Read the uncurled edge of each mesh for a full-size tracing pattern.
