@@ -358,7 +358,7 @@ function backdrop(){
 
 // A mesh is a grid on a sheet. The same sheet coordinates drive its pigment,
 // paper grain, edge highlights and fold guides throughout the animation.
-const canvas=$('paper');
+let canvas=$('paper');
 const options=new URLSearchParams(location.search);
 let gl=null,draw;
 let innerW,innerH,pixel,portrait,cx,cy,unit,baseUnit,field;
@@ -402,20 +402,28 @@ function grid(nx,ny,mat,fn,wu=1,wv=1,edges=3){
   }
  }
 }
-function initGL(){
- const vs=`#version 300 es
- layout(location=0)in vec3 position;
- layout(location=1)in vec3 normal;
- layout(location=2)in vec2 uv;
- layout(location=3)in vec4 paper;
- layout(location=4)in vec4 info;
+function initGL(gl,modern){
+ const version=modern?'#version 300 es':'';
+ const derivatives=modern||gl.getExtension('OES_standard_derivatives');
+ const precision=(modern||gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT)?.precision)?'highp':'mediump';
+ const shared=`
+ precision ${precision} float;
  uniform vec4 camera;
- uniform vec4 viewport;
  uniform bool light;
- out vec3 pos,n;
- out vec2 tex;
- out vec4 dye,extra;
- const vec2 ray=vec2(-.72,1.13);
+ VARY vec3 pos,n;
+ VARY vec2 tex;
+ VARY vec4 dye,extra;
+ const vec2 ray=vec2(-.72,1.13);`;
+ const vs=`${version}
+ #define ATTR ${modern?'in':'attribute'}
+ #define VARY ${modern?'out':'varying'}
+ ${shared}
+ ATTR vec3 position;
+ ATTR vec3 normal;
+ ATTR vec2 uv;
+ ATTR vec4 paper;
+ ATTR vec4 info;
+ uniform vec4 viewport;
  void main(){
   pos=position;n=normal;tex=uv;dye=paper;extra=info;
   vec3 p=position-vec3(0.,3.23,0.);
@@ -424,19 +432,19 @@ function initGL(){
   gl_Position=light?vec4((p.xy-ray*p.z)/6.7,-p.z*.092,1.):
       vec4(viewport.xy+viewport.zw*xy,-(camera.w*p.y+camera.z*zz)*.092,1.);
  }`;
- const fs=`#version 300 es
- precision highp float;
- uniform highp sampler2D shadowMap;
+ const fs=`${version}
+ ${!modern&&derivatives?'#extension GL_OES_standard_derivatives : enable':''}
+ #define VARY ${modern?'in':'varying'}
+ #define SAMPLE ${modern?'texture':'texture2D'}
+ ${shared}
+ ${modern?'out vec4 pixel;':'#define pixel gl_FragColor'}
+ uniform ${precision} sampler2D shadowMap;
  uniform sampler2D brocade;
  uniform sampler2D noiseMap;
- uniform bool light;
- uniform vec4 camera;
  uniform int taps;
- in vec3 pos,n;
- in vec2 tex;
- in vec4 dye,extra;
- out vec4 pixel;
- const vec2 ray=vec2(-.72,1.13);
+ float footprint(float v){
+  return ${derivatives?'fwidth(v)':'.004'};
+ }
  float hash(vec2 v){
    vec3 r=fract(vec3(v.xyx)*.1031);r+=dot(r,r.yzx+33.33);return fract((r.x+r.y)*r.z);
  }
@@ -453,13 +461,17 @@ function initGL(){
    float t=(float(i)+.45)/float(taps);
    float r=.003+.25*t*t;
    vec2 off=r*dir;
-   float h=(1.-2.*texture(shadowMap,uv+off/13.4).r)/.092-pos.z;
+   vec2 saved=SAMPLE(shadowMap,uv+off/13.4).rg;
+   float h=(1.-2.*${modern?'saved.r':'(saved.r+saved.g/255.)'})/.092-pos.z;
    s+=smoothstep(.007,.02,h-dot(off,slope))*smoothstep(1.0*r,3.4*r,h);
   }
   return (s/float(taps))*smoothstep(-.46,.25,facing);
  }
  void main(){
-  if(light){pixel=vec4(1.);return;}
+  if(light){
+   ${modern?'pixel=vec4(1.);':'float depth=gl_FragCoord.z*255.;pixel=vec4(floor(depth)/255.,fract(depth),0.,1.);'}
+   return;
+  }
   float kind=dye.a;
   if(kind<-.5){
    vec2 q=pos.xz;
@@ -471,18 +483,18 @@ function initGL(){
   vec3 view=vec3(-camera.y*camera.z,camera.w,camera.x*camera.z);
   vec3 N=normalize(n+vec3(0.,0.,.00001));
   if(dot(N,view)<0.)N=-N;
-  float edge=min(min(extra.x,1.-extra.x)/max(fwidth(extra.x),.000001),
-                 min(extra.y,1.-extra.y)/max(fwidth(extra.y),.000001));
+  float edge=min(min(extra.x,1.-extra.x)/max(footprint(extra.x),.000001),
+                 min(extra.y,1.-extra.y)/max(footprint(extra.y),.000001));
   vec3 lightDir=normalize(vec3(ray,1.));
   float sun=dot(N,lightDir);
   float sh=shade(N);
   vec3 albedo=dye.rgb;
-  if(kind>.5&&kind<1.5)albedo=texture(brocade,tex).rgb;
+  if(kind>.5&&kind<1.5)albedo=SAMPLE(brocade,tex).rgb;
   vec2 fiber=tex*(kind>.5&&kind<1.5?vec2(3.65,4.1):vec2(1.));
-  vec3 b=texture(noiseMap,fiber*.43).rgb-.5;
+  vec3 b=SAMPLE(noiseMap,fiber*.43).rgb-.5;
   float cord=(fiber.x+fiber.y*(kind>2.5?.35:.075))*38.;
-  float ridges=sin(cord*6.283+b.r*.95)*(.055+.03*b.g)*(1.-smoothstep(.3,.9,fwidth(cord)));
-  float fibers=(b.g*.16+b.r*.07+texture(noiseMap,fiber*vec2(.72,.045)).b*.09-.045);
+  float ridges=sin(cord*6.283+b.r*.95)*(.055+.03*b.g)*(1.-smoothstep(.3,.9,footprint(cord)));
+  float fibers=(b.g*.16+b.r*.07+SAMPLE(noiseMap,fiber*vec2(.72,.045)).b*.09-.045);
   float fleck=(hash(gl_FragCoord.xy)-.5)*.045;
   vec3 ambient=vec3(.505,.465,.466)+.055*N.y+.05*max(0.,N.z);
   vec3 diffuse=vec3(.562,.555,.523)*(.16+.84*max(0.,sun))*(1.-.90*sh);
@@ -498,6 +510,7 @@ function initGL(){
   if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));
   gl.attachShader(program,sh);
  }
+ ['position','normal','uv','paper','info'].forEach((name,i)=>gl.bindAttribLocation(program,i,name));
  gl.linkProgram(program);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);
@@ -507,7 +520,12 @@ function initGL(){
  [3,3,2,4,4].forEach((n,i)=>{
   gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,64,[0,12,24,32,48][i])
  });
+ const size=2**Math.floor(Math.log2(min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE))));
  function picture(id,name,image){
+  // WebGL 1 needs power-of-two dimensions for repeat wrapping and mipmaps.
+  if(image.width>size||image.height>size||(!modern&&((image.width&(image.width-1))||(image.height&(image.height-1))))){
+   const square=tile(size);square.drawImage(image,0,0,size,size);image=square.canvas;
+  }
   gl.activeTexture(gl.TEXTURE0+id);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
   gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
@@ -515,14 +533,24 @@ function initGL(){
  }
  picture(1,'brocade',brocade);picture(2,'noiseMap',grain);
  gl.activeTexture(gl.TEXTURE0);
- const depth=gl.createTexture(),target=gl.createFramebuffer(),res=min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE));
+ const depth=gl.createTexture(),target=gl.createFramebuffer(),res=size;
  gl.bindTexture(gl.TEXTURE_2D,depth);
- gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,res,res,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
+ if(modern)gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,res,res,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
+ else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,res,res,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
  for(let v of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,v,gl.NEAREST);
  for(let v of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,v,gl.CLAMP_TO_EDGE);
  gl.bindFramebuffer(gl.FRAMEBUFFER,target);
- gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0);
- gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+ if(modern){
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0);
+  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+ }else{
+  // Store shadow depth in two color channels without requiring WEBGL_depth_texture.
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,depth,0);
+  const z=gl.createRenderbuffer();
+  gl.bindRenderbuffer(gl.RENDERBUFFER,z);
+  gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,res,res);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,z);
+ }
  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Shadow buffer unavailable');
  gl.enable(gl.DEPTH_TEST);
  return (groundCount,working,high)=>{
@@ -531,7 +559,10 @@ function initGL(){
   gl.uniform4f(cam,cos(yaw),sin(yaw),cos(pitch),sin(pitch));
   gl.uniform4f(vp,2*cx/innerW-1,1-2*cy/innerH,2*unit/innerW,2*unit/innerH);
   gl.bindTexture(gl.TEXTURE_2D,null);gl.bindFramebuffer(gl.FRAMEBUFFER,target);gl.viewport(0,0,res,res);
-  gl.uniform1i(light,1);gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.uniform1i(light,1);
+  if(!modern)gl.clearColor(1,0,0,1);
+  gl.clear(modern?gl.DEPTH_BUFFER_BIT:gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  if(!modern)gl.clearColor(0,0,0,0);
   const first=working||groundCount;
   gl.drawElements(gl.TRIANGLES,ni-first,gl.UNSIGNED_SHORT,2*first);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,depth);
@@ -549,25 +580,32 @@ function initGL(){
 }
 // Keep the same animation clock, geometry and controls when the GPU is
 // unavailable or a tab loses its WebGL context during playback.
-function useCanvas(){
- if(!$('fallback').hidden)return;
+const graphics=['webgl2','webgl'];
+function nextRenderer(){
+ needed=true;
+ while(graphics.length){
+  const api=graphics.shift();
+  // A canvas already bound to one WebGL version cannot change its type.
+  if(gl){
+   const fresh=canvas.cloneNode(false);
+   canvas.replaceWith(fresh);canvas=fresh;drag=null;bindDrag();
+  }
+  gl=null;
+  try{
+   gl=canvas.getContext(api,{alpha:true,premultipliedAlpha:false,antialias:true});
+   if(!gl)continue;
+   draw=initGL(gl,api==='webgl2');
+   if(gl.getError()!==gl.NO_ERROR||gl.isContextLost())throw Error('Initialization failed');
+   canvas.addEventListener('webglcontextlost',event=>{
+    if(event.target===canvas&&gl)nextRenderer()
+   },{once:true});
+   return
+  }catch(error){console.warn(api+' unavailable.',error)}
+ }
  gl=null;
  canvas.style.opacity='0';
  $('fallback').hidden=false;
  draw=initCanvas();
- needed=true
-}
-function startRenderer(){
- try{
-  if(options.get('renderer')!=='canvas')
-   gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:false,antialias:true});
-  if(gl){
-   draw=initGL();
-   canvas.addEventListener('webglcontextlost',useCanvas,{once:true});
-   return
-  }
- }catch(error){console.warn('Switching to Canvas rendering.',error)}
- useCanvas()
 }
 
 // Project the existing paper mesh into a bounded 2D image. A depth buffer
@@ -692,7 +730,7 @@ function guides(){
   const dash=arrow?'':' stroke-dasharray="'+(step===1&&!alt?'2 5':'6 5')+'"';
   str+='<g opacity="'+a.toFixed(2)+'"><path d="'+path+'" stroke="'+halo+'" stroke-width="'+(width+2)+'" fill="none" stroke-linecap="round"'+dash+'/><path d="'+path+'" '+pen+dash+'/>';
   if(arrow){
-   let q=xy.at(-1),p=xy.at(-2),r=atan2(q[1]-p[1],q[0]-p[0])*180/PI;
+   let q=xy[xy.length-1],p=xy[xy.length-2],r=atan2(q[1]-p[1],q[0]-p[0])*180/PI;
    str+='<path transform="translate('+q.join(' ')+') rotate('+r+')" d="M-9 -5L0 0 -9 5" '+pen+'/>'
   }
   str+='</g>'
@@ -962,7 +1000,8 @@ function describe(){
  if(playing&&time>0&&!scrubbing)panel.animate([{opacity:0,translate:'0 7px'},{opacity:1,translate:'0 0'}],{duration:370,easing:'ease-out'})
 }
 function render(){
- step=starts.findLastIndex(x=>time>=x);
+ step=starts.length-1;
+ while(step>0&&time<starts[step])step--;
  const progress=(time-starts[step])/chapters[step][2];
  describe();progressUI(progress);
  nv=ni=0;notes=[];frame=null;
@@ -987,12 +1026,12 @@ function render(){
  }
  fitWork(groundCount);
  guides();
- if(gl){
+ while(gl){
   try{
    draw(groundCount,working,!playing||scrubbing||!step);
-   if(gl.getError()===gl.NO_ERROR)return;
+   if(gl.getError()===gl.NO_ERROR&&!gl.isContextLost())return;
   }catch(error){console.warn('WebGL frame failed.',error)}
-  useCanvas()
+  nextRenderer()
  }
  draw(groundCount,working);
 }
@@ -1073,8 +1112,8 @@ document.addEventListener('fullscreenchange',()=>{
 });
 function slide(e){
  const x=e.clientX-track.getBoundingClientRect().left;
- let index=segments.findLastIndex(s=>s.offsetLeft-2.5<=x);
- index=max(index,0);
+ let index=segments.length-1;
+ while(index>0&&segments[index].offsetLeft-2.5>x)index--;
  const seg=segments[index],part=limit((x-seg.offsetLeft)/seg.offsetWidth);
  const sec=starts[index]+chapters[index][2]*part;
  if(scrubbing){time=sec;needed=true}
@@ -1086,14 +1125,16 @@ track.onpointermove=slide;
 track.onlostpointercapture=()=>{scrubbing=false;$('bubble').hidden=true;last=0;needed=true};
 track.onpointerleave=()=>{if(!scrubbing)$('bubble').hidden=true};
 let drag;
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,turn,tilt]};
-canvas.onpointermove=e=>{
- if(!drag)return;
- turn=limit(drag[2]+(e.clientX-drag[0])*.008,-1.35,1.35);
- tilt=limit(drag[3]+(e.clientY-drag[1])*.006,-.13,.4);needed=true
-};
-canvas.onlostpointercapture=()=>{drag=null};
-canvas.ondblclick=()=>{turn=tilt=0;needed=true};
+function bindDrag(){
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,turn,tilt]};
+ canvas.onpointermove=e=>{
+  if(!drag)return;
+  turn=limit(drag[2]+(e.clientX-drag[0])*.008,-1.35,1.35);
+  tilt=limit(drag[3]+(e.clientY-drag[1])*.006,-.13,.4);needed=true
+ };
+ canvas.onlostpointercapture=()=>{drag=null};
+ canvas.ondblclick=()=>{turn=tilt=0;needed=true};
+}
 document.addEventListener('keydown',e=>{
  if(modal.open)return;
  if(e.key==='Escape'){menu(false);turn=tilt=0;needed=true}
@@ -1139,7 +1180,7 @@ function tick(now){
 }
 window.addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{last=0});
-startRenderer();
+bindDrag();nextRenderer();
 const firstStep=Number(options.get('step'));
 if(Number.isInteger(firstStep)&&firstStep>0&&firstStep<chapters.length)jump(firstStep);
 speed(1);play(true);resize();requestAnimationFrame(tick);
