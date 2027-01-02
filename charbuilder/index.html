@@ -196,8 +196,8 @@ function tile(w,h=w){
 }
 const stock=[
  ['Brocade','Flared skirt','#dfb886'],
- ['Ivory','Bodice, two lapels, fan handle and ribbons','#f8ecd6'],
- ['Mulberry','Two bell sleeves and two round fan layers','#963e54'],
+ ['Ivory','Bodice, two lapels, ribbons and two hands','#f8ecd6'],
+ ['Mulberry','Two bell sleeves, hat brim and crown','#963e54'],
  ['Peach','Face and neck','#f4d1a5'],
  ['Chestnut','Back hair and two swept locks','#81432b'],
  ['Dusty rose','Waistband and two blossoms','#d38588']
@@ -922,8 +922,8 @@ function sash(){
   disk(gold,X,Y,Z+.055+.04*cup,.044,.045,0,0,.021);
  }
 }
-function fan(){
- const foldFan=fold(.16,.46),stack=fold(.445,.66),bow=stack;
+function hat(){
+ const press=fold(.16,.46),stack=fold(.445,.77),bow=stack;
  const X=-.565,Y=2.63,Z=1.105;
  for(const s of [-1,1]){
   const strip=(u,v)=>{
@@ -932,27 +932,46 @@ function fan(){
      2.61-1.69*v+.035*s*v+.077*(u-.5)*v**12,
      1.22+.35*v+bow*.097*sin(v*PI),u*.1,v*2]
   };
-  place([X-.41*bow,1.8,1.4],1.61,mix(2.35+s*.16,-.752+.02*s,stack),-.03-stack*1.2,-.106*(1-bow));
+  place([X-.41*bow,1.8,1.22],1.62,mix(2.35+s*.16,-.41*1.62,stack),mix(-.03,.17-.83*1.62,stack),-.106*(1-bow));
   grid(5,35,white,strip)
  }
- place([X,3.58,.982],1.61,mix(.9,0,stack),1.46+.33*stack,-PI/2*(1-stack));
- grid(10,18,cream,(u,v)=>{
-  const w=.086*sqrt(max(.0001,1-v**16));
-  return [-.513-.094*v+w*(2*u-1),4.073-1.044*v,.702+.46*v+.15*sin(v*PI)*bow,u*.178,v*1.12];
- });
  for(let j=0;j<2;j++){
   const r=j?.395:.699,x=X-j*.09,y=Y+j*.038,z=Z+j*.195;
-  place([x,y,1.22],mix(2.07,1.62,stack),mix(j?.94:-1.5,-j*.146,stack),.17*stack-.15*(1-stack),0,0);
+  place([x,y,1.22],mix(2.07,1.62,stack),mix(j?.94:-1.5,-j*.146,stack),mix(-.15,.17+j*.038*1.62,stack));
   const pleat=(u,v)=>{
    const a=u*TAU,l=r*max(.0003,v);
-   const lift=foldFan*l*.043*(2/PI*Math.asin(cos(a*12)));
-   return [x+sin(a)*l,y+cos(a)*l,z+lift+.09*foldFan*(1-v)-.31*stack*l*cos(a),u*TAU*r,v*r];
+   const lift=press*l*.043*(2/PI*Math.asin(cos(a*12)));
+   return [x+sin(a)*l,y+cos(a)*l,z+lift+.09*press*(1-v)-.31*stack*l*cos(a),u*TAU*r,v*r];
   };
   grid(144,5,j?berry:plum,pleat,1,1,2);
   for(let k=0;k<24;k++)line(v=>pleat(k/24,.11+.89*v),.55*(1-fold(.23,.46)),true)
  }
 }
-const parts=[skirt,bodice,lapels,sleeves,head,hair,sash,fan];
+// The two ivory strips pivot at their wrists. The longer one passes under
+// the brim first, leaving the shorter hand visible on the front.
+function hands(){
+ const bend=fold(.16,.33);
+ for(const s of [-1,1]){
+  const back=s>0,slide=back?fold(.31,.47):fold(.46,.63);
+  const upper=back?1.055:.806,palm=back?.438:.328;
+  const a=(back?.218:.483)*bend,b=(back?.146:.015)*bend;
+  const angle=(back?-.505:-.091)*slide,x=s*.51;
+  const point=(u,v)=>{
+   const arm=upper*min(1,v/.7),hand=palm*max(0,(v-.7)/.3);
+   const length=arm*cos(a)+hand*cos(b);
+   const round=sqrt(max(.0001,1-limit((v-.925)/.075)**2));
+   const width=(.096-.02*ease(.22,.7,v)+.015*ease(.7,.84,v))*round;
+   const thumb=.048*ease(.7,.765,v)*(1-ease(.78,.87,v));
+   const d=(2*u-1)*width-s*thumb*(back?1-u:u);
+   return [x+sin(angle)*length+cos(angle)*d,4.09-cos(angle)*length+sin(angle)*d,
+    .665+arm*sin(a)+hand*sin(b)-s*.38*sin(PI*slide),u*.2,arm+hand,back?.89:1];
+  };
+  place([x,4.09,1.22],1.62,mix(s*1.95,(x+.565)*1.62,slide),mix(1.01,2.535,slide)+.4*sin(PI*slide));
+  grid(10,60,cream,point);
+  line(u=>point(u,.7),1-fold(.19,.32));
+ }
+}
+const parts=[skirt,bodice,lapels,sleeves,head,hair,sash,hat,hands];
 
 
 // Playback and chapter navigation.
@@ -965,7 +984,8 @@ const chapters=[
  ['Shape the','face',8,3,'Roll a small peach strip into a neck. Gently bend the sides of an oval face backward and attach it to the neck.'],
  ['Sweep the','hair',9,4,'Curl the pointed locks outward and glue them behind the head. Arch two smaller pieces over the forehead, meeting at the part.'],
  ['Tie the','sash',10,5,'Fold the rose strip lengthwise and wrap it across the waist. Pinch each flower petal up the middle. Glue a blossom at each end.'],
- ['Hang the','fan',10,2,'Pleat two circles from the center out. Sandwich the ivory ribbons between the layers and hang the fan beneath the left flower.']
+ ['Pleat the','hat',9,2,'Pleat both circles from the center out. Glue the ivory ribbons to the large brim, then press the smaller crown over their ends.'],
+ ['Place the','hands',13,1,'Bend the ivory pieces at the wrists. Slip the longer hand behind the brim and the shorter one over the front. Glue the top ends under the sleeve flowers.']
 ];
 const starts=[];
 let duration=0;
@@ -993,9 +1013,9 @@ function describe(){
  shown=step;
  const [a,b,,paper,description]=chapters[step];
  panel.classList.toggle('step',step!==0);
- panel.innerHTML='<div class="kicker">'+(step?'Step 0'+step+' / 08':'Layered origami')+'</div><h1>'+a+' <em>'+b+'</em></h1>'+
+ panel.innerHTML='<div class="kicker">'+(step?'Step 0'+step+' / 09':'Layered origami')+'</div><h1>'+a+' <em>'+b+'</em></h1>'+
  (step?'<p>'+description+'</p><div class="stock">'+swatch(paper)+stock[paper][0]+' paper</div>':
- '<button class="folio" aria-label="See all six papers">'+[0,4,3,1,5,2].map(swatch).join('')+'</button><div class="detail">6 papers<i></i>8 steps</div>');
+ '<button class="folio" aria-label="See all six papers">'+[0,4,3,1,5,2].map(swatch).join('')+'</button><div class="detail">6 papers<i></i>9 steps</div>');
  if(!step)panel.querySelector('button').onclick=materials;
  if(playing&&time>0&&!scrubbing)panel.animate([{opacity:0,translate:'0 7px'},{opacity:1,translate:'0 0'}],{duration:370,easing:'ease-out'})
 }
@@ -1005,22 +1025,27 @@ function render(){
  const progress=(time-starts[step])/chapters[step][2];
  describe();progressUI(progress);
  nv=ni=0;notes=[];frame=null;
- const done=step===0?1:ease(.64,.92,progress);
- const previous=step===0?1:max(1-ease(0,.13,progress),ease(.732,.899,progress));
- const focus=step===0?0:ease(.015,.2,progress)*(1-done);
+ // Keep the hat on the work surface between steps 8 and 9. The hands
+ // and hat move onto the doll together, with their shared depth intact.
+ const done=step===0?1:step===8?0:ease(step===9?.68:.64,.92,progress);
+ const previous=step===0?1:max(step===9?0:1-ease(0,.13,progress),step===8?0:ease(.732,.899,progress));
+ const focus=(step===9?1:ease(.015,.2,progress))*(1-done);
  const firstSheet=step===1&&progress<.15;
  const drift=step===0?.162*sin((progress-.23)*PI*1.6):.162*sin((progress-.23)*TAU);
  yaw=turn+drift*(1-.75*focus)-.13*focus*sin(progress*TAU);
+ if(step===9)yaw-=.63*ease(.24,.45,progress)*(1-ease(.59,.86,progress));
  pitch=limit(.155+tilt+focus*(.085+.13*sin(progress*PI*2)),.024,.59);
  opacity=step===1&&!firstSheet?done:previous;
  if(opacity>.002)grid(1,1,earth,(u,v)=>[(u-.5)*19,-.038,(v-.5)*19]);
  const groundCount=ni;
  join=1;t=1;
- const count=step&&!firstSheet?step-1:parts.length;
+ const count=step&&!firstSheet?min(7,step-1):parts.length;
  if(opacity>.002)for(let i=0;i<count;i++){frame=null;parts[i]()}
  const working=step&&done<.964?ni:0;
  if(step){
-  t=progress;join=done;
+  join=done;
+  if(step===9){opacity=1;hat()}
+  t=progress;
   opacity=ease(.022,.139,progress);
   frame=null;parts[step-1]();
  }
@@ -1157,7 +1182,7 @@ function materials(){
  $('templates').onclick=()=>{$('patterns').innerHTML=cuttingGuide();window.print()}
 }
 $('supply').onclick=materials;
-$('ref').onclick=()=>openDialog('Reference','<img src="'+photoSrc+'" alt="Paper figure with a brocade skirt, berry sleeves and round fan">');
+$('ref').onclick=()=>openDialog('Reference','<img src="'+photoSrc+'" alt="Paper figure with a brocade skirt, berry sleeves and round hat">');
 $('dismiss').onclick=()=>modal.close();
 modal.onclose=()=>{last=0;needed=true};
 modal.onclick=e=>{
@@ -1201,7 +1226,7 @@ function flatSheet(nx,ny,point){
 function cuttingGuide(){
  const old=[t,join,frame];
  t=0;join=0;
- const [hem,body,lapel,sleeve,face,locks,belt,rounds]=parts.map(part=>{
+ const [hem,body,lapel,sleeve,face,locks,belt,rounds,arms]=parts.map(part=>{
   outlines=[];part();return outlines;
  });
  outlines=null;[t,join,frame]=old;
@@ -1210,7 +1235,7 @@ function cuttingGuide(){
  const path=(points,style=0)=>'<path d="M'+points.map(coord).join('L')+(style?'':'Z')+'" fill="none" stroke="'+['#483a31','#932e47','#31626d'][style]+'" stroke-width=".24" stroke-linejoin="round" stroke-dasharray="'+['none','2 1.25','.44 1.05'][style]+'"/>';
  function sheet(shape,x,y,folds=[]){
   let s='<g transform="translate('+x+' '+y+')">'+path(shape.edge);
-  for(const [u,style] of folds)s+=path(Array.from({length:21},(_,j)=>shape.point(u,folds===fanRays?.1+.9*j/20:j/20)),style);
+  for(const [u,style] of folds)s+=path(Array.from({length:21},(_,j)=>shape.point(u,folds===hatRays?.1+.9*j/20:j/20)),style);
   return s+'</g>'
  }
  function page(number,title,details,art){
@@ -1220,7 +1245,7 @@ function cuttingGuide(){
    label(26,175,'20 mm')+label(54,175,'Print landscape on A4 at 100%. Trace on the front of the paper. Cut solid outlines.')+label(221,175,'PAPER ATELIER',3.6)+'</svg>'
  }
  const rays=Array.from({length:20},(_,i)=>[(2+i*6)/120,i%2+1]);
- const fanRays=Array.from({length:24},(_,i)=>[i/24,i%2+1]);
+ const hatRays=Array.from({length:24},(_,i)=>[i/24,i%2+1]);
  const first=page(1,'01    Brocade skirt','Alternate the two creases from the inner curve to the hem. Join the back edges with a narrow scrap on the inside.',
   sheet(hem[0],136,89,rays)+path([[48,157],[68,157]],1)+label(72,158,'Mountain fold · pinch up')+path([[151,157],[171,157]],2)+label(175,158,'Valley fold · press down'));
  const pair=[[.235,1],[.765,1]];
@@ -1239,11 +1264,16 @@ function cuttingGuide(){
    }
    return path(edge)+'<circle cx="'+x+'" cy="154" r="1.5" fill="none" stroke="#483a31" stroke-width=".24"/>';
   }).join(''));
- const third=page(3,'05, 06, 08    Head, hair and fan','Gently curl the locks. Pinch shallow pleats into the fan layers, alternating the dashed ridges and dotted valleys. Glue the ribbons between them.',
+ function wrist(i,x){
+  const strip=arms[i],ends=[0,1].map(u=>strip.point(u,.7));
+  return sheet(strip,x,136)+path(ends.map(([a,b])=>[x+a,136+b]),1)
+ }
+ const third=page(3,'05, 06, 08, 09    Head, hair, hat and hands','Curl the locks. Pleat the hat and glue the ribbons between its layers. Bend the wrists and tuck the long hand behind the brim.',
   label(5,36,'05    Peach neck and face')+sheet(face[0],19,58)+sheet(face[1],52,58)+sheet(face[2],72,58)+sheet(face[3],80,58)+
   label(104,36,'06    Chestnut hair and two front locks')+sheet(locks[0],122,65)+sheet(locks[1],159,65)+sheet(locks[2],196,65)+sheet(locks[3],225,65)+sheet(locks[4],247,65)+
-  label(5,107,'08    Mulberry fan')+sheet(rounds[3],28,136,fanRays)+sheet(rounds[4],69,136,fanRays)+
-  label(106,107,'08    Ivory ribbons and handle')+sheet(rounds[0],114,136)+sheet(rounds[1],130,136)+sheet(rounds[2],152,136));
+  label(5,107,'08    Mulberry hat')+sheet(rounds[2],28,136,hatRays)+sheet(rounds[3],69,136,hatRays)+
+  label(100,107,'08    Ivory ribbons')+sheet(rounds[0],111,136)+sheet(rounds[1],127,136)+
+  label(169,107,'09    Ivory hands')+wrist(0,180)+wrist(1,221)+label(169,162,'Over the brim')+label(209,162,'Behind the brim'));
  return first+second+third;
 }
 
