@@ -195,11 +195,11 @@ function tile(w,h=w){
  let el=document.createElement('canvas');el.width=w;el.height=h;return el.getContext('2d');
 }
 const stock=[
- ['Brocade','Flared skirt','#dfb886'],
+ ['Brocade','One sheet for the accordion skirt','#dfb886'],
  ['Ivory','Bodice, two lapels, ribbons and two hands','#f8ecd6'],
- ['Mulberry','Two bell sleeves, hat brim and crown','#963e54'],
- ['Peach','Face and neck','#f4d1a5'],
- ['Chestnut','Back hair and two swept locks','#81432b'],
+ ['Mulberry','Two bell sleeves and two flat textured circles','#963e54'],
+ ['Peach','Face and a flat neck strip','#f4d1a5'],
+ ['Chestnut','Two tail layers and two front locks','#81432b'],
  ['Dusty rose','Waistband and two blossoms','#d38588']
 ];
 const photoSrc=referencePhoto();
@@ -474,9 +474,9 @@ function initGL(gl,modern){
   }
   float kind=dye.a;
   if(kind<-.5){
-   vec2 q=pos.xz;
-   float core=length(q/vec2(1.9,1.83));
-   vec2 fall=(q-vec2(1.21,-.46))/vec2(2.45,1.86);
+   vec2 q=pos.xz-vec2(0.,1.22);
+   float core=length(q/vec2(2.04,.51));
+   vec2 fall=(q-vec2(1.21,-.68))/vec2(2.45,1.53);
    float a=.45*(1.-smoothstep(.82,1.15,core))+.18*exp(-core*core*.78)+.26*exp(-dot(fall,fall));
    pixel=vec4(.27,.135,.078,clamp(a,0.,.85)*extra.z);return;
   }
@@ -685,8 +685,9 @@ function initCanvas(){
   ctx.putImageData(image,0,0);
   if(groundCount){
    ctx.save();ctx.globalCompositeOperation='destination-over';ctx.globalAlpha=V[14];
-   ctx.translate(W/2+.15*k,H/2+3.23*c*k);
-   ctx.scale(3.15*k,(.2+1.55*d)*k);
+   ctx.translate(W/2+(.15+1.22*b)*k,H/2+(3.23*c+1.22*a*d)*k);
+   ctx.transform(a,-b*d,b,a*d,0,0);
+   ctx.scale(3.15*k,1.33*k);
    const shadow=ctx.createRadialGradient(0,0,0,0,0,1);
    shadow.addColorStop(0,'#4b2518c0');shadow.addColorStop(.49,'#50291576');shadow.addColorStop(1,'#50291500');
    ctx.fillStyle=shadow;ctx.fillRect(-1,-1,2,2);ctx.restore()
@@ -737,35 +738,31 @@ function guides(){
  }
  if(str||$('marks').firstChild)$('marks').innerHTML=str
 }
+const panels=12;
 function skirt(){
- const press=fold(.16,.44),roll=fold(.35,.77);
- const n=120,mid=n/2,R=5.4,r=1.4,phi=.352,peak=5.155;
- const slopes=[],angles=[];
- // Keep the angular length of every sector as the paper closes around its apex.
- for(let i=0;i<=n;i++){
-  const a=(i-mid)*TAU/n,tri=2/PI*Math.asin(sin(10*a+.7));
-  slopes.push(phi+.037*tri+.008*sin(5*a)+.007*cos(2*a+1));
+ // Each crease is a ray of the open sheet. Tilt alternate rays forward
+ // and back, preserving the angle between the edges of each paper panel.
+ const press=fold(.21,.64),lean=.295*fold(.65,.9);
+ const spread=Math.atan(.354)/(panels/2),depth=.0375;
+ const flat=Math.acos(cos(spread)*cos(depth)**2-sin(depth)**2);
+ const b=depth*press,delta=Math.acos((cos(flat)+sin(b)**2)/cos(b)**2);
+ const rays=[];
+ for(let i=0;i<=panels;i++){
+  const k=i-panels/2,rad=1/(cos(k*spread)*cos(depth));
+  const down=cos(k*delta)*cos(b),tip=(i%2?1:-1)*sin(b);
+  rays.push([rad*sin(k*delta)*cos(b),rad*(-down*cos(lean)+tip*sin(lean)),
+   rad*(down*sin(lean)+tip*cos(lean)),rad*sin(k*flat)]);
  }
- const bends=slopes.map(p=>mix(PI/2,phi,roll)+(p-phi)*press);
- angles[mid]=0;
- for(const d of [-1,1])for(let i=mid+d;i>=0&&i<=n;i+=d){
-  const j=i-d;
-  const dot=cos(slopes[i])*cos(slopes[j])+sin(slopes[i])*sin(slopes[j])*cos(TAU/n);
-  const da=Math.acos(limit((dot-cos(bends[i])*cos(bends[j]))/(sin(bends[i])*sin(bends[j])),-1,1));
-  angles[i]=angles[j]+d*da;
+ function pt(u,v){
+  const f=u*panels,i=min(panels-1,Math.floor(f)),l=1.62+3.89*v;
+  const at=k=>l*mix(rays[i][k],rays[i+1][k],f-i);
+  return [at(0),5.335+at(1),at(2)-.25,.56+at(3)*.345,v,.875+.125*v]
  }
- const tilt=(1-roll)*PI/2;
- function pt(u,v,i=Math.round(u*n)){
-  const a=angles[i],p=bends[i],l=mix(r,R,v),y=-l*cos(p),z=l*sin(p)*cos(a);
-  return [sin(a)*sin(p)*l,peak+y*cos(tilt)-z*sin(tilt),z*cos(tilt)+y*sin(tilt),u*3,v,.65+.305*ease(0,.35,v)];
- }
- const center=[0,mix(peak-3.05,1.94,roll),0];
- place(center,mix(min(.67,field/10.6),1.19,roll),0,0,0,-.09*(1-roll));
- grid(n,9,print,pt);
- const show=fold(.07,.135)*(1-fold(.35,.48));
- for(let i=2;i<n;i+=6)line(v=>pt(i/n,v,i),show,(i-2)%12===0);
- for(let s of [-1,1]){
-  line(q=>[s*(3.63-1.55*q),peak-3.27+sin(q*PI)*.5,.36],fold(.31,.39)*(1-fold(.46,.55)),false,true);
+ place([0,2,.32],mix(.91,1.23,press));
+ grid(panels*6,10,print,pt);
+ for(let i=1;i<panels;i++)line(v=>pt(i/panels,v),fold(.06,.13)*(1-fold(.43,.61)),i%2===1);
+ for(const s of [-1,1]){
+  line(q=>[s*(2.69-1.06*q),1.28+.31*sin(q*PI),.36],fold(.15,.22)*(1-fold(.46,.57)),false,true);
  }
 }
 function bodice(){
@@ -834,15 +831,20 @@ function sleeves(){
 }
 
 
+// Small glue beads mark the joints while each piece is on the work surface.
+function glue(x,y,z,start,end){
+ if(outlines||join===1)return;
+ const r=.044*fold(start,start+.065)*(1-fold(end-.05,end));
+ if(r>.001)disk(white,x,y,z+.004,r,r,0,0,r*.48)
+}
 function head(){
- const curl=fold(.2,.5),up=fold(.44,.67);
- place([0,5.58,.46],3.02,-1.57*(1-up),-.12-1.05*up,0);
- grid(36,3,peach,(u,v)=>{
-  const a=(u-.5)*TAU,k=max(.00001,curl);
-  return [.156*sin(a*k)/k,5.83-.76*v,.23+.156*(cos(a*k)-1)/k,u,v*.7,.78]
- });
- for(const s of [-1,1])line(q=>[s*(.456-.318*q),5.46+.15*sin(PI*q),.35],1-fold(.28,.4),false,true);
- place([0,5.96,.36],3.76,1.55*(1-up),.24+.23*up,.17*(1-up));
+ const up=fold(.35,.63);
+ // The upper end slides behind the chin. The lower end lands on the bodice.
+ place([0,5.96,.36],3.76,-1.34*(1-up),mix(1.93,.47,up));
+ grid(4,8,peach,(u,v)=>[(u-.5)*.294,5.73-.65*v,.348-.048*v,u*.294,v*.65,.91]);
+ glue(0,5.643,.342,.14,.59);
+ glue(0,5.158,.31,.21,.78);
+ place([0,5.96,.36],3.76,1.27*(1-up),.24+.23*up,.17*(1-up));
  const faceCurl=fold(.26,.59);
  const face=(u,v)=>{
   const a=(u-.5)*2,r=.356*pow(max(.00001,1-(v*2-1)**2),.52)*(1-.3*v*v);
@@ -861,22 +863,21 @@ function bez(a,b,c,d,u){
  const k=1-u;return k*k*k*a+3*k*k*u*b+3*k*u*u*c+u*u*u*d;
 }
 function hair(){
- const sweep=fold(.22,.58),swing=fold(.38,.69);
- // Three overlapping waves are cut with tapered tips and lifted off the back.
- for(let j=0;j<3;j++){
-  const q=j===0?0:j===1?1:-1;
-  place([.43,5.51,.16],1.72,mix(-1.84,.54,swing),-.55*swing,.07*(1-sweep));
-  grid(10,36,j===0?dark:j===1?oak:brown,(u,v)=>{
-   const width=(.124+.125*sin(v*PI))*pow(1.00001-v**3,.66)*(j===0?1:.62);
-   let x=bez(.064,.28,.20+.25*q,1.18-.13*j,v)+width*(2*u-1)+q*.06*(1-v);
-   let y=6.16-1.45*v+j*.15*v+.124*sin(PI*v*2);
-   y+=u*v**3*(1-v)*.65;
-   let z=-.2+.062*j+sweep*(.16*sin(v*TAU+q)+.13*sin(PI*u));
-   return [x,y,z,u*.55,v*1.93]
+ const layer=fold(.17,.4),sweep=fold(.33,.59),attach=fold(.42,.65);
+ // Register the roots, keeping both tips visible below the front hair.
+ for(let j=0;j<2;j++){
+  place([.5,5.64,.28],2.03,mix(-2.12+j*1.52*(1-layer),.63,attach),-.49+.32*attach);
+  grid(14,44,j?oak:dark,(u,v)=>{
+   const width=(.081+.151*sin(PI*v))*pow(1.00001-v**3,.77)*(j?.77:1);
+   const x=bez(.284,.633,.423,1.22-.158*j,v)+width*(2*u-1);
+   const y=6.082-(1.32-.274*j)*v+.133*sin(v*TAU)+width*(u-.5)*v;
+   const z=.226+.016*j-sweep*.30*ease(6.01,5.50,y);
+   return [x,y,z,u*.53,v*1.72]
   });
+  glue(.311,6.037,.227+.016*j,j?.37:.085,j?.64:.39);
  }
  for(const s of [-1,1]){
-  place([s*.18,6.03,.38],2.69,mix(s<0?.72:2.24,s*.473,swing),.68*swing,s*.21*(1-swing),-.08*sweep);
+  place([.5,5.64,.28],2.03,mix(s<0?1.59:2.13,.63,attach),mix(-.44,-.17,attach),s*.13*(1-attach));
   const lock=(u,v)=>{
    const a=PI*.5*v;
    const outside=s*bez(.0,.385,.46,.302,v)-.026*v;
@@ -891,23 +892,29 @@ function hair(){
  }
 }
 function disk(mat,x,y,z,rx,ry,tiltZ=0,tiltX=0,bow=.0){
- grid(18,30,mat,(u,v)=>{
+ grid(18,ry>.3?112:30,mat,(u,v)=>{
   const b=1-2*v,a=(2*u-1)*sqrt(max(.000001,1-b*b));
   return [x+a*rx,y+b*ry,z+tiltZ*b+tiltX*a+bow*(1-a*a-b*b),a*rx,b*ry]
  });
 }
 function sash(){
- const press=fold(.16,.37),cup=fold(.36,.61),fasten=fold(.54,.72);
- place([0,4.073,.676],2.95,0,-1.0*(1-fasten));
+ const press=fold(.13,.34),cup=fold(.22,.42);
+ const waist=[0,4.073,.68];
+ place(waist,2.95,0,-.85);
  function band(u,v){
   const a=u*2-1,b=v*2-1,k=abs(b),sep=max(0,k-.375)*.201,rot=press*PI*.98;
-  return [.586*a,4.073+sign(b)*(.201*min(.375,k)+sep*cos(rot))+.026*cup*sin(PI*u),.696-.116*a*a*cup-sep*sin(rot),u*1.23,v*.43];
+  return [.586*a,4.073+sign(b)*(.201*min(.375,k)+sep*cos(rot)),.696-.024*a*a*cup-sep*sin(rot),u*1.23,v*.43];
  }
  grid(32,16,pink,band);
  for(let v of [.3125,.6875])line(u=>band(u,v),1-fold(.17,.32));
+ glue(-.505,4.073,.68,.25,.49);
+ glue(.505,4.073,.68,.32,.63);
  for(const s of [-1,1]){
-  const X=s*.505,Y=4.10,Z=.71;
-  place([X,Y,Z],mix(4.95,2.95,fasten),s*1.42,1.03*(1-fasten),s*.54*(1-cup));
+  const fasten=s<0?fold(.33,.5):fold(.47,.64);
+  const X=s*.505,Y=4.073,Z=.696-.024*(X/.586)**2;
+  // Each flower lands directly on the pink band before the band moves.
+  place([X,Y,.68],mix(4.6,2.95,fasten),X*2.95,mix(1.12,-.85,fasten),s*.4*(1-cup));
+  disk(rose,X,Y,Z+.003,.078,.069,0,0,.008);
   for(let j=0;j<9;j++){
    const a=TAU*j/9+.19*s;
    const pt=(u,v)=>{
@@ -923,28 +930,25 @@ function sash(){
  }
 }
 function hat(){
- const press=fold(.16,.46),stack=fold(.445,.77),bow=stack;
+ const ribbons=fold(.18,.46),stack=fold(.43,.72);
  const X=-.565,Y=2.63,Z=1.105;
+ // Parallel planes sandwich the ribbon ends. The texture follows the
+ // grain of the flat sheets across each circle.
  for(const s of [-1,1]){
   const strip=(u,v)=>{
-   const width=.105*(1-v*.46);
-   return [X+.083*s+(u-.5)*width-v*mix(.18,1.0-.11*s,bow)+.074*sin(v*PI)*bow,
-     2.61-1.69*v+.035*s*v+.077*(u-.5)*v**12,
-     1.22+.35*v+bow*.097*sin(v*PI),u*.1,v*2]
+   const width=.105*(1-v*.46),y=2.61-1.69*v+.035*s*v+.077*(u-.5)*v**12;
+   return [X+.083*s+(u-.5)*width-v*mix(.18,1.0-.11*s,ribbons)+.074*sin(v*PI)*ribbons,
+    y,Z+.015+ribbons*(.31*(Y-y)-.12*ease(.36,1,v)),u*.1,v*2]
   };
-  place([X-.41*bow,1.8,1.22],1.62,mix(2.35+s*.16,-.41*1.62,stack),mix(-.03,.17-.83*1.62,stack),-.106*(1-bow));
+  place([X-.41*ribbons,1.8,1.22],1.62,mix(2.35+s*.16,-.41*1.62,ribbons),mix(-.03,.17-.83*1.62,ribbons),-.106*(1-ribbons));
   grid(5,35,white,strip)
  }
  for(let j=0;j<2;j++){
-  const r=j?.395:.699,x=X-j*.09,y=Y+j*.038,z=Z+j*.195;
-  place([x,y,1.22],mix(2.07,1.62,stack),mix(j?.94:-1.5,-j*.146,stack),mix(-.15,.17+j*.038*1.62,stack));
-  const pleat=(u,v)=>{
-   const a=u*TAU,l=r*max(.0003,v);
-   const lift=press*l*.043*(2/PI*Math.asin(cos(a*12)));
-   return [x+sin(a)*l,y+cos(a)*l,z+lift+.09*press*(1-v)-.31*stack*l*cos(a),u*TAU*r,v*r];
-  };
-  grid(144,5,j?berry:plum,pleat,1,1,2);
-  for(let k=0;k<24;k++)line(v=>pleat(k/24,.11+.89*v),.55*(1-fold(.23,.46)),true)
+  const r=j?.395:.699,x=X-j*.09,y=Y+j*.038,move=j?stack:ribbons;
+  place([x,y,1.22],mix(2.07,1.62,move),mix(j?.94:-1.5,-j*.146,move),mix(-.15,.17+j*.038*1.62,move));
+  const z=Z+j*(.032+.15*(1-stack))-.31*move*(y-Y);
+  const height=r/sqrt(1+(.31*move)**2);
+  disk(j?berry:plum,x,y,z,r,height,-.31*move*height);
  }
 }
 // The two ivory strips pivot at their wrists. The longer one passes under
@@ -977,15 +981,15 @@ const parts=[skirt,bodice,lapels,sleeves,head,hair,sash,hat,hands];
 // Playback and chapter navigation.
 const chapters=[
  ['Paper','Maiden',8],
- ['Pleat the','skirt',11,0,'Cut an arc from patterned paper. Pinch the white lines up and press the dark lines down. Curve the pleats into a cone and glue the back seam.'],
+ ['Pleat the','skirt',11,0,'Start with one decorated sheet. Fold the white lines toward you and the dark lines away. Pinch the waist and spread the hem. Leave the sides open.'],
  ['Roll the','bodice',8,1,'Fold the two straight margins behind the ivory panel. Roll it into a tapered tube and glue the seam. Slip the wider end over the skirt.'],
  ['Cross the','collar',8,1,'Fold the long edges of two ivory strips underneath. Cross the lapels at the chest and glue their ends to the bodice.'],
  ['Curl the','sleeves',9,2,'Cut two matching wedges. Curl each one into a bell, leaving the seam underneath. Fix the narrow ends at the shoulders.'],
- ['Shape the','face',8,3,'Roll a small peach strip into a neck. Gently bend the sides of an oval face backward and attach it to the neck.'],
- ['Sweep the','hair',9,4,'Curl the pointed locks outward and glue them behind the head. Arch two smaller pieces over the forehead, meeting at the part.'],
- ['Tie the','sash',10,5,'Fold the rose strip lengthwise and wrap it across the waist. Pinch each flower petal up the middle. Glue a blossom at each end.'],
- ['Pleat the','hat',9,2,'Pleat both circles from the center out. Glue the ivory ribbons to the large brim, then press the smaller crown over their ends.'],
- ['Place the','hands',13,1,'Bend the ivory pieces at the wrists. Slip the longer hand behind the brim and the shorter one over the front. Glue the top ends under the sleeve flowers.']
+ ['Attach the','neck',8,3,'Keep the peach strip flat. Glue the top behind the chin and the bottom to the bodice, just inside the collar.'],
+ ['Layer the','hair',10,4,'Stack the two brown tails with both tips showing. Glue their top ends together, then glue them to the back of the front hair.'],
+ ['Glue the','flowers',10,5,'Fold the pink band lengthwise. Lift the petals and glue one flower onto each end of the band. Attach the band across the waist.'],
+ ['Layer the','hat',9,2,'Cut two flat circles from textured paper. Glue the ribbon ends to the large circle, then glue the smaller circle on top. Keep both circles flat.'],
+ ['Place the','hands',13,1,'Bend the ivory pieces at the wrists. Slip the longer hand behind the brim and the shorter one over the front. Glue the top ends behind the pink band.']
 ];
 const starts=[];
 let duration=0;
@@ -1034,7 +1038,9 @@ function render(){
  const drift=step===0?.162*sin((progress-.23)*PI*1.6):.162*sin((progress-.23)*TAU);
  yaw=turn+drift*(1-.75*focus)-.13*focus*sin(progress*TAU);
  if(step===9)yaw-=.63*ease(.24,.45,progress)*(1-ease(.59,.86,progress));
- pitch=limit(.155+tilt+focus*(.085+.13*sin(progress*PI*2)),.024,.59);
+ const showPleats=step===1?ease(.27,.57,progress)*(1-ease(.67,.91,progress)):0;
+ yaw-=.67*showPleats;
+ pitch=limit(.155+tilt+focus*(.085+.13*sin(progress*PI*2))+.43*showPleats,.024,.59);
  opacity=step===1&&!firstSheet?done:previous;
  if(opacity>.002)grid(1,1,earth,(u,v)=>[(u-.5)*19,-.038,(v-.5)*19]);
  const groundCount=ni;
@@ -1061,7 +1067,7 @@ function render(){
  draw(groundCount,working);
 }
 // Constrain the projected paper to its side of the composition, including
-// the widest point midway through rolling the skirt.
+// the widest point midway through folding the skirt.
 function fitWork(groundCount){
  const a=cos(yaw),b=sin(yaw),c=cos(pitch),d=sin(pitch);
  let w=0,h=0;
@@ -1176,7 +1182,7 @@ function openDialog(title,html){
  modal.showModal();modal.scrollTop=0;needed=true
 }
 function materials(){
- openDialog('Materials','<p>Use lightweight colored paper that holds a crease. Cut the curved outlines before folding. The skirt and sleeves hold their shape with a little glue.</p>'+
+ openDialog('Materials','<p>Use lightweight colored paper that holds a crease. Cut the curved outlines before folding. Leave the skirt open and use small dots of glue at the joins.</p>'+
  stock.map(([name,use],i)=>'<div class="sample">'+swatch(i)+'<div><b>'+name+'</b><p>'+use+'</p></div></div>').join('')+
  '<div class="tools"><p>Keep scissors, a pencil and paper glue nearby. Curl the paper over the pencil. Use small scraps for the centers and cheeks.</p></div><button style="margin-top:20px" class="outline" id="templates">Print cutting guide</button><div id="patterns"></div>');
  $('templates').onclick=()=>{$('patterns').innerHTML=cuttingGuide();window.print()}
@@ -1235,7 +1241,7 @@ function cuttingGuide(){
  const path=(points,style=0)=>'<path d="M'+points.map(coord).join('L')+(style?'':'Z')+'" fill="none" stroke="'+['#483a31','#932e47','#31626d'][style]+'" stroke-width=".24" stroke-linejoin="round" stroke-dasharray="'+['none','2 1.25','.44 1.05'][style]+'"/>';
  function sheet(shape,x,y,folds=[]){
   let s='<g transform="translate('+x+' '+y+')">'+path(shape.edge);
-  for(const [u,style] of folds)s+=path(Array.from({length:21},(_,j)=>shape.point(u,folds===hatRays?.1+.9*j/20:j/20)),style);
+  for(const [u,style] of folds)s+=path(Array.from({length:21},(_,j)=>shape.point(u,j/20)),style);
   return s+'</g>'
  }
  function page(number,title,details,art){
@@ -1244,12 +1250,11 @@ function cuttingGuide(){
    label(2,17,details)+art+'<path d="M2 172V175H22V172" stroke="#382621" stroke-width=".25" fill="none"/>'+
    label(26,175,'20 mm')+label(54,175,'Print landscape on A4 at 100%. Trace on the front of the paper. Cut solid outlines.')+label(221,175,'PAPER ATELIER',3.6)+'</svg>'
  }
- const rays=Array.from({length:20},(_,i)=>[(2+i*6)/120,i%2+1]);
- const hatRays=Array.from({length:24},(_,i)=>[i/24,i%2+1]);
- const first=page(1,'01    Brocade skirt','Alternate the two creases from the inner curve to the hem. Join the back edges with a narrow scrap on the inside.',
-  sheet(hem[0],136,89,rays)+path([[48,157],[68,157]],1)+label(72,158,'Mountain fold · pinch up')+path([[151,157],[171,157]],2)+label(175,158,'Valley fold · press down'));
+ const creases=Array.from({length:panels-1},(_,i)=>[(i+1)/panels,i%2+1]);
+ const first=page(1,'01    Brocade skirt','Cut one decorated sheet. Accordion-fold the lines alternately toward and away from you. Spread the hem and leave both sides open.',
+  sheet(hem[0],136,87,creases)+path([[48,157],[68,157]],1)+label(72,158,'Mountain fold · pinch up')+path([[151,157],[171,157]],2)+label(175,158,'Valley fold · press down'));
  const pair=[[.235,1],[.765,1]];
- const second=page(2,'02 – 04, 07    Bodice, collar, sleeves and sash','Turn the dashed margins behind the strips. Curl each sleeve over a pencil, then join its sides at the back.',
+ const second=page(2,'02 – 04, 07    Bodice, collar, sleeves and sash','Fold the margins back. Curl each sleeve and join the seam. Glue one flower onto each end of the pink band before attaching it to the waist.',
   label(6,32,'02    Ivory bodice')+sheet(body[0],76,64,[[.047,1],[.953,1]])+
   label(166,32,'03    Ivory lapels')+sheet(lapel[0],176,64,pair)+sheet(lapel[1],202,64,pair)+
   label(6,107,'04    Mulberry sleeves')+sheet(sleeve[0],50,137)+sheet(sleeve[1],143,137)+
@@ -1268,10 +1273,10 @@ function cuttingGuide(){
   const strip=arms[i],ends=[0,1].map(u=>strip.point(u,.7));
   return sheet(strip,x,136)+path(ends.map(([a,b])=>[x+a,136+b]),1)
  }
- const third=page(3,'05, 06, 08, 09    Head, hair, hat and hands','Curl the locks. Pleat the hat and glue the ribbons between its layers. Bend the wrists and tuck the long hand behind the brim.',
-  label(5,36,'05    Peach neck and face')+sheet(face[0],19,58)+sheet(face[1],52,58)+sheet(face[2],72,58)+sheet(face[3],80,58)+
-  label(104,36,'06    Chestnut hair and two front locks')+sheet(locks[0],122,65)+sheet(locks[1],159,65)+sheet(locks[2],196,65)+sheet(locks[3],225,65)+sheet(locks[4],247,65)+
-  label(5,107,'08    Mulberry hat')+sheet(rounds[2],28,136,hatRays)+sheet(rounds[3],69,136,hatRays)+
+ const third=page(3,'05, 06, 08, 09    Head, hair, hat and hands','Glue the flat neck strip to the face and bodice. Stack the tails behind the front hair. Glue the ribbons between the flat hat circles.',
+  label(5,36,'05    Flat neck strip and face')+sheet(face[0],19,58)+sheet(face[1],52,58)+sheet(face[2],72,58)+sheet(face[3],80,58)+
+  label(104,36,'06    Two brown tails and two front locks')+sheet(locks[0],122,65)+sheet(locks[1],165,65)+sheet(locks[2],209,65)+sheet(locks[3],236,65)+
+  label(5,107,'08    Flat textured circles')+sheet(rounds[2],28,136)+sheet(rounds[3],69,136)+
   label(100,107,'08    Ivory ribbons')+sheet(rounds[0],111,136)+sheet(rounds[1],127,136)+
   label(169,107,'09    Ivory hands')+wrist(0,180)+wrist(1,221)+label(169,162,'Over the brim')+label(209,162,'Behind the brim'));
  return first+second+third;
